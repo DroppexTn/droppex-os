@@ -6,6 +6,8 @@ Application mobile Livreur, React Native + Expo, Android en priorité. Voir auss
 
 Expo SDK 58 + Expo Router (`app/_layout.tsx`, `app/index.tsx`). Lancement : `pnpm dev:driver`. Identifiant `com.droppex.driver` provisoire (question ouverte n° 1).
 
+Temps réel : `src/realtime.ts` (socket.io-client, websocket seul, `autoConnect: false`), ouvert seulement après la connexion du livreur. Adresse : `EXPO_PUBLIC_API_URL`, sinon la machine qui sert Metro, port 3000. Un message manqué est rattrapé par la synchronisation (DAT §9, §14).
+
 ## Cible (DAT §14)
 
 **Principe** : chaque geste du livreur est d'abord enregistré sur le téléphone, dans une base chiffrée (expo-sqlite + SQLCipher, clé dans expo-secure-store), puis envoyé au serveur dès que le réseau le permet. Le serveur revérifie chaque action.

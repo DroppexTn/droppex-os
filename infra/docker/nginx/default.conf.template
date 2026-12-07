@@ -8,7 +8,7 @@ upstream api {
     server api-1:3000 resolve;
     server api-2:3000 resolve;
     keepalive 32;
-    # À l'arrivée de Socket.IO : prévoir des sessions collantes (ou le transport websocket seul)
+    # Socket.IO : transport websocket seul, partagé par Redis entre api-1 et api-2 : pas de sessions collantes
 }
 
 map $http_upgrade $connection_upgrade {
@@ -72,6 +72,19 @@ server {
 
     add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Content-Type-Options "nosniff" always;
+
+    # Temps réel (DAT §9) : connexions longues, entretenues par les pings Socket.IO (25 s)
+    location /socket.io/ {
+        proxy_pass http://api;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 120s;
+    }
 
     location / {
         proxy_pass http://api;

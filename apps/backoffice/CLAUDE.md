@@ -6,6 +6,8 @@ Back-office web du personnel (siège et agences) et postes du dépôt. Voir auss
 
 React + Vite, port 5174 (`src/main.tsx`, `src/App.tsx`). Pas de données, pas d'auth.
 
+Temps réel : `src/shared/realtime.ts` (socket.io-client, websocket seul, `autoConnect: false`). Ouvrir avec `realtime.connect()` seulement après la connexion de l'utilisateur ; le serveur refuse tout client non identifié (`AUTH_REQUIRED`). Un message ne porte qu'un identifiant, un état et une version : invalider la requête TanStack Query concernée et recharger par l'API ; tout recharger à la reconnexion. Adresse : `VITE_API_URL` (par défaut http://localhost:3000).
+
 ## Cible (DAT §13)
 
 Application séparée du portail : le code réservé au personnel n'est jamais envoyé aux clients ; domaine et cookie de session séparés.

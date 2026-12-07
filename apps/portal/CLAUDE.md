@@ -6,6 +6,8 @@ Portail web des clients externes. Voir aussi le `CLAUDE.md` racine et `apps/back
 
 React + Vite, port 5173 (`src/main.tsx`, `src/App.tsx`). Pas de données, pas d'auth.
 
+Temps réel : `src/shared/realtime.ts` (socket.io-client, websocket seul, `autoConnect: false`). Ouvrir avec `realtime.connect()` seulement après la connexion de l'utilisateur ; le serveur refuse tout client non identifié (`AUTH_REQUIRED`). Un message ne porte qu'un identifiant, un état et une version : invalider la requête TanStack Query concernée et recharger par l'API ; tout recharger à la reconnexion. Adresse : `VITE_API_URL` (par défaut http://localhost:3000).
+
 ## Cible (DAT §13)
 
 **Publics** : marchands **Dropship Lite** et **Pro Sender** et leurs équipes, gérants et agents de **Droppex Office**. Lite et Pro partagent le même code : les fonctions Pro sont visibles mais verrouillées chez Lite. L'Office a la même ergonomie que Dropship. Responsive et installable sur téléphone (AV-07 non tranché).

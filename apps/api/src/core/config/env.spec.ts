@@ -12,7 +12,12 @@ const valid = {
 
 describe('parseEnv', () => {
   it('applique les valeurs par défaut', () => {
-    expect(parseEnv(valid)).toMatchObject({ PORT: 3000, NODE_ENV: 'development', S3_REGION: 'us-east-1' });
+    expect(parseEnv(valid)).toMatchObject({
+      PORT: 3000,
+      NODE_ENV: 'development',
+      S3_REGION: 'us-east-1',
+      WEB_ORIGINS: ['http://localhost:5173', 'http://localhost:5174'],
+    });
   });
 
   it('nomme toutes les variables manquantes ou vides', () => {
@@ -29,5 +34,12 @@ describe('parseEnv', () => {
     }
     expect(message).toContain('DATABASE_URL');
     expect(message).not.toContain('motdepasse');
+  });
+
+  it('lit WEB_ORIGINS comme une liste séparée par des virgules', () => {
+    expect(parseEnv({ ...valid, WEB_ORIGINS: 'https://a.test, https://b.test' }).WEB_ORIGINS).toEqual([
+      'https://a.test',
+      'https://b.test',
+    ]);
   });
 });

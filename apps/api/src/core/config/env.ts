@@ -14,6 +14,11 @@ const envSchema = z.object({
   S3_ACCESS_KEY_ID: required,
   S3_SECRET_ACCESS_KEY: required,
   S3_BUCKET: required,
+  // Sites web autorisés à ouvrir une connexion temps réel (liste séparée par des virgules)
+  WEB_ORIGINS: z
+    .string()
+    .default('http://localhost:5173,http://localhost:5174')
+    .transform((value) => value.split(',').map((origin) => origin.trim()).filter(Boolean)),
 });
 
 export type Env = z.infer<typeof envSchema>;
