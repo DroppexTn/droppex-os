@@ -1,7 +1,6 @@
-export interface DependencyReport {
-  status: 'ok' | 'error';
-  dependencies: Record<string, 'up' | 'down'>;
-}
+import type { DependencyReport } from './health.schemas.js';
+
+export type { DependencyReport };
 
 /** Interroge chaque dépendance. Aucun détail d'erreur n'est renvoyé. */
 export async function checkDependencies(

@@ -6,6 +6,7 @@ Serveur NestJS 12 (ESM). Voir aussi le `CLAUDE.md` racine (règles d'or, sources
 
 - `src/main.api.ts` + `src/api.module.ts` : serveur HTTP, port 3000, `GET /health` (PostgreSQL, Redis, S3 : 200, ou 503 si l'un ne répond pas) et `GET /health/live` (processus seul, pour les conteneurs) dans `src/health/`.
 - `src/core/` : `config` (variables validées par Zod, jeton `ENV`), `database` (`PrismaService`), `redis` (`RedisService`), `storage` (`StorageService`, S3). `redis/` et `storage/` complètent l'arborescence du DAT §6. La transaction partagée (`nestjs-cls`) reste à ajouter avec le premier module métier.
+- Documentation OpenAPI : `/docs` (Swagger) et `/docs-json`, publique (`docs/open-questions.md` n° 5), `src/core/docs/`. Chaque route décrit ses réponses avec un schéma **Zod** converti par `zodToOpenApi` (`@ApiOkResponse({ schema: zodToOpenApi(...) })`), jamais avec des classes class-validator ; le type TypeScript se déduit du même schéma (`z.infer`). Pas d'`id` dans `.meta()` des schémas convertis (Zod produirait une référence que Swagger ne suit pas).
 - Tests Vitest : `*.spec.ts` à côté du code, `test/*.int-spec.ts` avec les vrais services. Injecter avec `@Inject(...)` explicite.
 - `src/main.worker.ts` + `src/worker.module.ts` : worker vide (écrit « worker started »).
 - Prisma configuré (`prisma.config.ts`, `prisma/schema/`, un fichier par module) ; client généré dans `src/generated/prisma` (ignoré par git, `pnpm generate`).

@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ApiModule } from '../src/api.module.js';
+import { setupDocs } from '../src/core/docs/setup-docs.js';
 
 describe('santé de l’API avec les vrais services', () => {
   let app: INestApplication;
@@ -10,6 +11,7 @@ describe('santé de l’API avec les vrais services', () => {
 
   beforeAll(async () => {
     app = await NestFactory.create(ApiModule, { logger: false });
+    setupDocs(app);
     await app.listen(0, '127.0.0.1');
     url = await app.getUrl();
   });
@@ -30,5 +32,29 @@ describe('santé de l’API avec les vrais services', () => {
   it('GET /health/live répond sans interroger les dépendances', async () => {
     const response = await fetch(`${url}/health/live`);
     expect(await response.json()).toEqual({ status: 'ok' });
+  });
+
+  describe('documentation OpenAPI', () => {
+    it('GET /docs-json décrit /health et /health/live', async () => {
+      const response = await fetch(`${url}/docs-json`);
+      expect(response.status).toBe(200);
+      const doc = await response.json();
+      expect(doc.openapi).toMatch(/^3./);
+      expect(Object.keys(doc.paths)).toEqual(expect.arrayContaining(['/health', '/health/live']));
+    });
+
+    it('le schéma de réponse de /health vient de Zod', async () => {
+      const doc = await (await fetch(`${url}/docs-json`)).json();
+      const schema = doc.paths['/health'].get.responses['200'].content['application/json'].schema;
+      expect(schema.required).toEqual(expect.arrayContaining(['status', 'dependencies']));
+      expect(schema.properties.dependencies.additionalProperties.enum).toEqual(['up', 'down']);
+      expect(doc.paths['/health'].get.responses['503']).toBeDefined();
+    });
+
+    it('GET /docs sert la page Swagger', async () => {
+      const response = await fetch(`${url}/docs`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('text/html');
+    });
   });
 });

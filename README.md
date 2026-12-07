@@ -65,6 +65,7 @@ Voir [infra/docker/README.md](infra/docker/README.md).
 pnpm dev
 ```
 
+- Documentation de l'API (Swagger) : <http://localhost:3000/docs>
 - API : <http://localhost:3000/health> renvoie l'état de PostgreSQL, Redis et S3 (`pnpm infra:up` d'abord)
 - Portail : <http://localhost:5173>
 - Back-office : <http://localhost:5174>

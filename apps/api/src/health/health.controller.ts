@@ -1,9 +1,15 @@
 import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
+import { zodToOpenApi } from '../core/docs/zod-to-openapi.js';
 import { PrismaService } from '../core/database/prisma.service.js';
 import { RedisService } from '../core/redis/redis.service.js';
 import { StorageService } from '../core/storage/storage.service.js';
-import { checkDependencies, type DependencyReport } from './check-dependencies.js';
+import { checkDependencies } from './check-dependencies.js';
+import { DependencyReportSchema, LiveSchema, type DependencyReport } from './health.schemas.js';
 
+const dependencyReport = zodToOpenApi(DependencyReportSchema);
+
+@ApiTags('health')
 @Controller('health')
 export class HealthController {
   constructor(
@@ -14,6 +20,9 @@ export class HealthController {
 
   /** État de PostgreSQL, Redis et S3 : 200 si tout répond, 503 sinon (sans détail technique). */
   @Get()
+  @ApiOperation({ summary: 'État de PostgreSQL, Redis et S3' })
+  @ApiOkResponse({ description: 'Tous les services répondent', schema: dependencyReport })
+  @ApiServiceUnavailableResponse({ description: 'Au moins un service ne répond pas', schema: dependencyReport })
   async check(): Promise<DependencyReport> {
     const report = await checkDependencies(
       {
@@ -29,6 +38,8 @@ export class HealthController {
 
   /** Le processus répond, sans interroger les dépendances : vérification des conteneurs (DAT §16). */
   @Get('live')
+  @ApiOperation({ summary: 'Le processus répond (vérification des conteneurs)' })
+  @ApiOkResponse({ schema: zodToOpenApi(LiveSchema) })
   live(): { status: 'ok' } {
     return { status: 'ok' };
   }

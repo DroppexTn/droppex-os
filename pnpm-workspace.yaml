@@ -6,3 +6,5 @@ packages:
 allowBuilds:
   "@prisma/engines": true
   "prisma": true
+  # Mesure d'usage envoyée par swagger-ui-dist : refusée
+  "@scarf/scarf": false
