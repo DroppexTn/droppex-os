@@ -42,3 +42,8 @@ apps/api/src/generated/
 # Certificats HTTPS
 infra/docker/staging/certs/*
 !infra/docker/staging/certs/.gitkeep
+
+# Firebase : clés privées de compte de service (secrets, jamais dans le dépôt)
+*firebase-adminsdk*.json
+*service-account*.json
+infra/docker/staging/secrets/

@@ -13,7 +13,8 @@ Sur le serveur (Linux, Docker et Compose, dépôt cloné, Node.js et pnpm) :
 
 1. `pnpm staging:env`, puis renseigner les trois noms de domaine dans `infra/docker/staging/.env`.
 2. Déposer le certificat HTTPS des trois domaines dans `infra/docker/staging/certs/` : `fullchain.pem` et `privkey.pem`.
-3. `pnpm staging:up` : construit les images, applique les migrations, puis démarre l'API, le worker et Nginx.
+3. Facultatif, notifications FCM : déposer la clé du compte de service Firebase dans `infra/docker/staging/secrets/firebase.json` et mettre `FIREBASE_CREDENTIALS_FILE=1` dans `staging/.env`.
+4. `pnpm staging:up` : construit les images, applique les migrations, puis démarre l'API, le worker et Nginx.
 
 `pnpm staging:down` arrête les conteneurs et garde les données.
 

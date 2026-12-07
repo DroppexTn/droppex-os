@@ -21,6 +21,10 @@ x-server: &server
     S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
     S3_BUCKET: ${S3_BUCKET}
     WEB_ORIGINS: https://${PORTAL_DOMAIN},https://${BACKOFFICE_DOMAIN}
+    # Clé Firebase (FCM) : facultative, déposée dans staging/secrets/ (voir README)
+    GOOGLE_APPLICATION_CREDENTIALS: ${FIREBASE_CREDENTIALS_FILE:+/run/secrets/firebase.json}
+  volumes:
+    - ./staging/secrets:/run/secrets:ro
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }

@@ -4,9 +4,11 @@ Application mobile Livreur, React Native + Expo, Android en priorité. Voir auss
 
 ## Aujourd'hui (squelette)
 
-Expo SDK 58 + Expo Router (`app/_layout.tsx`, `app/index.tsx`). Lancement : `pnpm dev:driver`. Identifiant `com.droppex.driver` provisoire (question ouverte n° 1).
+Expo SDK 58 + Expo Router (`app/_layout.tsx`, `app/index.tsx`). Lancement : `pnpm dev:driver`. Identifiant `com.droppex.driver` définitif (décision n° 1, enregistré dans Firebase).
 
 Temps réel : `src/realtime.ts` (socket.io-client, websocket seul, `autoConnect: false`), ouvert seulement après la connexion du livreur. Adresse : `EXPO_PUBLIC_API_URL`, sinon la machine qui sert Metro, port 3000. Un message manqué est rattrapé par la synchronisation (DAT §9, §14).
+
+Notifications FCM : `src/push.ts` (`registerForPush()` crée le canal `urgent`, demande l'autorisation, renvoie le jeton FCM), à appeler après la connexion ; l'envoi du jeton à l'API viendra avec le module `notifications`. **Ne marche pas dans Expo Go** : build de développement (`pnpm --filter @droppex/driver android:run` en local, ou `android:dev-build` avec EAS). Demande `google-services.json` (ignoré par git, voir README).
 
 ## Cible (DAT §14)
 

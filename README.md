@@ -43,6 +43,24 @@ pnpm test       # unitaires
 pnpm test:int   # avec les vrais services (pnpm infra:up d'abord)
 ```
 
+## Notifications FCM (application Livreur)
+
+Une fois, dans la console Firebase (https://console.firebase.google.com) :
+
+1. Créer un projet (Google Analytics inutile), puis **Ajouter une application Android** avec le nom de paquet `com.droppex.driver`.
+2. Télécharger `google-services.json` dans `apps/driver/` (ignoré par git).
+3. **Paramètres du projet → Comptes de service → Générer une nouvelle clé privée.** Ranger ce fichier **hors du dépôt et hors de OneDrive** (ex. `C:secretsdroppex-firebase-dev.json`) et ajouter `GOOGLE_APPLICATION_CREDENTIALS=<chemin>` dans `infra/docker/.env`. C'est un secret : ne jamais le partager ni le committer.
+4. **Paramètres du projet → Cloud Messaging** : vérifier que l'API Firebase Cloud Messaging (V1) est activée.
+
+Les notifications ne marchent pas dans Expo Go : installer un build de développement.
+
+```bash
+pnpm --filter @droppex/driver android:run         # build local (Android Studio), puis installation sur l'émulateur
+pnpm --filter @droppex/driver android:dev-build   # ou build dans le cloud Expo (EAS), APK à installer
+```
+
+L'émulateur doit utiliser une image système « Google Play » pour recevoir les notifications.
+
 ## Pré-production
 
 Voir [infra/docker/README.md](infra/docker/README.md).

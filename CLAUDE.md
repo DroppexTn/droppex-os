@@ -30,7 +30,7 @@ Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 | Nouvelle route d'API | DAT §8, §10 (droits) + SFD du module |
 | Temps réel, tâches de fond, règles horaires (heure de Tunisie) | DAT §9 |
 | Argent, grand livre, débrief, transactions, hors réseau | DAT §12 + DS-08 (débrief) / DS-07 (finance) |
-| Web (portal, backoffice) | DAT §13 + SFD de l'écran |
+| Web (portal, backoffice) | DAT §13 + SFD de l'écran + [guide UI/UX](docs/ui-ux/README.md) |
 | Application Livreur | DAT §14 + DS-06 |
 | Performance, infra, déploiement | DAT §15, §16 |
 | Conventions, organisation, méthode Claude Code | DAT §17 |

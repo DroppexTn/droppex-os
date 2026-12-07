@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "366680666323",
+    "project_id": "droppex-db0d5",
+    "storage_bucket": "droppex-db0d5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:366680666323:android:c6f9429a3fe27e5b946426",
+        "android_client_info": {
+          "package_name": "com.droppex.driver"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDOfagyUVVZLAPy9BxKvAIMg-IO8KnJR28"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

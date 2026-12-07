@@ -8,3 +8,6 @@ allowBuilds:
   "prisma": true
   # Mesure d'usage envoyée par swagger-ui-dist : refusée
   "@scarf/scarf": false
+  # Inutiles ici : avertissement de version (protobufjs), config du SDK web Firebase (@firebase/util)
+  "protobufjs": false
+  "@firebase/util": false

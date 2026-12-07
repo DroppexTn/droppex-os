@@ -42,4 +42,8 @@ describe('parseEnv', () => {
       'https://b.test',
     ]);
   });
+
+  it('traite une clé Firebase vide comme absente (notifications désactivées)', () => {
+    expect(parseEnv({ ...valid, GOOGLE_APPLICATION_CREDENTIALS: '' }).GOOGLE_APPLICATION_CREDENTIALS).toBeUndefined();
+  });
 });
