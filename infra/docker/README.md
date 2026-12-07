@@ -1,0 +1,34 @@
+# infra/docker
+
+| Fichier | Rôle |
+| --- | --- |
+| `docker-compose.dev.yml` | Services du poste de développement (`pnpm infra:up`) |
+| `docker-compose.staging.yml` | Pré-production complète sur un serveur (DAT §16) |
+| `../../apps/api/Dockerfile` | Image du serveur (API, worker, migrations) |
+| `web.Dockerfile`, `nginx/` | Nginx et les deux sites |
+
+## Déployer la pré-production
+
+Sur le serveur (Linux, Docker et Compose, dépôt cloné, Node.js et pnpm) :
+
+1. `pnpm staging:env`, puis renseigner les trois noms de domaine dans `infra/docker/staging/.env`.
+2. Déposer le certificat HTTPS des trois domaines dans `infra/docker/staging/certs/` : `fullchain.pem` et `privkey.pem`.
+3. `pnpm staging:up` : construit les images, applique les migrations, puis démarre l'API, le worker et Nginx.
+
+`pnpm staging:down` arrête les conteneurs et garde les données.
+
+Essai local sans certificat officiel (certificat auto-signé, à ne jamais utiliser sur le serveur) :
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=preprod.test" \
+  -keyout infra/docker/staging/certs/privkey.pem -out infra/docker/staging/certs/fullchain.pem
+```
+
+## Pas encore en place
+
+- Déploiement automatique par GitHub Actions et registre d'images (DAT §16) : les images sont construites sur le serveur.
+- Obtention et renouvellement du certificat : dépendent des domaines et de l'hébergeur (AV-13).
+- Sauvegardes PostgreSQL et test de restauration trimestriel (DAT §16, AV-24).
+- Surveillance (Prometheus, Grafana) : retirée de la pré-production.
+- Envoi d'e-mails, Chromium dans le worker, mesures applicatives, Sentry, journaux JSON (pino).
+- `docker-compose.prod.yml`.

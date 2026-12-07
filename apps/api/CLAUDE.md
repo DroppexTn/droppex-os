@@ -1,0 +1,56 @@
+# apps/api — CLAUDE.md
+
+Serveur NestJS 12 (ESM). Voir aussi le `CLAUDE.md` racine (règles d'or, sources de vérité).
+
+## Aujourd'hui (squelette)
+
+- `src/main.api.ts` + `src/api.module.ts` : serveur HTTP, port 3000, `GET /health` (PostgreSQL, Redis, S3 : 200, ou 503 si l'un ne répond pas) et `GET /health/live` (processus seul, pour les conteneurs) dans `src/health/`.
+- `src/core/` : `config` (variables validées par Zod, jeton `ENV`), `database` (`PrismaService`), `redis` (`RedisService`), `storage` (`StorageService`, S3). `redis/` et `storage/` complètent l'arborescence du DAT §6. La transaction partagée (`nestjs-cls`) reste à ajouter avec le premier module métier.
+- Tests Vitest : `*.spec.ts` à côté du code, `test/*.int-spec.ts` avec les vrais services. Injecter avec `@Inject(...)` explicite.
+- `src/main.worker.ts` + `src/worker.module.ts` : worker vide (écrit « worker started »).
+- Prisma configuré (`prisma.config.ts`, `prisma/schema/`, un fichier par module) ; client généré dans `src/generated/prisma` (ignoré par git, `pnpm generate`).
+- Pas de table, pas d'auth, pas de module métier. Imports relatifs terminés par `.js`.
+
+## Cible (DAT §6 à §12) — à construire seulement quand c'est demandé
+
+**Un seul code, deux démarrages** : `main.api.ts` (REST + Socket.IO) et `main.worker.ts` (BullMQ, distribution des événements, tâches programmées).
+
+**Chemin d'une requête** (§6) : identité (jeton) → droit (`@Permission('ops.runsheet', 'WRITE')`, sinon 403) → anti-doublon (`Idempotency-Key`) → validation Zod (champ inconnu refusé) → action métier dans **une** transaction (filtre de périmètre, règles du domaine, écritures, événement dans `outbox`) → réponse sans les champs non autorisés → le worker distribue l'événement après commit.
+
+**Forme d'un module** (`src/modules/<module>/`) :
+
+| Dossier | Contenu | Règle |
+| --- | --- | --- |
+| `public/` | Façade et types d'événements | Seul dossier importable par un autre module |
+| `api/` | Contrôleurs REST, Socket.IO | Aucune règle métier |
+| `application/` | Une action métier par fichier (`*.command.ts`, `*.job.ts`) | Orchestration et transaction |
+| `domain/` | Machines à états, calculs, contrôles, erreurs | Pas de NestJS, pas de Prisma, pas d'horloge système |
+| `infrastructure/` | Accès Prisma, appels externes | Seul endroit qui touche la base |
+| `ownership.json` | Tables du module | Vérifié par un test |
+| `CLAUDE.md` | Objectif, tables, règles avec leurs numéros, événements, pièges | À créer avec le module |
+
+Les modules à règles fortes (`shipments`, `pickup`, `hub`, `lastmile`, `debrief`, `returns`, `offices`, `finance`, `care`) mettent toutes leurs règles dans `domain/`.
+
+**Prisma** : version 7, épinglée à `7.10.1` (`prisma` et `@prisma/client`, sans `^`), voir `docs/open-questions.md` n° 4. Connexion par l'adaptateur `@prisma/adapter-pg`. Les exemples TypeORM du skill `nestjs-best-practices` ne s'appliquent pas ici.
+
+**Règles techniques** (§6) :
+- Erreurs au format `application/problem+json` avec un `code` stable (`PARCEL_TRANSITION_NOT_ALLOWED`) ; jamais de détail technique.
+- Heure par l'horloge injectable, fuseau `Africa/Tunis` (cut-off 14h00, J+15…) ; fausse horloge dans les tests.
+- Toute valeur « ex. » lue par le service `settings`, jamais en dur.
+- Montants en millimes (BIGINT) ; formatage 0,000 DT.
+- Frontières vérifiées par le lint (imports seulement depuis `public/`) et par `ownership.json`.
+
+## Où lire
+
+| Sujet | DAT |
+| --- | --- |
+| Modules, responsabilités, qui appelle qui, échanges | §5 |
+| Arborescence complète du serveur, `core/` | §6 |
+| Tables, conventions, index | §7 |
+| Routes et conventions d'API | §8 |
+| Événements, salles Socket.IO, BullMQ, règles horaires, cache | §9 |
+| Authentification, rôles, droits, périmètres | §10 |
+| Sécurité, données personnelles | §11 |
+| Cycle de vie du colis, transitions, grand livre, anti-doublon, hors réseau | §12 |
+
+Règles métier : le SFD du module (correspondance dans `docs/spec/README.md`). Toute modification dans `finance`, `debrief` ou `identity` demande une relecture sécurité et code (DAT §17).

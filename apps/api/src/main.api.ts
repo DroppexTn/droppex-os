@@ -1,0 +1,16 @@
+import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { ApiModule } from './api.module.js';
+import { ENV } from './core/config/config.module.js';
+import type { Env } from './core/config/env.js';
+
+async function bootstrap(): Promise<void> {
+  const app = await NestFactory.create(ApiModule);
+  app.enableShutdownHooks();
+  const { PORT: port } = app.get<Env>(ENV);
+  await app.listen(port);
+  Logger.log(`API démarrée sur http://localhost:${port}`, 'Bootstrap');
+}
+
+await bootstrap();

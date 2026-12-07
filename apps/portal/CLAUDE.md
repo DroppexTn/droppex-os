@@ -1,0 +1,32 @@
+# apps/portal — CLAUDE.md
+
+Portail web des clients externes. Voir aussi le `CLAUDE.md` racine et `apps/backoffice/CLAUDE.md` (mêmes règles web).
+
+## Aujourd'hui (squelette)
+
+React + Vite, port 5173 (`src/main.tsx`, `src/App.tsx`). Pas de données, pas d'auth.
+
+## Cible (DAT §13)
+
+**Publics** : marchands **Dropship Lite** et **Pro Sender** et leurs équipes, gérants et agents de **Droppex Office**. Lite et Pro partagent le même code : les fonctions Pro sont visibles mais verrouillées chez Lite. L'Office a la même ergonomie que Dropship. Responsive et installable sur téléphone (AV-07 non tranché).
+
+**Un seul responsable par information** :
+
+| Bibliothèque | Responsable de | Interdit |
+| --- | --- | --- |
+| TanStack Query + client généré (Orval, `packages/api-client`) | Toutes les données du serveur | Appels écrits à la main |
+| Zustand | Session, sous-compte actif, mode sombre, réglages locaux | Copier des données du serveur |
+| React Hook Form + Zod | Formulaires, mêmes règles que le serveur | — |
+| TanStack Table | Grands tableaux, tri/filtres/pagination côté serveur | Filtrer des milliers de lignes dans le navigateur |
+| React Router | Pages par fonctionnalité, gardées par droits **et offre** | — |
+| Socket.IO client | Rafraîchir les bonnes données, sons | Servir de source de données |
+| i18next | Textes en français, montants 0,000 DT, heure de Tunisie | Texte écrit en dur |
+
+Filtres dans l'adresse de la page. Organisation par `src/features/<fonctionnalité>/` (dashboard, parcel-create, parcels, pickup-request, inbound-returns, imports, bank, complaints, live-rescue, team, shops, office-counter, office-cash, downloads, settings) ; une fonctionnalité n'importe jamais l'intérieur d'une autre (le commun va dans `src/shared/` ou `packages/ui`).
+
+**Comportements communs** : erreurs traduites depuis le code du serveur ; squelettes de chargement ; listes vides avec action suivante ; boutons désactivés pendant l'envoi ; identifiant anti-doublon sur chaque action importante ; les droits cachent ce qui n'est pas permis mais **le serveur reste seul juge**.
+
+## Où lire
+
+- Technique : DAT §13 (arborescence complète), §8 (API), §10 (droits).
+- Métier : DS-03 Dropship Lite, DS-04 Pro Sender, DS-05 Droppex Office (`docs/spec/`). Glossaire : DS-01.

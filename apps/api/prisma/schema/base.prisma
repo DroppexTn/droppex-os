@@ -1,0 +1,12 @@
+// Configuration commune. Les tables arrivent avec leurs modules : un fichier .prisma par module (DAT §6, §7).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

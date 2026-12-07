@@ -1,0 +1,86 @@
+# Les noms de domaine viennent de l'environnement (hébergeur et domaines non choisis, AV-13).
+
+# Résolution Docker revue régulièrement : un conteneur API redémarré change d'adresse
+resolver 127.0.0.11 valid=10s;
+
+upstream api {
+    zone api 64k;
+    server api-1:3000 resolve;
+    server api-2:3000 resolve;
+    keepalive 32;
+    # À l'arrivée de Socket.IO : prévoir des sessions collantes (ou le transport websocket seul)
+}
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      '';
+}
+
+server_tokens off;
+ssl_certificate     /etc/nginx/certs/fullchain.pem;
+ssl_certificate_key /etc/nginx/certs/privkey.pem;
+ssl_protocols       TLSv1.2 TLSv1.3;
+ssl_session_cache   shared:SSL:10m;
+
+server {
+    listen 80;
+    server_name ${PORTAL_DOMAIN} ${BACKOFFICE_DOMAIN} ${API_DOMAIN};
+    return 301 https://$host$request_uri;
+}
+
+# Nom inconnu : refusé
+server {
+    listen 443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${PORTAL_DOMAIN};
+    root /usr/share/nginx/portal;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    location /assets/ { expires 1y; try_files $uri =404; }
+    location / { expires -1; try_files $uri /index.html; }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${BACKOFFICE_DOMAIN};
+    root /usr/share/nginx/backoffice;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    location /assets/ { expires 1y; try_files $uri =404; }
+    location / { expires -1; try_files $uri /index.html; }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${API_DOMAIN};
+    client_max_body_size 1m; # les fichiers vont directement vers S3 (DAT §11)
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    location / {
+        proxy_pass http://api;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+    }
+}

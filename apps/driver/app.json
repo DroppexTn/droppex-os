@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Droppex Livreur",
+    "slug": "droppex-driver",
+    "scheme": "droppex-driver",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android", "ios"],
+    "android": {
+      "package": "com.droppex.driver"
+    },
+    "ios": {
+      "bundleIdentifier": "com.droppex.driver"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

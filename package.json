@@ -1,0 +1,27 @@
+{
+  "name": "droppex-os",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=!@droppex/driver",
+    "dev:driver": "pnpm --filter @droppex/driver dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "infra:up": "node infra/docker/init-env.mjs && docker compose -f infra/docker/docker-compose.dev.yml up -d --wait",
+    "infra:down": "docker compose -f infra/docker/docker-compose.dev.yml down",
+    "generate": "pnpm --filter @droppex/api generate",
+    "db:migrate:dev": "pnpm --filter @droppex/api db:migrate:dev",
+    "test": "turbo run test",
+    "test:int": "pnpm --filter @droppex/api test:int",
+    "staging:env": "node infra/docker/init-env.mjs staging",
+    "staging:up": "docker compose --env-file infra/docker/staging/.env -f infra/docker/docker-compose.staging.yml up -d --build --wait",
+    "staging:down": "docker compose --env-file infra/docker/staging/.env -f infra/docker/docker-compose.staging.yml down"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13"
+  }
+}

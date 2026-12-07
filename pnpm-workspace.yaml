@@ -1,0 +1,8 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Scripts d'installation autorisés (bloqués par défaut par pnpm)
+allowBuilds:
+  "@prisma/engines": true
+  "prisma": true

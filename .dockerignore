@@ -1,0 +1,15 @@
+.git
+.claude
+.agents
+.impeccable
+.turbo
+docs
+**/node_modules
+**/dist
+**/.turbo
+**/.expo
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+infra/docker/staging/certs
+apps/api/src/generated

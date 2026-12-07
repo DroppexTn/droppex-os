@@ -1,0 +1,126 @@
+# CLAUDE.md
+
+## Projet
+
+Droppex OS : plateforme logistique interne Droppex (Tunisie), conçue pour 10 000 colis/jour, 500 utilisateurs internes et 180 véhicules.
+Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
+
+**État actuel : squelette (étape 0 « Fondations » en cours, DAT §18)**, sans logique métier ni authentification. En place : Prisma 7 (aucune table, une migration `pg_trgm`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
+
+## Sources de vérité (à lire avant de coder)
+
+| Document | Rôle | Emplacement |
+| --- | --- | --- |
+| **SFD** : 10 cahiers fonctionnels officiels V5.0 (DS-01 à DS-10) | **Quoi** : fonctionnalités, écrans, règles métier (RG-…), formules (F-…), états | [docs/spec/](docs/spec/README.md) — **lecture seule, ne jamais modifier** |
+| **DAT** : cahier des charges technique V5 (v1.0, à valider par le maître d'ouvrage) | **Comment** : architecture, modules, données, API, sécurité, conventions, étapes, ambiguïtés | [docs/technical/cahier-technique-v5.md](docs/technical/cahier-technique-v5.md) (sommaire : [docs/technical/README.md](docs/technical/README.md)) |
+| Questions ouvertes et décisions | Ce qui n'est pas tranché ou a été décidé depuis | [docs/open-questions.md](docs/open-questions.md) |
+
+- Le métier vient des SFD ; le DAT n'en ajoute ni n'en retire rien. Si le DAT et un SFD divergent sur le métier, c'est le SFD qui fait foi, et l'écart va dans `docs/open-questions.md`.
+- Les SFD se contredisent sur quelques points (DAT §21) et 54 points sont non tranchés (OP-01..OP-21, AV-01..AV-33, DAT §20). **Ne jamais coder une « proposition par défaut » du DAT tant qu'elle n'est pas validée** dans `docs/open-questions.md`.
+- Les renvois « §x.y » du DAT visent le *Cahier unifié V5.0*, non fourni : retrouver le passage dans le SFD concerné (correspondance dans [docs/spec/README.md](docs/spec/README.md)).
+- Le DAT et les SFD sont gros : ne lire que la section utile (voir le tableau ci-dessous et les en-têtes `##`).
+
+### Quel document pour quelle tâche
+
+| Tâche | À lire |
+| --- | --- |
+| États du colis, codes, préfixes (S…, L…, R…, P…), abréviations | DS-01 (importé plus bas), DAT §12 « Cycle de vie du colis » |
+| Architecture, découpage en modules, qui appelle qui | DAT §3, §5, §6 |
+| Nouvelle table / migration | DAT §7 + SFD du module |
+| Nouvelle route d'API | DAT §8, §10 (droits) + SFD du module |
+| Temps réel, tâches de fond, règles horaires (heure de Tunisie) | DAT §9 |
+| Argent, grand livre, débrief, transactions, hors réseau | DAT §12 + DS-08 (débrief) / DS-07 (finance) |
+| Web (portal, backoffice) | DAT §13 + SFD de l'écran |
+| Application Livreur | DAT §14 + DS-06 |
+| Performance, infra, déploiement | DAT §15, §16 |
+| Conventions, organisation, méthode Claude Code | DAT §17 |
+| Ordre de développement, étape en cours | DAT §18 |
+| Tests | DAT §19 |
+
+## Les 8 règles d'or (DAT §1)
+
+1. **Un seul module change l'état d'un colis** (`shipments`). Chaque changement est tracé dans `parcel_events`.
+2. **L'argent est tenu dans un grand livre comptable**, sans jamais effacer d'écriture. Montants en millimes entiers (1 DT = 1 000).
+3. **Une action métier = une transaction PostgreSQL.**
+4. **Les réactions (SMS, alertes, écrans) passent par des événements** enregistrés dans la même transaction (outbox), donc jamais perdus.
+5. **Le livreur travaille sans réseau** grâce à une file d'actions chiffrée, revérifiée par le serveur.
+6. **Les droits sont vérifiés par le serveur** : fonction × niveau (Masqué, Lecture, Édition, Validation) × périmètre (agence, compte, Office, soi-même).
+7. **Toutes les valeurs « ex. » des cahiers sont des paramètres** modifiables, jamais écrites en dur.
+8. **Les formats de données sont écrits une seule fois** (Zod) et partagés entre serveur, web et mobile.
+
+## Carte des applications
+
+| Dossier | Paquet | Aujourd'hui | Cible (DAT) | SFD principaux |
+| --- | --- | --- | --- | --- |
+| `apps/api` | `@droppex/api` | NestJS 12, ESM ; `src/main.api.ts` (port 3000, `GET /health`), `src/main.worker.ts` | Monolithe modulaire : 18 modules métier + platform (§5, §6) | tous |
+| `apps/portal` | `@droppex/portal` | React + Vite, port 5173 | Dropship Lite, Pro Sender, Droppex Office (§13) | DS-03, DS-04, DS-05 |
+| `apps/backoffice` | `@droppex/backoffice` | React + Vite, port 5174 | Personnel siège et agences, postes du dépôt (§13) | DS-02, DS-07, DS-08, DS-09, DS-10 |
+| `apps/driver` | `@droppex/driver` | Expo SDK 58 + Expo Router, Android d'abord | Application Livreur hors réseau (§14) | DS-06 |
+| `packages/` | — | vide | `contracts`, `domain`, `api-client`, `ui`, `i18n`, `config` (§17) | — |
+
+Chaque application a son propre `CLAUDE.md`.
+
+## Modules serveur cibles (DAT §5)
+
+`identity`, `accounts`, `crm`, `geo`, `shipments` (seule machine à états du colis), `pickup`, `hub`, `lastmile`, `debrief`, `returns`, `offices`, `finance`, `care` (SAV), `fleet`, `hr`, `notifications`, `integrations`, `control-tower`, et `platform` (audit, documents, settings).
+Chaque module possède ses tables ; un autre module ne l'appelle que par son dossier `public/` (façade) ou réagit à ses événements ; jamais de dépendance en boucle (graphe en DAT §5).
+
+## Stack cible (DAT §4), à introduire étape par étape
+
+Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, React Hook Form, TanStack Table, Recharts, i18next. Serveur : NestJS, Prisma, PostgreSQL (+ pg_trgm), Redis, BullMQ, Socket.IO. Contrats : Zod + Orval. Mobile : Expo, FCM, expo-sqlite + SQLCipher, react-native-vision-camera, expo-location. Autres : S3, Chromium (PDF), ExcelJS, MapLibre, Sentry, pino, Prometheus/Grafana, Docker Compose + Nginx. RabbitMQ n'est pas retenu.
+
+## Écarts connus entre le squelette et le DAT
+
+- Lint : le squelette utilise **oxlint** ; le DAT prévoit ESLint (avec règle de frontières des modules) + Prettier. Non tranché (voir `docs/open-questions.md`).
+- `apps/api/src/api.module.ts` + `worker.module.ts` au lieu du `app.module.ts` du DAT §6.
+- Les paquets partagés, `.claude/rules`, `agents`, hooks, les skills propres au projet et `e2e/` du DAT §17 n'existent pas encore ; `infra/` n'a pas encore le Compose de production.
+- Commande `pnpm e2e` pas encore disponible ; `pnpm generate` ne génère que le client Prisma (pas encore le client d'API).
+
+## Commandes
+
+- `pnpm install`
+- `pnpm dev` (api + portal + backoffice), `pnpm dev:driver` (Expo)
+- `pnpm build`, `pnpm typecheck`, `pnpm lint`
+- `pnpm infra:up` / `pnpm infra:down` : PostgreSQL, Redis, S3, faux e-mail (Docker)
+- `pnpm test` (unitaires), `pnpm test:int` (demande `pnpm infra:up`)
+- `pnpm staging:env` / `staging:up` / `staging:down` : voir [infra/docker/README.md](infra/docker/README.md)
+- `pnpm db:migrate:dev` (migrations), `pnpm generate` (client Prisma)
+- Une seule app : `pnpm --filter @droppex/<nom> <script>`
+
+## Conventions de nommage (DAT §17)
+
+| Élément | Convention | Exemple |
+| --- | --- | --- |
+| Fichiers et dossiers | kebab-case | `transition-parcel.command.ts` |
+| Classes, types, composants React | PascalCase | `ParcelStateMachine` |
+| Variables et fonctions | camelCase | `codMillimes` |
+| Tables et colonnes PostgreSQL | snake_case, tables au pluriel | `parcel_events.occurred_at` |
+| Champs JSON de l'API | camelCase | `deliveryFeeMillimes` |
+| Routes de l'API | kebab-case, pluriel, verbes pour les actions | `POST /runsheets/{ref}/validate` |
+| Événements | `module.objet.action_au_passé` | `debrief.runsheet.closed` |
+| Fonctions de droits | `module.fonction` | `ops.debrief.financial` |
+| Codes d'erreur | MAJUSCULES_AVEC_TIRETS_BAS | `RUNSHEET_BLOCKED_VEHICLE_IN_MAINTENANCE` |
+| Codes métier | ceux des cahiers, jamais traduits | `EXCR`, `CHQ_AGENCE`, `RG-OP-02` |
+| Tests | commencent par le numéro de la règle | `RG-OP-02 cas A : …` |
+| Git | branches `feat/`, `fix/`, `chore/` ; Conventional Commits | `feat(lastmile): …` |
+
+Vocabulaire métier en français, comme dans les cahiers (EXCR, Runsheet, Chef Dépôt, DailyCash…) ; noms techniques (tables, routes, code) en anglais.
+
+## Règles
+
+- **Ne rien inventer de métier.** Chaque règle métier codée cite son numéro (RG-…, F-…, § du SFD). Toute règle, donnée ou comportement non spécifié, ou contradiction entre cahiers, va dans `docs/open-questions.md` au lieu d'être codé.
+- **Ne jamais modifier `docs/spec/**`** (copie des cahiers officiels). Le DAT (`docs/technical/`) n'est modifié que sur demande.
+- Pas de secret dans le dépôt : `.env.example` ne contient que des noms de variables ; ne jamais lire ni afficher `.env*`.
+- Aucune donnée personnelle dans les journaux ; ne jamais affaiblir un contrôle pour faire passer un test.
+- Dans `apps/api` (ESM), les imports relatifs se terminent par `.js`.
+
+## Méthode de travail (DAT §17)
+
+1. Lire la section du SFD et du DAT concernée et le `CLAUDE.md` de l'app ; vérifier `docs/open-questions.md`.
+2. Planifier ; le plan cite les numéros de règles et les sections.
+3. Construire, puis `pnpm typecheck` et `pnpm lint` jusqu'au vert.
+4. **Terminé** = types et contrôles verts, tests verts, documentation (CLAUDE.md du module ou de l'app) à jour, aucune question ouverte contournée.
+
+## Glossaire des états et codes (DS-01, importé)
+
+@docs/spec/ds-01-abreviations-etats-codes.md

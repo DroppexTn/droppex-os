@@ -1,0 +1,24 @@
+# apps/driver — CLAUDE.md
+
+Application mobile Livreur, React Native + Expo, Android en priorité. Voir aussi le `CLAUDE.md` racine.
+
+## Aujourd'hui (squelette)
+
+Expo SDK 58 + Expo Router (`app/_layout.tsx`, `app/index.tsx`). Lancement : `pnpm dev:driver`. Identifiant `com.droppex.driver` provisoire (question ouverte n° 1).
+
+## Cible (DAT §14)
+
+**Principe** : chaque geste du livreur est d'abord enregistré sur le téléphone, dans une base chiffrée (expo-sqlite + SQLCipher, clé dans expo-secure-store), puis envoyé au serveur dès que le réseau le permet. Le serveur revérifie chaque action.
+
+- **Aucun appel serveur direct depuis un écran** : chaque geste devient une action en file (ajout seulement) avec identifiant unique, heure du téléphone, position GPS et photos liées ; l'écran se met à jour immédiatement, même sans réseau.
+- **Synchronisation** dès le retour du réseau et toutes les 30 s (`POST /driver/sync`) : envoi des actions, résultat de chacune, changements venus du serveur. Conflits affichés au livreur et transmis au Chef Dépôt.
+- **Urgences** (STOP LIVRAISON, COD modifié, nouveau Pick-up) : Socket.IO si l'app est ouverte, FCM sinon, revérifiées à chaque synchronisation.
+- **Contrôles sur le téléphone, revérifiés par le serveur** : kilométrage ≥ dernier connu (RG-CARB-01) ; alerte multi-cartons au chargement ; échange impossible sans scan E… et photo (OP-13) ; « Retourné dépôt » grisé sans appel depuis l'app ou deux tentatives, motif obligatoire (AV-09) ; alerte à plus de 1 km de la délégation (AV-10) ; code à 5 lettres pour REX ; STOP LIVRAISON désactive la livraison (RG-SAV-ANNL) ; bandeau jaune si COD modifié.
+- **Aucune décision métier sur l'heure du téléphone seule** ; photos compressées (~200 Ko), chiffrées jusqu'à l'envoi direct vers S3 ; GPS toutes les 20 s, pause après 5 min d'arrêt ; base locale effacée à la déconnexion.
+
+**Écrans** : Morning Start (véhicule, kilométrage, Scan-to-Van), carte et liste (pins bleus / orange / violets), fiche colis (Smart Action Screen, 5 actions), Pick-up, caisse, Fast-Pass Débrief, performance. Arborescence cible : DAT §14.
+
+## Où lire
+
+- Technique : DAT §14, §12 « Actions hors réseau et conflits », §9 (temps réel).
+- Métier : DS-06 Application Livreur (`docs/spec/`) ; débrief : DS-08 §7 ; glossaire : DS-01.

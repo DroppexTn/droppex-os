@@ -1,0 +1,19 @@
+# Nginx avec les deux sites statiques (DAT §16). Contexte de construction : la racine du dépôt.
+FROM node:26.14.0-alpine AS build
+RUN npm install -g pnpm@12.26.0
+WORKDIR /repo
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY apps/portal/package.json apps/portal/
+COPY apps/backoffice/package.json apps/backoffice/
+RUN pnpm install --frozen-lockfile --filter "@droppex/portal..." --filter "@droppex/backoffice..."
+COPY apps/portal apps/portal
+COPY apps/backoffice apps/backoffice
+# Adresse publique de l'API, figée dans les sites à la construction
+ARG VITE_API_URL
+ENV VITE_API_URL=$VITE_API_URL
+RUN pnpm --filter @droppex/portal build && pnpm --filter @droppex/backoffice build
+
+FROM nginx:1.30-alpine
+COPY --from=build /repo/apps/portal/dist /usr/share/nginx/portal
+COPY --from=build /repo/apps/backoffice/dist /usr/share/nginx/backoffice
+COPY infra/docker/nginx/default.conf.template /etc/nginx/templates/
