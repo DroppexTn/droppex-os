@@ -17,10 +17,22 @@ enum CircuitZone {
   @@schema("geo")
 }
 
-/// Les 24 gouvernorats (code INS)
+/// Délai de livraison d'une zone (liste officielle Droppex, décision n° 42)
+enum DeliveryDelayKind {
+  HOURS
+  WEEKLY
+  OUT_OF_ZONE
+  UNDEFINED
+
+  @@schema("geo")
+}
+
+/// Les 24 gouvernorats. code : nom complet en MAJUSCULES et tiret bas (BEN_AROUS, décision n° 44)
 model Governorate {
   id          String       @id @default(uuid(7)) @db.Uuid
   code        String       @unique
+  /// Code INS (51, 13…), pour les imports et les échanges avec l'administration
+  insCode     String       @unique @map("ins_code")
   name        String
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -30,25 +42,35 @@ model Governorate {
   @@schema("geo")
 }
 
+/// Zone de livraison (liste officielle Droppex, décision n° 42) ; Ariana et Béja : délégations INS
 model Delegation {
-  id               String       @id @default(uuid(7)) @db.Uuid
-  governorateId    String       @map("governorate_id") @db.Uuid
-  name             String
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  governorateId      String            @map("governorate_id") @db.Uuid
+  name               String
   /// Centre de la délégation (contrôle de distance, AV-10 ouverte) : à fournir
-  centerLat        Decimal?     @map("center_lat") @db.Decimal(9, 6)
-  centerLng        Decimal?     @map("center_lng") @db.Decimal(9, 6)
+  centerLat          Decimal?          @map("center_lat") @db.Decimal(9, 6)
+  centerLng          Decimal?          @map("center_lng") @db.Decimal(9, 6)
   /// Agence de rattachement (DAT §7). Cohérence avec le circuit par défaut : question ouverte n° 32
-  branchId         String?      @map("branch_id") @db.Uuid
+  branchId           String?           @map("branch_id") @db.Uuid
   /// Circuit principal par défaut (DS-08 §5.1)
-  defaultCircuitId String?      @map("default_circuit_id") @db.Uuid
-  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
-  createdBy        String?      @map("created_by") @db.Uuid
-  version          Int          @default(1)
-  governorate      Governorate  @relation(fields: [governorateId], references: [id])
-  branch           Branch?      @relation(fields: [branchId], references: [id])
-  defaultCircuit   Circuit?     @relation(fields: [defaultCircuitId], references: [id])
-  localities       Locality[]
+  defaultCircuitId   String?           @map("default_circuit_id") @db.Uuid
+  /// Délai de livraison (liste officielle, décision n° 42) : heures min-max, ou passages par semaine
+  deliveryDelayKind  DeliveryDelayKind @default(UNDEFINED) @map("delivery_delay_kind")
+  deliveryMinHours   Int?              @map("delivery_min_hours")
+  deliveryMaxHours   Int?              @map("delivery_max_hours")
+  deliveriesPerWeek  Decimal?          @map("deliveries_per_week") @db.Decimal(4, 2)
+  /// Libellé exact de la liste officielle (« 24h /48 h », « 2 fois/semaine »…)
+  deliveryDelayLabel String?           @map("delivery_delay_label")
+  /// Zone retirée de la liste officielle : archivée, jamais supprimée (DAT §7)
+  archivedAt         DateTime?         @map("archived_at") @db.Timestamptz(3)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy          String?           @map("created_by") @db.Uuid
+  version            Int               @default(1)
+  governorate        Governorate       @relation(fields: [governorateId], references: [id])
+  branch             Branch?           @relation(fields: [branchId], references: [id])
+  defaultCircuit     Circuit?          @relation(fields: [defaultCircuitId], references: [id])
+  localities         Locality[]
 
   @@unique([governorateId, name])
   /// Recherche tolérante aux fautes (pg_trgm, DAT §4)
@@ -73,7 +95,7 @@ model Locality {
   @@schema("geo")
 }
 
-/// Hub et agences (DAT §7)
+/// Hub et agences (DAT §7). code : nom complet en MAJUSCULES et tiret bas (SIDI_BOUZID, décision n° 44)
 model Branch {
   id          String       @id @default(uuid(7)) @db.Uuid
   code        String       @unique

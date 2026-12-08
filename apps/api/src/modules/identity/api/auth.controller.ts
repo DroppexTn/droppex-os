@@ -14,11 +14,13 @@ import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
 import { API_PREFIX } from '../../../core/http/configure-http.js';
 import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
 import { LoginCommand } from '../application/login.command.js';
+import { ChangePasswordCommand } from '../application/change-password.command.js';
 import { MeQuery } from '../application/me.query.js';
 import { MfaCommand } from '../application/mfa.command.js';
 import { SessionCommand } from '../application/session.command.js';
 import type { ClientInfo, IssuedTokens } from '../application/session-issuer.js';
 import {
+  ChangePasswordBodySchema,
   LoginBodySchema,
   LoginResponseSchema,
   MeSchema,
@@ -66,6 +68,7 @@ export class AuthController {
     @Inject(MfaCommand) private readonly mfa: MfaCommand,
     @Inject(SessionCommand) private readonly sessions: SessionCommand,
     @Inject(MeQuery) private readonly me: MeQuery,
+    @Inject(ChangePasswordCommand) private readonly changePassword: ChangePasswordCommand,
   ) {}
 
   @Public()
@@ -143,6 +146,21 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     await this.sessions.logout(user.userId, user.sessionId);
+    response.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH });
+  }
+
+  @Post('auth/password')
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Changer son mot de passe ; coupe toutes ses sessions' })
+  @ApiNoContentResponse({ description: 'Mot de passe changé, se reconnecter' })
+  async password(
+    @CurrentUser() user: Principal,
+    @Body(new ZodValidationPipe(ChangePasswordBodySchema))
+    body: z.infer<typeof ChangePasswordBodySchema>,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.changePassword.execute(user.userId, body.currentPassword, body.newPassword);
     response.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH });
   }
 

@@ -30,6 +30,8 @@ interface RouteCase {
 }
 
 const code = () => `T-${randomUUID().slice(0, 8).toUpperCase()}`;
+/** Code d'agence : nom complet en MAJUSCULES et tiret bas (décision n° 44) */
+const branchCode = () => `T_${randomUUID().slice(0, 8).toUpperCase()}`;
 
 /** Toutes les routes protégées par `@Permission` ; le test échoue si une route manque ici. */
 const ROUTES: RouteCase[] = [
@@ -86,7 +88,7 @@ const ROUTES: RouteCase[] = [
     route: 'branches',
     request: async () => ({
       path: '/branches',
-      body: { code: code(), name: 'Agence test', kind: 'AGENCY' },
+      body: { code: branchCode(), name: 'Agence test', kind: 'AGENCY' },
     }),
   },
   {
@@ -153,7 +155,7 @@ function protectedRoutes(): { method: string; route: string; permission: Require
 beforeAll(async () => {
   api = await startApi();
   await resetData(api);
-  const branchA = await createBranch(api, 'T-MATRIX');
+  const branchA = await createBranch(api, 'T_MATRIX');
   context = {
     branchA,
     freshCircuit: async () => {

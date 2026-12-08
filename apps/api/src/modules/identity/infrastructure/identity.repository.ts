@@ -49,6 +49,19 @@ export class IdentityRepository {
     return this.db.user.update({ where: { id: userId }, data: { mfaEnabled: true } });
   }
 
+  /** Nouveau mot de passe : version d'autorisation incrémentée (jetons d'accès émis avant refusés). */
+  updatePassword(userId: string, passwordHash: string, at: Date) {
+    return this.db.user.update({
+      where: { id: userId },
+      data: {
+        passwordHash,
+        passwordChangedAt: at,
+        authVersion: { increment: 1 },
+        version: { increment: 1 },
+      },
+    });
+  }
+
   /** Coupe le compte : statut, version d'autorisation (jetons d'accès invalides), sessions révoquées. */
   async disableUser(userId: string, at: Date): Promise<void> {
     await this.db.user.update({

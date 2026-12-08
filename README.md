@@ -2,7 +2,7 @@
 
 Monorepo de la plateforme logistique interne Droppex : une API, deux applications web et une application mobile Livreur.
 
-> Étape actuelle : **squelette uniquement**. Aucune logique métier, aucune table, aucune authentification.
+> Étape actuelle : **étape 0 « Fondations »** (DAT §18). L'API a la connexion, les rôles, les droits et les périmètres (module `identity`) et le référentiel géographique (module `geo` : 24 gouvernorats, délégations, 8 agences, circuits). Aucun flux colis encore.
 
 ## Prérequis
 
@@ -15,14 +15,19 @@ Monorepo de la plateforme logistique interne Droppex : une API, deux application
 
 ```bash
 pnpm install
-pnpm infra:up          # crée infra/docker/.env (variables locales) et démarre les services ; voir .env.example
+pnpm infra:up          # crée infra/docker/.env (variables et clés locales) et démarre les services ; voir .env.example
+pnpm db:migrate:dev    # crée les tables
+pnpm db:seed           # charge les données de référence et les comptes par défaut
 ```
+
+`infra/docker/.env` contient aussi les clés du serveur (`JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `HMAC_KEY`, `DATA_ENCRYPTION_KEY`). Sur un fichier créé avant leur arrivée, `pnpm infra:up` les ajoute sans toucher aux valeurs existantes.
 
 ## Services de développement
 
 ```bash
 pnpm infra:up         # démarre les services ; crée infra/docker/.env au premier lancement
 pnpm db:migrate:dev   # applique les migrations et génère le client Prisma
+pnpm db:seed          # données de référence et comptes par défaut (relançable sans effet double)
 pnpm infra:down       # arrête les services (les données sont conservées)
 ```
 
@@ -36,6 +41,72 @@ pnpm infra:down       # arrête les services (les données sont conservées)
 
 Les identifiants sont dans `infra/docker/.env` (local, ignoré par git). Ils sont fixés à la première initialisation des volumes : si vous recréez ce fichier, PostgreSQL gardera l'ancien mot de passe.
 
+## Données et comptes par défaut
+
+`pnpm db:seed` charge, **dans tous les environnements** (production comprise) :
+
+- les 24 gouvernorats et leurs **310 zones de livraison**, chacune avec son dépôt et son délai : la liste officielle Droppex (`docs/livraison-ste.xlsx`, 294 zones), plus les délégations INS d’Ariana et de Béja, absentes du fichier (délai non défini). Délais : heures (« 24h », « 24h/48h »), passages par semaine (« 2 fois/semaine ») ou « hors zone ». Une zone retirée de la liste est archivée ;
+- les 8 agences Droppex, chaque délégation étant rattachée à l'agence de son gouvernorat :
+
+  | Code | Agence | Gouvernorats |
+  | --- | --- | --- |
+  | TUN | Agence Tunis | Bizerte, Tunis, Ben Arous, Manouba, Ariana |
+  | SOU | Agence Sousse (**hub central**) | Sousse, Zaghouan, Mahdia, Monastir, Kairouan |
+  | JEN | Agence Jendouba | Jendouba, Béja, Le Kef, Siliana |
+  | GAF | Agence Gafsa | Gafsa, Tozeur, Kébili |
+  | MED | Agence Médenine | Médenine, Tataouine, Gabès |
+  | SBZ | Agence Sidi Bouzid | Kasserine, Sidi Bouzid |
+  | NAB | Agence Nabeul | Nabeul |
+  | SFX | Agence Sfax | Sfax |
+
+- les 23 rôles livrés et leurs droits (matrice Ops DS-08 §1 ; Super Admin : tout) ;
+- 15 comptes par défaut, tous avec le mot de passe **`Admin123??`** (ou `SEED_DEFAULT_PASSWORD` si la variable est définie) :
+
+  | E-mail | Rôle | Périmètre |
+  | --- | --- | --- |
+  | `admin@droppex.com` | Super Admin / Direction | Global |
+  | `chef-depot@droppex.com` | Chef Dépôt | Hub Sousse |
+  | `magasinier@droppex.com` | Magasinier / Agent de quai | Hub Sousse |
+  | `agent-dispatch@droppex.com` | Agent Dispatch | Hub Sousse |
+  | `caissier-agence@droppex.com` | Caissier d'agence | Hub Sousse |
+  | `caissier-general@droppex.com` | Caissier général (siège) | Global |
+  | `finance@droppex.com` | Finance / Comptabilité siège | Global |
+  | `gestionnaire-parc@droppex.com` | Gestionnaire Parc | Global |
+  | `superviseur-sav@droppex.com` | Superviseur SAV | Global |
+  | `agent-sav@droppex.com` | Agent SAV | Global |
+  | `commercial@droppex.com` | Commercial | Hub Sousse |
+  | `directeur-commercial@droppex.com` | Directeur Commercial | Hub Sousse |
+  | `rh@droppex.com` | RH / DRH | Global |
+  | `chauffeur-linehaul@droppex.com` | Chauffeur Linehaul | Hub Sousse |
+  | `livreur@droppex.com` | Livreur | Hub Sousse (soi-même) |
+
+Seule la matrice Ops est transcrite : les rôles hors Opérations et Super Admin se connectent, mais n'ont encore aucun droit. Les comptes marchands et Office viendront avec leurs modules.
+
+**Première connexion**
+
+- Super Admin, Finance, RH et Gestionnaire Parc : double authentification obligatoire. La connexion répond `MFA_ENROLLMENT_REQUIRED` ; `POST /api/v1/auth/mfa/enroll` renvoie le secret à ajouter dans une application d'authentification (Google Authenticator, Microsoft Authenticator…), puis `POST /api/v1/auth/mfa/verify` termine la connexion avec le code à 6 chiffres.
+- Changer le mot de passe : `POST /api/v1/auth/password` `{ "currentPassword", "newPassword" }` (12 caractères minimum). Toutes les sessions du compte sont alors coupées.
+
+> ⚠️ **Production** : ce mot de passe est public (il est dans le dépôt). Changer celui de chaque compte dès la première connexion, ou définir `SEED_DEFAULT_PASSWORD` avant le premier seed. Le seed ne remplace jamais le mot de passe d'un compte existant (`docs/open-questions.md` n° 41).
+
+Autre compte : `pnpm --filter @droppex/api user:create --email … --name … --role <CODE> --scope GLOBAL|BRANCH [--branch SOU]` (mot de passe saisi sur l'entrée standard).
+
+## Connexion à l'API
+
+```bash
+curl -X POST http://localhost:3000/api/v1/auth/login \
+  -H 'content-type: application/json' \
+  -d '{"identifier":"chef-depot@droppex.com","password":"Admin123??"}'
+# { "status": "AUTHENTICATED", "accessToken": "…", "expiresIn": 600 }
+
+curl http://localhost:3000/api/v1/me -H 'authorization: Bearer <accessToken>'
+```
+
+- Toutes les routes sont sous `/api/v1` et demandent un jeton, sauf `/health`, la connexion et le renouvellement.
+- Jeton d'accès de 10 minutes. Le jeton de renouvellement est posé dans le cookie `droppex_refresh` (web) ; l'application mobile l'obtient dans le corps avec l'en-tête `x-droppex-client: mobile`. `POST /api/v1/auth/refresh` en donne un nouveau à chaque usage ; rejouer un ancien jeton coupe toute la session.
+- Erreurs au format `application/problem+json` avec un `code` stable (`AUTH_INVALID_CREDENTIALS`, `PERMISSION_DENIED`, `NOT_FOUND`…). Un objet hors du périmètre de l'utilisateur répond 404.
+- Swagger : <http://localhost:3000/docs> (bouton **Authorize** pour coller le jeton).
+
 ## Tests
 
 ```bash
@@ -43,13 +114,15 @@ pnpm test       # unitaires
 pnpm test:int   # avec les vrais services (pnpm infra:up d'abord)
 ```
 
+Les tests d'intégration travaillent dans une base séparée (`droppex_test`), créée, migrée et remplie automatiquement : ils ne touchent jamais aux données de développement. Ils vérifient notamment chaque route protégée avec chacun des rôles livrés.
+
 ## Notifications FCM (application Livreur)
 
 Une fois, dans la console Firebase (https://console.firebase.google.com) :
 
 1. Créer un projet (Google Analytics inutile), puis **Ajouter une application Android** avec le nom de paquet `com.droppex.driver`.
 2. Télécharger `google-services.json` dans `apps/driver/` (versionné : ce n'est pas un secret).
-3. **Paramètres du projet → Comptes de service → Générer une nouvelle clé privée.** Ranger ce fichier **hors du dépôt et hors de OneDrive** (ex. `C:secretsdroppex-firebase-dev.json`) et ajouter `GOOGLE_APPLICATION_CREDENTIALS=<chemin>` dans `infra/docker/.env`. C'est un secret : ne jamais le partager ni le committer.
+3. **Paramètres du projet → Comptes de service → Générer une nouvelle clé privée.** Ranger ce fichier **hors du dépôt et hors de OneDrive** (ex. `C:\secrets\droppex-firebase-dev.json`) et ajouter `GOOGLE_APPLICATION_CREDENTIALS=<chemin>` dans `infra/docker/.env`. C'est un secret : ne jamais le partager ni le committer.
 4. **Paramètres du projet → Cloud Messaging** : vérifier que l'API Firebase Cloud Messaging (V1) est activée.
 
 Les notifications ne marchent pas dans Expo Go : installer un build de développement.
@@ -73,7 +146,7 @@ Voir [infra/docker/README.md](infra/docker/README.md).
 | `apps/portal`     | `@droppex/portal`     | React 19 + Vite 8 (portail clients)      | 5173         |
 | `apps/backoffice` | `@droppex/backoffice` | React 19 + Vite 8 (back-office personnel)| 5174         |
 | `apps/driver`     | `@droppex/driver`     | React Native + Expo SDK 58, Expo Router  | Android d'abord |
-| `packages/`       | —                     | Paquets partagés (vide pour l'instant)   | —            |
+| `packages/ui`     | `@droppex/ui`         | Composants shadcn/ui + thème Droppex     | —            |
 
 ## Lancer
 
@@ -84,7 +157,7 @@ pnpm dev
 ```
 
 - Documentation de l'API (Swagger) : <http://localhost:3000/docs>
-- API : <http://localhost:3000/health> renvoie l'état de PostgreSQL, Redis et S3 (`pnpm infra:up` d'abord)
+- API : <http://localhost:3000/health> renvoie l'état de PostgreSQL, Redis et S3 (`pnpm infra:up` d'abord) ; routes métier sous <http://localhost:3000/api/v1>
 - Portail : <http://localhost:5173>
 - Back-office : <http://localhost:5174>
 
@@ -110,6 +183,8 @@ pnpm --filter @droppex/driver android:run  # ouvre directement sur l'émulateur 
 
 ```bash
 pnpm --filter @droppex/api build
+pnpm --filter @droppex/api db:migrate:deploy   # migrations, sans en créer
+node apps/api/dist/cli/seed.js                 # données et comptes par défaut (voir plus haut)
 pnpm --filter @droppex/api start          # node dist/main.api.js (variables d'environnement à fournir)
 pnpm --filter @droppex/api start:worker   # node dist/main.worker.js
 ```
@@ -124,6 +199,10 @@ pnpm --filter @droppex/api start:worker   # node dist/main.worker.js
 | `pnpm typecheck` | Vérification TypeScript stricte de toutes les applications   |
 | `pnpm lint`      | Lint (ESLint) de toutes les applications et des scripts de la racine (`lint:root`) |
 | `pnpm format`    | Mise en forme (Prettier) de tout le dépôt ; `format:check` pour contrôler |
+| `pnpm test` / `pnpm test:int` | Tests unitaires / d'intégration (base `droppex_test`) |
+| `pnpm db:migrate:dev` | Applique les migrations et génère le client Prisma |
+| `pnpm db:seed`   | Données de référence et comptes par défaut (relançable) |
+| `pnpm infra:up` / `infra:down` | Démarre / arrête les services de développement |
 
 Chaque application expose aussi `dev`, `build`, `typecheck` et `lint`.
 

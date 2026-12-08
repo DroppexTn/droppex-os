@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { BRANCH_KINDS, CIRCUIT_ZONES, WEEKDAYS } from '../domain/geo.js';
+import { DELIVERY_DELAY_KINDS } from '../domain/delivery-delay.js';
+import { BRANCH_KINDS, CIRCUIT_ZONES, READABLE_CODE, WEEKDAYS } from '../domain/geo.js';
 
 // Formats des routes du référentiel géographique (règle d'or n° 8). Entrées : z.strictObject.
 
@@ -10,16 +11,30 @@ const weekday = z
   .number()
   .int()
   .refine((d) => (WEEKDAYS as readonly number[]).includes(d), 'jour ISO 1 à 7');
-/** Code court en majuscules (ex. SOU, TUN-04) */
+/** Code de circuit court en majuscules (ex. SOU-01) */
 const code = z
   .string()
   .trim()
   .min(2)
   .max(20)
   .regex(/^[A-Z0-9-]+$/, 'majuscules, chiffres et tirets');
+/** Code de gouvernorat ou d'agence : nom complet en MAJUSCULES et tiret bas (SIDI_BOUZID, décision n° 44) */
+export const ReadableCodeSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(40)
+  .regex(READABLE_CODE, 'nom complet en MAJUSCULES et tiret bas (ex. SIDI_BOUZID)');
 const name = z.string().trim().min(2).max(120);
 
-export const GovernorateSchema = z.object({ id: uuid, code: z.string(), name: z.string() });
+export const GovernorateSchema = z.object({
+  id: uuid,
+  /** Nom complet en MAJUSCULES et tiret bas (BEN_AROUS) */
+  code: z.string(),
+  /** Code INS (13) */
+  insCode: z.string(),
+  name: z.string(),
+});
 
 export const DelegationSchema = z.object({
   id: uuid,
@@ -29,6 +44,17 @@ export const DelegationSchema = z.object({
   centerLng: z.number().nullable(),
   branchId: uuid.nullable(),
   defaultCircuitId: uuid.nullable(),
+  /** Délai de livraison (liste officielle Droppex, décision n° 42) */
+  delivery: z.object({
+    kind: z.enum(DELIVERY_DELAY_KINDS),
+    minHours: z.number().int().nullable(),
+    maxHours: z.number().int().nullable(),
+    perWeek: z
+      .number()
+      .nullable()
+      .describe('passages par semaine (0,5 = une fois toutes les deux semaines)'),
+    label: z.string().nullable().describe('libellé exact de la liste officielle'),
+  }),
   version: z.number().int(),
 });
 export type DelegationDto = z.infer<typeof DelegationSchema>;
@@ -61,7 +87,7 @@ export const BranchSchema = z.object({
 export type BranchDto = z.infer<typeof BranchSchema>;
 
 export const CreateBranchBodySchema = z.strictObject({
-  code,
+  code: ReadableCodeSchema,
   name,
   kind: z.enum(BRANCH_KINDS),
   address: z.string().trim().max(250).optional(),

@@ -1,3 +1,5 @@
+import type { DeliveryDelay } from './delivery-delay.js';
+
 /**
  * Référentiel géographique (DS-02 §2.1 « Table Maîtresse de Découpage Territorial Tunisien »,
  * DS-08 §5.1 « Paramétrage de la Matrice des Circuits », DAT §7 « geo »).
@@ -29,4 +31,24 @@ export interface DelegationRouting {
   governorateId: string;
   branchId: string | null;
   defaultCircuitId: string | null;
+  /** Délai de livraison de la zone (liste officielle, décision n° 42) */
+  delivery: DeliveryDelay;
+  /** Zone retirée de la liste officielle */
+  archived: boolean;
 }
+
+/**
+ * Code lisible d'un gouvernorat ou d'une agence (décision n° 44) : nom complet en MAJUSCULES, sans
+ * accent, mots séparés par un tiret bas. « Ben Arous » → BEN_AROUS, « Médenine » → MEDENINE.
+ */
+export function toCode(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+/** Format d'un code de gouvernorat ou d'agence. */
+export const READABLE_CODE = /^[A-Z][A-Z0-9_]*$/;

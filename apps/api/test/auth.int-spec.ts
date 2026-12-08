@@ -2,7 +2,6 @@
 // Connexion, double authentification, sessions (DAT §10, §11).
 import { io } from 'socket.io-client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { setupRealtime } from '../src/core/realtime/setup-realtime.js';
 import { IdentityFacade } from '../src/modules/identity/public/identity.facade.js';
 import {
   PASSWORD,
@@ -304,7 +303,7 @@ describe('DAT §10 jetons de renouvellement', () => {
 
 describe('GET /me', () => {
   it('renvoie profil, droits effectifs et périmètres, sans le secret ni l’empreinte du mot de passe', async () => {
-    const branchId = await createBranch(api, 'T-ME');
+    const branchId = await createBranch(api, 'T_ME');
     const user = await createUser(api, {
       roles: ['MAGASINIER', 'CAISSIER_AGENCE'],
       scope: { branchIds: [branchId] },
@@ -332,44 +331,84 @@ describe('GET /me', () => {
 
 describe('DAT §9 temps réel', () => {
   it('accepte un jeton d’accès valide et place la connexion dans ses salles d’agence', async () => {
-    const realtime = await (async () => {
-      const { Test } = await import('@nestjs/testing');
-      const { ApiModule } = await import('../src/api.module.js');
-      const app = (
-        await Test.createTestingModule({ imports: [ApiModule] }).compile()
-      ).createNestApplication({ logger: false });
-      setupRealtime(app);
-      await app.listen(0, '127.0.0.1');
-      return { app, url: await app.getUrl() };
-    })();
-    try {
-      const branchId = await createBranch(api, 'T-RT');
-      const user = await createUser(api, {
-        roles: ['CHEF_DEPOT'],
-        scope: { branchIds: [branchId] },
-      });
-      const token = await login(api, user.email);
-      const socket = io(realtime.url, {
-        transports: ['websocket'],
-        auth: { token },
-        reconnection: false,
-      });
-      await new Promise<void>((resolve, reject) => {
-        socket.once('connect', () => resolve());
-        socket.once('connect_error', reject);
-      });
-      socket.disconnect();
+    const branchId = await createBranch(api, 'T_RT');
+    const user = await createUser(api, {
+      roles: ['CHEF_DEPOT'],
+      scope: { branchIds: [branchId] },
+    });
+    const token = await login(api, user.email);
+    const socket = io(api.origin, {
+      transports: ['websocket'],
+      auth: { token },
+      reconnection: false,
+    });
+    await new Promise<void>((resolve, reject) => {
+      socket.once('connect', () => resolve());
+      socket.once('connect_error', reject);
+    });
+    socket.disconnect();
 
-      const refused = io(realtime.url, {
-        transports: ['websocket'],
-        auth: { token: 'faux' },
-        reconnection: false,
-      });
-      const error = await new Promise<Error>((resolve) => refused.once('connect_error', resolve));
-      expect(error.message).toBe('AUTH_REQUIRED');
-      refused.disconnect();
-    } finally {
-      await realtime.app.close();
-    }
+    const refused = io(api.origin, {
+      transports: ['websocket'],
+      auth: { token: 'faux' },
+      reconnection: false,
+    });
+    const error = await new Promise<Error>((resolve) => refused.once('connect_error', resolve));
+    expect(error.message).toBe('AUTH_REQUIRED');
+    refused.disconnect();
+  });
+});
+
+describe('DAT §10 changement de mot de passe', () => {
+  it('refuse un mot de passe actuel faux (401) ou un nouveau mot de passe trop faible (422)', async () => {
+    const user = await createUser(api, { roles: ['CHEF_DEPOT'] });
+    const token = await login(api, user.email);
+    const wrong = await call(api, 'POST', '/auth/password', {
+      token,
+      body: { currentPassword: 'faux', newPassword: 'Une autre phrase de passe 2026' },
+    });
+    expect(wrong.status).toBe(401);
+    const weak = await call(api, 'POST', '/auth/password', {
+      token,
+      body: { currentPassword: PASSWORD, newPassword: 'court' },
+    });
+    expect(weak.status).toBe(422);
+    expect(weak.body).toMatchObject({
+      code: 'PASSWORD_POLICY_VIOLATED',
+      errors: [{ path: 'newPassword', message: 'TOO_SHORT' }],
+    });
+  });
+
+  it('change le mot de passe et coupe toutes les sessions', async () => {
+    const user = await createUser(api, { roles: ['CHEF_DEPOT'] });
+    const other = await call<{ refreshToken: string }>(api, 'POST', '/auth/login', {
+      body: { identifier: user.email, password: PASSWORD },
+      headers: mobile,
+    });
+    const token = await login(api, user.email);
+    const newPassword = 'Une autre phrase de passe 2026';
+    const changed = await call(api, 'POST', '/auth/password', {
+      token,
+      body: { currentPassword: PASSWORD, newPassword },
+    });
+    expect(changed.status).toBe(204);
+    expect((await call(api, 'GET', '/me', { token })).status).toBe(401);
+    expect(
+      (
+        await call(api, 'POST', '/auth/refresh', {
+          body: { refreshToken: other.body.refreshToken },
+          headers: mobile,
+        })
+      ).status,
+    ).toBe(401);
+    const relogin = await call(api, 'POST', '/auth/login', {
+      body: { identifier: user.email, password: newPassword },
+    });
+    expect(relogin.status).toBe(200);
+    expect(
+      await api.prisma.auditLog.count({
+        where: { action: 'identity.user.password_changed', targetId: user.id },
+      }),
+    ).toBe(1);
   });
 });

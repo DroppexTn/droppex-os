@@ -7,6 +7,7 @@ import { ApiModule } from '../src/api.module.js';
 import { CryptoService } from '../src/core/crypto/crypto.service.js';
 import { PrismaService } from '../src/core/database/prisma.service.js';
 import { configureHttp } from '../src/core/http/configure-http.js';
+import { setupRealtime } from '../src/core/realtime/setup-realtime.js';
 import { RedisService } from '../src/core/redis/redis.service.js';
 import { SettingsService } from '../src/core/settings/settings.service.js';
 import { base32Decode, hotp, totpStep } from '../src/modules/identity/domain/totp.js';
@@ -15,6 +16,9 @@ export const PASSWORD = 'Une phrase de passe solide 2026';
 
 export interface TestApi {
   app: INestApplication;
+  /** Racine du serveur (temps réel) */
+  origin: string;
+  /** Racine de l'API : origin + /api/v1 */
   url: string;
   prisma: PrismaService;
   redis: RedisService;
@@ -25,9 +29,12 @@ export async function startApi(): Promise<TestApi> {
   const moduleRef = await Test.createTestingModule({ imports: [ApiModule] }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
   configureHttp(app);
+  // Une seule application par fichier de test : @Transactional (nestjs-cls) garde une instance statique
+  setupRealtime(app);
   await app.listen(0, '127.0.0.1');
   return {
     app,
+    origin: await app.getUrl(),
     url: `${await app.getUrl()}/api/v1`,
     prisma: app.get(PrismaService),
     redis: app.get(RedisService),
@@ -48,6 +55,8 @@ export async function resetData(api: TestApi): Promise<void> {
   await api.prisma.$executeRawUnsafe('DELETE FROM geo.circuit_open_days');
   await api.prisma.$executeRawUnsafe('DELETE FROM geo.circuits');
   await api.prisma.$executeRawUnsafe('DELETE FROM geo.branches');
+  // Le référentiel a changé sans passer par l'API : cache geo invalidé
+  await api.redis.client.incr('droppex:geo:cache-version');
   const keys = await api.redis.client.keys('droppex:limit:*');
   if (keys.length > 0) await api.redis.client.del(...keys);
   api.app.get(SettingsService).clear();

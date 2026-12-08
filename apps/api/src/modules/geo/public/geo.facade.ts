@@ -3,6 +3,7 @@ import type { DelegationRouting } from '../domain/geo.js';
 import { GeoRepository, toBranchDto } from '../infrastructure/geo.repository.js';
 
 export type { DelegationRouting } from '../domain/geo.js';
+export type { DeliveryDelay, DeliveryDelayKind } from '../domain/delivery-delay.js';
 
 /** Résumé d'une agence pour les autres modules. */
 export interface BranchSummary {

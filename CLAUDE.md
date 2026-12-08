@@ -78,7 +78,7 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 - Les autres paquets partagés (`contracts`, `domain`, `api-client`, `i18n`, `config`), `.claude/rules`, `agents`, hooks, les skills propres au projet et `e2e/` du DAT §17 n'existent pas encore ; `infra/` n'a pas encore le Compose de production.
 - Commande `pnpm e2e` pas encore disponible ; `pnpm generate` ne génère que le client Prisma (pas encore le client d'API).
 - Catalogue des fonctions de droits et rôles livrés dans `apps/api/src/modules/identity/public/` et non dans `packages/contracts/permissions` (DAT §10) ; colonnes ajoutées au DAT §7 (`users.auth_version`, `users.mfa_enabled`, `users.display_name`, `roles.code`, `roles.mfa_required`).
-- Connexion par matricule absente (question n° 31) ; administration des accès par l'API absente (AV-39) : comptes créés par `user:create`.
+- Connexion par matricule absente (question n° 31) ; administration des accès par l'API absente (AV-39) : comptes créés par le seed (`admin@droppex.com` et un compte par rôle du personnel, mot de passe `Admin123??`, décision n° 41) ou par `user:create`.
 
 ## Commandes
 

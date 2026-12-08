@@ -11,6 +11,12 @@ export const LoginBodySchema = z.strictObject({
 });
 export type LoginBody = z.infer<typeof LoginBodySchema>;
 
+/** Changement de son mot de passe (DAT §10) */
+export const ChangePasswordBodySchema = z.strictObject({
+  currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+  newPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+});
+
 export const MfaEnrollBodySchema = z.strictObject({ challengeToken: z.string().min(1).max(2_000) });
 export const MfaVerifyBodySchema = z.strictObject({
   challengeToken: z.string().min(1).max(2_000),

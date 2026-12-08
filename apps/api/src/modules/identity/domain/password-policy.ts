@@ -76,7 +76,13 @@ const COMMON_PASSWORDS = new Set([
   'motdepasse1234',
 ]);
 
-export type PasswordViolation = 'TOO_SHORT' | 'TOO_LONG' | 'TOO_COMMON' | 'CONTAINS_IDENTIFIER';
+export type PasswordViolation =
+  | 'TOO_SHORT'
+  | 'TOO_LONG'
+  | 'TOO_COMMON'
+  | 'CONTAINS_IDENTIFIER'
+  // Changement : identique à l'actuel
+  | 'SAME_AS_CURRENT';
 
 /** Au-delà, le calcul argon2 deviendrait une porte de saturation. */
 export const PASSWORD_MAX_LENGTH = 128;

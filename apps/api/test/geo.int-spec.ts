@@ -33,13 +33,18 @@ describe('référentiel (lecture : connecté, DAT §8)', () => {
     const governorates = await call<{ code: string }[]>(api, 'GET', '/geo/governorates', { token });
     expect(governorates.status).toBe(200);
     expect(governorates.body).toHaveLength(24);
-    const sousse = await call<{ name: string }[]>(api, 'GET', '/geo/governorates/41/delegations', {
-      token,
-    });
-    expect(sousse.body.map((d) => d.name)).toContain('Hammam Sousse');
-    expect((await call(api, 'GET', '/geo/governorates/99/delegations', { token })).status).toBe(
-      404,
+    const sousse = await call<{ name: string }[]>(
+      api,
+      'GET',
+      '/geo/governorates/SOUSSE/delegations',
+      {
+        token,
+      },
     );
+    expect(sousse.body.map((d) => d.name)).toContain('Hammam Sousse');
+    expect(
+      (await call(api, 'GET', '/geo/governorates/INCONNU/delegations', { token })).status,
+    ).toBe(404);
   });
 
   it('DAT §4 recherche tolérante aux fautes (pg_trgm)', async () => {
@@ -65,7 +70,7 @@ describe('référentiel (lecture : connecté, DAT §8)', () => {
       (
         await call(api, 'POST', '/branches', {
           token,
-          body: { code: 'T-CACHE', name: 'Agence cache', kind: 'AGENCY' },
+          body: { code: 'T_CACHE', name: 'Agence cache', kind: 'AGENCY' },
         })
       ).status,
     ).toBe(201);
@@ -75,8 +80,8 @@ describe('référentiel (lecture : connecté, DAT §8)', () => {
 
 describe('circuits (DS-08 §5.1, décision n° 38)', () => {
   it('DAT §10 hors périmètre : 404, comme si l’agence n’existait pas', async () => {
-    const branchA = await createBranch(api, 'T-A');
-    const branchB = await createBranch(api, 'T-B');
+    const branchA = await createBranch(api, 'T_A');
+    const branchB = await createBranch(api, 'T_B');
     const circuitB = await api.prisma.circuit.create({
       data: { branchId: branchB, code: 'B-01', name: 'B', zone: 'A' },
     });
@@ -92,8 +97,8 @@ describe('circuits (DS-08 §5.1, décision n° 38)', () => {
   });
 
   it('sans agence précisée, ne liste que les circuits du périmètre', async () => {
-    const branchA = await createBranch(api, 'T-A');
-    const branchB = await createBranch(api, 'T-B');
+    const branchA = await createBranch(api, 'T_A');
+    const branchB = await createBranch(api, 'T_B');
     await api.prisma.circuit.create({
       data: { branchId: branchA, code: 'A-01', name: 'A', zone: 'A' },
     });
@@ -106,7 +111,7 @@ describe('circuits (DS-08 §5.1, décision n° 38)', () => {
   });
 
   it('crée un circuit avec ses jours de passage, puis refuse un code déjà pris (409)', async () => {
-    const branchA = await createBranch(api, 'T-A');
+    const branchA = await createBranch(api, 'T_A');
     const token = await userToken(['AGENT_DISPATCH'], [branchA]);
     const body = {
       branchId: branchA,
@@ -127,7 +132,7 @@ describe('circuits (DS-08 §5.1, décision n° 38)', () => {
   });
 
   it('DAT §8 modification concurrente : 409 VERSION_CONFLICT', async () => {
-    const branchA = await createBranch(api, 'T-A');
+    const branchA = await createBranch(api, 'T_A');
     const circuit = await api.prisma.circuit.create({
       data: { branchId: branchA, code: 'A-01', name: 'A', zone: 'A' },
     });
@@ -147,7 +152,7 @@ describe('circuits (DS-08 §5.1, décision n° 38)', () => {
   });
 
   it('archive sans supprimer, et trace chaque écriture dans audit_log', async () => {
-    const branchA = await createBranch(api, 'T-A');
+    const branchA = await createBranch(api, 'T_A');
     const circuit = await api.prisma.circuit.create({
       data: { branchId: branchA, code: 'A-01', name: 'A', zone: 'A' },
     });
@@ -171,7 +176,7 @@ describe('circuits (DS-08 §5.1, décision n° 38)', () => {
   });
 
   it('DAT §11 le journal d’audit refuse toute modification', async () => {
-    const branchA = await createBranch(api, 'T-A');
+    const branchA = await createBranch(api, 'T_A');
     const token = await userToken(['CHEF_DEPOT'], [branchA]);
     await call(api, 'POST', '/circuits', {
       token,
@@ -181,5 +186,33 @@ describe('circuits (DS-08 §5.1, décision n° 38)', () => {
       api.prisma.auditLog.updateMany({ data: { action: 'falsifié' } }),
     ).rejects.toThrow();
     await expect(api.prisma.auditLog.deleteMany({})).rejects.toThrow();
+  });
+});
+
+describe('décision n° 44 : codes en nom complet', () => {
+  it('renvoie le code lisible et le code INS, et refuse un code d’agence abrégé', async () => {
+    const admin = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    const token = await api.app
+      .get((await import('../src/core/auth/token.service.js')).TokenService)
+      .signAccess({ userId: admin.id, sessionId: crypto.randomUUID(), authVersion: 1 }, 600);
+    const governorates = await call<{ code: string; insCode: string }[]>(
+      api,
+      'GET',
+      '/geo/governorates',
+      { token },
+    );
+    expect(governorates.body).toContainEqual(
+      expect.objectContaining({ code: 'BEN_AROUS', insCode: '13' }),
+    );
+    const zones = await call<unknown[]>(api, 'GET', '/geo/governorates/BEN_AROUS/delegations', {
+      token,
+    });
+    expect(zones.status).toBe(200);
+    expect(zones.body.length).toBeGreaterThan(0);
+    const abbreviated = await call(api, 'POST', '/branches', {
+      token,
+      body: { code: 'TUN-2', name: 'Agence abrégée', kind: 'AGENCY' },
+    });
+    expect(abbreviated.status).toBe(400);
   });
 });

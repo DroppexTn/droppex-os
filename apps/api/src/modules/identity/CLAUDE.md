@@ -15,13 +15,14 @@ Plus tard : `pin_*` et `elevations` (étape 1, AV-06, OP-19), `devices` (App Liv
 
 ## Routes (`/api/v1`)
 
-| Route | Accès |
-| --- | --- |
-| `POST /auth/login` | public : e-mail ou téléphone + mot de passe (matricule : question n° 31) |
-| `POST /auth/mfa/enroll`, `POST /auth/mfa/verify` | public, avec le jeton de défi renvoyé par la connexion |
-| `POST /auth/refresh` | public : cookie `droppex_refresh` (web) ou corps avec l'en-tête `x-droppex-client: mobile` |
-| `POST /auth/logout` | connecté : révoque la famille de jetons de la connexion |
-| `GET /me` | connecté : profil, droits effectifs, périmètres |
+| Route                                            | Accès                                                                                                   |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `POST /auth/login`                               | public : e-mail ou téléphone + mot de passe (matricule : question n° 31)                                |
+| `POST /auth/mfa/enroll`, `POST /auth/mfa/verify` | public, avec le jeton de défi renvoyé par la connexion                                                  |
+| `POST /auth/refresh`                             | public : cookie `droppex_refresh` (web) ou corps avec l'en-tête `x-droppex-client: mobile`              |
+| `POST /auth/password`                            | connecté : changer son mot de passe (actuel + nouveau, politique appliquée) ; coupe toutes ses sessions |
+| `POST /auth/logout`                              | connecté : révoque la famille de jetons de la connexion                                                 |
+| `GET /me`                                        | connecté : profil, droits effectifs, périmètres                                                         |
 
 ## Règles (avec leurs sources)
 
@@ -33,6 +34,10 @@ Plus tard : `pin_*` et `elevations` (étape 1, AV-06, OP-19), `devices` (App Liv
 - Blocage progressif (question n° 33, valeurs provisoires) : compteurs Redis par empreinte d'identifiant et par IP ; durée doublée à chaque palier. Même réponse `AUTH_INVALID_CREDENTIALS` pour un identifiant inconnu, un compte coupé ou un mauvais mot de passe.
 - Changer un rôle, un périmètre, le mot de passe ou le statut : incrémenter `auth_version` et appeler `PrincipalCache.invalidate` (DAT §10 « coupe les sessions »). `IdentityFacade.disableUser` le fait déjà.
 - Audit : `identity.user.logged_in`, `login_failed`, `mfa_enabled`, `mfa_failed`, `logged_out`, `disabled`, `identity.session.reuse_detected`.
+
+## Comptes par défaut
+
+`src/cli/seed-reference.ts` `seedDefaultUsers` (appelé par `pnpm db:seed`, tous environnements, décision n° 41) : `admin@droppex.com` et un compte par rôle STAFF et DRIVER (`<code-du-rôle>@droppex.com`), hub SOU pour les périmètres d'agence ; les livreurs (DRIVER) sont rattachés à SOU, le livreur gardant aussi SELF. Mot de passe `Admin123??` ou `SEED_DEFAULT_PASSWORD`, sans contrôle de la politique (exception voulue). Un compte existant n'est jamais modifié.
 
 ## Outils
 

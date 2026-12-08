@@ -4,30 +4,30 @@ Couche basse (DAT §5) : appelé par tous, n'appelle aucun autre module. Sources
 
 ## Tables (schéma PostgreSQL `geo`, `ownership.json`)
 
-| Table | Rôle |
-| --- | --- |
-| `governorates` | Les 24 gouvernorats (code INS) |
-| `delegations` | 264 délégations ; agence de rattachement, circuit principal par défaut, centre (lat/lng, AV-10) ; index trigramme sur le nom |
-| `localities` | Localités et codes postaux : vides, usage non défini (question n° 34) |
-| `branches` | Hub et agences (`HUB`, `AGENCY`), archivables |
-| `circuits` | Circuits d'une agence, zone A/B/C, archivables ; code unique par agence |
-| `circuit_open_days` | Jours de passage, jour ISO 1 (lundi) à 7 |
+| Table               | Rôle                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `governorates`      | Les 24 gouvernorats (code INS)                                                                                                                                                                                                                                                                                                                                   |
+| `delegations`       | **Zones de livraison** (liste officielle Droppex, décision n° 42 ; nom technique gardé) : 310 zones, chacune avec dépôt (`branch_id`), délai structuré (`delivery_delay_kind` HOURS / WEEKLY / OUT_OF_ZONE / UNDEFINED, heures min-max, passages par semaine, libellé d'origine), circuit par défaut, centre (AV-10), `archived_at` ; index trigramme sur le nom |
+| `localities`        | Localités et codes postaux : vides, usage non défini (question n° 34)                                                                                                                                                                                                                                                                                            |
+| `branches`          | Hub et agences (`HUB`, `AGENCY`), archivables                                                                                                                                                                                                                                                                                                                    |
+| `circuits`          | Circuits d'une agence, zone A/B/C, archivables ; code unique par agence                                                                                                                                                                                                                                                                                          |
+| `circuit_open_days` | Jours de passage, jour ISO 1 (lundi) à 7                                                                                                                                                                                                                                                                                                                         |
 
 ## Routes (`/api/v1`) et droits
 
-| Route | Droit |
-| --- | --- |
-| `GET /geo/governorates`, `GET /geo/governorates/{code}/delegations`, `GET /geo/delegations?q=` (pg_trgm), `GET /branches`, `GET /branches/{id}` | connecté (DAT §8) |
-| `POST /branches`, `PATCH /branches/{id}`, `PATCH /geo/delegations/{id}` | `geo.referential` APPROVE (administrateur, DAT §8) |
-| `GET /circuits?branchId=`, `GET /circuits/{id}` | `ops.circuits` READ, périmètre agence |
-| `POST /circuits`, `PATCH /circuits/{id}`, `PUT /circuits/{id}/open-days` | `ops.circuits` WRITE (Agent Dispatch « Création & Édition ») |
-| `POST /circuits/{id}/archive` | `ops.circuits` APPROVE (Chef Dépôt « Complet ») |
+| Route                                                                                                                                           | Droit                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `GET /geo/governorates`, `GET /geo/governorates/{code}/delegations`, `GET /geo/delegations?q=` (pg_trgm), `GET /branches`, `GET /branches/{id}` | connecté (DAT §8)                                            |
+| `POST /branches`, `PATCH /branches/{id}`, `PATCH /geo/delegations/{id}`                                                                         | `geo.referential` APPROVE (administrateur, DAT §8)           |
+| `GET /circuits?branchId=`, `GET /circuits/{id}`                                                                                                 | `ops.circuits` READ, périmètre agence                        |
+| `POST /circuits`, `PATCH /circuits/{id}`, `PUT /circuits/{id}/open-days`                                                                        | `ops.circuits` WRITE (Agent Dispatch « Création & Édition ») |
+| `POST /circuits/{id}/archive`                                                                                                                   | `ops.circuits` APPROVE (Chef Dépôt « Complet »)              |
 
 `ops.circuits` suit DS-08 §1 ligne 2.4 et §5.1 plutôt que le DAT §8 : décision n° 38. Hors périmètre : 404 (DAT §10). Écritures conditionnées par `version` (409 `VERSION_CONFLICT`), jamais de suppression (archivage), audit `geo.branch.*`, `geo.circuit.*`, `geo.delegation.updated` dans la transaction.
 
 ## Façade (`public/geo.facade.ts`)
 
-`activeBranchesExist(ids)`, `getBranch(id)`, `resolveDelegation(id)` (rattachement stocké, sans arbitrage).
+`activeBranchesExist(ids)`, `getBranch(id)`, `resolveDelegation(id)` (rattachement stocké sans arbitrage, délai de livraison, zone archivée ou non).
 
 ## Cache
 
@@ -35,9 +35,11 @@ Lectures du référentiel en Redis (`geo.cache_seconds`, DAT §9). Toute écritu
 
 ## Pièges et questions ouvertes
 
+- Les lectures et la recherche excluent les zones archivées. Points de la liste officielle à confirmer (Ariana, Béja, doublons, « hors zone », délais en fourchette) : question n° 43.
+
 - Délégation → agence stockée deux fois (directement et via le circuit par défaut) : **aucune règle de cohérence** tant que la question n° 32 n'est pas tranchée.
 - Blocage « zone C fermée » : règle de l'affectation d'un Runsheet (étape 1), pas de ce module ; ici on stocke seulement les jours.
 - Jours des zones A et B, « Secteur » = circuit ? : question n° 35. Adresses et GPS des agences, circuits : question n° 36.
-- Seed (tous les environnements) : `prisma/seed/geo/tunisia-divisions.json` (INS, **à relire**, décision n° 39) et `branches.json` (les 8 agences, Sousse en HUB, rattachement par gouvernorat, décision n° 40 ; contrôle que chaque gouvernorat a exactement une agence). Le seed ne remplace jamais une adresse ou un rattachement saisis par l’administrateur. Aucun circuit livré : à saisir par Chef Dépôt et Dispatch.
+- Seed (tous les environnements) : `prisma/seed/geo/delivery-zones.json` (liste officielle `docs/livraison-ste.xlsx`, décision n° 42 ; Ariana et Béja : délégations INS, délai non défini, question n° 43) et `branches.json` (les 8 agences, Sousse en HUB, rattachement par gouvernorat, décision n° 40). Contrôles : chaque gouvernorat a exactement une agence, égale au dépôt du fichier ; chaque délai est reconnu par `domain/delivery-delay.ts` `parseDelay` (sinon le seed échoue). Le délai suit toujours la liste officielle ; une zone retirée est archivée ; une adresse d'agence ou un rattachement saisis par l'administrateur ne sont jamais remplacés. Aucun circuit livré : à saisir par Chef Dépôt et Dispatch.
 - `linehaul_routes` arrive à l'étape 2 (OP-06).
 - Les commandes regroupent les actions par objet (`circuit.commands.ts`…) au lieu d'un fichier par action : actions simples, sans règle métier propre.

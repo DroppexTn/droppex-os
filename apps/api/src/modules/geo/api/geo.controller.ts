@@ -11,6 +11,7 @@ import {
   DelegationSearchQuerySchema,
   GovernorateSchema,
   IdParamSchema,
+  ReadableCodeSchema,
   UpdateDelegationBodySchema,
   type UpdateDelegationBody,
 } from './geo.schemas.js';
@@ -35,7 +36,7 @@ export class GeoController {
   @Get('governorates/:code/delegations')
   @ApiOperation({ summary: "Délégations d'un gouvernorat (liste liée au gouvernorat, DS-03 §4)" })
   @ApiOkResponse({ schema: zodToOpenApi(z.array(DelegationSchema)) })
-  delegationsOf(@Param('code', new ZodValidationPipe(z.string().max(10))) code: string) {
+  delegationsOf(@Param('code', new ZodValidationPipe(ReadableCodeSchema)) code: string) {
     return this.queries.delegations(code);
   }
 

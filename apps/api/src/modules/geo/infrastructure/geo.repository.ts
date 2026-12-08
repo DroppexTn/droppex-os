@@ -6,6 +6,7 @@ import {
 import { Errors } from '../../../core/errors/domain-error.js';
 import { Prisma } from '../../../generated/prisma/client.js';
 import type { BranchDto, CircuitDto, DelegationDto } from '../api/geo.schemas.js';
+import type { DeliveryDelay } from '../domain/delivery-delay.js';
 import type { DelegationRouting } from '../domain/geo.js';
 
 type Decimalish = Prisma.Decimal | null;
@@ -46,7 +47,16 @@ export const toDelegationDto = (row: DelegationRow): DelegationDto => ({
   centerLng: toNumber(row.centerLng),
   branchId: row.branchId,
   defaultCircuitId: row.defaultCircuitId,
+  delivery: toDeliveryDelay(row),
   version: row.version,
+});
+
+export const toDeliveryDelay = (row: DelegationRow): DeliveryDelay => ({
+  kind: row.deliveryDelayKind,
+  minHours: row.deliveryMinHours,
+  maxHours: row.deliveryMaxHours,
+  perWeek: toNumber(row.deliveriesPerWeek),
+  label: row.deliveryDelayLabel,
 });
 
 /** Contrainte d'unicité violée (code déjà pris). */
@@ -66,14 +76,14 @@ export class GeoRepository {
   listGovernorates() {
     return this.db.governorate.findMany({
       orderBy: { code: 'asc' },
-      select: { id: true, code: true, name: true },
+      select: { id: true, code: true, insCode: true, name: true },
     });
   }
 
   async listDelegations(governorateCode: string): Promise<DelegationDto[] | null> {
     const governorate = await this.db.governorate.findUnique({
       where: { code: governorateCode },
-      include: { delegations: { orderBy: { name: 'asc' } } },
+      include: { delegations: { where: { archivedAt: null }, orderBy: { name: 'asc' } } },
     });
     return governorate ? governorate.delegations.map(toDelegationDto) : null;
   }
@@ -84,7 +94,8 @@ export class GeoRepository {
       SELECT d.id
       FROM geo.delegations d
       JOIN geo.governorates g ON g.id = d.governorate_id
-      WHERE (d.name ILIKE '%' || ${query} || '%' OR d.name % ${query})
+      WHERE d.archived_at IS NULL
+        AND (d.name ILIKE '%' || ${query} || '%' OR d.name % ${query})
         AND (${governorateCode ?? null}::text IS NULL OR g.code = ${governorateCode ?? null})
       ORDER BY similarity(d.name, ${query}) DESC, d.name
       LIMIT 20`;
@@ -113,16 +124,15 @@ export class GeoRepository {
   }
 
   async delegationRouting(id: string): Promise<DelegationRouting | null> {
-    const row = await this.db.delegation.findUnique({
-      where: { id },
-      select: { id: true, governorateId: true, branchId: true, defaultCircuitId: true },
-    });
+    const row = await this.db.delegation.findUnique({ where: { id } });
     return row
       ? {
           delegationId: row.id,
           governorateId: row.governorateId,
           branchId: row.branchId,
           defaultCircuitId: row.defaultCircuitId,
+          delivery: toDeliveryDelay(row),
+          archived: row.archivedAt !== null,
         }
       : null;
   }
