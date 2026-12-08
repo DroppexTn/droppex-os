@@ -122,7 +122,7 @@ pnpm --filter @droppex/api start:worker   # node dist/main.worker.js
 | `pnpm dev:driver`| Lance l'application Livreur (Expo)                           |
 | `pnpm build`     | Build de toutes les applications (driver : export du bundle Android) |
 | `pnpm typecheck` | Vérification TypeScript stricte de toutes les applications   |
-| `pnpm lint`      | Lint (ESLint) de toutes les applications                     |
+| `pnpm lint`      | Lint (ESLint) de toutes les applications et des scripts de la racine (`lint:root`) |
 | `pnpm format`    | Mise en forme (Prettier) de tout le dépôt ; `format:check` pour contrôler |
 
 Chaque application expose aussi `dev`, `build`, `typecheck` et `lint`.

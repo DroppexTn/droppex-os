@@ -20,3 +20,4 @@ docs/
 # Outillage de Claude Code (skills tiers)
 .claude/
 .agents/
+.impeccable/
