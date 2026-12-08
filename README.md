@@ -48,7 +48,7 @@ pnpm test:int   # avec les vrais services (pnpm infra:up d'abord)
 Une fois, dans la console Firebase (https://console.firebase.google.com) :
 
 1. Créer un projet (Google Analytics inutile), puis **Ajouter une application Android** avec le nom de paquet `com.droppex.driver`.
-2. Télécharger `google-services.json` dans `apps/driver/` (ignoré par git).
+2. Télécharger `google-services.json` dans `apps/driver/` (versionné : ce n'est pas un secret).
 3. **Paramètres du projet → Comptes de service → Générer une nouvelle clé privée.** Ranger ce fichier **hors du dépôt et hors de OneDrive** (ex. `C:secretsdroppex-firebase-dev.json`) et ajouter `GOOGLE_APPLICATION_CREDENTIALS=<chemin>` dans `infra/docker/.env`. C'est un secret : ne jamais le partager ni le committer.
 4. **Paramètres du projet → Cloud Messaging** : vérifier que l'API Firebase Cloud Messaging (V1) est activée.
 
