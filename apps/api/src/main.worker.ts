@@ -5,12 +5,10 @@ import { WorkerModule } from './worker.module.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.createApplicationContext(WorkerModule);
+  // Arrêt propre (SIGINT / SIGTERM) : les jobs en cours finissent, puis les connexions se ferment.
+  // Les workers BullMQ gardent le processus en vie jusque-là.
   app.enableShutdownHooks();
   Logger.log('worker started', 'Worker');
-
-  // Aucun traitement BullMQ pour l'instant : on garde le processus en vie
-  // jusqu'à l'arrêt (SIGINT / SIGTERM), géré par enableShutdownHooks.
-  setInterval(() => undefined, 60_000);
 }
 
 await bootstrap();

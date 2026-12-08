@@ -1,6 +1,6 @@
 # Cahier des charges technique (DAT)
 
-[cahier-technique-v5.md](cahier-technique-v5.md) : *Droppex OS V5 — Cahier des charges technique final*, version 1.0 du 04/12/2026, **à valider par le maître d'ouvrage**. Copie importée le 2026-12-07 depuis `droppex-projects/docs/Document d'architecture technique (développeur)/`. Ne le modifier que sur demande.
+[cahier-technique-v5.md](cahier-technique-v5.md) : *Droppex OS V5 — Cahier des charges technique final*, version 1.1 du 08/12/2026 (la 1.0 du 04/12/2026 a été validée avec recommandations ; la 1.1 les intègre, **à confirmer par le maître d'ouvrage**). Changements résumés en §22 ; analyse des recommandations dans [revue-recommandations-dat-v1.1.md](revue-recommandations-dat-v1.1.md). Copie importée le 2026-12-07 depuis `droppex-projects/docs/Document d'architecture technique (développeur)/`. Ne le modifier que sur demande.
 
 Il dit **comment** construire Droppex OS. Le métier vient des cahiers fonctionnels ([../spec/](../spec/README.md)) ; ce document n'en ajoute ni n'en retire rien.
 
@@ -29,5 +29,6 @@ Il dit **comment** construire Droppex OS. Le métier vient des cahiers fonctionn
 | 17 | Organisation du projet et conventions pour Claude Code | arborescence cible, nommage, CLAUDE.md, rules, skills, garde-fous |
 | 18 | Ordre de développement | savoir dans quelle étape on est et ce qui bloque |
 | 19 | Stratégie de tests | écrire des tests |
-| 20 | Ambiguïtés à valider (OP-01..21, AV-01..33) | avant de coder une règle : est-elle tranchée ? |
+| 20 | Ambiguïtés à valider (OP-01..21, AV-01..39) | avant de coder une règle : est-elle tranchée ? |
 | 21 | Annexe — conformité avec les 10 cahiers (DS-01..DS-10) | correspondance DS-xx, contradictions entre cahiers |
+| 22 | Résumé des changements de la v1.1 | savoir ce qui a changé depuis la v1.0 |

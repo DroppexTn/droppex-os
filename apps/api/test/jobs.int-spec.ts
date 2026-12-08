@@ -87,4 +87,18 @@ describe('files BullMQ (DAT §9) avec le vrai Redis', () => {
     expect(failed.map((f) => f.id)).toContain(job.id);
     expect(failed.find((f) => f.id === job.id)?.attemptsMade).toBe(2);
   });
+
+  it('une planification enregistrée deux fois reste unique et crée des jobs à son nom', async () => {
+    const id = 'test.schedule.tick';
+    // Deux démarrages (ou deux workers) enregistrent la même planification
+    await queue.upsertJobScheduler(id, { every: 200 }, { name: id });
+    await queue.upsertJobScheduler(id, { every: 200 }, { name: id });
+    expect((await queue.getJobSchedulers()).map((s) => s.key)).toEqual([id]);
+
+    const finished = await processWith(async (job) => job.name);
+    expect(finished.returnvalue).toBe(id);
+
+    await queue.removeJobScheduler(id);
+    expect(await queue.getJobSchedulers()).toEqual([]);
+  });
 });

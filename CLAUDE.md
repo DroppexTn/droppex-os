@@ -5,18 +5,18 @@
 Droppex OS : plateforme logistique interne Droppex (Tunisie), conçue pour 10 000 colis/jour, 500 utilisateurs internes et 180 véhicules.
 Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 
-**État actuel : squelette (étape 0 « Fondations » en cours, DAT §18)**, sans logique métier ni authentification. En place : Prisma 7 (aucune table, une migration `pg_trgm`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Swagger (`/docs`), BullMQ (les sept files du DAT §9, sans traitement encore), le socle temps réel Socket.IO (connexions refusées tant que l'authentification n'existe pas ; clients prêts dans les trois applications), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API, la bibliothèque UI `packages/ui` (shadcn/ui sur Radix + Tailwind v4, thème Droppex) branchée dans portal et backoffice, l'UI de l'app Livreur (Uniwind + react-native-reusables, même thème), ESLint + Prettier. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
+**État actuel : squelette (étape 0 « Fondations » en cours, DAT §18)**, sans logique métier ni authentification. En place : Prisma 7 (aucune table, une migration `pg_trgm`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Swagger (`/docs`), BullMQ (les sept files du DAT §9 et les tâches programmées `@ScheduledTask` du worker, sans traitement métier encore), le socle temps réel Socket.IO (connexions refusées tant que l'authentification n'existe pas ; clients prêts dans les trois applications), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API, la bibliothèque UI `packages/ui` (shadcn/ui sur Radix + Tailwind v4, thème Droppex) branchée dans portal et backoffice, l'UI de l'app Livreur (Uniwind + react-native-reusables, même thème), ESLint + Prettier. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
 
 ## Sources de vérité (à lire avant de coder)
 
 | Document | Rôle | Emplacement |
 | --- | --- | --- |
 | **SFD** : 10 cahiers fonctionnels officiels V5.0 (DS-01 à DS-10) | **Quoi** : fonctionnalités, écrans, règles métier (RG-…), formules (F-…), états | [docs/spec/](docs/spec/README.md) — **lecture seule, ne jamais modifier** |
-| **DAT** : cahier des charges technique V5 (v1.0, à valider par le maître d'ouvrage) | **Comment** : architecture, modules, données, API, sécurité, conventions, étapes, ambiguïtés | [docs/technical/cahier-technique-v5.md](docs/technical/cahier-technique-v5.md) (sommaire : [docs/technical/README.md](docs/technical/README.md)) |
+| **DAT** : cahier des charges technique V5 (v1.1 du 08/12/2026, intègre la validation avec recommandations du maître d'ouvrage ; à confirmer) | **Comment** : architecture, modules, données, API, sécurité, conventions, étapes, ambiguïtés | [docs/technical/cahier-technique-v5.md](docs/technical/cahier-technique-v5.md) (sommaire : [docs/technical/README.md](docs/technical/README.md)) |
 | Questions ouvertes et décisions | Ce qui n'est pas tranché ou a été décidé depuis | [docs/open-questions.md](docs/open-questions.md) |
 
 - Le métier vient des SFD ; le DAT n'en ajoute ni n'en retire rien. Si le DAT et un SFD divergent sur le métier, c'est le SFD qui fait foi, et l'écart va dans `docs/open-questions.md`.
-- Les SFD se contredisent sur quelques points (DAT §21) et 54 points sont non tranchés (OP-01..OP-21, AV-01..AV-33, DAT §20). **Ne jamais coder une « proposition par défaut » du DAT tant qu'elle n'est pas validée** dans `docs/open-questions.md`.
+- Les SFD se contredisent sur quelques points (DAT §21) et 60 points sont recensés (OP-01..OP-21, AV-01..AV-39, DAT §20), dont 7 décidés et OP-06 en partie. **Ne jamais coder une « proposition par défaut » du DAT tant qu'elle n'est pas validée** dans `docs/open-questions.md`.
 - Les renvois « §x.y » du DAT visent le *Cahier unifié V5.0*, non fourni : retrouver le passage dans le SFD concerné (correspondance dans [docs/spec/README.md](docs/spec/README.md)).
 - Le DAT et les SFD sont gros : ne lire que la section utile (voir le tableau ci-dessous et les en-têtes `##`).
 
@@ -104,7 +104,7 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 | Codes d'erreur | MAJUSCULES_AVEC_TIRETS_BAS | `RUNSHEET_BLOCKED_VEHICLE_IN_MAINTENANCE` |
 | Codes métier | ceux des cahiers, jamais traduits | `EXCR`, `CHQ_AGENCE`, `RG-OP-02` |
 | Tests | commencent par le numéro de la règle | `RG-OP-02 cas A : …` |
-| Git | branches `feat/`, `fix/`, `chore/` ; Conventional Commits | `feat(lastmile): …` |
+| Git | trois branches officielles `develop` → `staging` → `production`, pas de `main` ; branches de travail `feat/`, `fix/`, `chore/` depuis `develop` ; Conventional Commits | `feat(lastmile): …` |
 
 Vocabulaire métier en français, comme dans les cahiers (EXCR, Runsheet, Chef Dépôt, DailyCash…) ; noms techniques (tables, routes, code) en anglais.
 

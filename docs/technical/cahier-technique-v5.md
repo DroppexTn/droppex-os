@@ -1,12 +1,12 @@
 # Droppex OS V5 — Cahier des charges technique final
 
-Dec 4, 2026 · @Wassim Assidi
+Dec 4, 2026 (v1.0) · Dec 8, 2026 (v1.1) · @Wassim Assidi
 
 ## Objet du document
 
 Ce cahier des charges technique définit **comment construire Droppex OS** pour traiter **10 000 colis par jour**, avec **500 utilisateurs** (chauffeurs inclus) et une flotte de **180 véhicules (150 voitures ou véhicules légers et 30 camions)**. Il sert de référence à l'équipe de développement.
 
-**Sources :** le *Cahier des Charges Technique Unifié V5.0* du 03/12/2026 (cahiers DS-01 à DS-10). Les renvois « §x.y » pointent vers ce cahier. Les fonctionnalités et règles métier viennent toutes de lui : ce document n'en supprime aucune et n'en invente aucune.
+**Sources :** le *Cahier des Charges Technique Unifié V5.0* du 03/12/2026 (cahiers DS-01 à DS-10). Les renvois « §x.y » pointent vers ce cahier. Les fonctionnalités et règles métier viennent toutes de lui : ce document n'en supprime aucune et n'en invente aucune. Les décisions du maître d'ouvrage sur les points ouverts sont consignées dans `docs/open-questions.md` ; ce document les reprend avec l'étiquette **DÉC**.
 
 **Étiquettes utilisées :**
 
@@ -17,6 +17,7 @@ Ce cahier des charges technique définit **comment construire Droppex OS** pour 
 | **HYP** | Hypothèse de calcul, à confirmer |
 | **OPT** | Option facultative, non nécessaire au lancement |
 | **AV-xx** | Ambiguïté à valider par le maître d'ouvrage (liste en section 20) |
+| **DÉC** | Décision du maître d'ouvrage sur un point OP ou AV, consignée dans `docs/open-questions.md` |
 
 Le vocabulaire métier reste celui du cahier (EXCR, END, RAM, Runsheet, Chef Dépôt, DailyCash…). Les noms techniques (tables, routes d'API) sont en anglais, comme c'est l'usage dans le code.
 
@@ -24,9 +25,10 @@ Le vocabulaire métier reste celui du cahier (EXCR, END, RAM, Runsheet, Chef Dé
 
 | Version | Date | Contenu | Statut |
 | --- | --- | --- | --- |
-| 1.0 finale | 04/12/2026 | Cahier complet : 20 sections et l'annexe de conformité avec les 10 cahiers officiels (DS-01 à DS-10) ; estimation de charge construite à partir du parcours d'un colis ; flotte de 180 véhicules | À valider par le maître d'ouvrage |
+| 1.0 finale | 04/12/2026 | Cahier complet : 20 sections et l'annexe de conformité avec les 10 cahiers officiels (DS-01 à DS-10) ; estimation de charge construite à partir du parcours d'un colis ; flotte de 180 véhicules | Validée avec recommandations par le maître d'ouvrage |
+| 1.1 | 08/12/2026 | Intégration des arbitrages du maître d'ouvrage (AV-03, AV-06, AV-17, AV-21, AV-24, AV-27, OP-19, OP-06 en partie) et des recommandations techniques retenues après analyse (`revue-recommandations-dat-v1.1.md`) : workers séparés par criticité, garde-fous PostgreSQL, interrupteurs de fonctionnalités, hachage aveugle du CIN, trois branches officielles protégées (`develop`, `staging`, `production`, sans `main`), socle Flotte avancé à l'étape 2. Résumé en section 22 | À confirmer par le maître d'ouvrage |
 
-Cette version remplace les brouillons précédents. Elle devient la référence du développement une fois validée, après décision sur les points bloquants de l'étape 0 (section 20).
+La version 1.1 remplace la 1.0. Elle est la référence du développement. La mise en production attend encore les décisions AV-12 et AV-13 (section 20).
 
 ## 1. Synthèse des choix
 
@@ -36,6 +38,7 @@ Pourquoi c'est la bonne taille :
 
 - **La charge est modérée.** 10 000 colis par jour donnent environ 80 requêtes par seconde à l'heure la plus chargée (section 2). Un seul serveur d'application et un seul serveur de base de données suffisent largement, avec une grande marge.
 - **Le métier exige des opérations « tout ou rien ».** Le débrief financier (§10.7.2) change en une fois l'état des colis, la caisse du livreur, le crédit des marchands et le DailyCash. Dans une seule application et une seule base, c'est une simple transaction.
+- **Les trois limites d'un monolithe sont encadrées dès le départ, sans serveur de plus.** Un même environnement d'exécution : deux workers séparés par criticité (section 3), des limites de mémoire et des vérifications de santé sur chaque conteneur (section 16). Une même base : des délais maximum par requête et par verrou, et une limite de connexions par compte PostgreSQL (sections 7 et 15). L'usure de la discipline dans le temps : frontières des modules et absence de dépendance en boucle contrôlées à chaque demande de fusion, branches officielles `develop`, `staging` et `production` protégées (sections 16 et 17).
 
 Les 8 règles d'or :
 
@@ -48,7 +51,7 @@ Les 8 règles d'or :
 7. **Toutes les valeurs « ex. » du cahier sont des paramètres** modifiables (§0.2, §16.2).
 8. **Les formats de données sont écrits une seule fois** (Zod) et partagés entre serveur, web et mobile.
 
-**Ajustements par rapport au stack proposé** (détail en section 4) : ajout de **BullMQ** (bibliothèque de tâches de fond qui utilise le Redis déjà prévu, aucun nouveau serveur) ; ajout de l'extension **pg\_trgm** de PostgreSQL pour la recherche tolérante aux fautes ; **Zod** et un générateur de client API pour éviter les doubles saisies de types. RabbitMQ n'est pas retenu.
+**Ajustements par rapport au stack proposé** (détail en section 4) : ajout de **BullMQ** (bibliothèque de tâches de fond qui utilise le Redis déjà prévu, aucun nouveau serveur) ; ajout de l'extension **pg\_trgm** de PostgreSQL pour la recherche tolérante aux fautes ; **Zod** et un générateur de client API pour éviter les doubles saisies de types. RabbitMQ n'est pas retenu. PostGIS, PgBouncer et le rendu ZPL ou pdf-lib des étiquettes ont été étudiés et écartés pour l'instant (section 4).
 
 **Points à valider avant de développer :** la section 20 liste les ambiguïtés, dont les 21 points ouverts du cahier (§19). La plus urgente concerne la flotte : **180 véhicules (150 légers, 30 camions) pour environ 230 tournées de livraison par jour**. À 55 colis au plus par Runsheet (§10.5), 10 000 colis, avec les nouvelles tentatives, demandent environ 230 tournées, sans compter les ramassages et les navettes. Le parc Droppex ne suffit donc que si une partie des livreurs (sous-traitants, extras) utilise son propre véhicule (AV-01).
 
@@ -78,7 +81,7 @@ Les 8 règles d'or :
 | HYP-6 | 70 % du volume par environ 80 comptes Pro (90 colis par jour en moyenne), 30 % par environ 400 comptes Lite (7,5 colis par jour) : environ 480 comptes actifs et 700 manifestes de Pick-up par jour | Pro : 30 à 500+ colis par jour (§5.1) ; Lite : 1 à 25 (§4.1) |
 | HYP-7 | 60 % des colis saisis par formulaire, 40 % par import Excel ou API | — |
 | HYP-8 | 55 colis par Runsheet | Capacité donnée en exemple (§10.5) |
-| HYP-9 | Les 500 utilisateurs sont le personnel et les livreurs (environ 230 livreurs, 270 personnes au siège, en agence et au quai). Les marchands, leurs équipes et les Offices sont comptés à part : environ 700 utilisateurs | 480 comptes marchands actifs ne tiennent pas dans 500 utilisateurs (AV-27) |
+| HYP-9 | Les 500 utilisateurs sont le personnel et les livreurs (environ 230 livreurs, 270 personnes au siège, en agence et au quai). Les marchands, leurs équipes et les Offices sont comptés à part : environ 700 utilisateurs | **Confirmé** par le maître d'ouvrage (AV-27, DÉC) |
 | HYP-10 | 2 % des colis font l'objet d'une plainte ; 3 % d'une intervention Live Rescue ou SAV | — |
 
 ### Ce que produit chaque étape du parcours d'un colis
@@ -137,17 +140,17 @@ Environ 700 connexions temps réel sont ouvertes en même temps. Environ 25 tran
 | **Total base de données** |  | **environ 85 Go par an** |
 | Stockage S3 | 2 000 photos par jour × 200 Ko + documents archivés | environ 170 Go par an |
 
-Le disque de 500 Go de la base (section 16) tient environ 4 ans avant archivage. Les grandes tables sont découpées par mois, ce qui permet d'archiver les anciennes données selon les durées de conservation (AV-12).
+Le disque de 500 Go de la base (section 16) tient environ 4 ans avant archivage. Les grandes tables sont découpées par mois, ce qui permet d'archiver les anciennes données selon les durées de conservation (AV-12). Avec la proposition à l'étude pour AV-12 (colis, grand livre et audit gardés 10 ans ; positions GPS 6 mois), le GPS plafonne vers 5 Go, mais les données gardées 10 ans dépassent le disque vers la 5e année : les partitions mensuelles anciennes sont alors détachées et archivées hors de la base (section 16).
 
 ### Conséquences
 
 - **Serveurs.** La configuration de la section 16 garde une marge d'environ 4 fois sur cette pointe. Le test de charge (section 15) la vérifie à 3 fois la charge prévue.
 - **Flotte.** Avec 1,25 passage par colis, 12 500 passages à 55 colis font environ 230 tournées par jour. Les 30 camions servent aussi aux navettes et aux gros ramassages (§8.3), et les véhicules en Entretien ou Accidentée sont bloqués (§8.6). Les 150 véhicules légers ne suffisent que si une partie des livreurs utilise son propre véhicule, enregistré comme « Sous-traitant » (§12.4). À confirmer (AV-01).
-- **Utilisateurs.** 480 comptes marchands actifs ne tiennent pas dans 500 utilisateurs avec 230 livreurs. Le calcul considère donc que les 500 utilisateurs sont internes et que les marchands s'ajoutent (AV-27).
+- **Utilisateurs.** 480 comptes marchands actifs ne tiennent pas dans 500 utilisateurs avec 230 livreurs. Les 500 utilisateurs sont donc internes et les marchands s'ajoutent (AV-27, DÉC).
 
 ## 3. Architecture globale
 
-Toutes les applications passent par Nginx pour atteindre un seul serveur NestJS. Ce serveur tourne en deux processus issus du même code : **l'API**, qui répond aux utilisateurs, et le **worker**, qui exécute les tâches de fond (SMS, PDF, Excel, alertes programmées). PostgreSQL est la seule source de vérité. Redis sert au cache, au temps réel et aux files de tâches. Les fichiers vont dans un stockage compatible S3.
+Toutes les applications passent par Nginx pour atteindre un seul serveur NestJS. Ce serveur tourne en trois processus issus du même code : **l'API**, qui répond aux utilisateurs ; le **worker critique**, qui distribue les événements, prévient le livreur et applique les règles horaires ; le **worker lourd**, qui produit les PDF et les fichiers Excel, envoie les SMS et appelle les boutiques en ligne. PostgreSQL est la seule source de vérité. Redis sert au cache, au temps réel et aux files de tâches. Les fichiers vont dans un stockage compatible S3.
 
 ```mermaid
 flowchart TB
@@ -164,7 +167,8 @@ flowchart TB
   subgraph APP[Serveur NestJS - un seul code]
     direction LR
     API["Processus API<br/>REST + Socket.IO"]
-    WORKER["Processus worker<br/>BullMQ : SMS, PDF,<br/>Excel, alertes"]
+    WCRIT["Worker critique<br/>événements, push livreur,<br/>règles horaires"]
+    WHEAVY["Worker lourd<br/>PDF, Excel, SMS,<br/>webhooks"]
   end
 
   subgraph DATA[Données]
@@ -179,20 +183,23 @@ flowchart TB
   CLIENTS --> NGINX
   NGINX --> APP
   APP --> DATA
-  WORKER --> EXT
+  WCRIT --> EXT
+  WHEAVY --> EXT
 ```
 
-**Comment le lire.** Les flèches indiquent qui appelle qui. Le processus API et le worker partagent le même code et les mêmes modules ; seule leur fonction change. Tous les envois externes partent du worker : un fournisseur de SMS lent ne ralentit jamais un scan. Les photos du téléphone partent directement vers le stockage S3, par un lien temporaire donné par l'API.
+**Comment le lire.** Les flèches indiquent qui appelle qui. Le processus API et les deux workers partagent le même code et les mêmes modules ; seule leur fonction change. Tous les envois externes partent d'un worker : un fournisseur de SMS lent ne ralentit jamais un scan. Les photos du téléphone partent directement vers le stockage S3, par un lien temporaire donné par l'API.
 
 ### Répartition sur les serveurs en production
 
 | Serveur | Contient | Pourquoi séparer |
 | --- | --- | --- |
-| Serveur d'application | Nginx, 2 conteneurs API, 1 conteneur worker, Redis | Peut être redémarré ou remplacé sans toucher aux données |
+| Serveur d'application | Nginx, 2 conteneurs API, 2 conteneurs worker (critique et lourd), Redis | Peut être redémarré ou remplacé sans toucher aux données |
 | Serveur de base de données | PostgreSQL seul | Les données ont leur propre machine, leurs sauvegardes et leurs ressources garanties |
 | Stockage S3 (service géré ou serveur dédié) | Photos, PDF, fichiers Excel | Volume qui grandit sans limite, sauvegardé à part |
 
 Les deux conteneurs API permettent de mettre à jour l'application sans interruption : on redémarre l'un, puis l'autre. Le dimensionnement de chaque serveur est en section 16.
+
+**Pourquoi deux workers (DT).** Entre 07h00 et 08h30, le rendu des Runsheets et des bordereaux par Chromium occupe le processeur et la mémoire. Dans un worker unique, ce pic pourrait retarder une alerte STOP LIVRAISON (objectif 2 s, §8.6.1) ou la distribution des événements. Les deux workers utilisent la même image et le même code ; une variable d'environnement (`WORKER_QUEUES`) fixe la liste des files que chacun traite (section 9). Les SMS et WhatsApp vont dans le worker lourd, car ils dépendent d'un fournisseur externe lent ; seul FCM est sur le chemin des 2 s.
 
 ## 4. Stack technologique définitif
 
@@ -221,13 +228,25 @@ Le stack proposé est **retenu tel quel**. Quatre ajouts seulement, chacun parce
 | Mobile | react-native-vision-camera | Scanner de codes-barres et QR | Utilise ML Kit, cité au §7.8 ; lampe ; décodage rapide |
 | Mobile | expo-location | GPS en arrière-plan (20 s, pause après 5 min d'arrêt) | Exigé par §7.8 |
 | Fichiers | Stockage compatible S3 | Photos, PDF, Excel | Liens temporaires, versions, sauvegarde séparée |
-| Documents | Chromium sans écran (Playwright) dans le worker ; bwip-js pour les codes-barres | PDF : bordereaux A4 et thermiques, manifestes, Runsheets, factures, contrats, reçus | Un seul moyen pour environ 15 modèles HTML |
+| Documents | Chromium sans écran (Playwright) dans le worker lourd ; bwip-js pour les codes-barres | PDF : bordereaux A4 et thermiques, manifestes, Runsheets, factures, contrats, reçus | Un seul moyen pour environ 15 modèles HTML ; une seule instance de Chromium, réutilisée (jamais un lancement par document) ; un PDF par lot d'étiquettes, jamais un par étiquette |
+| Documents (**OPT**) | Sortie ZPL | Mini-tickets du quai | Seulement si AV-16 révèle des imprimantes Zebra au Hub ; les bordereaux restent en PDF, lisibles par toutes les imprimantes thermiques (DS-04) |
 | Excel | ExcelJS | Import Upload File Droppex.xlsx, export Etat\_Client.xlsx | Besoin direct (§4.8, §11.2) |
 | Cartes | MapLibre GL | Carte Live, positions livreurs, points relais | Libre ; fournisseur de fonds de carte à choisir (AV-14) |
 | Infra | Docker, Docker Compose, Nginx | Exécution et déploiement | Simple, suffisant pour deux serveurs |
 | Suivi | Sentry ; journaux pino | Erreurs (serveur, web, mobile) ; journaux techniques | Indispensable pour une application terrain |
 | Suivi | Prometheus et Grafana | Mesurer les objectifs 0,2 s et 2 s, la file de tâches, les connexions | Deux conteneurs légers sur le serveur d'application |
 | Outils | pnpm, Turborepo, ESLint, Prettier, Vitest, Jest (mobile), Playwright, Maestro | Dépôt unique, qualité, tests | Section 17 et 19 |
+
+### Briques étudiées et non retenues
+
+Ces briques ont été proposées lors de la validation de la v1.0. Elles ne sont pas retenues aujourd'hui, pour les raisons ci-dessous ; la dernière colonne dit quand les reconsidérer.
+
+| Brique | Raison | À reconsidérer si |
+| --- | --- | --- |
+| PostGIS | Aucun besoin actuel : le géofencing de 1 km (AV-10, centre de la délégation et rayon) est un simple calcul de distance ; la carte est affichée par MapLibre dans le navigateur ; Prisma gère mal les types géométriques ; il faudrait changer l'image PostgreSQL | AV-10 retient les contours des délégations (polygones), ou AV-14 impose des calculs de zones sur le serveur. L'ajout se fait par une migration, sans refonte |
+| PgBouncer | Environ 80 connexions utilisées sur 200 autorisées (section 15) : pas de manque. L'isolation des usages est obtenue par une limite de connexions par compte PostgreSQL (section 11). Le mode transaction de PgBouncer impose des précautions (requêtes préparées, réglages de session) | Plus de 4 conteneurs API, ou un hébergeur qui limite fortement les connexions |
+| ZPL ou pdf-lib à la place de Chromium | La charge (environ 1 500 fichiers par jour, pointe à 10 par minute, section 2) est tenue par Chromium. Le ZPL ne fonctionne qu'avec des imprimantes Zebra ou compatibles, alors que DS-04 demande des étiquettes compatibles avec toutes les imprimantes thermiques, et il imposerait un logiciel d'impression chez chaque marchand. pdf-lib obligerait à coder chaque mise en page à la main | Le test de charge montre que Chromium ne tient pas l'objectif « 100 bordereaux en moins de 30 s » |
+| Service externe d'interrupteurs de fonctionnalités | Le service `settings` suffit (section 6) | — |
 
 ## 5. Modules métier et interactions
 
@@ -315,10 +334,11 @@ Une flèche signifie « peut appeler la façade de ». Il n'y a jamais de boucle
 | `accounts` | Tous | Comptes, Offices, mode de facturation, tarifs | Lecture via la façade (avec cache) |
 | Opérations | `hr` (paie) | Nombre exact de colis livrés et encaissés sur la période | Événements cumulés |
 | `lastmile` | `fleet` | Qui conduisait quel véhicule quel jour (pour les amendes, §12.7) | Événement « Runsheet validé » |
+| `lastmile` | `hr` | Livreur indisponible affecté quand même par élévation superviseur : notification à la RH (OP-19, DÉC) | Événement |
 
 ## 6. Architecture backend
 
-Un seul code NestJS démarre de deux façons : `main.api.ts` (API REST et Socket.IO) et `main.worker.ts` (tâches de fond). Tous les modules ont la même forme. Une requête suit toujours le même chemin : contrôle d'identité, contrôle du droit, validation des données, action métier dans une transaction, réponse.
+Un seul code NestJS démarre de deux façons : `main.api.ts` (API REST et Socket.IO) et `main.worker.ts` (tâches de fond). Le worker tourne dans deux conteneurs, critique et lourd, qui ne diffèrent que par la liste des files qu'ils traitent (section 9). Tous les modules ont la même forme. Une requête suit toujours le même chemin : contrôle d'identité, contrôle du droit, validation des données, action métier dans une transaction, réponse.
 
 ### Le chemin d'une requête
 
@@ -329,7 +349,7 @@ Un seul code NestJS démarre de deux façons : `main.api.ts` (API REST et Socket
 5. **Validation** : le corps est vérifié avec son schéma Zod ; un champ inconnu est refusé.
 6. **Action métier** (un fichier par action) dans une transaction : lecture avec le filtre de périmètre, règles du domaine, écritures, événement ajouté à la table `outbox`.
 7. **Réponse** : les champs que l'utilisateur n'a pas le droit de voir sont retirés.
-8. Après validation de la transaction, le worker distribue l'événement (section 9).
+8. Après validation de la transaction, le worker critique distribue l'événement (section 9).
 
 ### Forme d'un module
 
@@ -351,13 +371,15 @@ Les modules simples de gestion de fiches (fournisseurs, CRM, paramètres) peuven
 apps/api/
 ├─ src/
 │  ├─ main.api.ts                 démarrage API (REST + Socket.IO)
-│  ├─ main.worker.ts              démarrage worker (BullMQ, distribution des événements, tâches programmées)
+│  ├─ main.worker.ts              démarrage worker : files listées dans WORKER_QUEUES ; relais de l'outbox
+│  │                              dans le worker critique seulement
 │  ├─ app.module.ts
 │  ├─ core/
 │  │  ├─ config/                  lecture et validation des variables d'environnement
 │  │  ├─ auth/                    jetons, garde d'identité, garde de droits, décorateurs @Permission, @Scope
 │  │  ├─ scope/                   filtre de périmètre (agence, compte, sous-compte, Office, soi-même)
-│  │  ├─ database/                client Prisma, transaction partagée entre modules (nestjs-cls)
+│  │  ├─ database/                client Prisma, transaction partagée entre modules (nestjs-cls) ;
+│  │  │                           accès « lecture des rapports » distinct (section 15)
 │  │  ├─ idempotency/             intercepteur Idempotency-Key
 │  │  ├─ events/                  écriture dans outbox, distribution, anti-doublon des consommateurs
 │  │  ├─ realtime/                passerelle Socket.IO, salles, adaptateur Redis
@@ -415,7 +437,8 @@ apps/api/
 - **Erreurs** : format unique `application/problem+json` avec un `code` stable (par exemple `PARCEL_TRANSITION_NOT_ALLOWED`, `RUNSHEET_BLOCKED_DRIVER_ON_LEAVE`). Jamais de détail technique dans la réponse.
 - **Heure** : toujours par l'horloge injectable, en heure de Tunisie pour les règles (cut-off 14h00, J+15, etc.). Les tests utilisent une fausse horloge.
 - **Paramètres** : toute valeur « ex. » du §16.2 est lue par le service `settings` (avec cache), jamais écrite en dur.
-- **Contrôle des frontières** : une règle ESLint interdit d'importer autre chose que le dossier `public/` d'un autre module. Un test compare les tables utilisées par chaque module à son `ownership.json`.
+- **Contrôle des frontières** : une règle ESLint interdit d'importer autre chose que le dossier `public/` d'un autre module, et une autre (`import/no-cycle`) refuse toute dépendance en boucle. Un test compare les tables utilisées par chaque module à son `ownership.json`. Cette isolation permet, si un jour c'est nécessaire, d'extraire un module dans son propre conteneur.
+- **Interrupteurs de fonctionnalités (DT)** : un paramètre `features.<fonction>.enabled` du service `settings`, avec un périmètre (global ou agence) et une date d'effet. Il sert à ouvrir une nouvelle fonction agence par agence, pour les journées pilotes (section 19), sans redéploiement. Quand une fonction est coupée, ses routes répondent 403 avec le code `FEATURE_DISABLED` et les écrans la masquent. Limites : un interrupteur ne coupe jamais une fonction dont dépend un flux d'argent ou d'état déjà en cours (débrief, machine à états, grand livre), et il ne remplace ni les droits ni l'offre (section 10).
 
 ## 7. Modèle de données PostgreSQL
 
@@ -432,9 +455,22 @@ Une seule base PostgreSQL, avec **un schéma (espace de noms) par module** : `sh
 | Colonnes système | `created_at`, `updated_at`, `created_by` ; `version` (entier) sur les objets modifiés par plusieurs personnes ; `archived_at` pour les fiches archivables |
 | Codes fixes du cahier | Énumérations PostgreSQL : états du colis, CHQ\_\*, états de plainte et de véhicule |
 | Listes modifiables | Tables de référence : types de marchandise, catégories de dépenses, types d'intervention, types d'amende, types de plainte avec leurs délais |
-| Données très sensibles | Colonnes `*_enc` chiffrées par l'application : RIB, CIN, salaires, n° CNSS |
+| Données très sensibles | Colonnes `*_enc` chiffrées par l'application : RIB, CIN, salaires, n° CNSS. Quand il faut rechercher une valeur chiffrée ou contrôler son unicité, une colonne `*_hash` porte un HMAC-SHA256 de la valeur normalisée, calculé avec une clé distincte de la clé de chiffrement (section 11) |
 | Fichiers | Jamais dans la base : une ligne dans `platform.files` pointe vers le stockage S3 |
 | Journaux volumineux | `parcel_events`, `driver_positions`, `audit_log`, `notifications` : partitionnés par mois |
+
+### Garde-fous d'exécution (DT)
+
+Une requête lente ou un verrou oublié ne doit jamais bloquer le quai ou le débrief. Les délais sont réglés **par compte PostgreSQL** (`ALTER ROLE … SET …`), pas dans le code :
+
+| Compte PostgreSQL | `statement_timeout` | `lock_timeout` | `idle_in_transaction_session_timeout` |
+| --- | --- | --- | --- |
+| Application (API et workers) | 5 s | 3 s | 30 s |
+| Lecture des rapports et exports | 30 s | 3 s | 30 s |
+| Migrations | aucun | 10 s | — |
+| Sauvegardes | aucun | — | — |
+
+Une action connue pour être plus longue relève le seuil dans sa propre transaction (`SET LOCAL statement_timeout`), avec un commentaire qui en donne la raison. Un dépassement renvoie une erreur propre et annule la transaction : rien n'est enregistré à moitié.
 
 ### Relations principales
 
@@ -486,13 +522,13 @@ erDiagram
 | `branches` | code, name, kind (HUB, AGENCY), address, lat, lng | Hub Central Sousse et agences |
 | `circuits` | code, name, zone (A, B, C) | → branch |
 | `circuit_open_days` | weekday | → circuit ; bloque l'affectation zone C les jours fermés |
-| `linehaul_routes` | code (TUN-SOU…), origin, destination | → branches (attend OP-06) |
+| `linehaul_routes` | code, origin, destination | → branches. Codes connus : TUN-SOU, SOU-MED, SFX-JEN (OP-06, DÉC) ; liste complète à fournir |
 
 #### identity — utilisateurs et droits
 
 | Table | Colonnes importantes | Relations et contraintes |
 | --- | --- | --- |
-| `users` | audience (STAFF, DRIVER, MERCHANT, OFFICE), email, phone, password\_hash, status, mfa\_secret\_enc, last\_login\_at | → employee, account ou office selon l'audience |
+| `users` | audience (STAFF, DRIVER, MERCHANT, OFFICE), email, phone, password\_hash, pin\_hash, pin\_attempts, pin\_locked\_until, status, mfa\_secret\_enc, last\_login\_at | → employee, account ou office selon l'audience. Le compte d'un membre du personnel est créé depuis sa fiche RH. PIN de 4 à 6 chiffres pour les postes partagés et le téléphone du livreur (AV-06, DÉC) |
 | `roles` | name, audience, is\_system | → account (rôles créés par un gérant Pro) |
 | `role_permissions` | feature\_key, level (HIDDEN, READ, WRITE, APPROVE) | → role ; unique (role, feature) |
 | `user_roles` | — | → user, role |
@@ -507,24 +543,24 @@ erDiagram
 
 | Table | Colonnes importantes | Relations et contraintes |
 | --- | --- | --- |
-| `accounts` | offer (LITE, PRO), owner\_name, legal\_name, business\_name, address, postal\_code, phone1, phone2, email, patente, rne, cin\_enc, fiscal\_type, client\_type, billing\_mode (DIRECT, MONTHLY, PREPAID), prepaid\_balance, rib\_enc, status, last\_login\_at, trial\_ends\_at | → branch, governorate, delegation |
+| `accounts` | offer (LITE, PRO), owner\_name, legal\_name, business\_name, address, postal\_code, phone1, phone2, email, patente, rne, cin\_enc, cin\_hash, fiscal\_type, client\_type, billing\_mode (DIRECT, MONTHLY, PREPAID), prepaid\_balance, rib\_enc, status, last\_login\_at, trial\_ends\_at | → branch, governorate, delegation |
 | `sub_accounts` | business\_name, logo\_file\_id | → account |
 | `pickup_addresses` | label, address, lat, lng | → account, sub\_account, delegation, branch |
-| `tariffs` | delivery\_cost\_millimes, medium\_supplement, large\_supplement, return\_cost\_millimes, valid\_from | → account ou office (dépend de OP-07) |
+| `tariffs` | delivery\_cost\_millimes, medium\_supplement, large\_supplement, xlarge\_supplement (taille TG), return\_cost\_millimes, valid\_from | → account ou office (dépend de OP-07). Taille TG ajoutée (OP-06, DÉC) ; montant du supplément TG à fournir |
 | `catalogue_items` | name, category, size, default\_cod\_millimes | → account |
-| `offices` | owner\_name, legal\_name, business\_name, patente, rne, cin\_enc, address, lat, lng, phones, email, commission\_created, commission\_dropoff, commission\_handover, cash\_ceiling\_millimes | → branch, livreur attitré |
+| `offices` | owner\_name, legal\_name, business\_name, patente, rne, cin\_enc, cin\_hash, address, lat, lng, phones, email, commission\_created, commission\_dropoff, commission\_handover, cash\_ceiling\_millimes | → branch, livreur attitré |
 | `prospects`, `contracts`, `affiliates`, `referrals` | pipeline, PDF du contrat, code promo, clients parrainés, palier | → account, user commercial |
 
 #### shipments — colis (§2, §3, §4.5, §6.5)
 
 | Table | Colonnes importantes | Relations et contraintes |
 | --- | --- | --- |
-| `parcels` | ref S…, order\_id, recipient\_name, phone1, phone2, address\_note, cod\_millimes, size\_declared, size\_actual, delivery\_fee\_millimes, insurance, service (DELIVERY, DELIVERY\_EXCHANGE, PICKUP\_RETURN), cartons\_count, remark, opening\_allowed, fragile, time\_slot, delivery\_mode (HOME, OFFICE), fees\_payer, cod\_payout\_mode, **state**, state\_at, attempts, reschedule\_date, last\_scan\_at, priority\_flag (« Prioritaire », §13.2), frozen (gel en cas d'avarie, §13.2), pickup\_check (RAM « sous réserve de pointage quai » ou « pointé contradictoirement », §8.3), version, deleted\_at | → account, sub\_account, office créateur, walk\_in\_sender, governorate, delegation, goods\_type, origin et destination branch, circuit, manifest, runsheet, return\_lot. COD ≥ 0 ; cartons de 1 à 10 |
+| `parcels` | ref S…, order\_id, recipient\_name, phone1, phone2, address\_note, cod\_millimes, size\_declared, size\_actual (P, M, G, TG ; OP-06, DÉC), delivery\_fee\_millimes, insurance, service (DELIVERY, DELIVERY\_EXCHANGE, PICKUP\_RETURN), cartons\_count, remark, opening\_allowed, fragile, time\_slot, delivery\_mode (HOME, OFFICE), fees\_payer, cod\_payout\_mode, **state**, state\_at, payment\_method (CASH, CHEQUE ; renseigné au passage en LIVR, AV-17, DÉC), attempts, reschedule\_date, last\_scan\_at, priority\_flag (« Prioritaire », §13.2), frozen (gel en cas d'avarie, §13.2), pickup\_check (RAM « sous réserve de pointage quai » ou « pointé contradictoirement », §8.3), version, deleted\_at | → account, sub\_account, office créateur, walk\_in\_sender, governorate, delegation, goods\_type, origin et destination branch, circuit, manifest, runsheet, return\_lot. COD ≥ 0 ; cartons de 1 à 10 |
 | `cartons` | index (n), total (N), ref S…-n/N | → parcel ; unique (parcel, index) |
 | `carton_scans` | scanned\_at | → carton, branch ; alimente le verrou multi-cartons |
 | `exchange_items` | ref E…, description (obligatoire), status, photo\_file\_id | → parcel (un seul), return\_lot |
-| `parcel_events` | from\_state, to\_state, event\_type, reason, lat, lng, data, occurred\_at | → parcel, user, driver, branch. **Ajout seulement**, partitionnée par mois |
-| `walk_in_senders` | phone, name, cin\_or\_tax\_id\_enc, address | Expéditeurs de passage à l'Office |
+| `parcel_events` | from\_state, to\_state, event\_type (dont CORRECTION, AV-03), reason, lat, lng, data, occurred\_at | → parcel, user, driver, branch. **Ajout seulement**, partitionnée par mois |
+| `walk_in_senders` | phone, name, cin\_or\_tax\_id\_enc, cin\_or\_tax\_id\_hash, address | Expéditeurs de passage à l'Office |
 | `recipient_profiles` | phone (clé), last\_lat, last\_lng, delivered, refused, unreachable | Géocodage progressif et Trust Score (AV-11) |
 | `import_batches` | status, rows\_ok, rows\_error, report\_file\_id | → account, fichier importé |
 
@@ -542,7 +578,7 @@ erDiagram
 | `tractions` | ref, departed\_at, bags\_count, oversize\_count | → linehaul\_route, vehicle, chauffeur |
 | `inventory_sessions`, `inventory_results` | result (CONFORME, MANQUANT, ORPHELIN) | → branch, parcel |
 | `courier_profiles` | contract\_type (CONTRACTUEL, SOUS\_TRAITANT, EXTRA), cash\_ceiling\_millimes, max\_parcels | → employee, user, circuit par défaut, vehicle |
-| `runsheets` | ref R…, status, validated\_at, physical\_closed\_at, financial\_closed\_at, total\_parcels, total\_cartons, total\_exchanges, cod\_expected\_millimes | → branch, circuit, driver (facultatif jusqu'au scan), vehicle |
+| `runsheets` | ref R…, status, validated\_at, claimed\_at, physical\_closed\_at, financial\_closed\_at, total\_parcels, total\_cartons, total\_exchanges, cod\_expected\_millimes | → branch, circuit, driver (`claimed_by`, facultatif jusqu'au scan du QR Code Maître par le livreur, AV-21, DÉC), vehicle |
 | `runsheet_lines` | seq, kind (DELIVERY, RETURN\_LOT, PICKUP), outcome, outcome\_at | → runsheet, parcel ou return\_lot ou manifest |
 | `runsheet_transfers` | item, at | → runsheets source et cible, user |
 | `driver_commands` | client\_id (UUID du téléphone), type, payload, client\_time, status, result | → driver, device ; unique (driver, client\_id) |
@@ -569,7 +605,7 @@ erDiagram
 
 | Table | Colonnes importantes | Relations et contraintes |
 | --- | --- | --- |
-| `ledger_accounts` | owner\_type (MERCHANT, DRIVER, OFFICE, BRANCH, DROPPEX, BANK), kind | Un compte par détenteur et par nature |
+| `ledger_accounts` | owner\_type (MERCHANT, DRIVER, OFFICE, BRANCH, DROPPEX, BANK), kind | Un compte par détenteur et par nature ; un compte BANK par compte bancaire réel, dont un éventuel compte dédié aux fonds des marchands (compte de cantonnement, AV-08) |
 | `journal_entries` | type, idempotency\_key (unique), source\_type, source\_id, occurred\_at | **Ajout seulement** |
 | `journal_lines` | amount\_millimes (signé) | → entry, ledger\_account ; la somme des lignes d'une écriture vaut 0 (contrôlé par la base) |
 | `account_balances` | balance\_millimes, version | → ledger\_account ; recalculée chaque nuit pour contrôle |
@@ -610,7 +646,7 @@ erDiagram
 
 | Table | Colonnes importantes | Relations et contraintes |
 | --- | --- | --- |
-| `employees` | matricule, identity fields, address, emergency\_contact, cnss\_enc, tax\_situation, status | → branch, manager |
+| `employees` | matricule, identity fields (dont cin\_enc, cin\_hash), address, emergency\_contact, cnss\_enc, tax\_situation, status | → branch, manager |
 | `employment_contracts` | type (dont CIVP, Karama, sous-traitant, extra), start, end, salary\_enc | → employee |
 | `leave_requests` | type, start\_date, end\_date, status | → employee, valideur |
 | `payroll_periods` | month, status (OPEN, CLOSED) | — |
@@ -633,7 +669,7 @@ Le Module 7 demande un **calcul automatique de la paie** dans Droppex OS (rémun
 | `outbox` | event\_type, payload, published\_at | Événements à distribuer |
 | `processed_events` | consumer, event\_id | Unique (consumer, event\_id) : un événement n'est traité qu'une fois |
 | `idempotency_keys` | scope, key, request\_hash, response | Unique (scope, key) |
-| `settings` | key, scope\_type, scope\_id, value, effective\_from, changed\_by | Paramètres du §16.2 |
+| `settings` | key, scope\_type, scope\_id, value, effective\_from, changed\_by | Paramètres du §16.2 et interrupteurs de fonctionnalités `features.*` (section 6) |
 | `files` | bucket, object\_key, mime, size, sha256, linked\_type, linked\_id | Métadonnées des fichiers S3 |
 
 #### Tables complémentaires (contrôle de conformité, section 21)
@@ -654,6 +690,7 @@ Le Module 7 demande un **calcul automatique de la paie** dans Droppex OS (rémun
 - Index unique sur chaque `ref`.
 - `parcels (dest_branch_id, state, updated_at)` pour Active Parcel et le stock du Runsheet Builder ; `parcels (account_id, state, created_at)` pour les listes marchands ; `parcels (state, last_scan_at)` pour les alertes 48 h et 72 h.
 - Index trigramme (pg\_trgm) sur `recipient_name` et `phone1` pour la recherche globale.
+- Index sur chaque colonne `cin_hash` (recherche par CIN) ; non unique tant que AV-37 n'est pas tranché. Pas de `rib_hash` tant que AV-38 n'en montre pas le besoin.
 - `tickets (status, resolve_due_at)` partiel sur les tickets ouverts ; `bags (status)` partiel sur les sacs ouverts.
 - Pagination par curseur sur toutes les longues listes, jamais par numéro de page.
 
@@ -688,6 +725,7 @@ Le droit exigé est indiqué sous la forme `fonction:niveau` (section 10).
 | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | Connexion, renouvellement, déconnexion | Public / connecté |
 | `POST /auth/otp/request`, `POST /auth/otp/verify` | Code SMS à 4 chiffres (réactivation Lite, §4.10) | Public, limité |
 | `POST /auth/elevate` | Validation superviseur pour une action donnée (§3.3) | Chef Dépôt |
+| `POST /auth/pin` | Changement rapide d'opérateur sur un poste partagé par PIN personnel (AV-06, DÉC) ; essais limités | Poste du dépôt déjà ouvert |
 | `GET /me` | Profil, offre, droits et périmètres de l'utilisateur | Connecté |
 | `GET /search?q=` | Recherche globale (S…, nom, téléphone, §4.3) | Selon périmètre |
 
@@ -725,18 +763,19 @@ Le droit exigé est indiqué sous la forme `fonction:niveau` (section 10).
 | `POST /hub/bags/{ref}/receive`, `POST /hub/unbag/scan` | Arrivée et désensachage → RDEP | `ops.linehaul:WRITE` |
 | `POST /hub/inventories`, `POST /hub/inventories/{id}/scan`, `POST /hub/inventories/{id}/close` | Inventaire Flash et rapport d'écarts | `ops.inventory:WRITE` |
 | `GET /tools/references/{ref}`, `GET /tools/parcel-manifest` | Outils Search et Parcel manifest (§8.9) | `ops.tools:READ` |
-| `POST /tools/bulk-update`, `POST /tools/terminate`, `POST /tools/remove-state` | Outils de correction (tracés, AV-03) | `ops.tools:APPROVE` |
+| `POST /tools/bulk-update`, `POST /tools/terminate`, `POST /tools/remove-state` | Outils de correction : jamais d'effacement, événement compensatoire avec motif obligatoire (AV-03, DÉC) | `ops.tools:APPROVE` |
 
 #### Livraison (`lastmile`) et application Livreur
 
 | Méthode et chemin | Usage | Droit |
 | --- | --- | --- |
 | `GET /runsheet-builder/stock`, `GET /runsheet-builder/drivers` | Les deux colonnes du Runsheet Builder (§10.5.1) | `ops.runsheet:READ` |
-| `POST /runsheets`, `POST /runsheets/{ref}/validate` | Préparer puis valider (5 conditions) → ENCR et RTRN | `ops.runsheet:WRITE` (+ élévation pour RG-TMS-DEB) |
+| `POST /runsheets`, `POST /runsheets/{ref}/validate` | Préparer puis valider (5 conditions). Les colis restent en EDEP ou RDEP, et les lots retours en PRTR, jusqu'au scan du livreur (AV-21, DÉC) | `ops.runsheet:WRITE` (+ élévation pour RG-TMS-DEB) |
 | `GET /runsheets/{ref}/pdf` | Runsheet Livreur.pdf | `ops.runsheet:READ` |
 | `POST /runsheets/{ref}/transfers` | Transférer colis ou Pick-up vers un autre Runsheet | `ops.monitoring:WRITE` |
 | `GET /monitoring/agency/{branchId}` | Tour de Contrôle Agence (§10.6) | `ops.monitoring:READ` |
 | `POST /driver/morning-start` | Véhicule, kilométrage et photo, incident (§7.2) | Livreur (soi-même) |
+| `POST /driver/runsheets/{ref}/claim` | Scan du QR Code Maître : le livreur prend la tournée en charge ; colis → ENCR, lots retours → RTRN (AV-21, DÉC). `Idempotency-Key` obligatoire ; refusé si un autre livreur l'a déjà pris | Livreur (soi-même) |
 | `GET /driver/today` | Tournée du jour à télécharger (Scan-to-Van) | Livreur |
 | `POST /driver/sync` | Envoi des actions en attente ; réponse : résultat de chaque action + changements reçus (modifications, annulations, nouveaux Pick-up) | Livreur |
 | `POST /driver/positions` | Positions GPS groupées | Livreur |
@@ -770,6 +809,7 @@ Le droit exigé est indiqué sous la forme `fonction:niveau` (section 10).
 | `POST /investigations/{id}/search-order`, `.../close` | Protocole perte (ordre de recherche, PERDU) | `care:APPROVE` |
 | `/vehicles`, `/vehicles/{id}/documents`, `/suppliers`, `/work-orders`, `/fuel-prices`, `/fuel-entries` (+ `/validate`), `/fines` (+ `/impute`), `GET /fleet/dashboard` | Gestion de flotte (§12) | `fleet.*` selon §12.1 |
 | `/employees`, `/leave-requests`, `/payroll-periods/{id}/inputs`, `/payroll-periods/{id}/close`, `/payslips` | RH et paie (§15) | `hr.*` |
+| `POST /employees/{id}/user`, `POST /employees/{id}/user/disable` | Créer ou désactiver le compte de connexion d'un membre du personnel depuis sa fiche RH ; les rôles sont attribués ensuite par `/admin/users/{id}/roles` (voir AV-39) | `hr:WRITE` ; rôles : `access:APPROVE` |
 | `/accounts`, `/sub-accounts`, `/pickup-addresses`, `/catalogue-items`, `/tariffs`, `/offices`, `/prospects`, `/contracts`, `/affiliates` | Access Management, CRM, affiliation | `access.*`, `crm.*` |
 | `/team/users`, `/team/roles` | Gestion d'équipe Pro et sous-utilisateurs Office | `pro.team:APPROVE`, `office.team:APPROVE` |
 | `/geo/*`, `/branches`, `/circuits`, `/settings` | Référentiels et paramètres | Lecture : connecté ; modification : administrateur |
@@ -806,7 +846,7 @@ Le temps réel sert à trois choses : mettre à jour les tableaux de bord, alert
 ### Le circuit des événements
 
 1. L'action métier écrit ses changements **et** une ligne dans `outbox`, dans la même transaction.
-2. Le worker lit régulièrement les lignes non envoyées (plusieurs workers peuvent le faire sans conflit) et crée une tâche BullMQ pour chaque consommateur abonné.
+2. Le worker critique lit régulièrement les lignes non envoyées (plusieurs workers peuvent le faire sans conflit) et crée une tâche BullMQ pour chaque consommateur abonné.
 3. Chaque consommateur fait son travail et enregistre `(consommateur, événement)` dans `processed_events`, dans la même transaction. Un événement reçu deux fois n'est donc traité qu'une fois.
 4. En cas d'échec : nouvelles tentatives avec un délai croissant, puis la tâche reste dans la file des échecs. Une alerte part, et un administrateur peut la relancer depuis le back-office.
 
@@ -829,22 +869,24 @@ Le serveur place lui-même chaque connexion dans ses salles, selon les droits de
 ### Le chemin des 2 secondes vers le livreur
 
 1. Le marchand ou l'agent SAV valide la modification ; le serveur l'enregistre en une transaction.
-2. Juste après, l'API envoie le message dans la salle `driver:{id}` et déclenche une notification **FCM prioritaire**, au cas où l'application serait fermée.
+2. Juste après, l'API envoie le message dans la salle `driver:{id}` et déclenche une notification **FCM prioritaire**, au cas où l'application serait fermée. Ce message passe par la file `driver-push`, traitée par le worker critique : un pic de PDF ne peut pas le retarder.
 3. Le téléphone affiche le bandeau jaune ou l'alerte « STOP LIVRAISON » et accuse réception.
 4. À chaque synchronisation, le serveur renvoie aussi toutes les modifications en attente : c'est le filet de sécurité.
 5. Le délai entre la validation et l'accusé de réception est mesuré en permanence. L'objectif ne peut être tenu que si le téléphone a du réseau (AV-15).
 
 ### Files de tâches (BullMQ)
 
-| File | Contenu | Priorité |
-| --- | --- | --- |
-| `events` | Distribution des événements aux consommateurs | Haute |
-| `driver-push` | Messages FCM prioritaires au livreur | Très haute |
-| `notifications` | SMS, WhatsApp, e-mail, notifications in-app, avec limite par fournisseur | Normale |
-| `documents` | PDF (bordereaux, manifestes, Runsheets, factures, contrats, reçus) | Normale ; Runsheets prioritaires entre 07h00 et 08h30 |
-| `imports-exports` | Import Excel, exports Etat\_Client.xlsx et ERP | Basse |
-| `webhooks` | Messages vers les boutiques en ligne | Basse |
-| `scheduled` | Règles liées au temps (tableau ci-dessous) | Selon la règle |
+| File | Contenu | Priorité | Worker |
+| --- | --- | --- | --- |
+| `events` | Distribution des événements aux consommateurs | Haute | Critique |
+| `driver-push` | Messages FCM prioritaires au livreur | Très haute | Critique |
+| `scheduled` | Règles liées au temps (tableau ci-dessous) | Selon la règle | Critique |
+| `notifications` | SMS, WhatsApp, e-mail, notifications in-app, avec limite par fournisseur | Normale | Lourd |
+| `documents` | PDF (bordereaux, manifestes, Runsheets, factures, contrats, reçus) | Normale ; Runsheets prioritaires entre 07h00 et 08h30 | Lourd |
+| `imports-exports` | Import Excel, exports Etat\_Client.xlsx et ERP | Basse | Lourd |
+| `webhooks` | Messages vers les boutiques en ligne | Basse | Lourd |
+
+Chaque conteneur worker démarre les files listées dans sa variable `WORKER_QUEUES`. Une tâche `scheduled` qui doit produire un document ou un export ne le fait pas elle-même : elle crée une tâche dans la file du worker lourd.
 
 ### Règles liées au temps (heure de Tunisie)
 
@@ -862,6 +904,7 @@ Le serveur place lui-même chaque connexion dans ses salles, selon les droits de
 | Documents véhicule à J-15 et J-3, vidange à -500 km, surconsommation de plus de 20 % (§12.2) | Chaque nuit, et à chaque saisie de kilométrage |
 | 3 amendes par trimestre (§12.7) | À chaque amende |
 | Contrôles comptables, création des partitions du mois suivant | Chaque nuit |
+| Purge des positions GPS et archivage des partitions anciennes, selon les durées de conservation | Chaque nuit, une fois AV-12 tranché |
 
 Deux règles complètent ce tableau : après un TNT2, une tâche de confirmation téléphonique est créée pour l'agence ou le SAV, et le Runsheet Builder refuse une 3e sortie tant qu'elle n'est pas faite (§10.8) ; une alerte part quand la caisse d'un Office atteint son plafond d'encaissement, pour déclencher le passage du collecteur (§6.2).
 
@@ -880,7 +923,7 @@ Chaque requête est contrôlée par le serveur sur trois questions : **qui** (au
 | Public | Moyen de connexion | Règles |
 | --- | --- | --- |
 | Personnel du siège et des agences | E-mail ou matricule + mot de passe | Double authentification (code TOTP) obligatoire pour Super Admin, Finance, RH, Access Management, Gestionnaire Parc (DT) |
-| Postes partagés du dépôt | Chaque opérateur se connecte ; changement rapide par code PIN personnel (AV-06) | Chaque scan est attribué à une personne |
+| Postes partagés du dépôt | Chaque opérateur se connecte ; changement rapide par code PIN personnel de 4 à 6 chiffres (AV-06, DÉC) | Chaque scan est attribué à la personne du PIN ; PIN haché, bloqué après quelques essais (nombre paramétrable) |
 | Livreurs | Matricule + mot de passe, puis PIN sur le téléphone enregistré | Session longue liée au téléphone ; coupure à distance ; données locales effacées à la déconnexion |
 | Marchands Lite et Pro, sous-utilisateurs Pro | E-mail ou téléphone + mot de passe | Compte Lite réactivé par code SMS à 4 chiffres après mise en veille (§4.10) |
 | Gérant et agents d'Office | E-mail ou téléphone + mot de passe | Le gérant crée ses agents (§6.9) |
@@ -888,15 +931,16 @@ Chaque requête est contrôlée par le serveur sur trois questions : **qui** (au
 
 **Jetons.** Après connexion : un jeton d'accès court (10 minutes par défaut) et un jeton de renouvellement qui change à chaque usage. La réutilisation d'un ancien jeton de renouvellement révoque toute la session (signe de vol). Sur le web, le jeton de renouvellement est dans un cookie `HttpOnly`, `Secure`, `SameSite=Strict` ; le jeton d'accès reste en mémoire. Sur le téléphone, dans le coffre sécurisé. Changer un mot de passe ou un rôle coupe les sessions concernées.
 
-**Mots de passe** : hachés avec argon2id ; longueur minimale ; refus des mots de passe trop courants ; blocage progressif après des erreurs.
+**Mots de passe** : hachés avec argon2id ; longueur minimale ; refus des mots de passe trop courants ou présents dans une fuite connue ; blocage progressif après des erreurs. **Pas de changement périodique imposé** (OWASP ASVS 2.1.10, NIST SP 800-63B) : le changement est forcé en cas de compromission suspectée. Une rotation tous les 60 jours a été demandée pour le personnel interne ; elle est en attente de décision (AV-36).
 
-**Validation superviseur (§3.3).** Ce n'est pas un mot de passe partagé. Le Chef Dépôt retape son propre mot de passe sur le poste et obtient une autorisation pour **une seule action sur un seul objet**, valable 2 minutes. L'action, le motif et les deux personnes sont tracés. Concerne : dérogation RG-TMS-DEB, clôture forcée du débrief, forçage d'un livreur indisponible (OP-19), exception au cut-off pour un client VIP.
+**Validation superviseur (§3.3).** Ce n'est pas un mot de passe partagé. Le Chef Dépôt retape son propre mot de passe sur le poste et obtient une autorisation pour **une seule action sur un seul objet**, valable 2 minutes. L'action, le motif et les deux personnes sont tracés. Concerne : dérogation RG-TMS-DEB, clôture forcée du débrief, forçage d'un livreur indisponible (OP-19, DÉC : élévation obligatoire, motif obligatoire tracé dans `audit_log`, notification à la RH), exception au cut-off pour un client VIP.
 
 ### Modèle de droits
 
 - **Fonctions** : une liste unique, par module, tirée des matrices du cahier. Exemples : `ops.pickup`, `ops.dock`, `ops.dock.rectify`, `ops.sorting`, `ops.runsheet`, `ops.monitoring`, `ops.debrief.physical`, `ops.debrief.financial`, `ops.returns`, `finance`, `fleet.vehicles`, `fleet.fuel`, `fleet.fines`, `care`, `care.modify`, `care.cancel`, `hr`, `access`, `pro.bank`, `pro.liverescue`, `pro.team`, `office.counter`, `office.cash`.
 - **Niveaux** (§17.6) : `HIDDEN` < `READ` < `WRITE` < `APPROVE`. Une case de matrice qui décrit une action précise (« Scan & Rectification », « Impression seule ») devient une fonction plus fine.
-- **Rôles** : des ensembles de droits. Les rôles du personnel sont livrés prêts à l'emploi et modifiables par l'Access Management. Le gérant Pro et le gérant d'Office créent les rôles de leur équipe, **sans jamais dépasser leurs propres droits ni leur offre**.
+- **Comptes du personnel** : créés depuis la fiche RH du collaborateur (menu RH du back-office), ce qui évite tout compte sans dossier d'employé. Désactiver la fiche coupe le compte et ses sessions.
+- **Rôles** : des ensembles de droits. Les rôles du personnel sont livrés prêts à l'emploi et modifiables par l'Access Management, qui les attribue aussi (en attente de confirmation, AV-39). Le gérant Pro et le gérant d'Office créent les rôles de leur équipe, **sans jamais dépasser leurs propres droits ni leur offre**.
 - **Périmètres** : `GLOBAL`, `BRANCH` (une ou plusieurs agences), `ACCOUNT`, `SUB_ACCOUNT` ou `WAREHOUSE` (§5.2 ligne 9), `OFFICE`, `SELF` (le livreur ne voit que sa tournée, sa caisse, ses amendes).
 - **Offre** : en plus des droits, le serveur vérifie que l'offre du compte inclut la fonction (Lite ou Pro). Les fonctions Pro restent visibles chez Lite avec le badge 🔒 PRO (§4.1), mais le serveur refuse leur usage.
 
@@ -964,13 +1008,13 @@ La sécurité repose sur des règles simples appliquées partout : tout est chif
 | En-têtes | En-têtes de sécurité standard (helmet) ; liste des domaines autorisés (CORS) par site |
 | Erreurs | Jamais de détail technique ni de trace dans les réponses |
 | Fichiers | Envoi direct vers S3 par lien temporaire limité en type et en taille ; vérification du vrai type ; images réencodées (métadonnées supprimées) ; téléchargement par lien temporaire après contrôle des droits ; stockage privé |
-| Imports Excel | Lus par le worker, avec limites de lignes et de taille |
+| Imports Excel | Lus par le worker lourd, avec limites de lignes et de taille |
 | Webhooks | Messages sortants signés (HMAC + horodatage) ; messages entrants Shopify et WooCommerce vérifiés avant traitement |
-| Données très sensibles | RIB, CIN, salaires, n° CNSS chiffrés par l'application (AES-256-GCM, clé dans le coffre de secrets) |
+| Données très sensibles | RIB, CIN, salaires, n° CNSS chiffrés par l'application (AES-256-GCM, clé dans le coffre de secrets). Les colonnes `*_hash` utilisent une clé HMAC distincte, elle aussi dans le coffre : le CIN n'a que 10⁸ valeurs, un hachage sans clé se retrouverait en quelques secondes |
 | Masquage | Téléphones partiellement masqués quand le rôle n'a pas besoin du numéro complet ; aucune donnée personnelle dans les journaux techniques |
 | Audit | `audit_log` : chaque modification dans le back-office et chaque action des sous-utilisateurs Pro (§5.2), avec avant et après. L'application n'a que le droit d'**ajouter** dans `audit_log`, `parcel_events` et `journal_lines` : la base interdit toute modification |
 | Secrets | Jamais dans le code ; un fichier `.env` par serveur, lisible par le seul compte de service, ou le coffre de secrets de l'hébergeur ; rotation possible sans redéploiement du code |
-| Comptes PostgreSQL | Un compte par usage : application, migrations, lecture des rapports, sauvegardes |
+| Comptes PostgreSQL | Un compte par usage : application, migrations, lecture des rapports, sauvegardes. Chacun a sa limite de connexions (`CONNECTION LIMIT`, section 15) et ses délais maximum (section 7) |
 | Dépendances | Analyse automatique des bibliothèques et des images Docker à chaque construction |
 | Téléphones des livreurs | Base locale chiffrée (SQLCipher), clé dans le coffre du téléphone ; session révocable ; téléphones enregistrés |
 | Sauvegardes | Chiffrées, stockées dans un autre lieu, avec des identifiants séparés |
@@ -1012,8 +1056,8 @@ stateDiagram-v2
   RAM --> EDEP: scan au quai
   EDEP --> TRNS: sac scellé, navette partie
   TRNS --> RDEP: désensaché
-  EDEP --> ENCR: Runsheet validé
-  RDEP --> ENCR: Runsheet validé
+  EDEP --> ENCR: QR Maître scanné par le livreur
+  RDEP --> ENCR: QR Maître scanné par le livreur
   ENCR --> LIVR: livré
   ENCR --> TNT: retourné dépôt
   TNT --> ENCR: remis en tournée
@@ -1021,7 +1065,7 @@ stateDiagram-v2
   ENCR --> PRTR: retour source
   LIVR --> ENCS: débrief financier
   ENCS --> PAYE: virement
-  PRTR --> RTRN: lot retour affecté
+  PRTR --> RTRN: lot sur Runsheet, QR Maître scanné
   RTRN --> REX: code 5 lettres
   EXCR --> ANNL: annulé
   END --> ANNL: annulé
@@ -1033,6 +1077,12 @@ stateDiagram-v2
 ```
 
 Non dessinés pour la lisibilité : annulation depuis EDEP, TRNS et RDEP (comme depuis RAM) ; PERDU, possible depuis tout état après enquête (§13.6.1) ; le passage par un point relais (AV-04) ; le cycle de l'échange E… (AV-05).
+
+**Décisions intégrées en v1.1 :**
+
+- **Prise en charge par le livreur (AV-21, DÉC).** Aucun colis ne passe en ENCR, et aucun ne sort du dépôt, avant que le livreur ait scanné le QR Code Maître de son Runsheet. La validation du Runsheet par le dispatch prépare la tournée ; c'est le scan qui transfère au livreur la responsabilité des colis et de l'argent.
+- **RET\_DEP et Livré Chq (AV-17, DÉC).** RET\_DEP n'est pas un état : c'est l'action du livreur « Retourné dépôt », qui mène à TNT1 ou TNT2. « Livré Chq » est l'état LIVR avec `payment_method = CHEQUE` ; « Livré » en espèces est LIVR avec `payment_method = CASH` (DS-01 : LIV\_ESP, LIV\_CHQ).
+- **Corrections (AV-03, DÉC).** Les outils « Remove state », « Bulk update » et « Terminate » n'effacent ni n'écrasent jamais rien. Ils passent par la machine à états et ajoutent un événement compensatoire (`event_type = CORRECTION`) avec un motif obligatoire, sous le droit `ops.tools:APPROVE`.
 
 **Règle de mise en œuvre** : la table des transitions du §2.2 est codée une seule fois, dans `shipments/domain/parcel-state-machine.ts`. Chaque transition indique son point de départ, son point d'arrivée, qui peut la déclencher, et ses contrôles (motif obligatoire, verrou multi-cartons, colis annulé, code à 5 lettres…). Aucun autre code ne modifie la colonne `state`.
 
@@ -1080,6 +1130,8 @@ Chaque mouvement d'argent est une **écriture équilibrée** : ce qui sort d'un 
 | Avoir après perte (§13.6.1) | COD disponible du marchand | Charge d'indemnisation |
 
 Les soldes affichés (« Solde Net Disponible Validé » du marchand, caisse du livreur, compteurs de l'Office) sont lus dans `account_balances`, mise à jour dans la même transaction. Chaque nuit, ils sont recalculés à partir des lignes ; tout écart déclenche une alerte. Le plan comptable exact et les taux de TVA sont à valider par le comptable (AV-08).
+
+**Fonds des marchands et trésorerie de Droppex.** Le grand livre les sépare déjà : le COD appartient aux comptes « COD en cours » et « COD disponible » de chaque marchand, distincts du chiffre d'affaires de Droppex. Chaque compte bancaire réel a son propre compte `BANK`. Si Droppex tient un compte bancaire dédié aux fonds des marchands (compte de cantonnement), il devient un compte `BANK` de plus, et le comptable fixe quelles écritures le mouvementent (virements PAYE, versements du DailyCash…). Cela ne demande aucun changement de schéma ; la question est posée au comptable dans AV-08.
 
 Le Pack Prépayé suit la même logique, en nombre d'envois : -1 à chaque END, +1 en cas d'annulation avant ramassage (§11.1), sans jamais effacer de mouvement.
 
@@ -1172,9 +1224,10 @@ apps/backoffice/src/features/
 ├─ fleet/                       M4 : tableau de bord, véhicules, fournisseurs, entretiens, carburant, amendes
 ├─ care/                        M5 : cockpit 3 panneaux, modifications, annulations, pertes
 ├─ access-crm/                  M6 : comptes, Offices, contrats, affiliés
-├─ hr/                          M7 : dossiers, congés, paie
+├─ hr/                          M7 : dossiers, collaborateurs et leur compte de connexion, congés, paie
 ├─ tms-tools/                   Search, Bulk update, Terminate, Remove state, Parcel manifest
-└─ admin/                       rôles, paramètres, référentiel géographique, file des échecs
+└─ admin/                       rôles et matrice des droits, paramètres, interrupteurs de fonctionnalités,
+                                référentiel géographique, file des échecs
 ```
 
 Chaque dossier de `features/` contient ses composants, ses hooks, ses routes, ses traductions et ses tests. Un dossier n'importe jamais l'intérieur d'un autre ; ce qui est commun monte dans `shared/` ou dans `packages/ui`.
@@ -1182,6 +1235,7 @@ Chaque dossier de `features/` contient ses composants, ses hooks, ses routes, se
 ### Postes du dépôt (quai, tri, débrief)
 
 - **100 % clavier et douchette** (§10.3) : champ de scan toujours actif ; la douchette est lue comme un clavier rapide terminé par Entrée ; raccourcis F2 et F3 ; aucune action à la souris.
+- **Changement d'opérateur par PIN** (AV-06, DÉC) : le poste reste ouvert ; l'opérateur suivant tape son PIN et chaque scan lui est attribué.
 - **Panneau en moins de 0,2 s** : une seule requête `POST /hub/dock/scan`, qui renvoie un panneau prêt à afficher.
 - **Sons** préchargés : bip court, double bip, sirène qui bloque l'écran (§10.3.2) ; messages de tri dictés (§8.4.2).
 - **Webcam** pour la photo de rectification ; **impression** des mini-tickets et étiquettes par le navigateur en mode kiosque ou par un petit logiciel d'impression local, selon les imprimantes (AV-16).
@@ -1192,6 +1246,7 @@ Chaque dossier de `features/` contient ses composants, ses hooks, ses routes, se
 - Chargement : squelettes gris ; listes vides avec l'action suivante proposée.
 - Boutons désactivés pendant l'envoi ; identifiant anti-doublon sur chaque action importante.
 - Les droits et l'offre cachent ce qui n'est pas permis, mais le serveur reste seul juge (section 10).
+- Une fonction coupée par un interrupteur (section 6) disparaît du menu ; si le serveur répond `FEATURE_DISABLED`, un message clair l'explique.
 
 ## 14. Application mobile Livreur
 
@@ -1199,7 +1254,7 @@ L'application Livreur est faite avec React Native et Expo, pour Android en prior
 
 ### Fonctionnement hors réseau
 
-1. **Le matin (Morning Start et Scan-to-Van, §7.2)** : le livreur scanne le QR Code de son véhicule si besoin, saisit le kilométrage avec la photo du compteur, puis scanne le QR Code Maître de son Runsheet. L'application télécharge alors toute la tournée : colis, ramassages, lots retours, montants.
+1. **Le matin (Morning Start et Scan-to-Van, §7.2)** : le livreur scanne le QR Code de son véhicule si besoin, saisit le kilométrage avec la photo du compteur, puis scanne le QR Code Maître de son Runsheet. Ce scan (`POST /driver/runsheets/{ref}/claim`) le rend responsable de la tournée : les colis passent en ENCR et les lots retours en RTRN (AV-21, DÉC). C'est le seul geste de la tournée qui exige le réseau ; il se fait au dépôt. L'application télécharge alors toute la tournée : colis, ramassages, lots retours, montants.
 2. **Chaque geste devient une action** enregistrée dans la file locale : livré espèces, livré chèque, retourné dépôt, retour source, remise de lot (code à 5 lettres), scan de ramassage, Pick-up impossible, plein de carburant, incident véhicule. Chaque action porte un identifiant unique, l'heure du téléphone, la position GPS et les photos liées.
 3. **L'écran se met à jour immédiatement**, même sans réseau (caisse, compteurs, liste).
 4. **Synchronisation** dès que le réseau revient, et toutes les 30 secondes quand il est là : envoi des actions en attente (`POST /driver/sync`), réception du résultat de chacune et des changements venus du serveur (modifications, annulations, nouveaux Pick-up, transferts).
@@ -1287,7 +1342,7 @@ Trois objectifs viennent directement du cahier (0,2 s au quai, 0,2 s pour le sca
 | Mise à jour d'un tableau de bord après un événement | < 5 s | DT |
 | Bordereaux en lot (100 colis) | < 30 s | DT |
 | Import Excel (1 000 lignes) avec rapport d'erreurs | < 60 s | DT |
-| Disponibilité pendant les heures d'activité (06h00–22h00) | 99,5 % par mois | DT, à valider (AV-24) |
+| Disponibilité pendant les heures d'activité (06h00–22h00) | 99,5 % par mois | AV-24, DÉC |
 
 ### Comment ces objectifs sont tenus
 
@@ -1297,9 +1352,10 @@ Trois objectifs viennent directement du cahier (0,2 s au quai, 0,2 s pour le sca
 | Listes | Index adaptés aux écrans (section 7) ; pagination par curseur ; filtres traités par PostgreSQL ; colonnes limitées à l'affichage |
 | Recherche | Index trigramme (pg\_trgm) sur noms et téléphones ; recherche exacte sur les références |
 | Tableaux de bord | Tables de synthèse mises à jour par événements, jamais de calcul sur 3 millions de colis à chaque affichage |
-| PDF, Excel, SMS | Toujours dans le worker, jamais dans la requête de l'utilisateur |
+| PDF, Excel, SMS | Toujours dans le worker lourd, jamais dans la requête de l'utilisateur |
 | Grandes tables | Découpage mensuel de `parcel_events`, `driver_positions`, `audit_log`, `notifications` |
-| Connexions à la base | Pool de connexions par processus (environ 20 par conteneur) ; PostgreSQL configuré pour 200 connexions |
+| Connexions à la base | Pool par processus et limite par compte PostgreSQL, pour que la BI et les exports ne prennent jamais les connexions des scans et du débrief. Budget de départ sur 200 connexions : API 2 × 20, worker critique 10, worker lourd 10, rapports et exports 10, migrations et administration 10 ; le reste en marge. Pas de PgBouncer (section 4) |
+| Rapports et exports | Lus avec le compte des rapports (délai 30 s), par un accès « lecture des rapports » distinct. Cet accès vise la base principale tant qu'il n'y a pas de réplica, puis la base de secours en lecture seule (section 16) : il suffit de changer une variable d'environnement |
 | Cache | Référentiels, paramètres, tarifs et droits en cache Redis |
 | Temps réel | Messages courts ; rechargement ciblé des données concernées seulement |
 | Montée en charge | Ajouter un conteneur API ou worker suffit : ils ne gardent aucun état en mémoire |
@@ -1316,11 +1372,11 @@ Les temps de réponse, la taille des files de tâches, le retard des événement
 
 | Serveur | Configuration | Ce qui tourne dessus | Justification |
 | --- | --- | --- | --- |
-| **Application** (production) | 8 vCPU, 16 Go de mémoire, SSD 100 Go | Nginx ; 2 conteneurs API (environ 1 Go chacun) ; 1 conteneur worker (environ 3 Go en pointe, à cause de Chromium pour les PDF) ; Redis (2 Go réservés) ; Prometheus et Grafana (environ 1,5 Go) | Environ 10 Go utilisés en pointe ; 80 requêtes par seconde en pointe alors qu'un processus NestJS en traite plusieurs centaines ; les CPU servent surtout au rendu des PDF entre 07h00 et 08h30 |
+| **Application** (production) | 8 vCPU, 16 Go de mémoire, SSD 100 Go | Nginx ; 2 conteneurs API (environ 1 Go chacun) ; worker lourd (environ 3 Go en pointe, à cause de Chromium pour les PDF) ; worker critique (environ 0,5 Go) ; Redis (2 Go réservés) ; Prometheus et Grafana (environ 1,5 Go) | Environ 10,5 Go utilisés en pointe ; 80 requêtes par seconde en pointe alors qu'un processus NestJS en traite plusieurs centaines ; les CPU servent surtout au rendu des PDF entre 07h00 et 08h30 |
 | **Base de données** (production) | 8 vCPU, 32 Go de mémoire, SSD NVMe 500 Go | PostgreSQL seul | Environ 85 Go de données par an (section 2) : 500 Go couvrent plusieurs années avec les fichiers de journalisation ; 32 Go gardent en mémoire les données actives (colis des 30 derniers jours, index) ; quelques écritures par seconde seulement |
 | **Stockage S3** | Environ 1 To sur 3 à 5 ans, versions activées | Photos et documents (environ 170 Go par an), Excel | Service géré de préférence ; sinon un serveur de stockage compatible S3 |
 | **Pré-production** | 4 vCPU, 8 Go, SSD 100 Go | Tout sur un serveur, avec Docker Compose | Tests utilisateurs, essais de l'application Livreur |
-| **Base de secours** (optionnelle) | Même taille que la base de production | Copie PostgreSQL en continu, prête à prendre le relais | Seulement si la durée d'interruption tolérée est courte (AV-24) |
+| **Base de secours** (obligatoire avant le déploiement national, AV-24, DÉC) | Même taille que la base de production | Copie PostgreSQL en continu, prête à prendre le relais ; sert aussi de réplica en lecture seule pour la tour de contrôle, la recherche lourde et les exports | Reprise rapide en cas de panne ; décharge la base principale aux heures de pointe |
 
 Réglages PostgreSQL de départ : `shared_buffers` 8 Go, `effective_cache_size` 24 Go, `max_connections` 200, `work_mem` 32 Mo. Redis : 2 Go maximum, aucune éviction, sauvegarde sur disque (AOF) activée. Ces valeurs sont ajustées après le test de charge.
 
@@ -1329,9 +1385,13 @@ Réglages PostgreSQL de départ : `shared_buffers` 8 Go, `effective_cache_size` 
 ```text
 Serveur application (docker-compose.prod.yml)
   nginx         ports 80/443 ; certificats HTTPS ; sites portail et back-office ; proxy vers l'API ; WebSocket
-  api-1, api-2  même image, commande main.api ; vérification de santé /health
-  worker        même image, commande main.worker ; Chromium inclus
-  redis         volume persistant, AOF
+  api-1, api-2     même image, commande main.api ; vérification de santé /health ; mem_limit 1,5 Go
+  worker-critical  même image, commande main.worker, WORKER_QUEUES=events,driver-push,scheduled ;
+                   vérification de santé interne ; mem_limit 1 Go
+  worker-heavy     même image, commande main.worker,
+                   WORKER_QUEUES=documents,imports-exports,webhooks,notifications ;
+                   Chromium inclus ; vérification de santé interne ; mem_limit 4 Go
+  redis            volume persistant, AOF ; mem_limit 2,5 Go
   prometheus, grafana, node-exporter
 
 Serveur base de données
@@ -1340,6 +1400,8 @@ Serveur base de données
 ```
 
 Les deux sites web sont des fichiers statiques servis par Nginx. Exemple de domaines : un pour le portail, un pour le back-office, un pour l'API.
+
+**Limites et redémarrage automatique (DT).** Chaque conteneur a une limite de mémoire (`mem_limit`), une politique de redémarrage (`restart: unless-stopped`) et une vérification de santé ; les valeurs ci-dessus sont des points de départ, ajustés après le test de charge. Les workers n'ont pas de route HTTP publique : leur vérification de santé lit un battement qu'ils écrivent régulièrement dans Redis (ou un petit port HTTP interne). Attention : avec Docker Compose (sans Swarm), un conteneur marqué *unhealthy* **n'est pas redémarré automatiquement** ; seul un processus qui s'arrête l'est. Chaque processus s'arrête donc de lui-même quand sa vérification interne échoue (perte durable de PostgreSQL ou de Redis, boucle bloquée), et Docker le relance. La pré-production applique déjà ce principe (`infra/docker/docker-compose.staging.yml`).
 
 ### Environnements
 
@@ -1352,23 +1414,33 @@ Les deux sites web sont des fichiers statiques servis par Nginx. Exemple de doma
 
 ### Déploiement
 
-1. Une modification est fusionnée après les tests (section 19).
+Le dépôt a **trois branches officielles**, une par étape du chemin vers la production ; il n'y a pas de branche `main` (section 17).
+
+| Branche | Rôle | Reçoit | Déploie vers |
+| --- | --- | --- | --- |
+| `develop` | Intégration du travail en cours ; branche par défaut du dépôt | Les branches `feat/`, `fix/`, `chore/`, par demande de fusion | Aucun environnement (tests automatiques seulement) |
+| `staging` | Version candidate | `develop`, par demande de fusion | Pré-production, automatiquement |
+| `production` | Version en service | `staging`, par demande de fusion, après la journée pilote ou la validation en pré-production ; ou une correction urgente | Production, après validation humaine |
+
+1. Une modification est fusionnée dans `develop` après les tests (section 19).
 2. GitHub Actions construit l'image Docker du serveur et les deux sites web, les vérifie et les publie dans un registre d'images.
-3. **Pré-production** : déploiement automatique, migrations, tests de bout en bout.
-4. **Production** : après validation humaine :
+3. **Pré-production** : à chaque fusion dans `staging`, déploiement automatique, migrations, tests de bout en bout.
+4. **Production** : à la fusion de `staging` dans `production`, après validation humaine. La production reçoit **l'image déjà testée en pré-production**, sans la reconstruire : ce qui tourne en production est exactement ce qui a été validé. Puis :
    1. sauvegarde immédiate de la base ;
    2. migrations appliquées par un conteneur dédié (jamais au démarrage de l'API) ;
    3. redémarrage de `api-1`, vérification de santé, puis `api-2` : aucune interruption ;
-   4. redémarrage du worker (les tâches en cours reprennent) ;
+   4. redémarrage des deux workers, l'un après l'autre (les tâches en cours reprennent) ;
    5. tests rapides ; en cas d'échec, retour à l'image précédente.
 5. Les migrations sont toujours compatibles avec la version précédente de l'application (on ajoute d'abord, on supprime dans une version suivante), ce qui rend le retour arrière sûr.
-6. **Application Livreur** : construite par Expo (EAS). Les corrections sans changement natif sont diffusées directement aux téléphones.
+6. **Application Livreur** : construite par Expo (EAS). Les corrections sans changement natif sont diffusées directement aux téléphones. Le canal de mise à jour suit la branche : `staging` pour les téléphones de test, `production` pour la flotte.
+7. **Correction urgente** : une branche `fix/` part de `production`, est fusionnée dans `production` avec les mêmes contrôles, puis reportée aussitôt dans `staging` et `develop`, pour que la correction ne disparaisse pas à la livraison suivante.
 
 ### Sauvegardes et restauration
 
 | Élément | Méthode | Conservation proposée |
 | --- | --- | --- |
-| PostgreSQL | Sauvegarde complète chaque nuit + journaux en continu, ce qui permet de revenir à n'importe quelle minute | 30 jours (à valider, AV-24) |
+| PostgreSQL | Sauvegarde complète chaque nuit + journaux en continu, ce qui permet de revenir à n'importe quelle minute | 30 jours, chiffrés, hors site (AV-24, DÉC) |
+| Données anciennes | Partitions mensuelles détachées, exportées vers un stockage froid chiffré, puis retirées de la base ; purge automatique des positions GPS | Selon les durées de conservation (AV-12, en attente) |
 | Stockage S3 | Versions des fichiers + copie vers un second lieu | Selon les durées légales (AV-12) |
 | Redis | Sauvegarde AOF | Pas nécessaire au-delà : les événements sont aussi dans PostgreSQL |
 | Configuration et secrets | Coffre de secrets de l'hébergeur, ou fichiers chiffrés | — |
@@ -1382,7 +1454,7 @@ Toutes les sauvegardes sont chiffrées et stockées hors du serveur de productio
 - **Alertes métier** : débrief non équilibré après 19h30, journée de caisse non validée, écart dans les contrôles comptables, colis manquant navette.
 - **Journaux** : format JSON (pino), avec identifiant de corrélation, conservés sur le serveur et archivés.
 
-L'hébergeur et le pays d'hébergement restent à choisir (AV-13). L'architecture ne demande que des machines virtuelles, Docker et un stockage compatible S3.
+L'hébergeur et le pays d'hébergement restent à choisir (AV-13). L'architecture ne demande que des machines virtuelles, Docker et un stockage compatible S3. Avant la décision AV-13, l'équipe technique fournit un comparatif mensuel entre PostgreSQL géré et PostgreSQL auto-hébergé sur serveur virtuel, pour chacune des deux options d'hébergement (cloud en Europe avec déclaration INPDP, ou datacenter agréé en Tunisie) : coût, sauvegardes et PITR, base de secours, extensions disponibles (pg\_trgm), réglages des comptes (délais, limites de connexions), charge d'exploitation.
 
 ## 17. Organisation du projet et conventions pour Claude Code
 
@@ -1427,7 +1499,9 @@ droppex-os/
 │  ├─ domain/                      cycle de vie du colis, écritures comptables, glossaire, codes RG et F
 │  ├─ open-questions.md            ambiguïtés, responsable, décision
 │  └─ runbooks/                    déploiement, retour arrière, incident, restauration, relance de la file des échecs
-├─ .github/workflows/             ci.yml, deploy-staging.yml, deploy-production.yml, mobile.yml
+├─ .github/
+│  ├─ workflows/                   ci.yml, deploy-staging.yml, deploy-production.yml, mobile.yml
+│  └─ CODEOWNERS                   responsables des zones sensibles
 ├─ package.json  pnpm-workspace.yaml  turbo.json  .nvmrc  .env.example
 └─ README.md
 ```
@@ -1447,7 +1521,7 @@ droppex-os/
 | Codes d'erreur | MAJUSCULES\_AVEC\_TIRETS\_BAS | `RUNSHEET_BLOCKED_VEHICLE_IN_MAINTENANCE` |
 | Codes métier | Ceux du cahier, sans traduction | `EXCR`, `CHQ_AGENCE`, `RG-OP-02` |
 | Tests | Commencent par le numéro de la règle | `RG-OP-02 cas A : les colis non remis repassent en EXCR` |
-| Branches Git et messages | `feat/`, `fix/`, `chore/` ; messages au format Conventional Commits | `feat(lastmile): conditions bloquantes du Runsheet` |
+| Branches Git et messages | Trois branches officielles : `develop`, `staging`, `production` (pas de `main`). Branches de travail `feat/`, `fix/`, `chore/`, créées depuis `develop` (depuis `production` pour une correction urgente) ; messages au format Conventional Commits | `feat(lastmile): conditions bloquantes du Runsheet` |
 
 ### Ce que Claude Code lit (fichiers CLAUDE.md)
 
@@ -1496,7 +1570,7 @@ droppex-os/
 | security-reviewer | Lire | Droits, périmètres, fuites, fichiers, secrets |
 | code-reviewer | Lire | Justesse, conventions, doublons |
 
-Toute modification dans `finance`, `debrief` ou `identity` passe par security-reviewer **et** code-reviewer.
+Toute modification dans `finance`, `debrief` ou `identity`, dans les migrations Prisma ou dans les règles ESLint de frontières passe par security-reviewer **et** code-reviewer.
 
 | Garde-fou | Moment | Effet |
 | --- | --- | --- |
@@ -1508,6 +1582,22 @@ Toute modification dans `finance`, `debrief` ou `identity` passe par security-re
 | Contrats à jour | Fin de tâche si `contracts` a changé | Régénération et vérification qu'il ne reste aucune différence |
 
 **Outils externes (MCP)** : GitHub (limité à ce dépôt), PostgreSQL (base locale uniquement, lecture seule), Playwright (local et pré-production, comptes de test), Sentry (lecture seule). Les noms et le format de ces fonctions de Claude Code sont à vérifier dans sa documentation au moment de la mise en place.
+
+### Protection des branches officielles et contrôles bloquants
+
+Les trois branches officielles (`develop`, `staging`, `production`, section 16) sont protégées. Il n'y a pas de branche `main`.
+
+| Règle | Contenu |
+| --- | --- |
+| Aucun envoi direct | Les trois branches n'acceptent que des demandes de fusion ; ni envoi direct, ni réécriture (`push --force`), ni suppression ; la branche source doit être à jour avant la fusion |
+| Sens des fusions | `feat/`, `fix/`, `chore/` → `develop` → `staging` → `production`. Seule exception : une correction urgente `fix/` → `production`, reportée ensuite dans `staging` et `develop`. Toute autre fusion vers `staging` ou `production` est refusée |
+| Contrôles obligatoires | Types ; ESLint, dont les frontières des modules et `import/no-cycle` ; test `ownership.json` ; tests unitaires, d'intégration et de droits. Un seul échec bloque la fusion, quelle que soit la branche cible. Vers `staging` et `production`, les tests de bout en bout s'ajoutent |
+| Accord pour la production | Une fusion vers `production` demande l'accord du responsable désigné, après la validation en pré-production (journée pilote pour la fin d'une étape, section 19) |
+| Zones sensibles | Un fichier `CODEOWNERS` désigne le responsable de `modules/finance`, `modules/debrief`, `modules/identity`, `prisma/migrations` et `eslint.config.mjs`. Son accord est obligatoire, en plus de security-reviewer et code-reviewer |
+| Contrôle ou relecture | Le modèle de tâche `architecture-check` aide à relire, mais il n'est pas un contrôle bloquant de la CI, car il n'est pas déterministe. Le blocage repose sur ESLint et sur le test `ownership.json`, qui donnent toujours le même résultat |
+| Taille de l'équipe | Une double validation **humaine** demande deux personnes habilitées. Tant que l'équipe n'a qu'un développeur, la règle est : l'accord du responsable désigné, plus les relecteurs automatiques |
+
+La mise en place de la CI et de ces règles sur GitHub se fait sur demande explicite, au moment prévu par l'étape 0 (section 18).
 
 ### Méthode de travail avec Claude Code
 
@@ -1522,7 +1612,7 @@ Toute modification dans `finance`, `debrief` ou `identity` passe par security-re
 
 ## 18. Ordre de développement
 
-Le développement suit 7 étapes, dans l'ordre des dépendances métier. **Premier objectif : une journée complète dans une seule agence** — un colis créé, ramassé, reçu au quai, livré et débriefé jusqu'à ENCS, avec des comptes justes. Chaque étape suivante étend cette boucle. Une étape ne démarre que lorsque ses ambiguïtés (section 20) sont tranchées. Aucune durée n'est donnée : elle dépend de la taille de l'équipe.
+Le développement suit 7 étapes, dans l'ordre des dépendances métier. **Premier objectif : une journée complète dans une seule agence** — un colis créé, ramassé, reçu au quai, livré et débriefé jusqu'à ENCS, avec des comptes justes. Chaque étape suivante étend cette boucle. Une étape ne démarre que lorsque ses ambiguïtés (section 20) sont tranchées. **La mise en production attend en plus AV-12 (durées de conservation) et AV-13 (hébergement)** : ces deux points ne bloquent pas le code, car la pré-production n'utilise que des données fictives (section 16). Aucune durée n'est donnée : elle dépend de la taille de l'équipe.
 
 ```mermaid
 flowchart LR
@@ -1537,17 +1627,17 @@ flowchart LR
   E4 --> E6
 ```
 
-Les étapes 2 et 3 peuvent avancer en parallèle. L'étape 6 a besoin de la finance (retenues sur paie) et du SAV (plaintes « Comportement employé »).
+Les étapes 2 et 3 peuvent avancer en parallèle. L'étape 6 a besoin de la finance (retenues sur paie) et du SAV (plaintes « Comportement employé »). Le socle Flotte et les indicateurs opérationnels de la Direction sont avancés à l'étape 2, car ils n'ont besoin que des opérations ; les indicateurs financiers attendent le grand livre complet (étape 3).
 
 | Étape | Contenu | Terminée quand | À trancher avant |
 | --- | --- | --- | --- |
-| **0. Fondations** | Dépôt, CI, Docker Compose, configuration Claude Code ; cœur du serveur (erreurs, transactions, anti-doublon, outbox, BullMQ, horloge, paramètres, audit) ; connexion, rôles, droits et périmètres ; référentiel géographique (24 gouvernorats, délégations, agences, circuits) ; service de documents PDF ; cœur du grand livre ; squelettes des deux sites et de l'application Livreur ; pré-production | Une route protégée fonctionne de bout en bout ; un événement arrive à l'écran ; une écriture comptable passe les tests ; un PDF est produit ; déploiement en pré-production réussi | AV-12, AV-13, AV-24 |
-| **1. Journée complète dans une agence** | Comptes clients (minimum) ; création de colis Lite, bordereaux A4 ; demande de Pick-up et manifestes ; console de dispatch ; scan de ramassage (avec réseau) ; réception quai, rectification de taille, sons ; tri vers les bacs ; Runsheet Builder et ses 5 conditions (congé et état véhicule en version simple) ; livraison avec réseau ; débrief physique et financier ; ENCS avec écritures ; outils Search et Parcel manifest | Le scénario « journée complète » (section 19) passe ; une journée pilote réelle avec Chef Dépôt, magasinier, dispatcher, caissier et livreurs | OP-06 (bordereau), OP-07, OP-09, OP-14, OP-15, OP-19, OP-20, AV-03, AV-06, AV-16, AV-17, AV-21, AV-23 |
-| **2. Réseau et hors réseau** | Sacs, scellés, navettes, RDEP, alerte colis manquant ; verrou multi-cartons ; retours PRTR → RTRN → REX ; échanges E… ; circuit des chèques ; Inventaire Flash ; application Livreur hors réseau avec conflits ; Morning Start ; GPS ; suivi en direct de l'agence ; Pick-up ajoutés en tournée | Un colis traverse deux agences et revient à son marchand ; un livreur fait sa tournée sans réseau et se synchronise sans erreur | OP-05, OP-06 (navettes), OP-10, OP-13, OP-21, AV-05, AV-09, AV-10, AV-14, AV-15, AV-18, AV-28, AV-29, AV-31 |
+| **0. Fondations** | Dépôt, branches `develop`, `staging` et `production` protégées, CI, Docker Compose, configuration Claude Code ; cœur du serveur (erreurs, transactions, anti-doublon, outbox, BullMQ avec workers critique et lourd, horloge, paramètres et interrupteurs de fonctionnalités, audit) ; comptes PostgreSQL par usage avec leurs délais et limites de connexions ; accès « lecture des rapports » ; connexion, rôles, droits et périmètres ; référentiel géographique (24 gouvernorats, délégations, agences, circuits) ; service de documents PDF ; cœur du grand livre ; squelettes des deux sites et de l'application Livreur ; pré-production | Une route protégée fonctionne de bout en bout ; un événement arrive à l'écran ; une écriture comptable passe les tests ; un PDF est produit ; déploiement en pré-production réussi | Aucun (AV-24 décidé ; AV-12 et AV-13 bloquent la mise en production) |
+| **1. Journée complète dans une agence** | Comptes clients (minimum) ; création de colis Lite (tailles P, M, G, TG), bordereaux A4 ; demande de Pick-up et manifestes ; console de dispatch ; scan de ramassage (avec réseau) ; réception quai, rectification de taille, sons, changement d'opérateur par PIN ; tri vers les bacs ; Runsheet Builder et ses 5 conditions (congé et état véhicule en version simple, forçage par élévation) ; prise en charge par scan du QR Code Maître ; livraison avec réseau ; débrief physique et financier ; ENCS avec écritures ; outils Search et Parcel manifest | Le scénario « journée complète » (section 19) passe ; une journée pilote réelle avec Chef Dépôt, magasinier, dispatcher, caissier et livreurs | OP-06 (tarif TG), OP-07, OP-09, OP-14, OP-15, OP-20, AV-16, AV-23 |
+| **2. Réseau et hors réseau** | Sacs, scellés, navettes, RDEP, alerte colis manquant ; verrou multi-cartons ; retours PRTR → RTRN → REX ; échanges E… ; circuit des chèques ; Inventaire Flash ; application Livreur hors réseau avec conflits ; Morning Start ; GPS ; suivi en direct de l'agence ; Pick-up ajoutés en tournée. **Socle Flotte** : véhicules et statuts (ACTIF, ENTRETIEN, ACCIDENTEE), prix du carburant datés, kilométrage et carburant du Morning Start, carburant corrigé (F-08 à F-11). **Indicateurs opérationnels de la Direction** : volumes, taux de livraison, colis bloqués 48 h, retards (tables `kpi_daily_*`) | Un colis traverse deux agences et revient à son marchand ; un livreur fait sa tournée sans réseau et se synchronise sans erreur ; le tableau carburant retrouve l'exemple du §12.6 | OP-05, OP-06 (liste des codes Linehaul), OP-10, OP-13, OP-21, AV-01, AV-05, AV-09, AV-10, AV-14, AV-15, AV-18, AV-25, AV-28, AV-29, AV-31 |
 | **3. Finance** | Modes de facturation, Pack Prépayé, états F…, Etat\_Client.xlsx, factures, file des virements, PAYE, DailyCash et caisse des bureaux, versements, rapprochements, menu Bank Lite | Totaux conformes aux résultats de référence ; aucun écart comptable sur un mois de test | OP-01, OP-02, OP-12, AV-08, AV-19, AV-32 |
 | **4. SAV et Live Rescue** | Plaintes et SLA, cockpit agent, modifications à chaud A/B/C, annulations cas 1 à 3, échange non reçu, perte et avarie avec avoirs, Live Rescue Pro, chemin des 2 s | Tous les cas d'annulation passent de bout en bout, téléphone compris ; objectif de 2 s tenu | OP-03, OP-11, AV-20 |
 | **5. Pro Sender, Office, intégrations** | Équipe et droits Pro, journal d'audit Pro, catalogue, Order ID, étiquettes thermiques, Scan-to-Manifest, multi-boutiques et multi-entrepôts, trésorerie Pro, Trust Score ; Droppex Office complet ; RG-LITE-15J et upsell ; import Excel avec correction ; API publique, Shopify, WooCommerce, PrestaShop | Une équipe Pro, un Office et une boutique connectée fonctionnent en pré-production avec le vrai matériel | OP-04, OP-08, OP-16, AV-04, AV-07, AV-11, AV-22 |
-| **6. Flotte, RH, Direction, CRM** | Flotte complète pour 180 véhicules (documents, entretiens, carburant, amendes, récidivistes) ; RH et éléments de paie ; tour de contrôle Direction ; CRM, contrats, affiliation | Le tableau carburant retrouve l'exemple du §12.6 ; une période de paie se clôture avec toutes ses retenues reliées à leur source | AV-01, AV-02, AV-25, AV-26, AV-30, AV-33 |
+| **6. Flotte, RH, Direction, CRM** | Flotte complète pour 180 véhicules, en plus du socle de l'étape 2 (documents, fournisseurs, entretiens, amendes, récidivistes, cartes carburant) ; RH et éléments de paie ; tour de contrôle Direction (indicateurs financiers et analyses) ; CRM, contrats, affiliation | Une période de paie se clôture avec toutes ses retenues reliées à leur source ; les amendes retrouvent leur conducteur | AV-02, AV-26, AV-30, AV-33 |
 
 **À chaque étape** : tests de droits pour chaque nouvelle route, mise à jour de `docs/open-questions.md`, surveillance des nouveaux parcours, et essai par de vrais utilisateurs avant de déclarer l'étape terminée.
 
@@ -1580,6 +1670,10 @@ L'effort de test se concentre là où une erreur coûte de l'argent ou fait perd
 5. **Hors réseau** : tournée entière sans réseau ; actions envoyées deux fois ; actions dans le désordre ; colis annulé pendant la coupure.
 6. **Flotte** : l'exemple du §12.6 (205 TU 1494 : 280 km, 22,68 L, 8,10 L/100 km, 17,857 DT/100 km) ; kilométrage inférieur refusé ; plus de 1 000 km dans la journée demande une confirmation.
 7. **Temps** : cut-off à 13h59 et 14h00 ; J+12 et J+15 ; délais SLA ; tous exécutés avec une fausse horloge.
+8. **Prise en charge du Runsheet** (AV-21) : aucun colis en ENCR avant le scan du QR Code Maître ; un second scan par un autre livreur est refusé ; un scan envoyé deux fois n'a d'effet qu'une fois.
+9. **Isolation des workers** : un lot de 500 bordereaux en cours ne retarde pas un message `driver-push` au-delà de l'objectif de 2 s (test de charge).
+10. **Délais SQL** : une requête du compte applicatif qui dépasse 5 s est interrompue, renvoie une erreur propre et ne laisse aucun verrou ni aucune écriture partielle.
+11. **Corrections** (AV-03) : « Remove state » et « Bulk update » ajoutent un événement CORRECTION avec motif, sans jamais effacer ni modifier une ligne de `parcel_events`.
 
 ### Règles d'écriture des tests
 
@@ -1595,7 +1689,14 @@ Chaque étape (section 18) se termine par une journée pilote en pré-production
 
 ## 20. Ambiguïtés à valider
 
-54 points attendent une décision du maître d'ouvrage : les 21 points ouverts du cahier (OP) et 33 ambiguïtés relevées dans ce document (AV). Aucun n'est tranché ici. Quand une proposition par défaut existe, elle est indiquée, mais elle ne sera appliquée qu'après validation. Chaque ligne indique l'étape (section 18) qu'elle bloque.
+La v1.0 relevait 54 points : les 21 points ouverts du cahier (OP) et 33 ambiguïtés (AV). La v1.1 en ajoute 6 (AV-34 à AV-39). **Les décisions sont consignées dans `docs/open-questions.md`, qui fait foi** ; les lignes décidées portent ci-dessous la mention **DÉC**, et OP-06 la mention **Partiel**. Les autres restent ouvertes. Quand une proposition par défaut existe, elle est indiquée, mais elle ne sera appliquée qu'après validation. Chaque ligne indique l'étape (section 18) qu'elle bloque.
+
+| Statut au 08/12/2026 | Points |
+| --- | --- |
+| Décidés (8) | AV-03, AV-06, AV-17, AV-21, AV-24, AV-27, OP-19 ; OP-06 en partie |
+| Ouverts, bloquant la mise en production | AV-12, AV-13 |
+| Ouverts, bloquant l'étape 1 | OP-06 (tarif TG), OP-07, OP-09, OP-14, OP-15, OP-20, AV-16, AV-23 |
+| Ajoutés en v1.1 | AV-34 à AV-39 |
 
 ### Points ouverts du cahier (§19)
 
@@ -1606,7 +1707,7 @@ Chaque étape (section 18) se termine par une journée pilote en pré-production
 | OP-03 | Périmètre du Live Rescue (champs modifiables, livreur actif seulement, COD) | Types d'`interventions` autorisés | 4 |
 | OP-04 | Retrait en relais seulement si COD = 0, ou encaissement au guichet | Caisse Office et écritures | 5 |
 | OP-05 | Plafond d'espèces livreur actif ou non ; versement intermédiaire | Jauge du Runsheet Builder, bandeau livreur | 2 |
-| OP-06 | Bordereau : supprimer « DOM ONP P », taille TG (sans tarif), codes Linehaul | Tailles, tarifs, `linehaul_routes`, modèles de bordereau | 1 et 2 |
+| OP-06 | Bordereau : supprimer « DOM ONP P », taille TG (sans tarif), codes Linehaul. **Partiel** : « DOM ONP P » supprimé, taille TG ajoutée, codes TUN-SOU, SOU-MED, SFX-JEN ; restent le tarif TG et la liste complète des codes | Tailles, tarifs, `linehaul_routes`, modèles de bordereau | 1 (tarif TG) et 2 (codes) |
 | OP-07 | Champs Access Management : coûts par taille, nature produit, date de naissance, type client A/B/C | Table `tariffs`, fiche compte | 1 |
 | OP-08 | Seuil d'upsell : 15–20 ou 20+ colis/jour | Paramètre | 5 |
 | OP-09 | Format A4 économique : 2 ou 4 par page selon l'offre | Modèles de bordereau | 1 |
@@ -1615,11 +1716,11 @@ Chaque étape (section 18) se termine par une journée pilote en pré-production
 | OP-12 | Format des références F… (avec l'année ou non) | Séquence | 3 |
 | OP-13 | Preuve d'échange : scan, photo ou les deux | Contrôle mobile et serveur | 2 |
 | OP-14 | Liste des types de marchandise (Lite et Office diffèrent) | Table de référence | 1 |
-| OP-15 | Suppléments de taille HT ou TTC | Calcul des frais et factures | 1 |
+| OP-15 | Suppléments de taille HT ou TTC. Recommandation reçue, non encore décidée : TTC côté marchand, décomposé HT/TVA sur la facture | Calcul des frais et factures | 1 |
 | OP-16 | Contenu du widget « Caisse du jour » de l'Office | Un élément d'écran | 5 |
 | OP-17 | RG-TMS-DEB absent du catalogue des règles | Documentation | — |
 | OP-18 | Deux « Module 6 » dans Pro Sender | Documentation | — |
-| OP-19 | Qui peut forcer un livreur indisponible, avec quelle trace | Droit et validation superviseur | 1 |
+| OP-19 | Qui peut forcer un livreur indisponible, avec quelle trace. **DÉC** : uniquement par élévation superviseur, motif obligatoire tracé dans `audit_log`, notification à la RH | Droit et validation superviseur | 1 |
 | OP-20 | Ordre des lignes du Runsheet : optimisation ou regroupement des adresses semblables | Algorithme de tri | 1 |
 | OP-21 | Afficher ou non le COD sur le pin bleu | Écran carte du livreur | 2 |
 
@@ -1627,33 +1728,33 @@ Chaque étape (section 18) se termine par une journée pilote en pré-production
 
 | N° | Question | Proposition par défaut (à valider) | Étape |
 | --- | --- | --- | --- |
-| AV-01 | **180 véhicules Droppex (150 légers, 30 camions) pour environ 230 tournées par jour.** Les 180 véhicules comprennent-ils les véhicules des sous-traitants (§12.4) ? Sinon, combien de livreurs roulent avec leur propre véhicule, et ces véhicules sont-ils suivis dans la Flotte (carburant, amendes) ? Les téléphones sont-ils Android uniquement, fournis par Droppex ? | Tout véhicule utilisé en tournée est enregistré dans la Flotte, avec le type de propriété Droppex ou Sous-traitant (§12.4) ; application Android d'abord | 6 (flotte), 2 (téléphones) |
+| AV-01 | **180 véhicules Droppex (150 légers, 30 camions) pour environ 230 tournées par jour.** Les 180 véhicules comprennent-ils les véhicules des sous-traitants (§12.4) ? Sinon, combien de livreurs roulent avec leur propre véhicule, et ces véhicules sont-ils suivis dans la Flotte (carburant, amendes) ? Les téléphones sont-ils Android uniquement, fournis par Droppex ? | Tout véhicule utilisé en tournée est enregistré dans la Flotte, avec le type de propriété Droppex ou Sous-traitant (§12.4) ; application Android d'abord | 2 (socle Flotte et téléphones) |
 | AV-02 | L'arabe (écriture de droite à gauche) est-il demandé, pour quels publics ? | Français seul au lancement ; code prêt pour l'arabe | 6 |
-| AV-03 | Les outils TMS « Remove state » et « Bulk update » (§8.9) effacent ou écrasent des états, ce qui contredit le journal non modifiable (§17.6) | Correction tracée (événement inverse avec motif), droit Validation, jamais d'effacement | 1 |
+| AV-03 | Les outils TMS « Remove state » et « Bulk update » (§8.9) effacent ou écrasent des états, ce qui contredit le journal non modifiable (§17.6) | **DÉC** : correction tracée (événement compensatoire avec motif obligatoire), droit Validation, jamais d'effacement | 1 |
 | AV-04 | État du colis entre ENCR et « Disponible au Droppex Office » ; que se passe-t-il après 48 h en relais ? | Aucune : à définir | 5 |
 | AV-05 | L'échange E… a ses propres statuts (§4.6.2) | Objet séparé lié au S…, avec ses statuts | 2 |
-| AV-06 | Postes partagés du dépôt : comment changer rapidement d'opérateur ? | Code PIN personnel | 1 |
+| AV-06 | Postes partagés du dépôt : comment changer rapidement d'opérateur ? | **DÉC** : code PIN personnel de 4 à 6 chiffres | 1 |
 | AV-07 | Dropship Lite « web et mobile » : site adapté au téléphone, ou vraie application ? | Site adapté et installable | 5 |
-| AV-08 | Taux de TVA, mentions légales, facture électronique, logiciel comptable destinataire des exports | Aucune : avis du comptable | 3 |
+| AV-08 | Taux de TVA, mentions légales, facture électronique, logiciel comptable destinataire des exports ; existence d'un compte bancaire dédié aux fonds des marchands (compte de cantonnement) et écritures qui le mouvementent | Aucune : avis du comptable | 3 |
 | AV-09 | Preuve d'appel du livreur (§7.4) : un téléphone ne permet pas de prouver qu'un appel a abouti | Enregistrer « appel lancé depuis l'application » ; ou service téléphonique dédié | 2 |
 | AV-10 | Source des limites ou du centre de chaque délégation pour le géofencing à 1 km | Centre de la délégation et rayon | 2 |
 | AV-11 | Base légale du Trust Score et du géocodage (historique partagé entre marchands) ; seuils vert, orange, rouge | Fonction désactivée tant que non validée | 5 |
-| AV-12 | Durées de conservation : colis, GPS, photos, audit, données RH | Aucune : à fixer | 0 |
-| AV-13 | Protection des données (INPDP) ; obligation d'héberger en Tunisie ; choix de l'hébergeur | Aucune : à confirmer | 0 |
+| AV-12 | Durées de conservation : colis, GPS, photos, audit, données RH | Proposition à l'étude (« à ajuster ») : colis, factures, grand livre, audit, RH 10 ans ; photos de preuve 2 ans puis archivage froid ; GPS détaillé 6 mois avec purge automatique | Mise en production |
+| AV-13 | Protection des données (INPDP) ; obligation d'héberger en Tunisie ; choix de l'hébergeur | Option A : cloud en Europe et déclaration INPDP ; option B : datacenter agréé en Tunisie. Comparatif PostgreSQL géré ou auto-hébergé à fournir (section 16) | Mise en production |
 | AV-14 | Fournisseur de cartes et de géocodage (coût, adresses tunisiennes) | À comparer | 2 |
 | AV-15 | Colis livré hors réseau alors qu'il a été annulé pendant la coupure | Livraison enregistrée, conflit signalé au Chef Dépôt et au SAV | 2 |
 | AV-16 | Modèles d'imprimantes (quai, Offices, marchands Pro) et impression sans fenêtre de dialogue | Tester tôt avec le vrai matériel | 1 |
-| AV-17 | RET\_DEP est-il un état ou un libellé ? « Livré Chq » est-il un état ? | RET\_DEP = libellé ; Livré Chq = LIVR + mode de paiement | 1 |
+| AV-17 | RET\_DEP est-il un état ou un libellé ? « Livré Chq » est-il un état ? | **DÉC** : RET\_DEP = action menant à TNT1 ou TNT2 ; Livré Chq = LIVR + mode de paiement CHEQUE | 1 |
 | AV-18 | Cycle de vie du service « Récupération (Return) » (§4.5.2, §5.8), absent du §2.2 | Aucune : à définir | 2 |
 | AV-19 | Pack Prépayé recrédité de +1 quand un colis est détaché du manifeste (RG-OP-02 cas A) ? | Oui, comme une annulation | 3 |
 | AV-20 | Qui peut modifier le COD (« profils autorisés ») ; accord du marchand si c'est le SAV ? | Marchand Pro autorisé et Superviseur SAV, tout tracé | 4 |
-| AV-21 | Runsheet « sans nom » : qui est responsable de l'argent avant le scan ? | Aucun colis ne sort avant que le Runsheet soit scanné | 1 |
+| AV-21 | Runsheet « sans nom » : qui est responsable de l'argent avant le scan ? | **DÉC** : aucun colis ne passe en ENCR ni ne sort du dépôt avant le scan du QR Code Maître par le livreur | 1 |
 | AV-22 | Connecteurs e-commerce : modules publiés sur Shopify, WooCommerce, PrestaShop, ou API seule ? | API publique d'abord | 5 |
 | AV-23 | Fournisseurs SMS et WhatsApp, et modèles de messages validés | À choisir | 1 |
-| AV-24 | Perte de données tolérée, durée d'interruption tolérée, disponibilité visée (99,5 % proposé), conservation des sauvegardes (30 jours proposés) | Décide s'il faut une base de secours | 0 |
-| AV-25 | Les « voitures » et « camions » correspondent-ils aux catégories du cahier (Fourgonnette, Camion, Voiture Commerciale, §12.4) ? Quelle capacité pour chacune ? | Catégories du cahier, capacité paramétrable | 6 |
-| AV-26 | Paie : le Module 7 renvoie au « Cahier des Charges Fonctionnel - Iberis HR x Droppex », qui n'a pas été fourni. Quelles règles de calcul appliquer (barèmes CNSS, IRPP, CSS, contrats CIVP et Karama, décompte des sous-traitants) ? | Calcul automatique dans Droppex OS, comme le demande le Module 7 ; fournir le cahier Iberis HR x Droppex avant l'étape 6 | 6 |
-| AV-27 | Les 500 utilisateurs incluent-ils les marchands, leurs équipes et les Offices ? | Hypothèse retenue : non. 480 comptes marchands actifs ne tiennent pas dans 500 utilisateurs ; environ 700 utilisateurs marchands et Offices sont comptés en plus (section 2) | 0 |
+| AV-24 | Perte de données tolérée, durée d'interruption tolérée, disponibilité visée (99,5 % proposé), conservation des sauvegardes (30 jours proposés) | **DÉC** : 99,5 % de 06h00 à 22h00 ; sauvegarde quotidienne et PITR de 30 jours, chiffrés et hors site ; base de secours avant le déploiement national | 0 |
+| AV-25 | Les « voitures » et « camions » correspondent-ils aux catégories du cahier (Fourgonnette, Camion, Voiture Commerciale, §12.4) ? Quelle capacité pour chacune ? | Catégories du cahier, capacité paramétrable | 2 (socle Flotte) |
+| AV-26 | Paie : le Module 7 renvoie au « Cahier des Charges Fonctionnel - Iberis HR x Droppex », qui n'a pas été fourni. Quelles règles de calcul appliquer (barèmes CNSS, IRPP, CSS, contrats CIVP et Karama, décompte des sous-traitants) ? | Calcul automatique dans Droppex OS, comme le demande le Module 7 ; fournir le cahier Iberis HR x Droppex avant l'étape 6. Dire aussi s'il décrit le générateur de contrats et kits légaux RH demandé en v1.1 (« sous-module 7.9 », section 21) | 6 |
+| AV-27 | Les 500 utilisateurs incluent-ils les marchands, leurs équipes et les Offices ? | **DÉC** : non. 500 utilisateurs internes (personnel et livreurs) ; environ 700 utilisateurs marchands et Offices comptés en plus (section 2) | 0 |
 
 Ambiguïtés ajoutées après le contrôle avec les 10 cahiers officiels (section 21) :
 
@@ -1666,9 +1767,20 @@ Ambiguïtés ajoutées après le contrôle avec les 10 cahiers officiels (sectio
 | AV-32 | Retenue à la source (RAS) : taux et cas d'application (sous-traitants, clients B2B en facturation mensuelle, fournisseurs flotte) | Taux en paramètres datés ; cas à confirmer par le comptable | 3 |
 | AV-33 | Fournisseurs flotte : Droppex OS enregistre-t-il les factures et les règlements (« Lecture & Paiement », §12.1), ou seulement les coûts d'entretien ? | Factures et règlements enregistrés, sans virement bancaire automatique | 6 |
 
+Ambiguïtés ajoutées en v1.1, à partir des demandes reçues lors de la validation de la v1.0 (section 21). Les trois premières sont **structurantes** (argent, droits, sécurité) :
+
+| N° | Question | Proposition par défaut (à valider) | Étape |
+| --- | --- | --- | --- |
+| AV-34 | Essai Pro Sender de 7 jours, puis 30 DT par mois : DS-03 §9.2 cite un bouton « Essai / Abonnement » sans durée ni prix, et aucun mode de facturation de DS-07 §3.1 ne prévoit d'abonnement. Quel prix, quelle TVA, quel mode de paiement (retenue sur le COD ?), et que deviennent les sous-comptes, les utilisateurs et les fonctions Pro au retour en Lite ? | Aucune : à spécifier dans DS-04 ou DS-07. Seule la colonne `accounts.trial_ends_at` existe ; durée et prix seront des paramètres | 5 |
+| AV-35 | Sous-comptes Pro : validation par le Directeur Commercial avant activation ? DS-04 §10 laisse le gérant Pro les créer seul. Si oui : délai, refus, usage du sous-compte avant validation ? | Aucune : création libre, comme DS-04, tant que la règle n'est pas écrite | 5 |
+| AV-36 | Rotation des mots de passe tous les 60 jours pour le personnel interne : maintenue malgré l'OWASP ASVS 2.1.10 ? | Non. Si elle est maintenue : durée en paramètre, désactivée par défaut, personnel du siège et des agences seulement (pas les livreurs ni les postes à PIN) | 0 |
+| AV-37 | Le CIN doit-il être unique entre comptes marchands ? | Index non unique sur `cin_hash` | 1 |
+| AV-38 | Faut-il alerter quand un même RIB est utilisé par plusieurs marchands ? | Non ; pas de colonne `rib_hash` | 3 |
+| AV-39 | Comptes du personnel : la RH les crée depuis la fiche employé ; l'attribution des rôles reste-t-elle à l'Access Management ? | Oui : la RH crée, l'Access Management attribue les rôles | 0 |
+
 ### Prochaine étape
 
-Trancher en priorité les points de l'étape 0 (AV-12, AV-13, AV-24, AV-27), puis ceux de l'étape 1. Les décisions sont consignées dans `docs/open-questions.md`, puis ce cahier est mis à jour avant le début du développement.
+Trancher en priorité AV-12 et AV-13 (avant la mise en production), AV-36 et AV-39 (connexion du personnel, étape 0), puis les points ouverts de l'étape 1 : OP-06 (tarif TG), OP-07, OP-09, OP-14, OP-15, OP-20, AV-16, AV-23, AV-37. Les décisions sont consignées dans `docs/open-questions.md`, puis ce cahier est mis à jour.
 
 ## 21. Annexe — Contrôle de conformité avec les cahiers fonctionnels officiels
 
@@ -1719,6 +1831,75 @@ Trancher en priorité les points de l'étape 0 (AV-12, AV-13, AV-24, AV-27), pui
 | Live Rescue : modification du COD autorisée ou non | DS-04, DS-06, DS-10 contre l'annotation de DS-04 | OP-03 |
 | Retrait en point relais avec COD | Annotations de DS-04 et DS-05 contre le texte de DS-05 | OP-04 |
 
+### Demandes reçues hors cahiers fonctionnels (v1.1)
+
+La validation de la v1.0 a demandé six compléments fonctionnels. Le contrôle avec les 10 cahiers montre qu'aucun n'y figure sous la forme demandée. Conformément à la règle de ce document (le métier vient des cahiers), ils ne sont **pas** ajoutés aux « Compléments apportés » ci-dessus, qui ne recensent que des fonctions présentes dans les cahiers.
+
+| Demande | Constat dans les cahiers | Statut en v1.1 |
+| --- | --- | --- |
+| Module 8 : Droppex Wallet et cartes bancaires TND (KYC, cartes, retrait avec double authentification) | Absent des 10 cahiers ; écarté par la décision n° 10 de `docs/open-questions.md` (08/12/2026). Activité réglementée (établissement de paiement, agrément de la Banque centrale de Tunisie), hors du périmètre d'une plateforme logistique | **Non retenu.** Rien n'est préparé. S'il revient un jour, il sera un module isolé derrière `public/`, extractible dans son propre conteneur (section 6) |
+| Compte de cantonnement des fonds des marchands | Les fonds des marchands sont déjà séparés de la trésorerie dans le grand livre (section 12) | **Déjà couvert** par le modèle ; question au comptable (AV-08) |
+| Sous-module 7.9 : générateur de contrats et kits légaux RH (modèles par famille de poste, procurations, kit d'entrée, alerte J-15 de fin d'essai, non-concurrence, PV de passation, certificat de travail, STC) | Absent de DS-07 Module 7 (quatre parties) ; peut-être dans le cahier Iberis HR non fourni | **À spécifier** (AV-26). L'architecture l'accueille sans changement : module `hr`, modèles dans `platform/documents` et `templates/contract/` |
+| Rotation des mots de passe tous les 60 jours | Absente des cahiers ; contraire à l'OWASP ASVS niveau 2 visé (section 11) | **Non retenu** en l'état ; repli possible (AV-36) |
+| Validation des sous-comptes par le Directeur Commercial | DS-04 §10 : création libre par le gérant Pro ; DS-03 §9.2 : simple notification du Directeur Commercial lors du passage en Pro | **À spécifier** (AV-35) |
+| Gestion des utilisateurs internes dans le menu RH | Les cahiers ne disent pas où se gère le compte du personnel | **Retenu** comme choix d'écran, sans nouvelle règle métier (sections 8, 10, 13 ; AV-39) |
+| Essai Pro Sender de 7 jours, puis 30 DT par mois | DS-03 §9.2 : bouton « Essai / Abonnement » sans durée ni prix ; aucun abonnement dans DS-07 §3.1 | **À spécifier** (AV-34) |
+
 ### Point de méthode
 
 Le cahier technique avait été rédigé à partir du Cahier unifié V5.0. Ce contrôle l'a comparé directement aux 10 cahiers sources. Un document cité par le Module 7 n'a pas été fourni : le « Cahier des Charges Fonctionnel - Iberis HR x Droppex ». Il doit l'être avant le développement de la paie (AV-26).
+
+## 22. Résumé des changements de la version 1.1
+
+La version 1.1 (08/12/2026) intègre les arbitrages du maître d'ouvrage et les recommandations techniques retenues après analyse de la validation de la v1.0. L'analyse complète, recommandation par recommandation, est dans [revue-recommandations-dat-v1.1.md](revue-recommandations-dat-v1.1.md). **Aucune fonctionnalité métier n'est ajoutée ni retirée.**
+
+### Décisions du maître d'ouvrage intégrées
+
+| Point | Décision | Sections modifiées |
+| --- | --- | --- |
+| AV-03 | Outils de correction : événement compensatoire avec motif obligatoire, droit Validation, jamais d'effacement | 7, 8, 12, 19, 20 |
+| AV-06 | Changement d'opérateur par PIN personnel de 4 à 6 chiffres | 7, 8, 10, 13, 18, 20 |
+| AV-17 | RET\_DEP = action menant à TNT1 ou TNT2 ; Livré Chq = LIVR + mode de paiement CHEQUE (colonne `payment_method`) | 7, 12, 20 |
+| AV-21 | ENCR et sortie du dépôt seulement au scan du QR Code Maître par le livreur (nouvelle route `claim`, colonnes `claimed_at` et `claimed_by`) | 7, 8, 12, 14, 18, 19, 20 |
+| AV-24 | 99,5 % de 06h00 à 22h00 ; PITR de 30 jours hors site ; base de secours obligatoire avant le déploiement national | 15, 16, 18, 20 |
+| AV-27 | 500 utilisateurs internes, marchands et Offices en plus | 2, 20 |
+| OP-19 | Forçage d'un livreur indisponible : élévation, motif tracé, notification à la RH | 5, 10, 20 |
+| OP-06 (partiel) | « DOM ONP P » supprimé, taille TG, premiers codes Linehaul ; tarif TG et liste complète à fournir | 7, 18, 20 |
+
+### Recommandations techniques intégrées
+
+| Changement | Sections modifiées |
+| --- | --- |
+| Worker scindé en **worker critique** (événements, push livreur, règles horaires) et **worker lourd** (PDF, Excel, SMS, webhooks), même image, choix des files par `WORKER_QUEUES` | 1, 3, 6, 9, 16, 19 |
+| **Garde-fous PostgreSQL** : `statement_timeout`, `lock_timeout` et `idle_in_transaction_session_timeout` par compte ; limite de connexions par compte et budget de connexions | 1, 7, 11, 15, 19 |
+| **Accès « lecture des rapports »** distinct ; la base de secours sert de réplica en lecture pour la BI et les exports | 6, 15, 16 |
+| **Interrupteurs de fonctionnalités** dans `settings`, par agence, pour les pilotes, avec leurs limites | 6, 7, 13 |
+| **Hachage aveugle HMAC** du CIN (`cin_hash`) avec une clé distincte ; `rib_hash` seulement si AV-38 le demande | 7, 11 |
+| Chromium conservé, mais avec une instance réutilisée et un PDF par lot ; sortie ZPL en option pour le quai (AV-16) | 4 |
+| **Limites de mémoire, vérifications de santé** et arrêt volontaire des processus défaillants (Docker Compose ne relance pas un conteneur *unhealthy*) | 16 |
+| Archivage des partitions anciennes et purge du GPS, une fois AV-12 tranché ; comparatif d'hébergement à fournir pour AV-13 | 2, 9, 16 |
+| **Trois branches officielles** `develop`, `staging` et `production`, sans branche `main` (décision du 08/12/2026) : chacune liée à un environnement, sens des fusions imposé, image testée en pré-production réutilisée en production, chemin des corrections urgentes | 16, 17, 18 |
+| **Protection des trois branches officielles** : contrôles bloquants déterministes (ESLint dont `import/no-cycle`, `ownership.json`, tests), `CODEOWNERS` sur les zones sensibles, migrations et règles ESLint ajoutées aux relectures renforcées | 6, 17 |
+| Comptes du personnel créés depuis la fiche RH ; rôles attribués par l'Access Management | 8, 10, 13 |
+| **Socle Flotte** (véhicules, statuts, carburant corrigé) et **indicateurs opérationnels de la Direction** avancés à l'étape 2 ; AV-01 et AV-25 déplacés à l'étape 2 | 18, 20 |
+| AV-12 et AV-13 bloquent la mise en production, plus le code de l'étape 0 | 18, 20 |
+| Quatre scénarios de non-régression ajoutés (prise en charge du Runsheet, isolation des workers, délais SQL, corrections) | 19 |
+
+### Recommandations étudiées et non retenues
+
+| Recommandation | Raison principale | Section |
+| --- | --- | --- |
+| PostGIS dès l'étape 0 | Aucun besoin actuel ; ajout possible par migration si AV-10 retient des contours de délégations | 4 |
+| PgBouncer | Pas de manque de connexions (environ 80 sur 200) ; isolation obtenue par compte PostgreSQL | 4, 15 |
+| ZPL ou pdf-lib à la place de Chromium | Charge tenue ; ZPL limité à certaines imprimantes, contraire à DS-04 | 4 |
+| `architecture-check` comme contrôle bloquant de la CI | Non déterministe ; remplacé par ESLint et le test `ownership.json` | 17 |
+| Module 8 Wallet et cartes TND | Absent des cahiers, écarté par la décision n° 10, activité réglementée | 21 |
+| Rotation des mots de passe tous les 60 jours | Contraire à l'OWASP ASVS niveau 2 ; en attente de décision (AV-36) | 10, 20 |
+
+### Demandes en attente de spécification
+
+Sous-module 7.9 RH (AV-26), validation des sous-comptes (AV-35), essai Pro Sender payant (AV-34) : rien n'est construit avant que le maître d'ouvrage ait écrit leurs règles (section 21).
+
+### Nouvelles ambiguïtés
+
+AV-34 à AV-39 (section 20). Total : 60 points recensés, dont 7 décidés et 1 en partie (OP-06).
