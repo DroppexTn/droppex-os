@@ -14,13 +14,13 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?lancer pnpm infra:up}
       POSTGRES_DB: ${POSTGRES_DB:?lancer pnpm infra:up}
     ports:
-      - "127.0.0.1:5432:5432"
+      - '127.0.0.1:5432:5432'
     volumes:
       # PostgreSQL 18 : le volume se monte sur /var/lib/postgresql, plus sur .../data
       - postgres-data:/var/lib/postgresql
     healthcheck:
       # -h 127.0.0.1 : ne pas se déclarer prêt pendant l'initialisation (socket local seul)
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB']
       interval: 5s
       timeout: 5s
       retries: 20
@@ -33,16 +33,16 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@example.com
       PGADMIN_DEFAULT_PASSWORD: ${POSTGRES_PASSWORD:?lancer pnpm infra:up}
-      PGADMIN_CONFIG_UPGRADE_CHECK_ENABLED: "False"
+      PGADMIN_CONFIG_UPGRADE_CHECK_ENABLED: 'False'
     ports:
-      - "127.0.0.1:5050:80"
+      - '127.0.0.1:5050:80'
     volumes:
       - pgadmin-data:/var/lib/pgadmin
       - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/misc/ping || exit 1"]
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:80/misc/ping || exit 1']
       interval: 5s
       timeout: 5s
       retries: 30
@@ -54,13 +54,17 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?lancer pnpm infra:up}
     # DAT §4 : ne jamais effacer de données (pas d'éviction, sauvegarde sur disque)
     command:
-      ["sh", "-c", 'exec redis-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"']
+      [
+        'sh',
+        '-c',
+        'exec redis-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"',
+      ]
     ports:
-      - "127.0.0.1:6379:6379"
+      - '127.0.0.1:6379:6379'
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
       interval: 5s
       timeout: 5s
       retries: 20
@@ -69,17 +73,17 @@ services:
     # Stockage compatible S3 (SeaweedFS). Seul le port S3 est publié.
     image: chrislusf/seaweedfs:4.56
     restart: unless-stopped
-    command: ["mini", "-dir=/data", "-admin.ui=false"]
+    command: ['mini', '-dir=/data', '-admin.ui=false']
     environment:
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?lancer pnpm infra:up}
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?lancer pnpm infra:up}
       S3_BUCKET: ${S3_BUCKET:?lancer pnpm infra:up}
     ports:
-      - "127.0.0.1:8333:8333"
+      - '127.0.0.1:8333:8333'
     volumes:
       - s3-data:/data
     healthcheck:
-      test: ["CMD-SHELL", "nc -z 127.0.0.1 8333"]
+      test: ['CMD-SHELL', 'nc -z 127.0.0.1 8333']
       interval: 5s
       timeout: 5s
       retries: 30
@@ -89,8 +93,8 @@ services:
     image: axllent/mailpit:v1.34.1
     restart: unless-stopped
     ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
 
 volumes:
   postgres-data:

@@ -1,16 +1,16 @@
-import type * as React from "react"
+import type * as React from 'react';
 import {
   CircleCheckIcon,
   InfoIcon,
   Loader2Icon,
   OctagonXIcon,
   TriangleAlertIcon,
-} from "lucide-react"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+} from 'lucide-react';
+import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 // Variante sans next-themes (projet Vite) : le thème est passé par l'application
 // via la prop `theme` (« light », « dark » ou « system », par défaut).
-const Toaster = ({ theme = "system", ...props }: ToasterProps) => {
+const Toaster = ({ theme = 'system', ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme}
@@ -24,15 +24,15 @@ const Toaster = ({ theme = "system", ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          '--normal-bg': 'var(--popover)',
+          '--normal-text': 'var(--popover-foreground)',
+          '--normal-border': 'var(--border)',
+          '--border-radius': 'var(--radius)',
         } as React.CSSProperties
       }
       {...props}
     />
-  )
-}
+  );
+};
 
-export { Toaster }
+export { Toaster };

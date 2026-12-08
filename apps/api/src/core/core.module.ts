@@ -7,5 +7,7 @@ import { RedisModule } from './redis/redis.module.js';
 import { StorageModule } from './storage/storage.module.js';
 
 /** Socle commun à l'API et au worker. */
-@Module({ imports: [ConfigModule, DatabaseModule, RedisModule, StorageModule, RealtimeModule, PushModule] })
+@Module({
+  imports: [ConfigModule, DatabaseModule, RedisModule, StorageModule, RealtimeModule, PushModule],
+})
 export class CoreModule {}

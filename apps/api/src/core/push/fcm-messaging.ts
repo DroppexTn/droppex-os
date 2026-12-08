@@ -9,7 +9,8 @@ import type { FcmMessaging } from './push-sender.js';
  */
 export function createFcmMessaging(credentialsPath: string | undefined): FcmMessaging | null {
   if (!credentialsPath) return null;
-  if (!existsSync(credentialsPath)) throw new Error('GOOGLE_APPLICATION_CREDENTIALS : fichier introuvable');
+  if (!existsSync(credentialsPath))
+    throw new Error('GOOGLE_APPLICATION_CREDENTIALS : fichier introuvable');
   const app = getApps()[0] ?? initializeApp({ credential: cert(credentialsPath) });
   return getMessaging(app);
 }

@@ -11,7 +11,9 @@ import { REALTIME_AUTHENTICATOR, type RealtimeAuthenticator } from './realtime-a
 export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection {
   private readonly logger = new Logger(RealtimeGateway.name);
 
-  constructor(@Inject(REALTIME_AUTHENTICATOR) private readonly authenticator: RealtimeAuthenticator) {}
+  constructor(
+    @Inject(REALTIME_AUTHENTICATOR) private readonly authenticator: RealtimeAuthenticator,
+  ) {}
 
   afterInit(server: Server): void {
     server.use((socket, next) => {
@@ -22,7 +24,9 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection {
           next();
         },
         (error: unknown) => {
-          this.logger.warn(`Authentification temps réel en échec (${error instanceof Error ? error.name : 'inconnue'})`);
+          this.logger.warn(
+            `Authentification temps réel en échec (${error instanceof Error ? error.name : 'inconnue'})`,
+          );
           next(new Error('AUTH_REQUIRED'));
         },
       );

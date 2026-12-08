@@ -7,6 +7,8 @@ describe('createFcmMessaging', () => {
   });
 
   it('refuse un fichier de clé introuvable, sans afficher son contenu', () => {
-    expect(() => createFcmMessaging('C:/introuvable/firebase.json')).toThrow(/GOOGLE_APPLICATION_CREDENTIALS/);
+    expect(() => createFcmMessaging('C:/introuvable/firebase.json')).toThrow(
+      /GOOGLE_APPLICATION_CREDENTIALS/,
+    );
   });
 });

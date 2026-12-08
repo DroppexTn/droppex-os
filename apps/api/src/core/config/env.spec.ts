@@ -37,13 +37,14 @@ describe('parseEnv', () => {
   });
 
   it('lit WEB_ORIGINS comme une liste séparée par des virgules', () => {
-    expect(parseEnv({ ...valid, WEB_ORIGINS: 'https://a.test, https://b.test' }).WEB_ORIGINS).toEqual([
-      'https://a.test',
-      'https://b.test',
-    ]);
+    expect(
+      parseEnv({ ...valid, WEB_ORIGINS: 'https://a.test, https://b.test' }).WEB_ORIGINS,
+    ).toEqual(['https://a.test', 'https://b.test']);
   });
 
   it('traite une clé Firebase vide comme absente (notifications désactivées)', () => {
-    expect(parseEnv({ ...valid, GOOGLE_APPLICATION_CREDENTIALS: '' }).GOOGLE_APPLICATION_CREDENTIALS).toBeUndefined();
+    expect(
+      parseEnv({ ...valid, GOOGLE_APPLICATION_CREDENTIALS: '' }).GOOGLE_APPLICATION_CREDENTIALS,
+    ).toBeUndefined();
   });
 });

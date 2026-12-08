@@ -8,17 +8,29 @@ const { getDefaultConfig } = require('expo/metro-config');
 const config = getDefaultConfig(__dirname);
 const root = path.resolve(__dirname, '../..');
 
-const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const underRoot = (folder) => new RegExp(`^${escape(path.join(root, folder) + path.sep)}`);
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const underRoot = (folder) => new RegExp(`^${escapeRegExp(path.join(root, folder) + path.sep)}`);
 
 const ignored = [
-  ...['apps/api', 'apps/portal', 'apps/backoffice', 'apps/driver/dist', 'infra', 'docs', '.claude', '.agents'].map(underRoot),
+  ...[
+    'apps/api',
+    'apps/portal',
+    'apps/backoffice',
+    'apps/driver/dist',
+    'infra',
+    'docs',
+    '.claude',
+    '.agents',
+  ].map(underRoot),
   // Caches d'outils (Vitest, Vite, Turborepo), où qu'ils soient
   /[\\/]node_modules[\\/]\.(vitest-cache|vite|cache)[\\/]/,
   /[\\/]\.turbo[\\/]/,
 ];
 
 const existing = config.resolver.blockList;
-config.resolver.blockList = [...(Array.isArray(existing) ? existing : existing ? [existing] : []), ...ignored];
+config.resolver.blockList = [
+  ...(Array.isArray(existing) ? existing : existing ? [existing] : []),
+  ...ignored,
+];
 
 module.exports = config;

@@ -7,7 +7,7 @@
     "dev": "expo start",
     "build": "expo export --platform android",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint app src",
+    "lint": "eslint .",
     "android:dev-build": "eas build --profile development --platform android",
     "android:run": "expo run:android"
   },
@@ -29,7 +29,6 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
-    "oxlint": "^1.96.0",
     "typescript": "~6.0.3"
   }
 }

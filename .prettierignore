@@ -1,0 +1,22 @@
+# Fichiers générés ou installés
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+pnpm-lock.yaml
+apps/api/src/generated/
+apps/api/prisma/migrations/
+apps/driver/.expo/
+apps/driver/android/
+apps/driver/ios/
+apps/driver/expo-env.d.ts
+
+# Documentation : cahiers officiels en lecture seule (docs/spec), DAT modifié seulement sur demande,
+# tableaux Markdown écrits à la main (CLAUDE.md, README)
+docs/
+*.md
+
+# Outillage de Claude Code (skills tiers)
+.claude/
+.agents/

@@ -1,5 +1,5 @@
-import { io } from 'socket.io-client'
-import { API_URL } from './config'
+import { io } from 'socket.io-client';
+import { API_URL } from './config';
 
 /**
  * Connexion temps réel (DAT §9). Ouverte après la connexion de l'utilisateur
@@ -10,4 +10,4 @@ import { API_URL } from './config'
 export const realtime = io(API_URL, {
   transports: ['websocket'],
   autoConnect: false,
-})
+});

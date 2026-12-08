@@ -22,7 +22,10 @@ export interface PushNotification {
 
 export type PushResult = 'sent' | 'invalid-token' | 'disabled';
 
-const INVALID_TOKEN_CODES = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token']);
+const INVALID_TOKEN_CODES = new Set([
+  'messaging/registration-token-not-registered',
+  'messaging/invalid-registration-token',
+]);
 
 /**
  * Notifications FCM prioritaires vers le téléphone du livreur, quand l'application est fermée (DAT §9, §14) :
@@ -50,7 +53,8 @@ export class PushSender {
       const { code, message } = error as { code?: string; message?: string };
       if (code && INVALID_TOKEN_CODES.has(code)) return 'invalid-token';
       // Jeton mal formé : Firebase répond invalid-argument (même code qu'un message mal construit)
-      if (code === 'messaging/invalid-argument' && /registration token/i.test(message ?? '')) return 'invalid-token';
+      if (code === 'messaging/invalid-argument' && /registration token/i.test(message ?? ''))
+        return 'invalid-token';
       this.logger.warn(`Envoi FCM en échec (${code ?? 'inconnu'})`);
       throw error;
     }

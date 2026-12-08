@@ -12,7 +12,9 @@ export class RedisService implements OnApplicationShutdown {
   constructor(@Inject(ENV) env: Env) {
     this.client = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, connectTimeout: 5_000 });
     // Code seul : le message peut contenir l'adresse du serveur
-    this.client.on('error', (error: NodeJS.ErrnoException) => this.logger.warn(`Redis indisponible (${error.code ?? error.name})`));
+    this.client.on('error', (error: NodeJS.ErrnoException) =>
+      this.logger.warn(`Redis indisponible (${error.code ?? error.name})`),
+    );
   }
 
   async ping(): Promise<void> {

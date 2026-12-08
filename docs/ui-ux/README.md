@@ -2,7 +2,7 @@
 
 Charte visuelle et ergonomique des applications Droppex OS : `apps/portal`, `apps/backoffice` et, pour les principes, `apps/driver`. Elle est tirée de l'analyse de deux maquettes de référence, puis corrigée pour respecter l'accessibilité, le cahier technique (DAT) et les cahiers fonctionnels (SFD).
 
-> **Statut : référence visuelle, à valider.** Ce guide ne définit aucune règle métier. En cas d'écart, l'ordre est : **SFD (`docs/spec/`) > DAT (`docs/technical/`) > ce guide > les maquettes**. Les choix marqués « *à valider* » renvoient à [open-questions.md](../open-questions.md) (n° 6 à 10) et ne sont pas des décisions.
+> **Statut : référence visuelle, à valider.** Ce guide ne définit aucune règle métier. En cas d'écart, l'ordre est : **SFD (`docs/spec/`) > DAT (`docs/technical/`) > ce guide > les maquettes**. Les décisions sur la charte (orange, bouton principal, couleurs d'état, polices, fonctions hors SFD) sont consignées dans [open-questions.md](../open-questions.md) (n° 6 à 10) : les maquettes ne servent que d'inspiration.
 
 ## Sommaire
 
@@ -80,13 +80,13 @@ Une seule échelle `brand`, reprise de la maquette A (ses tons 50 à 900 sont ce
 | `brand-200` | `#FED7AA` | Bordure d'encart de marque |
 | `brand-300` | `#FDBA74` | Texte de marque sur fond sombre |
 | `brand-400` | `#FB923C` | Texte et icônes de marque en mode sombre |
-| **`brand-500`** | **`#F27420`** *(à valider, Q. 6)* | Logo, illustrations, cartes de paiement, curseurs, **jamais pour du texte sur fond blanc** |
+| **`brand-500`** | **`#EF6824`** *(officiel, logo, Q. 6)* | Logo, illustrations, cartes de paiement, curseurs, **jamais pour du texte sur fond blanc** |
 | `brand-600` | `#EA580C` | Anneau de focus (3,56:1 sur blanc, suffisant pour un élément non textuel) |
 | **`brand-700`** | **`#C2410C`** | **Bouton principal** (texte blanc 5,18:1), liens, références, texte de marque sur blanc |
 | `brand-800` | `#9A3412` | Survol du bouton principal, texte sur `brand-50/100` (6,38:1) |
 | `brand-900` | `#7C2D12` | Bouton principal enfoncé |
 
-> **Pourquoi pas l'orange vif pour les boutons ?** Texte blanc sur `#F27420` = **2,88:1** et sur `#FF6B00` = **2,86:1**, sous le minimum WCAG AA (4,5:1 pour le texte courant, 3:1 pour le gros texte). Les deux maquettes l'utilisent partout ; ce guide les corrige (Q. 7).
+> **Pourquoi pas l'orange vif pour les boutons ?** Texte blanc sur l'orange officiel `#EF6824` = **3,15:1** (et sur `#F27420` / `#FF6B00` des maquettes, 2,9:1), sous le minimum WCAG AA (4,5:1 pour le texte courant). Décision Q. 7 : bouton principal `brand-700` en mode clair, `brand-500` avec texte sombre en mode sombre.
 
 ### 3.2 Neutres et couleurs sémantiques
 
@@ -118,7 +118,7 @@ Les nuances `-600` d'émeraude (3,77:1) et d'ambre (3,19:1) utilisées pour du t
 
 ### 3.3 Couleurs d'état
 
-Règle : une pastille d'état affiche **le code DS-01, le libellé et une icône**, par exemple `LIVR · Livré`. Les couleurs marquées « SFD » sont imposées par un cahier ; les autres sont une **proposition à valider** (Q. 8).
+Règle : une pastille d'état affiche **le code DS-01, le libellé et une icône**, par exemple `LIVR · Livré`. Les couleurs marquées « SFD » sont imposées par un cahier ; les autres sont un **choix de présentation** sans valeur métier, modifiable (Q. 8 : les SFD font foi).
 
 **États du colis (DS-01 §1)**
 
@@ -153,9 +153,9 @@ Violet (pins de remise de lot) : `violet-700` `#6B21A8` sur `violet-100` (7,39:1
 
 | Rôle | Police | Remarque |
 | --- | --- | --- |
-| Interface | **Inter** (400, 500, 600, 700) | Chargée localement (pas de Google Fonts en production). La maquette A ne la chargeait pas du tout. |
-| Références, montants, codes | **JetBrains Mono** (500, 600) | `S4568765437`, `R1000000042`, montants, codes OTP, RIB |
-| Arabe | *à choisir* (ex. IBM Plex Sans Arabic, Noto Sans Arabic) | Q. 9 ; seulement quand l'arabe sera décidé (AV-02) |
+| Interface | **Inter** (400, 500, 600, 700) | Auto-hébergée via `@fontsource-variable/inter` (pas de Google Fonts). La maquette A ne la chargeait pas du tout. |
+| Références, montants, codes | **JetBrains Mono** (500, 600), via `@fontsource-variable/jetbrains-mono` | `S4568765437`, `R1000000042`, montants, codes OTP, RIB |
+| Arabe | **Noto Sans Arabic** | Q. 9 ; seulement si l'arabe est retenu (AV-02) |
 
 Tous les chiffres en `font-variant-numeric: tabular-nums` (classe `tabular-nums`) pour que les colonnes de montants s'alignent.
 
@@ -217,7 +217,7 @@ Prévu par le DAT (§13) et DS-03 (commutateur dans la barre latérale). Classe 
 
 ## 4. Mise en œuvre (Tailwind v4 + shadcn/ui)
 
-À placer dans `packages/ui/src/styles/globals.css` (DAT §17). **Le paquet existe, mais avec le thème « neutral » d'origine de shadcn** ; le bloc ci-dessous le remplacera quand les questions 6 à 9 seront tranchées. Variables au format shadcn/ui pour que ses composants héritent directement de la charte.
+À placer dans `packages/ui/src/styles/globals.css` (DAT §17). **Appliqué le 08/12/2026** (questions 6 à 9), avec les polices importées par `@fontsource-variable/inter` et `@fontsource-variable/jetbrains-mono`. Variables au format shadcn/ui pour que ses composants héritent directement de la charte.
 
 ```css
 @import "tailwindcss";
@@ -234,7 +234,7 @@ Prévu par le DAT (§13) et DS-03 (commutateur dans la barre latérale). Classe 
   --color-brand-200: #fed7aa;
   --color-brand-300: #fdba74;
   --color-brand-400: #fb923c;
-  --color-brand-500: #f27420; /* à valider (open-questions n° 6) */
+  --color-brand-500: #ef6824; /* officiel, logo (open-questions n° 6) */
   --color-brand-600: #ea580c;
   --color-brand-700: #c2410c;
   --color-brand-800: #9a3412;
@@ -299,7 +299,7 @@ Prévu par le DAT (§13) et DS-03 (commutateur dans la barre latérale). Classe 
   --card-foreground: #f1f5f9;
   --popover: #151c2a;
   --popover-foreground: #f1f5f9;
-  --primary: #f27420;            /* orange vif + texte sombre : 6,66:1 */
+  --primary: #ef6824;            /* orange de marque + texte sombre : 6,10:1 */
   --primary-foreground: #0b0f17;
   --secondary: #1e293b;
   --secondary-foreground: #f1f5f9;
@@ -684,10 +684,10 @@ Synthèse de l'analyse ; chaque ligne est appliquée dans les sections précéde
 
 | # | Constat | Maquette | Correction |
 | --- | --- | --- | --- |
-| 1 | Deux oranges différents (`#F27420`, `#FF6B00`) et dégradé du logo à part | A, B | Une seule échelle `brand` (§3.1), valeur de base à valider (Q. 6) |
+| 1 | Deux oranges différents (`#F27420`, `#FF6B00`) et dégradé du logo à part | A, B | Une seule échelle `brand` (§3.1), valeur de base `#EF6824` (Q. 6) |
 | 2 | Jetons de couleur définis mais jamais utilisés ; hex en dur partout | A, B | Jetons shadcn obligatoires (§4) |
 | 3 | Texte blanc sur orange vif (2,9:1) | A, B | Bouton principal `brand-700` (§3.1) |
-| 4 | Logo : dégradé SVG dupliqué par identifiant, rendu vide sur ordinateur (voir [a-01](screens/pro-sender/a-01-dashboard.png), cercle blanc en haut à gauche) ; `stopColor` dans le fichier SVG (rendu noir) ; jambages du « p » coupés | A | Fichiers logo officiels (Q. 6), `useId()` pour les identifiants SVG |
+| 4 | Logo : dégradé SVG dupliqué par identifiant, rendu vide sur ordinateur (voir [a-01](screens/pro-sender/a-01-dashboard.png), cercle blanc en haut à gauche) ; `stopColor` dans le fichier SVG (rendu noir) ; jambages du « p » coupés | A | Fichiers vectoriels du logo officiel (à fournir, Q. 6), `useId()` pour les identifiants SVG |
 | 5 | Police Inter déclarée mais jamais chargée | A | Polices auto-hébergées (§3.4) |
 | 6 | Textes de 8 à 11 px | A, B | Minimum 12 px, corps 14 px (§3.4) |
 | 7 | Navigation sans adresse : pas de lien direct ni retour | A | React Router, filtres dans l'adresse (§5.1) |
@@ -708,7 +708,7 @@ Synthèse de l'analyse ; chaque ligne est appliquée dans les sections précéde
 
 ## 12. À ne pas reprendre
 
-Fonctions ou contenus des maquettes **absents des SFD ou contraires à eux**. Ne pas les coder sans décision consignée dans [open-questions.md](../open-questions.md) (Q. 10).
+Fonctions ou contenus des maquettes **absents des SFD ou contraires à eux**. Décision [open-questions.md](../open-questions.md) Q. 10 : **ne pas les développer**, les SFD font foi.
 
 | Élément | Maquette | Raison |
 | --- | --- | --- |
@@ -720,7 +720,7 @@ Fonctions ou contenus des maquettes **absents des SFD ou contraires à eux**. Ne
 | Références `DPX-782194-TN`, `LOT-RTRN-8841`, `COL-TN-…` | A, B | Préfixes DS-01 §2 |
 | Validation REX par le marchand | A | Le livreur saisit le code (DS-03 §6.2) |
 | Marquer une plainte « résolue » côté marchand | A | Résolution par le SAV (DS-03 §8.1, DS-10) |
-| Anglais comme troisième langue | A | Non demandé (Q. 10) ; l'arabe est AV-02 |
+| Anglais comme troisième langue | A | Non retenu (Q. 10) ; l'arabe est AV-02 |
 | Pied de page « Core API v4.2.0 », « 1 200 colis/heure », liste de hubs, « +14.2 % » | A | Données fictives |
 | Badges « DOS 4.0 » | A | Nom de version de maquette, sans valeur pour l'utilisateur |
 | Appels à Gemini (`@google/genai`) | A | Hors stack (DAT §4) |

@@ -21,7 +21,9 @@ export class StorageService implements OnApplicationShutdown {
   }
 
   async ping(): Promise<void> {
-    await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }), { abortSignal: AbortSignal.timeout(5_000) });
+    await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }), {
+      abortSignal: AbortSignal.timeout(5_000),
+    });
   }
 
   onApplicationShutdown(): void {

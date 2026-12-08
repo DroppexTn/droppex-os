@@ -1,5 +1,10 @@
 import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { zodToOpenApi } from '../core/docs/zod-to-openapi.js';
 import { PrismaService } from '../core/database/prisma.service.js';
 import { RedisService } from '../core/redis/redis.service.js';
@@ -22,7 +27,10 @@ export class HealthController {
   @Get()
   @ApiOperation({ summary: 'État de PostgreSQL, Redis et S3' })
   @ApiOkResponse({ description: 'Tous les services répondent', schema: dependencyReport })
-  @ApiServiceUnavailableResponse({ description: 'Au moins un service ne répond pas', schema: dependencyReport })
+  @ApiServiceUnavailableResponse({
+    description: 'Au moins un service ne répond pas',
+    schema: dependencyReport,
+  })
   async check(): Promise<DependencyReport> {
     const report = await checkDependencies(
       {

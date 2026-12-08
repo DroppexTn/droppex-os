@@ -1,45 +1,57 @@
-import { Badge } from '@droppex/ui/components/badge'
-import { Button } from '@droppex/ui/components/button'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@droppex/ui/components/card'
-import { Skeleton } from '@droppex/ui/components/skeleton'
-import { RefreshCwIcon } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { type ApiHealth, fetchApiHealth } from './api-health'
-import { API_URL } from './config'
+import { Badge } from '@droppex/ui/components/badge';
+import { Button } from '@droppex/ui/components/button';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@droppex/ui/components/card';
+import { Skeleton } from '@droppex/ui/components/skeleton';
+import { RefreshCwIcon } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ApiHealth, fetchApiHealth } from './api-health';
+import { API_URL } from './config';
 
 const DEPENDENCY_LABELS: Record<string, string> = {
   database: 'PostgreSQL',
   redis: 'Redis',
   storage: 'Stockage S3',
-}
+};
 
 /**
  * Contrôle de la communication avec l'API (`GET /health`), au chargement et à la demande.
  * Provisoire, pour la page de contrôle du squelette ; textes en dur tant qu'i18next n'est pas installé.
  */
 export function ApiStatus() {
-  const [health, setHealth] = useState<ApiHealth | null>(null)
-  const [checking, setChecking] = useState(true)
-  const current = useRef<AbortController | null>(null)
+  const [health, setHealth] = useState<ApiHealth | null>(null);
+  const [checking, setChecking] = useState(true);
+  const current = useRef<AbortController | null>(null);
 
-  const check = useCallback(() => {
-    current.current?.abort()
-    const controller = new AbortController()
-    current.current = controller
-    setChecking(true)
+  // Lance la vérification ; l'état ne change qu'à la réponse (`checking` vaut déjà true au montage).
+  const start = useCallback(() => {
+    current.current?.abort();
+    const controller = new AbortController();
+    current.current = controller;
     fetchApiHealth(controller.signal).then(
       (result) => {
-        setHealth(result)
-        setChecking(false)
+        setHealth(result);
+        setChecking(false);
       },
       () => undefined, // vérification remplacée par une plus récente, ou composant retiré
-    )
-  }, [])
+    );
+  }, []);
+
+  const check = () => {
+    setChecking(true);
+    start();
+  };
 
   useEffect(() => {
-    check()
-    return () => current.current?.abort()
-  }, [check])
+    start();
+    return () => current.current?.abort();
+  }, [start]);
 
   return (
     <Card>
@@ -60,14 +72,16 @@ export function ApiStatus() {
           <div className="space-y-1">
             <Badge variant="destructive">API injoignable</Badge>
             <p className="text-sm text-muted-foreground">
-              Vérifier que l'API tourne (<code>pnpm dev</code>), l'adresse <code>VITE_API_URL</code> et que ce site est
-              dans <code>WEB_ORIGINS</code>.
+              Vérifier que l'API tourne (<code>pnpm dev</code>), l'adresse <code>VITE_API_URL</code>{' '}
+              et que ce site est dans <code>WEB_ORIGINS</code>.
             </p>
           </div>
         ) : (
           <>
             <Badge variant={health.report.status === 'ok' ? 'default' : 'destructive'}>
-              {health.report.status === 'ok' ? 'API joignable, tous les services répondent' : 'API joignable, service en panne'}
+              {health.report.status === 'ok'
+                ? 'API joignable, tous les services répondent'
+                : 'API joignable, service en panne'}
             </Badge>
             <ul className="flex flex-wrap gap-2">
               {Object.entries(health.report.dependencies).map(([name, state]) => (
@@ -82,5 +96,5 @@ export function ApiStatus() {
         )}
       </CardContent>
     </Card>
-  )
+  );
 }

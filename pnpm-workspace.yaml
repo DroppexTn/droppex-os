@@ -1,13 +1,13 @@
 packages:
-  - "apps/*"
-  - "packages/*"
+  - 'apps/*'
+  - 'packages/*'
 
 # Scripts d'installation autorisés (bloqués par défaut par pnpm)
 allowBuilds:
-  "@prisma/engines": true
-  "prisma": true
+  '@prisma/engines': true
+  'prisma': true
   # Mesure d'usage envoyée par swagger-ui-dist : refusée
-  "@scarf/scarf": false
+  '@scarf/scarf': false
   # Inutiles ici : avertissement de version (protobufjs), config du SDK web Firebase (@firebase/util)
-  "protobufjs": false
-  "@firebase/util": false
+  'protobufjs': false
+  '@firebase/util': false

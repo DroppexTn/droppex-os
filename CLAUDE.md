@@ -5,7 +5,7 @@
 Droppex OS : plateforme logistique interne Droppex (Tunisie), conçue pour 10 000 colis/jour, 500 utilisateurs internes et 180 véhicules.
 Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 
-**État actuel : squelette (étape 0 « Fondations » en cours, DAT §18)**, sans logique métier ni authentification. En place : Prisma 7 (aucune table, une migration `pg_trgm`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Swagger (`/docs`), le socle temps réel Socket.IO (connexions refusées tant que l'authentification n'existe pas ; clients prêts dans les trois applications), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API, la bibliothèque UI `packages/ui` (shadcn/ui sur Radix + Tailwind v4, thème neutre provisoire) branchée dans portal et backoffice. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
+**État actuel : squelette (étape 0 « Fondations » en cours, DAT §18)**, sans logique métier ni authentification. En place : Prisma 7 (aucune table, une migration `pg_trgm`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Swagger (`/docs`), le socle temps réel Socket.IO (connexions refusées tant que l'authentification n'existe pas ; clients prêts dans les trois applications), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API, la bibliothèque UI `packages/ui` (shadcn/ui sur Radix + Tailwind v4, thème Droppex) branchée dans portal et backoffice, ESLint + Prettier. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
 
 ## Sources de vérité (à lire avant de coder)
 
@@ -56,7 +56,7 @@ Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 | `apps/portal` | `@droppex/portal` | React + Vite, port 5173 | Dropship Lite, Pro Sender, Droppex Office (§13) | DS-03, DS-04, DS-05 |
 | `apps/backoffice` | `@droppex/backoffice` | React + Vite, port 5174 | Personnel siège et agences, postes du dépôt (§13) | DS-02, DS-07, DS-08, DS-09, DS-10 |
 | `apps/driver` | `@droppex/driver` | Expo SDK 58 + Expo Router, Android d'abord | Application Livreur hors réseau (§14) | DS-06 |
-| `packages/ui` | `@droppex/ui` | shadcn/ui (Radix) + Tailwind v4, 14 composants de base, thème neutre | Composants communs aux deux sites, champ de scan, lecteur de sons (§17) | — |
+| `packages/ui` | `@droppex/ui` | shadcn/ui (Radix) + Tailwind v4, 14 composants de base, thème Droppex (orange `#EF6824`, Inter / JetBrains Mono) | Composants communs aux deux sites, champ de scan, lecteur de sons (§17) | — |
 | `packages/` (autres) | — | absents | `contracts`, `domain`, `api-client`, `i18n`, `config` (§17) | — |
 
 Chaque application a son propre `CLAUDE.md`.
@@ -72,9 +72,9 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 
 ## Écarts connus entre le squelette et le DAT
 
-- Lint : le squelette utilise **oxlint** ; le DAT prévoit ESLint (avec règle de frontières des modules) + Prettier. Non tranché (voir `docs/open-questions.md`).
+- Lint et mise en forme : ESLint + Prettier configurés une seule fois à la racine (`eslint.config.mjs`, `.prettierrc.json`) et non dans `packages/config` comme le prévoit le DAT §17.
 - `apps/api/src/api.module.ts` + `worker.module.ts` au lieu du `app.module.ts` du DAT §6.
-- Thème UI : `packages/ui` utilise le thème « neutral » d'origine de shadcn ; les jetons Droppex du guide UI/UX (§3–§4) attendent les questions 6 à 9 de `docs/open-questions.md`. `cn()` vient du paquet `cn` (shadcn-ui/cn) et non de clsx + tailwind-merge comme dans le guide.
+- Thème UI : `cn()` vient du paquet `cn` (shadcn-ui/cn) et non de clsx + tailwind-merge comme dans le guide.
 - Les autres paquets partagés (`contracts`, `domain`, `api-client`, `i18n`, `config`), `.claude/rules`, `agents`, hooks, les skills propres au projet et `e2e/` du DAT §17 n'existent pas encore ; `infra/` n'a pas encore le Compose de production.
 - Commande `pnpm e2e` pas encore disponible ; `pnpm generate` ne génère que le client Prisma (pas encore le client d'API).
 
@@ -82,7 +82,7 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 
 - `pnpm install`
 - `pnpm dev` (api + portal + backoffice), `pnpm dev:driver` (Expo)
-- `pnpm build`, `pnpm typecheck`, `pnpm lint`
+- `pnpm build`, `pnpm typecheck`, `pnpm lint` (ESLint), `pnpm format` / `pnpm format:check` (Prettier)
 - `pnpm infra:up` / `pnpm infra:down` : PostgreSQL, Redis, S3, faux e-mail (Docker)
 - `pnpm test` (unitaires), `pnpm test:int` (demande `pnpm infra:up`)
 - `pnpm staging:env` / `staging:up` / `staging:down` : voir [infra/docker/README.md](infra/docker/README.md)

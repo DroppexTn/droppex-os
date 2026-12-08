@@ -122,7 +122,8 @@ pnpm --filter @droppex/api start:worker   # node dist/main.worker.js
 | `pnpm dev:driver`| Lance l'application Livreur (Expo)                           |
 | `pnpm build`     | Build de toutes les applications (driver : export du bundle Android) |
 | `pnpm typecheck` | Vérification TypeScript stricte de toutes les applications   |
-| `pnpm lint`      | Lint (oxlint) de toutes les applications                     |
+| `pnpm lint`      | Lint (ESLint) de toutes les applications                     |
+| `pnpm format`    | Mise en forme (Prettier) de tout le dépôt ; `format:check` pour contrôler |
 
 Chaque application expose aussi `dev`, `build`, `typecheck` et `lint`.
 
@@ -132,4 +133,4 @@ Chaque application expose aussi `dev`, `build`, `typecheck` et `lint`.
 - **TypeScript strict partout** : options communes dans `tsconfig.base.json`, étendu par chaque application.
   - `portal` et `backoffice` utilisent TypeScript 7 (modèle Vite officiel).
   - `api` et `driver` utilisent TypeScript 6.0 : c'est la version prise en charge par la CLI NestJS 12 et par Expo SDK 58.
-- **oxlint** pour le lint : c'est l'outil des modèles officiels NestJS 12 et Vite 8, sans configuration à maintenir.
+- **ESLint + Prettier** (DAT §4, §17 ; `docs/open-questions.md` n° 3) : une seule configuration à la racine (`eslint.config.mjs`, `.prettierrc.json`), reprise par chaque application. Elle contient la règle `droppex/module-boundaries` : un module de `apps/api/src/modules/` n'importe d'un autre module que son dossier `public/` (DAT §6). typescript-eslint ne lit pas encore TypeScript 7 : la racine installe TypeScript 6.0 pour l'outillage. Prettier ignore `docs/` et les fichiers Markdown.

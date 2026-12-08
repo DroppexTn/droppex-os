@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type FcmMessaging, PushSender } from './push-sender.js';
 
-const urgent = { title: 'STOP LIVRAISON', body: 'Un colis de votre tournée est annulé', data: { type: 'shipments.parcel.cancelled', id: 'S4568765437', version: 3 } };
+const urgent = {
+  title: 'STOP LIVRAISON',
+  body: 'Un colis de votre tournée est annulé',
+  data: { type: 'shipments.parcel.cancelled', id: 'S4568765437', version: 3 },
+};
 
 function fakeMessaging(result: () => Promise<string>) {
   const sent: unknown[] = [];
@@ -24,28 +28,40 @@ describe('PushSender', () => {
   });
 
   it('signale un jeton qui n’est plus valide', async () => {
-    for (const code of ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token']) {
-      const { messaging } = fakeMessaging(() => Promise.reject(Object.assign(new Error('x'), { code })));
+    for (const code of [
+      'messaging/registration-token-not-registered',
+      'messaging/invalid-registration-token',
+    ]) {
+      const { messaging } = fakeMessaging(() =>
+        Promise.reject(Object.assign(new Error('x'), { code })),
+      );
       await expect(new PushSender(messaging).send('jeton', urgent)).resolves.toBe('invalid-token');
     }
   });
 
   it('signale un jeton mal formé (réponse réelle de Firebase)', async () => {
-    const error = Object.assign(new Error('The registration token is not a valid FCM registration token'), {
-      code: 'messaging/invalid-argument',
-    });
+    const error = Object.assign(
+      new Error('The registration token is not a valid FCM registration token'),
+      {
+        code: 'messaging/invalid-argument',
+      },
+    );
     const { messaging } = fakeMessaging(() => Promise.reject(error));
     await expect(new PushSender(messaging).send('jeton', urgent)).resolves.toBe('invalid-token');
   });
 
   it('laisse remonter un message refusé pour une autre raison', async () => {
-    const error = Object.assign(new Error('Invalid data payload key: from'), { code: 'messaging/invalid-argument' });
+    const error = Object.assign(new Error('Invalid data payload key: from'), {
+      code: 'messaging/invalid-argument',
+    });
     const { messaging } = fakeMessaging(() => Promise.reject(error));
     await expect(new PushSender(messaging).send('jeton', urgent)).rejects.toThrow();
   });
 
   it('laisse remonter les autres erreurs', async () => {
-    const { messaging } = fakeMessaging(() => Promise.reject(Object.assign(new Error('x'), { code: 'messaging/internal-error' })));
+    const { messaging } = fakeMessaging(() =>
+      Promise.reject(Object.assign(new Error('x'), { code: 'messaging/internal-error' })),
+    );
     await expect(new PushSender(messaging).send('jeton', urgent)).rejects.toThrow();
   });
 

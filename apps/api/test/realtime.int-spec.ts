@@ -5,7 +5,10 @@ import { Test } from '@nestjs/testing';
 import { io, type Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ApiModule } from '../src/api.module.js';
-import { REALTIME_AUTHENTICATOR, type RealtimeAuthenticator } from '../src/core/realtime/realtime-authenticator.js';
+import {
+  REALTIME_AUTHENTICATOR,
+  type RealtimeAuthenticator,
+} from '../src/core/realtime/realtime-authenticator.js';
 import { RealtimePublisher } from '../src/core/realtime/realtime-publisher.service.js';
 import { rooms } from '../src/core/realtime/rooms.js';
 import { setupRealtime } from '../src/core/realtime/setup-realtime.js';
@@ -19,7 +22,9 @@ const fakeAuthenticator: RealtimeAuthenticator = {
   },
 };
 
-async function startApi(authenticator?: RealtimeAuthenticator): Promise<{ app: INestApplication; url: string }> {
+async function startApi(
+  authenticator?: RealtimeAuthenticator,
+): Promise<{ app: INestApplication; url: string }> {
   const builder = Test.createTestingModule({ imports: [ApiModule] });
   if (authenticator) builder.overrideProvider(REALTIME_AUTHENTICATOR).useValue(authenticator);
   const app = (await builder.compile()).createNestApplication({ logger: false });
@@ -30,7 +35,11 @@ async function startApi(authenticator?: RealtimeAuthenticator): Promise<{ app: I
 
 const clients: Socket[] = [];
 function connect(url: string, token?: string): Socket {
-  const socket = io(url, { transports: ['websocket'], auth: token ? { token } : {}, reconnection: false });
+  const socket = io(url, {
+    transports: ['websocket'],
+    auth: token ? { token } : {},
+    reconnection: false,
+  });
   clients.push(socket);
   return socket;
 }

@@ -45,7 +45,9 @@ describe('santé de l’API avec les vrais services', () => {
     });
 
     it('n’autorise pas un autre site', async () => {
-      const response = await fetch(`${url}/health/live`, { headers: { Origin: 'https://exemple.test' } });
+      const response = await fetch(`${url}/health/live`, {
+        headers: { Origin: 'https://exemple.test' },
+      });
       expect(response.headers.get('access-control-allow-origin')).toBeNull();
     });
   });

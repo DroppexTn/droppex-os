@@ -32,7 +32,10 @@ S3_ENDPOINT=http://127.0.0.1:8333
 
 const target = staging ? 'staging/.env' : '.env';
 try {
-  writeFileSync(fileURLToPath(new URL(target, import.meta.url)), content, { flag: 'wx', mode: 0o600 });
+  writeFileSync(fileURLToPath(new URL(target, import.meta.url)), content, {
+    flag: 'wx',
+    mode: 0o600,
+  });
   console.log(`infra/docker/${target} créé`);
 } catch (error) {
   if (error.code !== 'EEXIST') throw error;

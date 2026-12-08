@@ -12,7 +12,11 @@ import { FCM_MESSAGING, PushSender } from './push-sender.js';
       inject: [ENV],
       useFactory: (env: Env) => {
         const messaging = createFcmMessaging(env.GOOGLE_APPLICATION_CREDENTIALS);
-        if (!messaging) Logger.warn('Notifications FCM désactivées (GOOGLE_APPLICATION_CREDENTIALS absent)', 'PushSender');
+        if (!messaging)
+          Logger.warn(
+            'Notifications FCM désactivées (GOOGLE_APPLICATION_CREDENTIALS absent)',
+            'PushSender',
+          );
         return messaging;
       },
     },

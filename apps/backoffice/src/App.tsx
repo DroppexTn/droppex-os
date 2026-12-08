@@ -1,5 +1,5 @@
-import { Badge } from '@droppex/ui/components/badge'
-import { Button } from '@droppex/ui/components/button'
+import { Badge } from '@droppex/ui/components/badge';
+import { Button } from '@droppex/ui/components/button';
 import {
   Card,
   CardContent,
@@ -7,7 +7,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@droppex/ui/components/card'
+} from '@droppex/ui/components/card';
 import {
   Dialog,
   DialogClose,
@@ -17,30 +17,30 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@droppex/ui/components/dialog'
-import { Input } from '@droppex/ui/components/input'
-import { Label } from '@droppex/ui/components/label'
-import { Separator } from '@droppex/ui/components/separator'
-import { Skeleton } from '@droppex/ui/components/skeleton'
-import { Switch } from '@droppex/ui/components/switch'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@droppex/ui/components/tabs'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@droppex/ui/components/tooltip'
-import { MoonIcon } from 'lucide-react'
-import { useState } from 'react'
-import { toast } from 'sonner'
-import { ApiStatus } from './shared/api-status'
+} from '@droppex/ui/components/dialog';
+import { Input } from '@droppex/ui/components/input';
+import { Label } from '@droppex/ui/components/label';
+import { Separator } from '@droppex/ui/components/separator';
+import { Skeleton } from '@droppex/ui/components/skeleton';
+import { Switch } from '@droppex/ui/components/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@droppex/ui/components/tabs';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@droppex/ui/components/tooltip';
+import { MoonIcon } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { ApiStatus } from './shared/api-status';
 
 /**
  * Page de contrôle provisoire de la bibliothèque UI (@droppex/ui), sans donnée métier.
  * À remplacer par les vrais écrans (DAT §13). Textes provisoires en dur : i18next n'est pas encore installé.
  */
 export default function App() {
-  const [dark, setDark] = useState(false)
+  const [dark, setDark] = useState(false);
 
   const toggleDark = (value: boolean) => {
-    setDark(value)
-    document.documentElement.classList.toggle('dark', value)
-  }
+    setDark(value);
+    document.documentElement.classList.toggle('dark', value);
+  };
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
@@ -93,7 +93,9 @@ export default function App() {
                 <DialogContent>
                   <DialogHeader>
                     <DialogTitle>Modale de démonstration</DialogTitle>
-                    <DialogDescription>Fermeture par Échap, clic extérieur ou bouton.</DialogDescription>
+                    <DialogDescription>
+                      Fermeture par Échap, clic extérieur ou bouton.
+                    </DialogDescription>
                   </DialogHeader>
                   <DialogFooter>
                     <DialogClose asChild>
@@ -123,5 +125,5 @@ export default function App() {
         </TabsContent>
       </Tabs>
     </main>
-  )
+  );
 }

@@ -17,7 +17,11 @@ const TIMEOUT_MS = 5_000;
 function isReport(value: unknown): value is DependencyReport {
   if (typeof value !== 'object' || value === null) return false;
   const { status, dependencies } = value as Partial<DependencyReport>;
-  return (status === 'ok' || status === 'error') && typeof dependencies === 'object' && dependencies !== null;
+  return (
+    (status === 'ok' || status === 'error') &&
+    typeof dependencies === 'object' &&
+    dependencies !== null
+  );
 }
 
 /**

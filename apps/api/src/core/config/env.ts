@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
 const url = (...protocols: string[]) =>
-  z.url({ protocol: new RegExp(`^(${protocols.join('|')})$`), error: `URL ${protocols.join(' ou ')} attendue` });
+  z.url({
+    protocol: new RegExp(`^(${protocols.join('|')})$`),
+    error: `URL ${protocols.join(' ou ')} attendue`,
+  });
 const required = z.string('obligatoire').min(1, 'obligatoire');
 
 const envSchema = z.object({
@@ -15,12 +18,20 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: required,
   S3_BUCKET: required,
   // Fichier de clé du compte de service Firebase (FCM). Absent : notifications désactivées
-  GOOGLE_APPLICATION_CREDENTIALS: z.preprocess((value) => (value === '' ? undefined : value), z.string().optional()),
+  GOOGLE_APPLICATION_CREDENTIALS: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().optional(),
+  ),
   // Sites web autorisés à appeler l'API (CORS) et à ouvrir une connexion temps réel (liste séparée par des virgules)
   WEB_ORIGINS: z
     .string()
     .default('http://localhost:5173,http://localhost:5174')
-    .transform((value) => value.split(',').map((origin) => origin.trim()).filter(Boolean)),
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -29,6 +40,8 @@ export type Env = z.infer<typeof envSchema>;
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const result = envSchema.safeParse(source);
   if (result.success) return result.data;
-  const problems = result.error.issues.map((issue) => `- ${issue.path.join('.')} : ${issue.message}`);
+  const problems = result.error.issues.map(
+    (issue) => `- ${issue.path.join('.')} : ${issue.message}`,
+  );
   throw new Error(`Variables d'environnement invalides :\n${problems.join('\n')}`);
 }
