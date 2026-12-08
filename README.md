@@ -103,7 +103,7 @@ pnpm --filter @droppex/backoffice dev
 
 ```bash
 pnpm dev:driver                          # = expo start ; scanner le QR code avec Expo Go
-pnpm --filter @droppex/driver android    # ouvre directement sur l'émulateur / l'appareil Android
+pnpm --filter @droppex/driver android:run  # ouvre directement sur l'émulateur / l'appareil Android
 ```
 
 ### API en mode production

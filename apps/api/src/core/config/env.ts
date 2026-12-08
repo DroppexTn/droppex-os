@@ -16,7 +16,7 @@ const envSchema = z.object({
   S3_BUCKET: required,
   // Fichier de clé du compte de service Firebase (FCM). Absent : notifications désactivées
   GOOGLE_APPLICATION_CREDENTIALS: z.preprocess((value) => (value === '' ? undefined : value), z.string().optional()),
-  // Sites web autorisés à ouvrir une connexion temps réel (liste séparée par des virgules)
+  // Sites web autorisés à appeler l'API (CORS) et à ouvrir une connexion temps réel (liste séparée par des virgules)
   WEB_ORIGINS: z
     .string()
     .default('http://localhost:5173,http://localhost:5174')

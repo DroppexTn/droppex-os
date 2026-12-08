@@ -1,6 +1,5 @@
 import { io } from 'socket.io-client'
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
+import { API_URL } from './config'
 
 /**
  * Connexion temps réel (DAT §9). Ouverte après la connexion de l'utilisateur

@@ -28,8 +28,6 @@ API_DOMAIN=api.preprod.test
   : `${common}DATABASE_URL=postgresql://droppex:${postgresPassword}@127.0.0.1:5432/droppex
 REDIS_URL=redis://:${redisPassword}@127.0.0.1:6379
 S3_ENDPOINT=http://127.0.0.1:8333
-SMTP_HOST=127.0.0.1
-SMTP_PORT=1025
 `;
 
 const target = staging ? 'staging/.env' : '.env';

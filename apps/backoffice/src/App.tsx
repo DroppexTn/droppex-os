@@ -28,6 +28,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@droppex/ui/components/
 import { MoonIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { ApiStatus } from './shared/api-status'
 
 /**
  * Page de contrôle provisoire de la bibliothèque UI (@droppex/ui), sans donnée métier.
@@ -54,6 +55,8 @@ export default function App() {
           <Switch id="dark-mode" checked={dark} onCheckedChange={toggleDark} />
         </div>
       </header>
+
+      <ApiStatus />
 
       <Separator />
 

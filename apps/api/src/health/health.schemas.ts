@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const DependencyStateSchema = z.enum(['up', 'down']);
+const DependencyStateSchema = z.enum(['up', 'down']);
 
 export const DependencyReportSchema = z
   .object({

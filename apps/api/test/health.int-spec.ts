@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ApiModule } from '../src/api.module.js';
+import { setupCors } from '../src/core/config/setup-cors.js';
 import { setupDocs } from '../src/core/docs/setup-docs.js';
 
 describe('santé de l’API avec les vrais services', () => {
@@ -11,6 +12,7 @@ describe('santé de l’API avec les vrais services', () => {
 
   beforeAll(async () => {
     app = await NestFactory.create(ApiModule, { logger: false });
+    setupCors(app);
     setupDocs(app);
     await app.listen(0, '127.0.0.1');
     url = await app.getUrl();
@@ -32,6 +34,20 @@ describe('santé de l’API avec les vrais services', () => {
   it('GET /health/live répond sans interroger les dépendances', async () => {
     const response = await fetch(`${url}/health/live`);
     expect(await response.json()).toEqual({ status: 'ok' });
+  });
+
+  describe('CORS (DAT §11) : origines de WEB_ORIGINS', () => {
+    it('autorise le portail et le back-office de développement', async () => {
+      for (const origin of ['http://localhost:5173', 'http://localhost:5174']) {
+        const response = await fetch(`${url}/health/live`, { headers: { Origin: origin } });
+        expect(response.headers.get('access-control-allow-origin')).toBe(origin);
+      }
+    });
+
+    it('n’autorise pas un autre site', async () => {
+      const response = await fetch(`${url}/health/live`, { headers: { Origin: 'https://exemple.test' } });
+      expect(response.headers.get('access-control-allow-origin')).toBeNull();
+    });
   });
 
   describe('documentation OpenAPI', () => {

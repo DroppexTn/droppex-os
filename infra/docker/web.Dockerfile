@@ -5,7 +5,9 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/portal/package.json apps/portal/
 COPY apps/backoffice/package.json apps/backoffice/
+COPY packages/ui/package.json packages/ui/
 RUN pnpm install --frozen-lockfile --filter "@droppex/portal..." --filter "@droppex/backoffice..."
+COPY packages/ui packages/ui
 COPY apps/portal apps/portal
 COPY apps/backoffice apps/backoffice
 # Adresse publique de l'API, figée dans les sites à la construction

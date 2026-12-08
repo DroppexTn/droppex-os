@@ -8,6 +8,10 @@ Expo SDK 58 + Expo Router (`app/_layout.tsx`, `app/index.tsx`). Lancement : `pnp
 
 Temps réel : `src/realtime.ts` (socket.io-client, websocket seul, `autoConnect: false`), ouvert seulement après la connexion du livreur. Adresse : `EXPO_PUBLIC_API_URL`, sinon la machine qui sert Metro, port 3000. Un message manqué est rattrapé par la synchronisation (DAT §9, §14).
 
+Adresse de l'API centralisée dans `src/config.ts` (`API_URL`). Variables : `apps/driver/.env` (ignoré par git), modèle `.env.example` ; seules les `EXPO_PUBLIC_*` sont lues, figées dans l'application : jamais de secret. Relancer Metro après un changement.
+
+Contrôle de la communication avec l'API : l'écran d'accueil provisoire (`app/index.tsx`) appelle `GET /health` par `src/api-health.ts`. Exception du squelette à la règle « aucun appel serveur direct depuis un écran » (DAT §14) : à retirer avec les vrais écrans. Sur téléphone réel : même Wi-Fi que le PC et port 3000 ouvert dans le pare-feu Windows.
+
 Notifications FCM : `src/push.ts` (`registerForPush()` crée le canal `urgent`, demande l'autorisation, renvoie le jeton FCM), à appeler après la connexion ; l'envoi du jeton à l'API viendra avec le module `notifications`. **Ne marche pas dans Expo Go** : build de développement (`pnpm --filter @droppex/driver android:run` en local, ou `android:dev-build` avec EAS). Demande `google-services.json` (versionné : ce n'est pas un secret). La clé privée du compte de service Firebase reste hors du dépôt (`*firebase-adminsdk*.json` ignoré).
 
 ## Cible (DAT §14)

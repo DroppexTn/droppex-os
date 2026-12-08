@@ -1,7 +1,5 @@
 import type { DependencyReport } from './health.schemas.js';
 
-export type { DependencyReport };
-
 /** Interroge chaque dépendance. Aucun détail d'erreur n'est renvoyé. */
 export async function checkDependencies(
   checks: Record<string, () => Promise<void>>,

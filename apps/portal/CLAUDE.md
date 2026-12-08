@@ -10,6 +10,10 @@ UI : composants et thème de `@droppex/ui` (voir [packages/ui/CLAUDE.md](../../p
 
 Temps réel : `src/shared/realtime.ts` (socket.io-client, websocket seul, `autoConnect: false`). Ouvrir avec `realtime.connect()` seulement après la connexion de l'utilisateur ; le serveur refuse tout client non identifié (`AUTH_REQUIRED`). Un message ne porte qu'un identifiant, un état et une version : invalider la requête TanStack Query concernée et recharger par l'API ; tout recharger à la reconnexion. Adresse : `VITE_API_URL` (par défaut http://localhost:3000).
 
+Contrôle de la communication avec l'API : `src/shared/api-status.tsx` (carte affichée sur la page de contrôle) appelle `GET /health` par `src/shared/api-health.ts` (`fetch` écrit à la main et type recopié, **provisoires** : TanStack Query + client Orval et `packages/contracts` les remplaceront). L'API n'accepte que les sites de `WEB_ORIGINS` (CORS).
+
+Variables : `.env` de l'application (ignoré par git), modèle `.env.example`. Seules les `VITE_*` sont lues, figées dans le site à la construction : jamais de secret. Adresse de l'API centralisée dans `src/shared/config.ts`.
+
 ## Cible (DAT §13)
 
 **Publics** : marchands **Dropship Lite** et **Pro Sender** et leurs équipes, gérants et agents de **Droppex Office**. Lite et Pro partagent le même code : les fonctions Pro sont visibles mais verrouillées chez Lite. L'Office a la même ergonomie que Dropship. Responsive et installable sur téléphone (AV-07 non tranché).
