@@ -18,6 +18,7 @@
     "infra:down": "docker compose -f infra/docker/docker-compose.dev.yml down",
     "generate": "pnpm --filter @droppex/api generate",
     "db:migrate:dev": "pnpm --filter @droppex/api db:migrate:dev",
+    "db:seed": "pnpm --filter @droppex/api db:seed",
     "test": "turbo run test",
     "test:int": "pnpm --filter @droppex/api test:int",
     "staging:env": "node infra/docker/init-env.mjs staging",

@@ -1,0 +1,162 @@
+// Outils des tests d'intégration : application démarrée, base remise à zéro, comptes de test.
+import { randomUUID } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { hash } from '@node-rs/argon2';
+import { ApiModule } from '../src/api.module.js';
+import { CryptoService } from '../src/core/crypto/crypto.service.js';
+import { PrismaService } from '../src/core/database/prisma.service.js';
+import { configureHttp } from '../src/core/http/configure-http.js';
+import { RedisService } from '../src/core/redis/redis.service.js';
+import { SettingsService } from '../src/core/settings/settings.service.js';
+import { base32Decode, hotp, totpStep } from '../src/modules/identity/domain/totp.js';
+
+export const PASSWORD = 'Une phrase de passe solide 2026';
+
+export interface TestApi {
+  app: INestApplication;
+  url: string;
+  prisma: PrismaService;
+  redis: RedisService;
+  close(): Promise<void>;
+}
+
+export async function startApi(): Promise<TestApi> {
+  const moduleRef = await Test.createTestingModule({ imports: [ApiModule] }).compile();
+  const app = moduleRef.createNestApplication({ logger: false });
+  configureHttp(app);
+  await app.listen(0, '127.0.0.1');
+  return {
+    app,
+    url: `${await app.getUrl()}/api/v1`,
+    prisma: app.get(PrismaService),
+    redis: app.get(RedisService),
+    close: () => app.close(),
+  };
+}
+
+/** Vide les données créées par les tests ; garde gouvernorats, délégations et rôles livrés. */
+export async function resetData(api: TestApi): Promise<void> {
+  await api.prisma.$executeRawUnsafe(
+    'TRUNCATE identity.sessions, identity.user_scopes, identity.user_roles, identity.users, ' +
+      'platform.audit_log, platform.settings',
+  );
+  // Pas de TRUNCATE CASCADE ici : il viderait aussi les délégations, qui pointent vers circuits et agences
+  await api.prisma.$executeRawUnsafe(
+    'UPDATE geo.delegations SET branch_id = NULL, default_circuit_id = NULL, version = 1',
+  );
+  await api.prisma.$executeRawUnsafe('DELETE FROM geo.circuit_open_days');
+  await api.prisma.$executeRawUnsafe('DELETE FROM geo.circuits');
+  await api.prisma.$executeRawUnsafe('DELETE FROM geo.branches');
+  const keys = await api.redis.client.keys('droppex:limit:*');
+  if (keys.length > 0) await api.redis.client.del(...keys);
+  api.app.get(SettingsService).clear();
+}
+
+/** Remplace un paramètre pour le test (règle d'or n° 7). */
+export async function setSetting(api: TestApi, key: string, value: unknown): Promise<void> {
+  await api.prisma.setting.create({
+    data: { key, value: value as object, effectiveFrom: new Date(0) },
+  });
+  api.app.get(SettingsService).clear();
+}
+
+let passwordHash: Promise<string> | undefined;
+
+export interface TestUserOptions {
+  roles: string[];
+  scope?: { global?: boolean; branchIds?: string[] };
+  status?: 'ACTIVE' | 'DISABLED';
+  mfaSecret?: string;
+}
+
+/** Crée un compte directement en base (l'administration des accès attend AV-39). */
+export async function createUser(
+  api: TestApi,
+  options: TestUserOptions,
+): Promise<{ id: string; email: string }> {
+  passwordHash ??= hash(PASSWORD, {
+    algorithm: 2,
+    memoryCost: 19_456,
+    timeCost: 2,
+    parallelism: 1,
+  });
+  const email = `test-${randomUUID()}@droppex.test`;
+  const roles = await api.prisma.role.findMany({ where: { code: { in: options.roles } } });
+  const scopes = [
+    ...(options.scope?.global ? [{ scopeType: 'GLOBAL' as const }] : []),
+    ...(options.scope?.branchIds ?? []).map((scopeId) => ({
+      scopeType: 'BRANCH' as const,
+      scopeId,
+    })),
+  ];
+  const user = await api.prisma.user.create({
+    data: {
+      audience: 'STAFF',
+      email,
+      displayName: 'Compte de test',
+      passwordHash: await passwordHash,
+      status: options.status ?? 'ACTIVE',
+      ...(options.mfaSecret
+        ? { mfaSecretEnc: encryptForTest(api, options.mfaSecret), mfaEnabled: true }
+        : {}),
+      roles: { create: roles.map((r) => ({ roleId: r.id })) },
+      scopes: { create: scopes },
+    },
+  });
+  return { id: user.id, email };
+}
+
+function encryptForTest(api: TestApi, secret: string): string {
+  return api.app.get(CryptoService).encrypt(secret);
+}
+
+export async function createBranch(api: TestApi, code: string): Promise<string> {
+  const branch = await api.prisma.branch.create({
+    data: { code, name: `Agence ${code}`, kind: 'AGENCY' },
+  });
+  return branch.id;
+}
+
+/** Code TOTP valide maintenant (décalé d'un pas pour éviter le rejeu entre deux tests). */
+export function totpCode(secretBase32: string, offset = 0): string {
+  return hotp(base32Decode(secretBase32), totpStep(new Date()) + offset);
+}
+
+export interface JsonResponse<T = unknown> {
+  status: number;
+  body: T;
+  headers: Headers;
+}
+
+export async function call<T = Record<string, unknown>>(
+  api: TestApi,
+  method: string,
+  path: string,
+  options: { token?: string; body?: unknown; headers?: Record<string, string> } = {},
+): Promise<JsonResponse<T>> {
+  const response = await fetch(`${api.url}${path}`, {
+    method,
+    headers: {
+      ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
+      ...options.headers,
+    },
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+  const text = await response.text();
+  return {
+    status: response.status,
+    body: (text ? JSON.parse(text) : undefined) as T,
+    headers: response.headers,
+  };
+}
+
+/** Connexion d'un compte sans double authentification : jeton d'accès. */
+export async function login(api: TestApi, email: string): Promise<string> {
+  const response = await call<{ accessToken: string }>(api, 'POST', '/auth/login', {
+    body: { identifier: email, password: PASSWORD },
+  });
+  if (response.status !== 200) throw new Error(`connexion refusée : ${response.status}`);
+  return response.body.accessToken;
+}

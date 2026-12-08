@@ -6,6 +6,18 @@ const url = (...protocols: string[]) =>
     error: `URL ${protocols.join(' ou ')} attendue`,
   });
 const required = z.string('obligatoire').min(1, 'obligatoire');
+/** PEM encodé en base64 sur une ligne (format produit par infra/docker/init-env.mjs). */
+const pemBase64 = (label: string) =>
+  required
+    .transform((value) => Buffer.from(value, 'base64').toString('utf8'))
+    .refine(
+      (pem) => pem.includes(`-----BEGIN ${label}-----`),
+      `PEM ${label} encodé en base64 attendu`,
+    );
+/** Clé de 32 octets encodée en base64. */
+const key32 = required
+  .transform((value) => Buffer.from(value, 'base64'))
+  .refine((key) => key.length === 32, 'clé de 32 octets encodée en base64 attendue');
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -17,6 +29,11 @@ const envSchema = z.object({
   S3_ACCESS_KEY_ID: required,
   S3_SECRET_ACCESS_KEY: required,
   S3_BUCKET: required,
+  // Clés du serveur (DAT §10, §11) : signature EdDSA des jetons d'accès, HMAC, chiffrement des colonnes *_enc
+  JWT_PRIVATE_KEY: pemBase64('PRIVATE KEY'),
+  JWT_PUBLIC_KEY: pemBase64('PUBLIC KEY'),
+  HMAC_KEY: key32,
+  DATA_ENCRYPTION_KEY: key32,
   // Fichier de clé du compte de service Firebase (FCM). Absent : notifications désactivées
   GOOGLE_APPLICATION_CREDENTIALS: z.preprocess(
     (value) => (value === '' ? undefined : value),

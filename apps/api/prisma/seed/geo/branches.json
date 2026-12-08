@@ -1,0 +1,33 @@
+{
+  "source": "Document Droppex « Tunisie : Nos 8 Agences de Livraison » (fourni le 08/12/2026), décision n° 40 de docs/open-questions.md. Adresses, GPS et circuits non fournis (question n° 36).",
+  "branches": [
+    {
+      "code": "TUN",
+      "name": "Agence Tunis",
+      "kind": "AGENCY",
+      "governorates": ["23", "11", "13", "14", "12"]
+    },
+    {
+      "code": "SOU",
+      "name": "Agence Sousse (Hub Central)",
+      "kind": "HUB",
+      "governorates": ["41", "22", "43", "42", "61"]
+    },
+    {
+      "code": "JEN",
+      "name": "Agence Jendouba",
+      "kind": "AGENCY",
+      "governorates": ["32", "31", "33", "34"]
+    },
+    { "code": "GAF", "name": "Agence Gafsa", "kind": "AGENCY", "governorates": ["81", "82", "83"] },
+    {
+      "code": "MED",
+      "name": "Agence Médenine",
+      "kind": "AGENCY",
+      "governorates": ["72", "73", "71"]
+    },
+    { "code": "SBZ", "name": "Agence Sidi Bouzid", "kind": "AGENCY", "governorates": ["62", "63"] },
+    { "code": "NAB", "name": "Agence Nabeul", "kind": "AGENCY", "governorates": ["21"] },
+    { "code": "SFX", "name": "Agence Sfax", "kind": "AGENCY", "governorates": ["51"] }
+  ]
+}

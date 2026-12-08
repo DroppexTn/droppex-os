@@ -5,6 +5,7 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Public } from '../core/auth/decorators.js';
 import { zodToOpenApi } from '../core/docs/zod-to-openapi.js';
 import { PrismaService } from '../core/database/prisma.service.js';
 import { RedisService } from '../core/redis/redis.service.js';
@@ -14,6 +15,8 @@ import { DependencyReportSchema, LiveSchema, type DependencyReport } from './hea
 
 const dependencyReport = zodToOpenApi(DependencyReportSchema);
 
+/** Public : vérifiée par les conteneurs et les applications avant toute connexion. */
+@Public()
 @ApiTags('health')
 @Controller('health')
 export class HealthController {

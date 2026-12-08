@@ -8,5 +8,6 @@ import type { Env } from './env.js';
  */
 export function setupCors(app: INestApplication): void {
   const env = app.get<Env>(ENV);
-  app.enableCors({ origin: env.WEB_ORIGINS });
+  // credentials : le cookie du jeton de renouvellement (DAT §10) n'est envoyé qu'à ces origines
+  app.enableCors({ origin: env.WEB_ORIGINS, credentials: true });
 }

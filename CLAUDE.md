@@ -5,7 +5,7 @@
 Droppex OS : plateforme logistique interne Droppex (Tunisie), conçue pour 10 000 colis/jour, 500 utilisateurs internes et 180 véhicules.
 Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 
-**État actuel : squelette (étape 0 « Fondations » en cours, DAT §18)**, sans logique métier ni authentification. En place : Prisma 7 (aucune table, une migration `pg_trgm`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Swagger (`/docs`), BullMQ (les sept files du DAT §9 et les tâches programmées `@ScheduledTask` du worker, sans traitement métier encore), le socle temps réel Socket.IO (connexions refusées tant que l'authentification n'existe pas ; clients prêts dans les trois applications), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API, la bibliothèque UI `packages/ui` (shadcn/ui sur Radix + Tailwind v4, thème Droppex) branchée dans portal et backoffice, l'UI de l'app Livreur (Uniwind + react-native-reusables, même thème), ESLint + Prettier. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
+**État actuel : étape 0 « Fondations » en cours (DAT §18)**. En place : les modules serveur `identity` (connexion e-mail ou téléphone + mot de passe, double authentification TOTP, jetons EdDSA, rôles livrés, droits à 4 niveaux, périmètres) et `geo` (24 gouvernorats, délégations, agences, circuits) avec le socle `core/` (garde des droits, périmètre, problem+json, validation Zod, transaction nestjs-cls, audit, paramètres), Prisma 7 (schémas `platform`, `geo`, `identity`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Swagger (`/docs`), BullMQ (les sept files du DAT §9 et les tâches programmées `@ScheduledTask` du worker, sans traitement métier encore), le socle temps réel Socket.IO (connexion par jeton d'accès, salles attribuées selon le périmètre ; clients prêts dans les trois applications), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API, la bibliothèque UI `packages/ui` (shadcn/ui sur Radix + Tailwind v4, thème Droppex) branchée dans portal et backoffice, l'UI de l'app Livreur (Uniwind + react-native-reusables, même thème), ESLint + Prettier. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
 
 ## Sources de vérité (à lire avant de coder)
 
@@ -52,7 +52,7 @@ Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 
 | Dossier | Paquet | Aujourd'hui | Cible (DAT) | SFD principaux |
 | --- | --- | --- | --- | --- |
-| `apps/api` | `@droppex/api` | NestJS 12, ESM ; `src/main.api.ts` (port 3000, `GET /health`), `src/main.worker.ts` | Monolithe modulaire : 18 modules métier + platform (§5, §6) | tous |
+| `apps/api` | `@droppex/api` | NestJS 12, ESM ; `src/main.api.ts` (port 3000, `/health`, routes sous `/api/v1`), `src/main.worker.ts` ; modules `identity` et `geo` | Monolithe modulaire : 18 modules métier + platform (§5, §6) | tous |
 | `apps/portal` | `@droppex/portal` | React + Vite, port 5173 | Dropship Lite, Pro Sender, Droppex Office (§13) | DS-03, DS-04, DS-05 |
 | `apps/backoffice` | `@droppex/backoffice` | React + Vite, port 5174 | Personnel siège et agences, postes du dépôt (§13) | DS-02, DS-07, DS-08, DS-09, DS-10 |
 | `apps/driver` | `@droppex/driver` | Expo SDK 58 + Expo Router, Android d'abord ; UI Uniwind + react-native-reusables, thème Droppex (`global.css`) | Application Livreur hors réseau (§14) | DS-06 |
@@ -77,6 +77,8 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 - Thème UI : `cn()` vient du paquet `cn` (shadcn-ui/cn) et non de clsx + tailwind-merge comme dans le guide.
 - Les autres paquets partagés (`contracts`, `domain`, `api-client`, `i18n`, `config`), `.claude/rules`, `agents`, hooks, les skills propres au projet et `e2e/` du DAT §17 n'existent pas encore ; `infra/` n'a pas encore le Compose de production.
 - Commande `pnpm e2e` pas encore disponible ; `pnpm generate` ne génère que le client Prisma (pas encore le client d'API).
+- Catalogue des fonctions de droits et rôles livrés dans `apps/api/src/modules/identity/public/` et non dans `packages/contracts/permissions` (DAT §10) ; colonnes ajoutées au DAT §7 (`users.auth_version`, `users.mfa_enabled`, `users.display_name`, `roles.code`, `roles.mfa_required`).
+- Connexion par matricule absente (question n° 31) ; administration des accès par l'API absente (AV-39) : comptes créés par `user:create`.
 
 ## Commandes
 
@@ -86,7 +88,8 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 - `pnpm infra:up` / `pnpm infra:down` : PostgreSQL, Redis, S3, faux e-mail (Docker)
 - `pnpm test` (unitaires), `pnpm test:int` (demande `pnpm infra:up`)
 - `pnpm staging:env` / `staging:up` / `staging:down` : voir [infra/docker/README.md](infra/docker/README.md)
-- `pnpm db:migrate:dev` (migrations), `pnpm generate` (client Prisma)
+- `pnpm db:migrate:dev` (migrations), `pnpm db:seed` (données de référence), `pnpm generate` (client Prisma)
+- `pnpm --filter @droppex/api user:create --email … --name … --role <CODE> --scope GLOBAL|BRANCH [--branch <code>]` (mot de passe sur l'entrée standard)
 - Une seule app : `pnpm --filter @droppex/<nom> <script>`
 
 ## Conventions de nommage (DAT §17)

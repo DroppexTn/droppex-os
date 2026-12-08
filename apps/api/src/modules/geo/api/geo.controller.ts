@@ -1,0 +1,62 @@
+import { Body, Controller, Get, Inject, Param, Patch, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
+import { Permission } from '../../../core/auth/decorators.js';
+import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
+import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
+import { DelegationCommands } from '../application/delegation.commands.js';
+import { ReferentialQueries } from '../application/referential.queries.js';
+import {
+  DelegationSchema,
+  DelegationSearchQuerySchema,
+  GovernorateSchema,
+  IdParamSchema,
+  UpdateDelegationBodySchema,
+  type UpdateDelegationBody,
+} from './geo.schemas.js';
+
+/** Gouvernorats et délégations (DS-02 §2.1). Lecture : connecté ; modification : administrateur (DAT §8). */
+@ApiTags('geo')
+@ApiBearerAuth()
+@Controller('geo')
+export class GeoController {
+  constructor(
+    @Inject(ReferentialQueries) private readonly queries: ReferentialQueries,
+    @Inject(DelegationCommands) private readonly delegations: DelegationCommands,
+  ) {}
+
+  @Get('governorates')
+  @ApiOperation({ summary: 'Les 24 gouvernorats' })
+  @ApiOkResponse({ schema: zodToOpenApi(z.array(GovernorateSchema)) })
+  governorates() {
+    return this.queries.governorates();
+  }
+
+  @Get('governorates/:code/delegations')
+  @ApiOperation({ summary: "Délégations d'un gouvernorat (liste liée au gouvernorat, DS-03 §4)" })
+  @ApiOkResponse({ schema: zodToOpenApi(z.array(DelegationSchema)) })
+  delegationsOf(@Param('code', new ZodValidationPipe(z.string().max(10))) code: string) {
+    return this.queries.delegations(code);
+  }
+
+  @Get('delegations')
+  @ApiOperation({ summary: 'Recherche de délégations tolérante aux fautes (pg_trgm)' })
+  @ApiOkResponse({ schema: zodToOpenApi(z.array(DelegationSchema)) })
+  search(
+    @Query(new ZodValidationPipe(DelegationSearchQuerySchema))
+    query: z.infer<typeof DelegationSearchQuerySchema>,
+  ) {
+    return this.queries.searchDelegations(query.q, query.governorateCode);
+  }
+
+  @Patch('delegations/:id')
+  @Permission('geo.referential', 'APPROVE')
+  @ApiOperation({ summary: "Rattachement d'une délégation : agence, circuit par défaut, centre" })
+  @ApiOkResponse({ schema: zodToOpenApi(DelegationSchema) })
+  updateDelegation(
+    @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
+    @Body(new ZodValidationPipe(UpdateDelegationBodySchema)) body: UpdateDelegationBody,
+  ) {
+    return this.delegations.update(id, body);
+  }
+}

@@ -1,0 +1,40 @@
+import { Module } from '@nestjs/common';
+import { PRINCIPAL_RESOLVER } from '../../core/auth/principal.js';
+import { AuthController } from './api/auth.controller.js';
+import { LoginCommand } from './application/login.command.js';
+import { LoginThrottle } from './application/login-throttle.js';
+import { MeQuery } from './application/me.query.js';
+import { MfaCommand } from './application/mfa.command.js';
+import { PrincipalCache } from './application/principal-cache.js';
+import { PrincipalResolverService } from './application/principal-resolver.service.js';
+import { IdentityRealtimeAuthenticator } from './application/realtime-authenticator.service.js';
+import { SessionCommand } from './application/session.command.js';
+import { SessionIssuer } from './application/session-issuer.js';
+import { IdentityRepository } from './infrastructure/identity.repository.js';
+import { PasswordHasher } from './infrastructure/password-hasher.js';
+import { IdentityFacade } from './public/identity.facade.js';
+
+/**
+ * Identité, droits et périmètres (DAT §5 `identity`, §10). Fournit au socle le port
+ * `PRINCIPAL_RESOLVER` (garde HTTP) et l'authentificateur temps réel.
+ */
+@Module({
+  controllers: [AuthController],
+  providers: [
+    IdentityRepository,
+    PasswordHasher,
+    PrincipalCache,
+    PrincipalResolverService,
+    { provide: PRINCIPAL_RESOLVER, useExisting: PrincipalResolverService },
+    IdentityRealtimeAuthenticator,
+    SessionIssuer,
+    LoginThrottle,
+    LoginCommand,
+    MfaCommand,
+    SessionCommand,
+    MeQuery,
+    IdentityFacade,
+  ],
+  exports: [PRINCIPAL_RESOLVER, IdentityRealtimeAuthenticator, IdentityFacade, PasswordHasher],
+})
+export class IdentityModule {}

@@ -1,4 +1,5 @@
 // Configuration commune. Les tables arrivent avec leurs modules : un fichier .prisma par module (DAT §6, §7).
+// Un schéma PostgreSQL par module (DAT §7) : chaque modèle déclare le sien avec @@schema.
 
 generator client {
   provider            = "prisma-client"
@@ -9,4 +10,5 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  schemas  = ["public", "platform", "geo", "identity"]
 }

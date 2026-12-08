@@ -1,0 +1,12 @@
+{
+  "module": "geo",
+  "schema": "geo",
+  "tables": [
+    "governorates",
+    "delegations",
+    "localities",
+    "branches",
+    "circuits",
+    "circuit_open_days"
+  ]
+}

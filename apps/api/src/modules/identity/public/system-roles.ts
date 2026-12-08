@@ -1,0 +1,262 @@
+import type { PermissionLevel } from '../../../core/auth/permission-level.js';
+import { FEATURE_KEYS, type FeatureKey } from './permissions.js';
+
+export type Audience = 'STAFF' | 'DRIVER' | 'MERCHANT' | 'OFFICE';
+
+export interface SystemRole {
+  code: string;
+  name: string;
+  audience: Audience;
+  /** Double authentification obligatoire (DAT §10 « Authentification ») */
+  mfaRequired: boolean;
+  /** Périmètre par défaut, indicatif : le périmètre réel se pose sur l'utilisateur (DAT §10) */
+  defaultScope: string;
+  permissions: Partial<Record<FeatureKey, PermissionLevel>>;
+}
+
+/**
+ * Matrice Opérations Hub et Agences : DS-08 §1, transcrite par le DAT §10.1
+ * (« Complet » et « Édition & Forçage » = APPROVE ; « Impression seule » = `ops.runsheet.print`).
+ * `ops.runsheet.print` : Chef Dépôt (« Complet ») et Agent Dispatch (« génère et imprime les Runsheets »,
+ * DS-08 §1) ; le Caissier est en « Lecture seule ». `ops.circuits` : décision n° 38.
+ */
+const OPS_MATRIX: Record<
+  'CHEF_DEPOT' | 'MAGASINIER' | 'AGENT_DISPATCH' | 'CAISSIER_AGENCE',
+  SystemRole['permissions']
+> = {
+  CHEF_DEPOT: {
+    'ops.pickup': 'APPROVE',
+    'ops.dock': 'APPROVE',
+    'ops.sorting': 'APPROVE',
+    'ops.runsheet': 'APPROVE',
+    'ops.runsheet.print': 'APPROVE',
+    'ops.circuits': 'APPROVE',
+    'ops.monitoring': 'APPROVE',
+    'ops.debrief.physical': 'APPROVE',
+    'ops.debrief.financial': 'APPROVE',
+    'ops.returns': 'APPROVE',
+  },
+  MAGASINIER: {
+    'ops.pickup': 'READ',
+    'ops.dock': 'WRITE',
+    'ops.sorting': 'WRITE',
+    'ops.runsheet.print': 'WRITE',
+    'ops.circuits': 'READ',
+    'ops.debrief.physical': 'WRITE',
+    'ops.returns': 'WRITE',
+  },
+  AGENT_DISPATCH: {
+    'ops.pickup': 'WRITE',
+    'ops.dock': 'READ',
+    'ops.sorting': 'READ',
+    'ops.runsheet': 'WRITE',
+    'ops.runsheet.print': 'WRITE',
+    'ops.circuits': 'WRITE',
+    'ops.monitoring': 'WRITE',
+    'ops.debrief.physical': 'READ',
+    'ops.returns': 'READ',
+  },
+  CAISSIER_AGENCE: {
+    'ops.runsheet': 'READ',
+    'ops.circuits': 'READ',
+    'ops.monitoring': 'READ',
+    'ops.debrief.physical': 'READ',
+    'ops.debrief.financial': 'WRITE',
+  },
+};
+
+const allApprove = Object.fromEntries(
+  FEATURE_KEYS.map((key) => [key, 'APPROVE']),
+) as SystemRole['permissions'];
+
+/**
+ * Rôles livrés au démarrage (DAT §10 « Rôles livrés au démarrage »). Seules les matrices déjà
+ * transcrites sont chargées : les autres rôles existent **sans droit** tant que leur matrice
+ * (Pro §5.2, Flotte §12.1, SAV §13.1, Finance, RH…) n'est pas relue. Rien n'est inventé.
+ */
+export const SYSTEM_ROLES: readonly SystemRole[] = [
+  {
+    code: 'SUPER_ADMIN',
+    name: 'Super Admin / Direction',
+    audience: 'STAFF',
+    mfaRequired: true,
+    defaultScope: 'GLOBAL',
+    permissions: allApprove,
+  },
+  {
+    code: 'CHEF_DEPOT',
+    name: 'Chef Dépôt',
+    audience: 'STAFF',
+    mfaRequired: false,
+    defaultScope: 'BRANCH',
+    permissions: OPS_MATRIX.CHEF_DEPOT,
+  },
+  {
+    code: 'MAGASINIER',
+    name: 'Magasinier / Agent de quai',
+    audience: 'STAFF',
+    mfaRequired: false,
+    defaultScope: 'BRANCH',
+    permissions: OPS_MATRIX.MAGASINIER,
+  },
+  {
+    code: 'AGENT_DISPATCH',
+    name: 'Agent Dispatch',
+    audience: 'STAFF',
+    mfaRequired: false,
+    defaultScope: 'BRANCH',
+    permissions: OPS_MATRIX.AGENT_DISPATCH,
+  },
+  {
+    code: 'CAISSIER_AGENCE',
+    name: "Caissier d'agence",
+    audience: 'STAFF',
+    mfaRequired: false,
+    defaultScope: 'BRANCH',
+    permissions: OPS_MATRIX.CAISSIER_AGENCE,
+  },
+  {
+    code: 'CAISSIER_GENERAL',
+    name: 'Caissier général (siège)',
+    audience: 'STAFF',
+    mfaRequired: false,
+    defaultScope: 'GLOBAL',
+    permissions: {},
+  },
+  {
+    code: 'FINANCE',
+    name: 'Finance / Comptabilité siège',
+    audience: 'STAFF',
+    mfaRequired: true,
+    defaultScope: 'GLOBAL',
+    permissions: {},
+  },
+  {
+    code: 'GESTIONNAIRE_PARC',
+    name: 'Gestionnaire Parc',
+    audience: 'STAFF',
+    mfaRequired: true,
+    defaultScope: 'GLOBAL',
+    permissions: {},
+  },
+  {
+    code: 'SUPERVISEUR_SAV',
+    name: 'Superviseur SAV',
+    audience: 'STAFF',
+    mfaRequired: false,
+    defaultScope: 'GLOBAL',
+    permissions: {},
+  },
+  {
+    code: 'AGENT_SAV',
+    name: 'Agent SAV',
+    audience: 'STAFF',
+    mfaRequired: false,
+    defaultScope: 'GLOBAL',
+    permissions: {},
+  },
+  {
+    code: 'COMMERCIAL',
+    name: 'Commercial',
+    audience: 'STAFF',
+    mfaRequired: false,
+    defaultScope: 'PORTEFEUILLE',
+    permissions: {},
+  },
+  {
+    code: 'DIRECTEUR_COMMERCIAL',
+    name: 'Directeur Commercial',
+    audience: 'STAFF',
+    mfaRequired: false,
+    defaultScope: 'PORTEFEUILLE',
+    permissions: {},
+  },
+  {
+    code: 'RH',
+    name: 'RH / DRH',
+    audience: 'STAFF',
+    mfaRequired: true,
+    defaultScope: 'GLOBAL',
+    permissions: {},
+  },
+  {
+    code: 'CHAUFFEUR_LINEHAUL',
+    name: 'Chauffeur Linehaul',
+    audience: 'DRIVER',
+    mfaRequired: false,
+    defaultScope: 'NAVETTES',
+    permissions: {},
+  },
+  {
+    code: 'LIVREUR',
+    name: 'Livreur (Contractuel, Sous-Traitant, Extra)',
+    audience: 'DRIVER',
+    mfaRequired: false,
+    defaultScope: 'SELF',
+    permissions: {},
+  },
+  {
+    code: 'MARCHAND_LITE',
+    name: 'Marchand Lite',
+    audience: 'MERCHANT',
+    mfaRequired: false,
+    defaultScope: 'ACCOUNT',
+    permissions: {},
+  },
+  {
+    code: 'PRO_GERANT',
+    name: 'Gérant (Pro)',
+    audience: 'MERCHANT',
+    mfaRequired: false,
+    defaultScope: 'ACCOUNT',
+    permissions: {},
+  },
+  {
+    code: 'PRO_CONFIRMATEUR',
+    name: 'Confirmateur (Pro)',
+    audience: 'MERCHANT',
+    mfaRequired: false,
+    defaultScope: 'ACCOUNT',
+    permissions: {},
+  },
+  {
+    code: 'PRO_MAGASINIER',
+    name: 'Magasinier (Pro)',
+    audience: 'MERCHANT',
+    mfaRequired: false,
+    defaultScope: 'WAREHOUSE',
+    permissions: {},
+  },
+  {
+    code: 'PRO_AGENT_SAV',
+    name: 'Agent SAV (Pro)',
+    audience: 'MERCHANT',
+    mfaRequired: false,
+    defaultScope: 'ACCOUNT',
+    permissions: {},
+  },
+  {
+    code: 'PRO_COMPTABLE',
+    name: 'Comptable (Pro)',
+    audience: 'MERCHANT',
+    mfaRequired: false,
+    defaultScope: 'ACCOUNT',
+    permissions: {},
+  },
+  {
+    code: 'OFFICE_GERANT',
+    name: "Gérant d'Office",
+    audience: 'OFFICE',
+    mfaRequired: false,
+    defaultScope: 'OFFICE',
+    permissions: {},
+  },
+  {
+    code: 'OFFICE_AGENT',
+    name: 'Agent de guichet',
+    audience: 'OFFICE',
+    mfaRequired: false,
+    defaultScope: 'OFFICE',
+    permissions: {},
+  },
+];

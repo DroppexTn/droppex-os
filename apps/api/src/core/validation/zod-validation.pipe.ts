@@ -1,0 +1,25 @@
+import { type PipeTransform } from '@nestjs/common';
+import type { z } from 'zod';
+import { Errors } from '../errors/domain-error.js';
+
+/**
+ * Valide le corps, la requête ou un paramètre avec un schéma Zod (règle d'or n° 8).
+ * Les schémas d'entrée sont des `z.strictObject` : un champ inconnu est refusé (DAT §6).
+ * Le message ne recopie jamais la valeur reçue.
+ *
+ *   @Body(new ZodValidationPipe(LoginBodySchema)) body: LoginBody
+ */
+export class ZodValidationPipe<T extends z.ZodType> implements PipeTransform<unknown, z.output<T>> {
+  constructor(private readonly schema: T) {}
+
+  transform(value: unknown): z.output<T> {
+    const result = this.schema.safeParse(value);
+    if (result.success) return result.data;
+    throw Errors.validation(
+      result.error.issues.map((issue) => ({
+        path: issue.path.map(String).join('.'),
+        message: issue.code === 'unrecognized_keys' ? 'champ inconnu' : issue.message,
+      })),
+    );
+  }
+}

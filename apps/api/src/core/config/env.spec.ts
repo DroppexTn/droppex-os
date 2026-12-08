@@ -1,7 +1,15 @@
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { parseEnv } from './env.js';
 
+const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+const pemBase64 = (pem: string | Buffer) => Buffer.from(pem).toString('base64');
+
 const valid = {
+  JWT_PRIVATE_KEY: pemBase64(privateKey.export({ type: 'pkcs8', format: 'pem' })),
+  JWT_PUBLIC_KEY: pemBase64(publicKey.export({ type: 'spki', format: 'pem' })),
+  HMAC_KEY: randomBytes(32).toString('base64'),
+  DATA_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
   DATABASE_URL: 'postgresql://user:motdepasse@127.0.0.1:5432/db',
   REDIS_URL: 'redis://:motdepasse@127.0.0.1:6379',
   S3_ENDPOINT: 'http://127.0.0.1:8333',
@@ -46,5 +54,15 @@ describe('parseEnv', () => {
     expect(
       parseEnv({ ...valid, GOOGLE_APPLICATION_CREDENTIALS: '' }).GOOGLE_APPLICATION_CREDENTIALS,
     ).toBeUndefined();
+  });
+
+  it('refuse une clé de chiffrement qui ne fait pas 32 octets, sans la recopier', () => {
+    const short = randomBytes(16).toString('base64');
+    expect(() => parseEnv({ ...valid, DATA_ENCRYPTION_KEY: short })).toThrow(/DATA_ENCRYPTION_KEY/);
+    expect(() => parseEnv({ ...valid, DATA_ENCRYPTION_KEY: short })).not.toThrow(short);
+  });
+
+  it('refuse une clé de signature qui n’est pas un PEM', () => {
+    expect(() => parseEnv({ ...valid, JWT_PUBLIC_KEY: 'abc' })).toThrow(/JWT_PUBLIC_KEY/);
   });
 });

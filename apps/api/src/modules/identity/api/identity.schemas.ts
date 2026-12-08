@@ -1,0 +1,64 @@
+import { z } from 'zod';
+import { PERMISSION_LEVELS } from '../../../core/auth/permission-level.js';
+import { PASSWORD_MAX_LENGTH } from '../domain/password-policy.js';
+
+// Formats des routes de connexion et de profil (règle d'or n° 8). Entrées : z.strictObject.
+
+export const LoginBodySchema = z.strictObject({
+  /** E-mail ou téléphone (DAT §10) */
+  identifier: z.string().trim().min(3).max(254),
+  password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+});
+export type LoginBody = z.infer<typeof LoginBodySchema>;
+
+export const MfaEnrollBodySchema = z.strictObject({ challengeToken: z.string().min(1).max(2_000) });
+export const MfaVerifyBodySchema = z.strictObject({
+  challengeToken: z.string().min(1).max(2_000),
+  code: z.string().regex(/^\d{6}$/, '6 chiffres'),
+});
+
+/** Application mobile : le jeton de renouvellement voyage dans le corps (coffre sécurisé, DAT §10). */
+export const RefreshBodySchema = z
+  .strictObject({ refreshToken: z.string().min(1).max(200).optional() })
+  .default({});
+
+export const TokensSchema = z.object({
+  status: z.literal('AUTHENTICATED'),
+  accessToken: z.string(),
+  expiresIn: z.number().int().describe('secondes'),
+  /** Présent seulement pour l'application mobile ; sur le web, cookie HttpOnly */
+  refreshToken: z.string().optional(),
+});
+
+export const LoginResponseSchema = z.union([
+  TokensSchema,
+  z.object({
+    status: z.enum(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']),
+    challengeToken: z.string(),
+    expiresIn: z.number().int(),
+  }),
+]);
+
+export const MfaEnrollResponseSchema = z.object({ secret: z.string(), otpauthUri: z.string() });
+
+export const MeSchema = z.object({
+  id: z.uuid(),
+  audience: z.enum(['STAFF', 'DRIVER', 'MERCHANT', 'OFFICE']),
+  displayName: z.string(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  mfaEnabled: z.boolean(),
+  roles: z.array(z.object({ code: z.string().nullable(), name: z.string() })),
+  /** Fonction → niveau ; une fonction absente est masquée (HIDDEN) */
+  permissions: z.record(z.string(), z.enum(PERMISSION_LEVELS)),
+  scope: z.object({
+    global: z.boolean(),
+    branchIds: z.array(z.uuid()),
+    accountIds: z.array(z.uuid()),
+    subAccountIds: z.array(z.uuid()),
+    warehouseIds: z.array(z.uuid()),
+    officeIds: z.array(z.uuid()),
+    self: z.boolean(),
+  }),
+});
+export type MeDto = z.infer<typeof MeSchema>;

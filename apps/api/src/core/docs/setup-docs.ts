@@ -18,6 +18,8 @@ export function setupDocs(app: INestApplication): void {
     .setTitle('Droppex OS API')
     .setDescription('API interne de Droppex OS. Montants en millimes, heures en Africa/Tunis.')
     .setVersion(version)
+    // Jeton d'accès renvoyé par POST /api/v1/auth/login (DAT §10)
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
     .build();
   SwaggerModule.setup(DOCS_PATH, app, () => SwaggerModule.createDocument(app, config));
 }

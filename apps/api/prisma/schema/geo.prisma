@@ -1,0 +1,128 @@
+// geo : référentiel géographique (DAT §5, §7 « geo » ; DS-02 §2.1 ; DS-08 §5.1).
+// linehaul_routes arrive avec l'étape 2 (OP-06).
+
+enum BranchKind {
+  HUB
+  AGENCY
+
+  @@schema("geo")
+}
+
+/// Zone du circuit (DS-02 §2.1, niveau 4)
+enum CircuitZone {
+  A
+  B
+  C
+
+  @@schema("geo")
+}
+
+/// Les 24 gouvernorats (code INS)
+model Governorate {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  code        String       @unique
+  name        String
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  delegations Delegation[]
+
+  @@map("governorates")
+  @@schema("geo")
+}
+
+model Delegation {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  governorateId    String       @map("governorate_id") @db.Uuid
+  name             String
+  /// Centre de la délégation (contrôle de distance, AV-10 ouverte) : à fournir
+  centerLat        Decimal?     @map("center_lat") @db.Decimal(9, 6)
+  centerLng        Decimal?     @map("center_lng") @db.Decimal(9, 6)
+  /// Agence de rattachement (DAT §7). Cohérence avec le circuit par défaut : question ouverte n° 32
+  branchId         String?      @map("branch_id") @db.Uuid
+  /// Circuit principal par défaut (DS-08 §5.1)
+  defaultCircuitId String?      @map("default_circuit_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy        String?      @map("created_by") @db.Uuid
+  version          Int          @default(1)
+  governorate      Governorate  @relation(fields: [governorateId], references: [id])
+  branch           Branch?      @relation(fields: [branchId], references: [id])
+  defaultCircuit   Circuit?     @relation(fields: [defaultCircuitId], references: [id])
+  localities       Locality[]
+
+  @@unique([governorateId, name])
+  /// Recherche tolérante aux fautes (pg_trgm, DAT §4)
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "delegations_name_trgm_idx")
+  @@map("delegations")
+  @@schema("geo")
+}
+
+/// Localités et codes postaux (DAT §7). Usage non défini par les SFD : question ouverte n° 34
+model Locality {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  delegationId String     @map("delegation_id") @db.Uuid
+  name         String
+  postalCode   String?    @map("postal_code")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  delegation   Delegation @relation(fields: [delegationId], references: [id])
+
+  @@unique([delegationId, name])
+  @@index([postalCode])
+  @@map("localities")
+  @@schema("geo")
+}
+
+/// Hub et agences (DAT §7)
+model Branch {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  code        String       @unique
+  name        String
+  kind        BranchKind
+  address     String?
+  lat         Decimal?     @db.Decimal(9, 6)
+  lng         Decimal?     @db.Decimal(9, 6)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?      @map("created_by") @db.Uuid
+  version     Int          @default(1)
+  archivedAt  DateTime?    @map("archived_at") @db.Timestamptz(3)
+  circuits    Circuit[]
+  delegations Delegation[]
+
+  @@map("branches")
+  @@schema("geo")
+}
+
+/// Circuits d'une agence (DS-08 §5.1, DAT §7)
+model Circuit {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  branchId    String           @map("branch_id") @db.Uuid
+  code        String
+  name        String
+  zone        CircuitZone
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?          @map("created_by") @db.Uuid
+  version     Int              @default(1)
+  archivedAt  DateTime?        @map("archived_at") @db.Timestamptz(3)
+  branch      Branch           @relation(fields: [branchId], references: [id])
+  openDays    CircuitOpenDay[]
+  delegations Delegation[]
+
+  @@unique([branchId, code])
+  @@map("circuits")
+  @@schema("geo")
+}
+
+/// Jours de passage d'un circuit (DS-02 §2.1). Jour ISO : 1 = lundi … 7 = dimanche.
+model CircuitOpenDay {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  circuitId String  @map("circuit_id") @db.Uuid
+  weekday   Int     @db.SmallInt
+  circuit   Circuit @relation(fields: [circuitId], references: [id], onDelete: Cascade)
+
+  @@unique([circuitId, weekday])
+  @@map("circuit_open_days")
+  @@schema("geo")
+}
