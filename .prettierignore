@@ -11,6 +11,7 @@ apps/driver/.expo/
 apps/driver/android/
 apps/driver/ios/
 apps/driver/expo-env.d.ts
+apps/driver/src/uniwind-types.d.ts
 
 # Documentation : cahiers officiels en lecture seule (docs/spec), DAT modifié seulement sur demande,
 # tableaux Markdown écrits à la main (CLAUDE.md, README)

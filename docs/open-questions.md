@@ -6,9 +6,11 @@ Les 54 points recensés par le cahier technique (OP-01 à OP-21 et AV-01 à AV-3
 
 ## Ouvertes
 
-| # | Sujet | Question |
-| - | ----- | -------- |
-| 2 | Documentation | Le cahier *Iberis HR x Droppex* cité par DS-07 Module 7 (paie, voir AV-26) manque. |
+Priorité : **Structurante** = touche le modèle de données, la machine à états, l'argent, les droits ou l'architecture (coûteux à défaire) ; à trancher en premier. **Normale** = le reste. Les questions structurantes sont listées en tête.
+
+| # | Priorité | Sujet | Question |
+| - | -------- | ----- | -------- |
+| 2 | Normale | Documentation | Le cahier *Iberis HR x Droppex* cité par DS-07 Module 7 (paie, voir AV-26) manque. |
 
 ## Décidées
 
@@ -24,3 +26,4 @@ Les 54 points recensés par le cahier technique (OP-01 à OP-21 et AV-01 à AV-3
 | 8 | UI/UX | Couleurs des états : **les SFD font foi** ; seules sont imposées PRTR/RTRN orange, REX vert (DS-03 §6.1), plaintes jaune / bleu / vert (DS-03 §8.1) et les autres couleurs citées par les SFD (guide UI/UX §3.3). Les maquettes ne servent que d'inspiration ; les autres couleurs du guide sont un choix de présentation, sans valeur métier, modifiable. | 08/12/2026 |
 | 9 | UI/UX | Polices : **Inter** (interface) et **JetBrains Mono** (références, montants), auto-hébergées via les paquets `@fontsource-variable/inter` et `@fontsource-variable/jetbrains-mono` (aucun appel à Google Fonts). Police arabe (**Noto Sans Arabic**) ajoutée seulement si l'arabe est retenu (AV-02). | 08/12/2026 |
 | 10 | Produit | Les maquettes (`docs/ui-ux/`) ne servent que d'inspiration ; **les SFD font foi**. Les fonctions absentes des SFD (wallet et cartes « Droppex Pay », virement express « Fast-Cash », score COD en pourcentage, interface en anglais) **ne sont pas développées**. | 08/12/2026 |
+| 11 | App Livreur | Bibliothèque d'interface (non fixée par le cahier technique §4, §14) : **Uniwind** (Tailwind v4 pour React Native) + composants **react-native-reusables**, avec le même thème que les sites web. Écartés : NativeWind v5 (encore en version candidate), StyleSheet et composants maison. | 08/12/2026 |

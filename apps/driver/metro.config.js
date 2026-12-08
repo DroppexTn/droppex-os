@@ -4,6 +4,7 @@
 // OneDrive transforme ces fichiers générés en liens que Metro ne sait pas lire (EINVAL readlink).
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
+const { withUniwindConfig } = require('uniwind/metro');
 
 const config = getDefaultConfig(__dirname);
 const root = path.resolve(__dirname, '../..');
@@ -33,4 +34,9 @@ config.resolver.blockList = [
   ...ignored,
 ];
 
-module.exports = config;
+// Uniwind (Tailwind v4 pour React Native) : toujours l'enveloppe la plus externe.
+// Thème dans global.css ; types des classes générés par Metro dans src/uniwind-types.d.ts.
+module.exports = withUniwindConfig(config, {
+  cssEntryFile: './global.css',
+  dtsFile: './src/uniwind-types.d.ts',
+});

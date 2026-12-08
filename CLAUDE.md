@@ -5,7 +5,7 @@
 Droppex OS : plateforme logistique interne Droppex (Tunisie), conçue pour 10 000 colis/jour, 500 utilisateurs internes et 180 véhicules.
 Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 
-**État actuel : squelette (étape 0 « Fondations » en cours, DAT §18)**, sans logique métier ni authentification. En place : Prisma 7 (aucune table, une migration `pg_trgm`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Swagger (`/docs`), le socle temps réel Socket.IO (connexions refusées tant que l'authentification n'existe pas ; clients prêts dans les trois applications), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API, la bibliothèque UI `packages/ui` (shadcn/ui sur Radix + Tailwind v4, thème Droppex) branchée dans portal et backoffice, ESLint + Prettier. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
+**État actuel : squelette (étape 0 « Fondations » en cours, DAT §18)**, sans logique métier ni authentification. En place : Prisma 7 (aucune table, une migration `pg_trgm`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Swagger (`/docs`), le socle temps réel Socket.IO (connexions refusées tant que l'authentification n'existe pas ; clients prêts dans les trois applications), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API, la bibliothèque UI `packages/ui` (shadcn/ui sur Radix + Tailwind v4, thème Droppex) branchée dans portal et backoffice, l'UI de l'app Livreur (Uniwind + react-native-reusables, même thème), ESLint + Prettier. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
 
 ## Sources de vérité (à lire avant de coder)
 
@@ -55,7 +55,7 @@ Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 | `apps/api` | `@droppex/api` | NestJS 12, ESM ; `src/main.api.ts` (port 3000, `GET /health`), `src/main.worker.ts` | Monolithe modulaire : 18 modules métier + platform (§5, §6) | tous |
 | `apps/portal` | `@droppex/portal` | React + Vite, port 5173 | Dropship Lite, Pro Sender, Droppex Office (§13) | DS-03, DS-04, DS-05 |
 | `apps/backoffice` | `@droppex/backoffice` | React + Vite, port 5174 | Personnel siège et agences, postes du dépôt (§13) | DS-02, DS-07, DS-08, DS-09, DS-10 |
-| `apps/driver` | `@droppex/driver` | Expo SDK 58 + Expo Router, Android d'abord | Application Livreur hors réseau (§14) | DS-06 |
+| `apps/driver` | `@droppex/driver` | Expo SDK 58 + Expo Router, Android d'abord ; UI Uniwind + react-native-reusables, thème Droppex (`global.css`) | Application Livreur hors réseau (§14) | DS-06 |
 | `packages/ui` | `@droppex/ui` | shadcn/ui (Radix) + Tailwind v4, 14 composants de base, thème Droppex (orange `#EF6824`, Inter / JetBrains Mono) | Composants communs aux deux sites, champ de scan, lecteur de sons (§17) | — |
 | `packages/` (autres) | — | absents | `contracts`, `domain`, `api-client`, `i18n`, `config` (§17) | — |
 
@@ -110,7 +110,8 @@ Vocabulaire métier en français, comme dans les cahiers (EXCR, Runsheet, Chef D
 
 ## Règles
 
-- **Ne rien inventer de métier.** Chaque règle métier codée cite son numéro (RG-…, F-…, § du SFD). Toute règle, donnée ou comportement non spécifié, ou contradiction entre cahiers, va dans `docs/open-questions.md` au lieu d'être codé.
+- **Documentation d'abord.** Avant d'implémenter toute logique métier, vérifier la documentation dans cet ordre : `docs/spec/` (SFD, font foi), puis `docs/technical/` (DAT), puis `docs/open-questions.md`.
+- **Ne jamais inventer ni supposer une règle métier.** Chaque règle métier codée cite son numéro (RG-…, F-…, § du SFD). Dès qu'un point est flou, absent ou contradictoire (entre cahiers, ou entre un SFD et le DAT), ne pas le coder : consigner la question dans `docs/open-questions.md` en classant d'abord les questions **Structurantes** (modèle de données, machine à états, argent, droits, architecture : ce qui serait coûteux à défaire), puis les **Normales**, et attendre la décision avant de coder la partie concernée.
 - **Ne jamais modifier `docs/spec/**`** (copie des cahiers officiels). Le DAT (`docs/technical/`) n'est modifié que sur demande.
 - Pas de secret dans le dépôt : `.env.example` ne contient que des noms de variables ; ne jamais lire ni afficher `.env*`.
 - Aucune donnée personnelle dans les journaux ; ne jamais affaiblir un contrôle pour faire passer un test.
@@ -118,7 +119,7 @@ Vocabulaire métier en français, comme dans les cahiers (EXCR, Runsheet, Chef D
 
 ## Méthode de travail (DAT §17)
 
-1. Lire la section du SFD et du DAT concernée et le `CLAUDE.md` de l'app ; vérifier `docs/open-questions.md`.
+1. Lire la section du SFD (`docs/spec/`) puis du DAT (`docs/technical/`) concernée et le `CLAUDE.md` de l'app ; vérifier `docs/open-questions.md` ; y consigner toute question nouvelle (structurantes d'abord) avant de planifier.
 2. Planifier ; le plan cite les numéros de règles et les sections.
 3. Construire, puis `pnpm typecheck` et `pnpm lint` jusqu'au vert.
 4. **Terminé** = types et contrôles verts, tests verts, documentation (CLAUDE.md du module ou de l'app) à jour, aucune question ouverte contournée.

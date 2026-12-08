@@ -1,5 +1,12 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Text } from '@/components/ui/text';
+import { RefreshCwIcon } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { type ApiHealth, fetchApiHealth } from '../src/api-health';
 import { API_URL } from '../src/config';
 
@@ -40,79 +47,69 @@ export default function HomeScreen() {
   }, [start]);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Droppex Livreur</Text>
+    <View className="flex-1 justify-center gap-6 bg-background p-6">
+      <Text variant="h3" className="text-center">
+        Droppex Livreur
+      </Text>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Communication avec l'API</Text>
-        <Text style={styles.muted}>{API_URL}/health</Text>
+      <Card>
+        <CardHeader>
+          <CardTitle>Communication avec l'API</CardTitle>
+          <CardDescription className="font-mono">{API_URL}/health</CardDescription>
+        </CardHeader>
 
-        <View accessibilityLiveRegion="polite" style={styles.result}>
+        <CardContent className="gap-3" accessibilityLiveRegion="polite">
           {health === null ? (
-            <ActivityIndicator />
+            <>
+              <Skeleton className="h-6 w-56" />
+              <Skeleton className="h-6 w-40" />
+            </>
           ) : !health.reachable ? (
             <>
-              <Text style={[styles.status, styles.down]}>API injoignable</Text>
-              <Text style={styles.muted}>
+              <Badge variant="destructive" className="self-start">
+                <Text>API injoignable</Text>
+              </Badge>
+              <Text variant="muted">
                 Vérifier que l'API tourne (pnpm dev), que le téléphone est sur le même réseau que le
                 PC, le pare-feu Windows (port 3000) et EXPO_PUBLIC_API_URL.
               </Text>
             </>
           ) : (
             <>
-              <Text
-                style={[styles.status, health.report.status === 'ok' ? styles.up : styles.down]}
+              <Badge
+                variant={health.report.status === 'ok' ? 'default' : 'destructive'}
+                className="self-start"
               >
-                {health.report.status === 'ok'
-                  ? 'API joignable, tous les services répondent'
-                  : 'API joignable, service en panne'}
-              </Text>
-              {Object.entries(health.report.dependencies).map(([name, state]) => (
-                <Text key={name} style={state === 'up' ? styles.up : styles.down}>
-                  {DEPENDENCY_LABELS[name] ?? name} : {state === 'up' ? 'OK' : 'en panne'}
+                <Text>
+                  {health.report.status === 'ok'
+                    ? 'API joignable, tous les services répondent'
+                    : 'API joignable, service en panne'}
                 </Text>
-              ))}
+              </Badge>
+              <View className="flex-row flex-wrap gap-2">
+                {Object.entries(health.report.dependencies).map(([name, state]) => (
+                  <Badge key={name} variant={state === 'up' ? 'secondary' : 'destructive'}>
+                    <Text>
+                      {DEPENDENCY_LABELS[name] ?? name} : {state === 'up' ? 'OK' : 'en panne'}
+                    </Text>
+                  </Badge>
+                ))}
+              </View>
             </>
           )}
-        </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: checking }}
-          disabled={checking}
-          onPress={check}
-          style={({ pressed }) => [styles.button, (pressed || checking) && styles.buttonDimmed]}
-        >
-          <Text style={styles.buttonText}>{checking ? 'Vérification…' : 'Vérifier'}</Text>
-        </Pressable>
-      </View>
+          <Button
+            variant="outline"
+            className="mt-2"
+            disabled={checking}
+            accessibilityState={{ disabled: checking, busy: checking }}
+            onPress={check}
+          >
+            <Icon as={RefreshCwIcon} className="size-5" />
+            <Text>{checking ? 'Vérification…' : 'Vérifier'}</Text>
+          </Button>
+        </CardContent>
+      </Card>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, padding: 24 },
-  title: { fontSize: 24, fontWeight: '600' },
-  card: {
-    alignSelf: 'stretch',
-    gap: 8,
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#d4d4d4',
-  },
-  cardTitle: { fontSize: 16, fontWeight: '600' },
-  muted: { fontSize: 13, color: '#737373' },
-  result: { gap: 4, minHeight: 48, justifyContent: 'center' },
-  status: { fontSize: 15, fontWeight: '600' },
-  up: { color: '#15803d' },
-  down: { color: '#b91c1c' },
-  button: {
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: '#171717',
-  },
-  buttonDimmed: { opacity: 0.6 },
-  buttonText: { color: '#fafafa', fontWeight: '600' },
-});
