@@ -44,6 +44,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -73,6 +75,8 @@
   --popover-foreground: #0f172a;
   --primary: #c2410c; /* brand-700 : texte blanc 5,18:1 */
   --primary-foreground: #ffffff;
+  --primary-hover: #9a3412; /* brand-800 : le bouton fonce au survol (7,31:1) */
+  --primary-active: #7c2d12; /* brand-900 */
   --secondary: #f1f5f9;
   --secondary-foreground: #0f172a;
   --muted: #f1f5f9;
@@ -84,7 +88,7 @@
   --warning: #b45309;
   --info: #1d4ed8;
   --border: #e2e8f0;
-  --input: #cbd5e1;
+  --input: #8291a5; /* contour de champ, bouton secondaire, interrupteur : 3,21:1 sur carte, 3,07:1 sur page (WCAG 1.4.11) */
   --ring: #ea580c;
   --radius: 0.75rem;
 }
@@ -98,6 +102,8 @@
   --popover-foreground: #f1f5f9;
   --primary: #ef6824; /* orange de marque + texte sombre : 6,10:1 */
   --primary-foreground: #0b0f17;
+  --primary-hover: #fb923c; /* brand-400 : s'éclaircit au survol (8,47:1) */
+  --primary-active: #fdba74; /* brand-300 */
   --secondary: #1e293b;
   --secondary-foreground: #f1f5f9;
   --muted: #1e293b;
@@ -108,8 +114,8 @@
   --success: #34d399;
   --warning: #fbbf24;
   --info: #60a5fa;
-  --border: #1e293b;
-  --input: #334155;
+  --border: #273449; /* bordure des cartes : les ombres ne se voient pas en sombre */
+  --input: #5b6b82; /* 3,14:1 sur carte, 3,53:1 sur page (WCAG 1.4.11) */
   --ring: #fb923c;
 }
 

@@ -97,8 +97,8 @@ Neutres : échelle `slate` de Tailwind, commune aux deux maquettes.
 | Fond de page | `#F8FAFC` (slate-50) | `#0B0F17` |
 | Surface (carte, modale) | `#FFFFFF` | `#151C2A` (plus clair que le fond : la maquette A mettait `#0F172A` sur `#0B0F17`, presque invisible) |
 | Surface en retrait (champ, en-tête de tableau) | `#F1F5F9` (slate-100) | `#1E293B` (slate-800) |
-| Bordure | `#E2E8F0` (slate-200) | `#1E293B` (slate-800) |
-| Bordure de champ | `#CBD5E1` (slate-300) | `#334155` (slate-700) |
+| Bordure (carte, séparateur) | `#E2E8F0` (slate-200) | `#273449` (les ombres ne se voient pas en sombre) |
+| Bordure de champ, bouton secondaire, piste d'interrupteur (`--input`) | `#8291A5` (3,21:1 sur carte) | `#5B6B82` (3,14:1 sur carte) : minimum 3:1 pour le contour d'un composant (WCAG 1.4.11) ; `slate-300` ne donnait que 1,48:1 |
 | Texte principal | `#0F172A` (slate-900) | `#F1F5F9` (slate-100) |
 | Texte secondaire | `#475569` (slate-600, 7,58:1) | `#CBD5E1` (slate-300) |
 | Texte discret (minimum) | `#64748B` (slate-500, 4,76:1) | `#94A3B8` (slate-400, 6,96:1) |
@@ -287,7 +287,7 @@ Prévu par le DAT (§13) et DS-03 (commutateur dans la barre latérale). Classe 
   --warning: #b45309;
   --info: #1d4ed8;
   --border: #e2e8f0;
-  --input: #cbd5e1;
+  --input: #8291a5;
   --ring: #ea580c;
   --radius: 0.75rem;
 }
@@ -311,8 +311,8 @@ Prévu par le DAT (§13) et DS-03 (commutateur dans la barre latérale). Classe 
   --success: #34d399;
   --warning: #fbbf24;
   --info: #60a5fa;
-  --border: #1e293b;
-  --input: #334155;
+  --border: #273449;
+  --input: #5b6b82;
   --ring: #fb923c;
 }
 
