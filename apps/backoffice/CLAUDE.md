@@ -6,6 +6,8 @@ Back-office web du personnel (siège et agences) et postes du dépôt. Voir auss
 
 React + Vite, port 5174 (`src/main.tsx`, `src/App.tsx`). Pas de données, pas d'auth.
 
+UI : composants et thème de `@droppex/ui` (voir [packages/ui/CLAUDE.md](../../packages/ui/CLAUDE.md)) ; Tailwind v4 par `@tailwindcss/vite`, alias `@` → `src/`. `src/App.tsx` n'est qu'une page de contrôle des composants, à remplacer par les vrais écrans. Pour ajouter un composant shadcn, le faire depuis `packages/ui`.
+
 Temps réel : `src/shared/realtime.ts` (socket.io-client, websocket seul, `autoConnect: false`). Ouvrir avec `realtime.connect()` seulement après la connexion de l'utilisateur ; le serveur refuse tout client non identifié (`AUTH_REQUIRED`). Un message ne porte qu'un identifiant, un état et une version : invalider la requête TanStack Query concernée et recharger par l'API ; tout recharger à la reconnexion. Adresse : `VITE_API_URL` (par défaut http://localhost:3000).
 
 ## Cible (DAT §13)

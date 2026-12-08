@@ -217,7 +217,7 @@ Prévu par le DAT (§13) et DS-03 (commutateur dans la barre latérale). Classe 
 
 ## 4. Mise en œuvre (Tailwind v4 + shadcn/ui)
 
-À placer dans `packages/ui` quand ce paquet sera créé (DAT §17) ; **non créé à ce stade**. Variables au format shadcn/ui pour que ses composants héritent directement de la charte.
+À placer dans `packages/ui/src/styles/globals.css` (DAT §17). **Le paquet existe, mais avec le thème « neutral » d'origine de shadcn** ; le bloc ci-dessous le remplacera quand les questions 6 à 9 seront tranchées. Variables au format shadcn/ui pour que ses composants héritent directement de la charte.
 
 ```css
 @import "tailwindcss";

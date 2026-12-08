@@ -3,5 +3,12 @@
   "references": [
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.node.json" }
-  ]
+  ],
+  // Lu par la CLI shadcn pour résoudre les alias (les vrais réglages sont dans tsconfig.app.json)
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "@droppex/ui/*": ["../../packages/ui/src/*"]
+    }
+  }
 }
