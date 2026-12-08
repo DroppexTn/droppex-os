@@ -8,7 +8,7 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
   Logger.log('worker started', 'Worker');
 
-  // Aucun traitement pour l'instant : on garde le processus en vie
+  // Aucun traitement BullMQ pour l'instant : on garde le processus en vie
   // jusqu'à l'arrêt (SIGINT / SIGTERM), géré par enableShutdownHooks.
   setInterval(() => undefined, 60_000);
 }
