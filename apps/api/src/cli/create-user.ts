@@ -2,7 +2,7 @@
 // Sert au premier Super Admin et au développement, tant que l'administration des accès attend AV-39.
 //
 //   pnpm --filter @droppex/api user:create --email a@b.tn --name "Nom" --role SUPER_ADMIN --scope GLOBAL
-//   pnpm --filter @droppex/api user:create --email c@d.tn --name "Nom" --role CHEF_DEPOT --scope BRANCH --branch DEV-SOU
+//   pnpm --filter @droppex/api user:create --email c@d.tn --name "Nom" --role CHEF_DEPOT --scope BRANCH --branch SOUSSE
 //
 // Le mot de passe est lu sur l'entrée standard (jamais en argument : il resterait dans l'historique).
 import { createInterface } from 'node:readline/promises';

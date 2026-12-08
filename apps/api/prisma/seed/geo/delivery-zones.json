@@ -1,5 +1,5 @@
 {
-  "source": "Liste officielle Droppex des dépôts, gouvernorats, zones et délais de livraison (docs/livraison-ste.xlsx, fournie par l’administration le 08/12/2026), décision n° 42. Ariana et Béja absentes du fichier : délégations INS, délai non défini (question ouverte n° 43).",
+  "source": "Liste officielle Droppex des dépôts, gouvernorats, zones et délais de livraison, version corrigée (docs/livraison-ste-corrige-format-original (1).xlsx, 08/12/2026), décision n° 42. Reprise telle quelle : 24 gouvernorats, 323 zones.",
   "governorates": [
     {
       "insCode": "11",
@@ -11,7 +11,7 @@
           "delay": "24h"
         },
         {
-          "name": "Les berges du lac 1",
+          "name": "Les Berges du Lac 1",
           "delay": "24h"
         },
         {
@@ -31,7 +31,7 @@
           "delay": "24h"
         },
         {
-          "name": "Menzah 4",
+          "name": "El Menzah 4",
           "delay": "24h"
         },
         {
@@ -59,7 +59,7 @@
           "delay": "24h"
         },
         {
-          "name": "Cite El Khadra",
+          "name": "Cité El Khadra",
           "delay": "24h"
         },
         {
@@ -67,15 +67,15 @@
           "delay": "24h"
         },
         {
-          "name": "El Omrane Superieur",
+          "name": "El Omrane Supérieur",
           "delay": "24h"
         },
         {
-          "name": "Les berges du lac 2",
+          "name": "Les Berges du Lac 2",
           "delay": "24h"
         },
         {
-          "name": "Manar 1",
+          "name": "El Manar 1",
           "delay": "24h"
         },
         {
@@ -95,7 +95,7 @@
           "delay": "24h"
         },
         {
-          "name": "Gammart",
+          "name": "Gammarth",
           "delay": "24h"
         },
         {
@@ -107,7 +107,7 @@
           "delay": "24h"
         },
         {
-          "name": "Sidi El Bechir",
+          "name": "Sidi El Béchir",
           "delay": "24h"
         },
         {
@@ -123,11 +123,11 @@
           "delay": "24h"
         },
         {
-          "name": "Manar 3",
+          "name": "El Manar 3",
           "delay": "24h"
         },
         {
-          "name": "Belvedère",
+          "name": "Belvédère",
           "delay": "24h"
         },
         {
@@ -139,11 +139,11 @@
           "delay": "24h"
         },
         {
-          "name": "Bab Fella",
+          "name": "Bab El Fella",
           "delay": "24h"
         },
         {
-          "name": "Bab Khadhra",
+          "name": "Bab El Khadra",
           "delay": "24h"
         },
         {
@@ -151,23 +151,23 @@
           "delay": "24h"
         },
         {
-          "name": "Cité El Rommana",
+          "name": "Cité Er-Rommana",
           "delay": "24h"
         },
         {
-          "name": "Manar 2",
+          "name": "El Manar 2",
           "delay": "24h"
         },
         {
-          "name": "Cité El Mahrajen",
+          "name": "Cité El Mahrajène",
           "delay": "24h"
         },
         {
-          "name": "Essijoumi",
+          "name": "Sijoumi",
           "delay": "24h"
         },
         {
-          "name": "La Medina",
+          "name": "La Médina",
           "delay": "24h"
         },
         {
@@ -175,7 +175,7 @@
           "delay": "24h"
         },
         {
-          "name": "Menzah 9",
+          "name": "El Menzah 9",
           "delay": "24h"
         },
         {
@@ -203,31 +203,83 @@
       "zones": [
         {
           "name": "Ariana Ville",
-          "delay": null
+          "delay": "24h"
+        },
+        {
+          "name": "Ennasr 1",
+          "delay": "24h"
+        },
+        {
+          "name": "Ennasr 2",
+          "delay": "24h"
+        },
+        {
+          "name": "El Menzah 5",
+          "delay": "24h"
+        },
+        {
+          "name": "El Menzah 6",
+          "delay": "24h"
+        },
+        {
+          "name": "El Menzah 7",
+          "delay": "24h"
+        },
+        {
+          "name": "El Menzah 8",
+          "delay": "24h"
+        },
+        {
+          "name": "Ennkhilet",
+          "delay": "24h"
+        },
+        {
+          "name": "Riadh El Andalous",
+          "delay": "24h"
+        },
+        {
+          "name": "Cité El Ghazala",
+          "delay": "24h"
+        },
+        {
+          "name": "Jardins d'El Menzah",
+          "delay": "24h"
         },
         {
           "name": "La Soukra",
-          "delay": null
+          "delay": "24h"
+        },
+        {
+          "name": "Chotrana",
+          "delay": "24h"
+        },
+        {
+          "name": "Dar Fadhal",
+          "delay": "24h"
+        },
+        {
+          "name": "Borj Louzir",
+          "delay": "24h"
         },
         {
           "name": "Raoued",
-          "delay": null
+          "delay": "24h"
         },
         {
-          "name": "Kalâat el-Andalous",
-          "delay": null
+          "name": "Mnihla",
+          "delay": "24h"
+        },
+        {
+          "name": "Ettadhamen",
+          "delay": "24h"
+        },
+        {
+          "name": "Kalaat El Andalous",
+          "delay": "24h"
         },
         {
           "name": "Sidi Thabet",
-          "delay": null
-        },
-        {
-          "name": "Cité Ettadhamen",
-          "delay": null
-        },
-        {
-          "name": "El Mnihla",
-          "delay": null
+          "delay": "24h"
         }
       ]
     },
@@ -237,7 +289,7 @@
       "depot": "TUNIS",
       "zones": [
         {
-          "name": "Mohamadia",
+          "name": "Mohamedia",
           "delay": "24h"
         },
         {
@@ -257,11 +309,11 @@
           "delay": "24h"
         },
         {
-          "name": "Hammam Chatt",
+          "name": "Hammam Chott",
           "delay": "24h"
         },
         {
-          "name": "Bou Mhel El Bassatine",
+          "name": "Boumhel El Bassatine",
           "delay": "24h"
         },
         {
@@ -345,14 +397,14 @@
       "zones": [
         {
           "name": "Borj El Amri",
-          "delay": "48 h"
+          "delay": "48h"
         },
         {
           "name": "Oued Ellil",
           "delay": "24h"
         },
         {
-          "name": "Mannouba",
+          "name": "Manouba",
           "delay": "24h"
         },
         {
@@ -376,7 +428,7 @@
           "delay": "24h"
         },
         {
-          "name": "Eddkhila",
+          "name": "Ed Dkhila",
           "delay": "48h"
         },
         {
@@ -385,14 +437,14 @@
         },
         {
           "name": "El Battan",
-          "delay": "24 h"
+          "delay": "24h"
         },
         {
           "name": "Complexe Universitaire",
           "delay": "24h"
         },
         {
-          "name": "Borj Etoumi",
+          "name": "Borj El Toumi",
           "delay": "48h"
         },
         {
@@ -459,11 +511,11 @@
           "delay": "24h"
         },
         {
-          "name": "Hammam El Ghezaz",
+          "name": "Hammam Ghezaz",
           "delay": "24h"
         },
         {
-          "name": "Dar Chaabane Elfehri",
+          "name": "Dar Chaabane El Fehri",
           "delay": "24h"
         },
         {
@@ -483,7 +535,7 @@
       "zones": [
         {
           "name": "Hammam Zriba",
-          "delay": "24 h"
+          "delay": "24h"
         },
         {
           "name": "El Fahs",
@@ -498,7 +550,7 @@
           "delay": "48h"
         },
         {
-          "name": "Ennadhour",
+          "name": "En Nadhour",
           "delay": "24h"
         },
         {
@@ -506,7 +558,7 @@
           "delay": "48h"
         },
         {
-          "name": "Jbal El West",
+          "name": "Jebel Oust",
           "delay": "48h"
         }
       ]
@@ -518,15 +570,15 @@
       "zones": [
         {
           "name": "Ras Jebel",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         },
         {
           "name": "Bizerte Nord",
-          "delay": "24 h"
+          "delay": "24h"
         },
         {
           "name": "Sejnane",
-          "delay": "2 fois /semaine"
+          "delay": "2 fois/semaine"
         },
         {
           "name": "Bizerte Sud",
@@ -581,39 +633,39 @@
       "zones": [
         {
           "name": "Béja Nord",
-          "delay": null
+          "delay": "48h"
         },
         {
           "name": "Béja Sud",
-          "delay": null
+          "delay": "48h"
         },
         {
-          "name": "Amdoun",
-          "delay": null
-        },
-        {
-          "name": "Nefza",
-          "delay": null
-        },
-        {
-          "name": "Téboursouk",
-          "delay": null
+          "name": "Medjez El Bab",
+          "delay": "48h"
         },
         {
           "name": "Testour",
-          "delay": null
+          "delay": "48h"
+        },
+        {
+          "name": "Téboursouk",
+          "delay": "48h"
         },
         {
           "name": "Goubellat",
-          "delay": null
-        },
-        {
-          "name": "Medjez el-Bab",
-          "delay": null
+          "delay": "48h"
         },
         {
           "name": "Thibar",
-          "delay": null
+          "delay": "48h"
+        },
+        {
+          "name": "Nefza",
+          "delay": "48h"
+        },
+        {
+          "name": "Amdoun",
+          "delay": "48h"
         }
       ]
     },
@@ -655,7 +707,7 @@
           "delay": "48h"
         },
         {
-          "name": "Balta Bou Aouene",
+          "name": "Balta Bou Aouane",
           "delay": "48h"
         }
       ]
@@ -682,7 +734,7 @@
           "delay": "48h"
         },
         {
-          "name": "Kalaat Sinane",
+          "name": "Kalaat Senan",
           "delay": "48h"
         },
         {
@@ -706,8 +758,12 @@
           "delay": "48h"
         },
         {
-          "name": "Kalaa El Khasba",
+          "name": "Kalaat Khasba",
           "delay": "48h"
+        },
+        {
+          "name": "Es Sers",
+          "delay": "72h"
         }
       ]
     },
@@ -753,19 +809,15 @@
           "delay": "72h"
         },
         {
-          "name": "Sers",
+          "name": "El Mansoura",
           "delay": "72h"
         },
         {
-          "name": "Mansoura",
+          "name": "Bou Rouis",
           "delay": "72h"
         },
         {
-          "name": "Sidi Bou Rouis",
-          "delay": "72h"
-        },
-        {
-          "name": "Rohia",
+          "name": "Er Rouhia",
           "delay": "72h"
         }
       ]
@@ -804,7 +856,7 @@
           "delay": "24h"
         },
         {
-          "name": "Kalaa El Kebira",
+          "name": "Kalaa Kebira",
           "delay": "24h"
         },
         {
@@ -812,7 +864,7 @@
           "delay": "24h"
         },
         {
-          "name": "Kalaa Essghira",
+          "name": "Kalaa Seghira",
           "delay": "24h"
         },
         {
@@ -879,7 +931,7 @@
           "delay": "24h"
         },
         {
-          "name": "Sayada Lamta Bou Hajar",
+          "name": "Sayada-Lamta-Bou Hajar",
           "delay": "24h"
         },
         {
@@ -903,11 +955,11 @@
       "zones": [
         {
           "name": "La Chebba",
-          "delay": "24 h"
+          "delay": "24h"
         },
         {
           "name": "Mahdia",
-          "delay": "24 h"
+          "delay": "24h"
         },
         {
           "name": "El Jem",
@@ -938,11 +990,11 @@
           "delay": "24h"
         },
         {
-          "name": "Sidi Alouene",
+          "name": "Sidi Alouane",
           "delay": "48h"
         },
         {
-          "name": "Hbira",
+          "name": "Hebira",
           "delay": "48h"
         }
       ]
@@ -954,30 +1006,30 @@
       "zones": [
         {
           "name": "Sfax Ville",
-          "delay": "24 h"
+          "delay": "24h"
         },
         {
           "name": "Sakiet Ezzit",
-          "delay": "24 h"
+          "delay": "24h"
         },
         {
           "name": "Sfax Est",
           "delay": "24h"
         },
         {
-          "name": "Jebeniana",
+          "name": "Jebiniana",
           "delay": "24h/48h"
         },
         {
-          "name": "Kerkenah",
-          "delay": "une fois /semaine"
+          "name": "Kerkennah",
+          "delay": "1 fois/semaine"
         },
         {
           "name": "Sfax Sud",
           "delay": "24h"
         },
         {
-          "name": "Esskhira",
+          "name": "Skhira",
           "delay": "72h"
         },
         {
@@ -985,16 +1037,16 @@
           "delay": "24h/48h"
         },
         {
-          "name": "Mahras",
+          "name": "Mahrès",
           "delay": "24h"
         },
         {
           "name": "Ghraiba",
-          "delay": "2fois/semaine"
+          "delay": "2 fois/semaine"
         },
         {
-          "name": "Bir Ali Ben Khelifa",
-          "delay": "2fois/semaine"
+          "name": "Bir Ali Ben Khalifa",
+          "delay": "2 fois/semaine"
         },
         {
           "name": "Sakiet Eddaier",
@@ -1014,7 +1066,7 @@
         },
         {
           "name": "Menzel Chaker",
-          "delay": "2fois/semaine"
+          "delay": "2 fois/semaine"
         }
       ]
     },
@@ -1025,11 +1077,11 @@
       "zones": [
         {
           "name": "Kairouan Nord",
-          "delay": "24 h"
+          "delay": "24h"
         },
         {
           "name": "Kairouan Sud",
-          "delay": "24 h"
+          "delay": "24h"
         },
         {
           "name": "Hajeb El Ayoun",
@@ -1091,7 +1143,7 @@
           "delay": "72h"
         },
         {
-          "name": "Al Zouhour",
+          "name": "Ezzouhour (Kasserine)",
           "delay": "48h"
         },
         {
@@ -1111,7 +1163,7 @@
           "delay": "72h"
         },
         {
-          "name": "Mejel Bel Abbes",
+          "name": "Majel Bel Abbès",
           "delay": "48h"
         },
         {
@@ -1119,11 +1171,11 @@
           "delay": "48h"
         },
         {
-          "name": "Hassi El Frid",
-          "delay": "hors zone"
+          "name": "Hassi El Ferid",
+          "delay": "Hors zone"
         },
         {
-          "name": "Jediliane",
+          "name": "Jedeliane",
           "delay": "48h"
         }
       ]
@@ -1138,7 +1190,7 @@
           "delay": "24h"
         },
         {
-          "name": "Bir El Haffey",
+          "name": "Bir El Hafey",
           "delay": "24h"
         },
         {
@@ -1146,7 +1198,7 @@
           "delay": "48h/72h"
         },
         {
-          "name": "Ben Oun",
+          "name": "Sidi Ali Ben Aoun",
           "delay": "24h"
         },
         {
@@ -1162,11 +1214,11 @@
           "delay": "48h"
         },
         {
-          "name": "Maknassy",
+          "name": "Meknassy",
           "delay": "48h"
         },
         {
-          "name": "Menzel Bouzaiene",
+          "name": "Menzel Bouzaiane",
           "delay": "48h"
         },
         {
@@ -1174,7 +1226,7 @@
           "delay": "48h"
         },
         {
-          "name": "Sebbala",
+          "name": "Sebbala Ouled Asker",
           "delay": "48h"
         },
         {
@@ -1189,12 +1241,12 @@
       "depot": "MEDENINE",
       "zones": [
         {
-          "name": "Gabes Medina",
-          "delay": "24h /48 h"
+          "name": "Gabès Médina",
+          "delay": "24h/48h"
         },
         {
-          "name": "Gabes Ouest",
-          "delay": "24h /48 h"
+          "name": "Gabès Ouest",
+          "delay": "24h/48h"
         },
         {
           "name": "Mareth",
@@ -1202,27 +1254,27 @@
         },
         {
           "name": "El Metouia",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         },
         {
-          "name": "Gabes Sud",
-          "delay": "24h /48 h"
+          "name": "Gabès Sud",
+          "delay": "24h/48h"
         },
         {
           "name": "Ghannouche",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         },
         {
           "name": "Nouvelle Matmata",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         },
         {
           "name": "El Hamma",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         },
         {
           "name": "Matmata",
-          "delay": "48 h/72h"
+          "delay": "48h/72h"
         }
       ]
     },
@@ -1237,27 +1289,27 @@
         },
         {
           "name": "Midoun",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         },
         {
           "name": "Ajim",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         },
         {
-          "name": "Houmet Essouk",
-          "delay": "24h /48 h"
+          "name": "Houmt Souk",
+          "delay": "24h/48h"
         },
         {
-          "name": "Medenine Nord",
-          "delay": "24h /48 h"
+          "name": "Médenine Nord",
+          "delay": "24h/48h"
         },
         {
           "name": "Ben Guerdane",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         },
         {
-          "name": "Medenine Sud",
-          "delay": "24h /48 h"
+          "name": "Médenine Sud",
+          "delay": "24h/48h"
         },
         {
           "name": "Beni Khedache",
@@ -1265,7 +1317,7 @@
         },
         {
           "name": "Sidi Makhlouf",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         }
       ]
     },
@@ -1276,7 +1328,7 @@
       "zones": [
         {
           "name": "Smar",
-          "delay": "24h /72h"
+          "delay": "24h/72h"
         },
         {
           "name": "Tataouine Nord",
@@ -1284,7 +1336,7 @@
         },
         {
           "name": "Remada",
-          "delay": "une fois /2semaine"
+          "delay": "1 fois/2 semaines"
         },
         {
           "name": "Ghomrassen",
@@ -1292,7 +1344,7 @@
         },
         {
           "name": "Dehiba",
-          "delay": "une fois /2semaine"
+          "delay": "1 fois/2 semaines"
         },
         {
           "name": "Tataouine Sud",
@@ -1300,7 +1352,7 @@
         },
         {
           "name": "Bir Lahmar",
-          "delay": "24 h"
+          "delay": "24h"
         }
       ]
     },
@@ -1311,7 +1363,7 @@
       "zones": [
         {
           "name": "Gafsa Sud",
-          "delay": "24 h"
+          "delay": "24h"
         },
         {
           "name": "Gafsa Nord",
@@ -1330,7 +1382,7 @@
           "delay": "48h"
         },
         {
-          "name": "Oum Laares",
+          "name": "Om Larayes",
           "delay": "48h"
         },
         {
@@ -1362,22 +1414,22 @@
       "zones": [
         {
           "name": "Tozeur",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         },
         {
-          "name": "Degueche",
-          "delay": "24h /48 h"
+          "name": "Degache",
+          "delay": "24h/48h"
         },
         {
           "name": "Nefta",
-          "delay": "24h /48 h"
+          "delay": "24h/48h"
         },
         {
-          "name": "Tameghza",
+          "name": "Tamerza",
           "delay": "48h"
         },
         {
-          "name": "Hezoua",
+          "name": "Hazoua",
           "delay": "72h"
         }
       ]

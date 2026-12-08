@@ -1,6 +1,6 @@
 /**
  * Délai de livraison d'une zone, tel que donné par la liste officielle Droppex des dépôts, zones et
- * délais (docs/livraison-ste.xlsx, décision n° 42). Fonctions pures.
+ * délais (docs/livraison-ste-corrige-format-original (1).xlsx, décision n° 42). Fonctions pures.
  */
 export const DELIVERY_DELAY_KINDS = ['HOURS', 'WEEKLY', 'OUT_OF_ZONE', 'UNDEFINED'] as const;
 export type DeliveryDelayKind = (typeof DELIVERY_DELAY_KINDS)[number];

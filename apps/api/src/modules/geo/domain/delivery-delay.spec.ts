@@ -29,12 +29,16 @@ describe('décision n° 42 : délais de la liste officielle', () => {
     ['2fois/semaine', 2],
     ['une fois /semaine', 1],
     ['une fois /2semaine', 0.5],
+    // Libellés de la version corrigée de la liste
+    ['1 fois/semaine', 1],
+    ['1 fois/2 semaines', 0.5],
   ])('« %s » : %d passage(s) par semaine', (label, perWeek) => {
     expect(parseDelay(label)).toMatchObject({ kind: 'WEEKLY', perWeek, label });
   });
 
   it('hors zone, et délai absent', () => {
     expect(parseDelay('hors zone ')).toMatchObject({ kind: 'OUT_OF_ZONE', label: 'hors zone' });
+    expect(parseDelay('Hors zone')).toMatchObject({ kind: 'OUT_OF_ZONE', label: 'Hors zone' });
     expect(parseDelay(null)).toMatchObject({ kind: 'UNDEFINED', label: null });
     expect(parseDelay('  ')).toMatchObject({ kind: 'UNDEFINED' });
   });

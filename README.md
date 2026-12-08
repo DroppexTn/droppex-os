@@ -45,19 +45,19 @@ Les identifiants sont dans `infra/docker/.env` (local, ignoré par git). Ils son
 
 `pnpm db:seed` charge, **dans tous les environnements** (production comprise) :
 
-- les 24 gouvernorats et leurs **310 zones de livraison**, chacune avec son dépôt et son délai : la liste officielle Droppex (`docs/livraison-ste.xlsx`, 294 zones), plus les délégations INS d’Ariana et de Béja, absentes du fichier (délai non défini). Délais : heures (« 24h », « 24h/48h »), passages par semaine (« 2 fois/semaine ») ou « hors zone ». Une zone retirée de la liste est archivée ;
-- les 8 agences Droppex, chaque délégation étant rattachée à l'agence de son gouvernorat :
+- les 24 gouvernorats et leurs **323 zones de livraison**, chacune avec son dépôt et son délai : la liste officielle Droppex, version corrigée (`docs/livraison-ste-corrige-format-original (1).xlsx`). Délais : heures (« 24h », « 24h/48h »), passages par semaine (« 2 fois/semaine », « 1 fois/2 semaines ») ou « Hors zone ». Une zone retirée de la liste est archivée ;
+- les 8 agences Droppex (codes en nom complet : `SOUSSE`, `SIDI_BOUZID`… ; gouvernorats aussi : `BEN_AROUS`, avec leur code INS à part), chaque zone étant rattachée à l'agence de son gouvernorat :
 
   | Code | Agence | Gouvernorats |
   | --- | --- | --- |
-  | TUN | Agence Tunis | Bizerte, Tunis, Ben Arous, Manouba, Ariana |
-  | SOU | Agence Sousse (**hub central**) | Sousse, Zaghouan, Mahdia, Monastir, Kairouan |
-  | JEN | Agence Jendouba | Jendouba, Béja, Le Kef, Siliana |
-  | GAF | Agence Gafsa | Gafsa, Tozeur, Kébili |
-  | MED | Agence Médenine | Médenine, Tataouine, Gabès |
-  | SBZ | Agence Sidi Bouzid | Kasserine, Sidi Bouzid |
-  | NAB | Agence Nabeul | Nabeul |
-  | SFX | Agence Sfax | Sfax |
+  | TUNIS | Agence Tunis | Bizerte, Tunis, Ben Arous, Manouba, Ariana |
+  | SOUSSE | Agence Sousse (**hub central**) | Sousse, Zaghouan, Mahdia, Monastir, Kairouan |
+  | JENDOUBA | Agence Jendouba | Jendouba, Béja, Le Kef, Siliana |
+  | GAFSA | Agence Gafsa | Gafsa, Tozeur, Kébili |
+  | MEDENINE | Agence Médenine | Médenine, Tataouine, Gabès |
+  | SIDI_BOUZID | Agence Sidi Bouzid | Kasserine, Sidi Bouzid |
+  | NABEUL | Agence Nabeul | Nabeul |
+  | SFAX | Agence Sfax | Sfax |
 
 - les 23 rôles livrés et leurs droits (matrice Ops DS-08 §1 ; Super Admin : tout) ;
 - 15 comptes par défaut, tous avec le mot de passe **`Admin123??`** (ou `SEED_DEFAULT_PASSWORD` si la variable est définie) :
@@ -89,7 +89,7 @@ Seule la matrice Ops est transcrite : les rôles hors Opérations et Super Admin
 
 > ⚠️ **Production** : ce mot de passe est public (il est dans le dépôt). Changer celui de chaque compte dès la première connexion, ou définir `SEED_DEFAULT_PASSWORD` avant le premier seed. Le seed ne remplace jamais le mot de passe d'un compte existant (`docs/open-questions.md` n° 41).
 
-Autre compte : `pnpm --filter @droppex/api user:create --email … --name … --role <CODE> --scope GLOBAL|BRANCH [--branch SOU]` (mot de passe saisi sur l'entrée standard).
+Autre compte : `pnpm --filter @droppex/api user:create --email … --name … --role <CODE> --scope GLOBAL|BRANCH [--branch SOUSSE]` (mot de passe saisi sur l'entrée standard).
 
 ## Connexion à l'API
 

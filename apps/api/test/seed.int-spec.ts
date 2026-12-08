@@ -56,8 +56,8 @@ describe('décision n° 40 : les 8 agences Droppex', () => {
     expect(await branchOf('BIZERTE')).toEqual(['TUNIS']); // Bizerte
     expect(await branchOf('GABES')).toEqual(['MEDENINE']); // Gabès
     expect(await branchOf('KASSERINE')).toEqual(['SIDI_BOUZID']); // Kasserine
-    expect(await branchOf('ARIANA')).toEqual(['TUNIS']); // Ariana (absente du fichier officiel)
-    expect(await branchOf('BEJA')).toEqual(['JENDOUBA']); // Béja (absente du fichier officiel)
+    expect(await branchOf('ARIANA')).toEqual(['TUNIS']); // Ariana
+    expect(await branchOf('BEJA')).toEqual(['JENDOUBA']); // Béja
   });
 
   it('est idempotent et ne remplace pas un rattachement modifié par l’administrateur', async () => {
@@ -108,15 +108,15 @@ describe('décision n° 40 : les 8 agences Droppex', () => {
 describe('décision n° 42 : zones et délais de la liste officielle', () => {
   it('charge les zones avec leur délai structuré et le libellé d’origine', async () => {
     await seedReference(api.prisma);
-    expect(await api.prisma.delegation.count({ where: activeZones })).toBe(310);
-    expect(await zone('SFAX', 'Kerkenah')).toMatchObject({
+    expect(await api.prisma.delegation.count({ where: activeZones })).toBe(323);
+    expect(await zone('SFAX', 'Kerkennah')).toMatchObject({
       deliveryDelayKind: 'WEEKLY',
-      deliveryDelayLabel: 'une fois /semaine',
+      deliveryDelayLabel: '1 fois/semaine',
       branch: { code: 'SFAX' },
     });
-    expect(Number((await zone('SFAX', 'Kerkenah')).deliveriesPerWeek)).toBe(1);
+    expect(Number((await zone('SFAX', 'Kerkennah')).deliveriesPerWeek)).toBe(1);
     expect(Number((await zone('TATAOUINE', 'Remada')).deliveriesPerWeek)).toBe(0.5);
-    expect(await zone('KASSERINE', 'Hassi El Frid')).toMatchObject({
+    expect(await zone('KASSERINE', 'Hassi El Ferid')).toMatchObject({
       deliveryDelayKind: 'OUT_OF_ZONE',
     });
     expect(await zone('MAHDIA', 'Melloulech')).toMatchObject({
@@ -128,10 +128,20 @@ describe('décision n° 42 : zones et délais de la liste officielle', () => {
       deliveryMinHours: 24,
       deliveryMaxHours: 48,
     });
-    expect(await zone('ARIANA', 'La Soukra')).toMatchObject({ deliveryDelayKind: 'UNDEFINED' });
+    // Version corrigée : Ariana et Béja ont leurs zones et leurs délais ; aucune zone sans délai
+    expect(await zone('ARIANA', 'Ennasr 1')).toMatchObject({
+      deliveryMinHours: 24,
+      deliveryMaxHours: 24,
+    });
+    expect(await zone('BEJA', 'Testour')).toMatchObject({ deliveryMinHours: 48 });
+    expect(
+      await api.prisma.delegation.count({
+        where: { deliveryDelayKind: 'UNDEFINED', ...activeZones },
+      }),
+    ).toBe(0);
   });
 
-  it('une seule zone par doublon du fichier, au bon gouvernorat', async () => {
+  it('une seule zone par nom, au bon gouvernorat', async () => {
     await seedReference(api.prisma);
     const count = (name: string) =>
       api.prisma.delegation.count({
