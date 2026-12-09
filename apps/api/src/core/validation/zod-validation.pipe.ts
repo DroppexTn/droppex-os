@@ -7,7 +7,10 @@ import { Errors } from '../errors/domain-error.js';
  * Les schémas d'entrée sont des `z.strictObject` : un champ inconnu est refusé (DAT §6).
  * Le message ne recopie jamais la valeur reçue.
  *
- *   @Body(new ZodValidationPipe(LoginBodySchema)) body: LoginBody
+ *   @Param('id', new ZodValidationPipe(IdParamSchema)) id: string
+ *
+ * Corps et requête : `@ZodBody(Schema)` et `@ZodQuery(Schema)` (`zod-params.ts`), qui valident et décrivent
+ * aussi la route dans Swagger.
  */
 export class ZodValidationPipe<T extends z.ZodType> implements PipeTransform<unknown, z.output<T>> {
   constructor(private readonly schema: T) {}

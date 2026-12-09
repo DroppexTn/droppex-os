@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Inject, Param, Patch, Post } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Permission } from '../../../core/auth/decorators.js';
 import type { Principal } from '../../../core/auth/principal.js';
 import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
+import { ZodBody } from '../../../core/validation/zod-params.js';
 import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
 import { BranchCommands } from '../application/branch.commands.js';
 import { ReferentialQueries } from '../application/referential.queries.js';
@@ -43,10 +44,7 @@ export class BranchesController {
   @Permission('geo.referential', 'APPROVE')
   @ApiOperation({ summary: 'Créer un hub ou une agence' })
   @ApiOkResponse({ schema: zodToOpenApi(BranchSchema) })
-  create(
-    @Body(new ZodValidationPipe(CreateBranchBodySchema)) body: CreateBranchBody,
-    @CurrentUser() user: Principal,
-  ) {
+  create(@ZodBody(CreateBranchBodySchema) body: CreateBranchBody, @CurrentUser() user: Principal) {
     return this.commands.create(body, user.userId);
   }
 
@@ -55,7 +53,7 @@ export class BranchesController {
   @ApiOkResponse({ schema: zodToOpenApi(BranchSchema) })
   update(
     @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
-    @Body(new ZodValidationPipe(UpdateBranchBodySchema)) body: UpdateBranchBody,
+    @ZodBody(UpdateBranchBodySchema) body: UpdateBranchBody,
   ) {
     return this.commands.update(id, body);
   }

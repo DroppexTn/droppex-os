@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ApiModule } from '../src/api.module.js';
 import { setupCors } from '../src/core/config/setup-cors.js';
 import { setupDocs } from '../src/core/docs/setup-docs.js';
+import { configureHttp } from '../src/core/http/configure-http.js';
 
 describe('santé de l’API avec les vrais services', () => {
   let app: INestApplication;
@@ -13,6 +14,7 @@ describe('santé de l’API avec les vrais services', () => {
   beforeAll(async () => {
     app = await NestFactory.create(ApiModule, { logger: false });
     setupCors(app);
+    configureHttp(app);
     setupDocs(app);
     await app.listen(0, '127.0.0.1');
     url = await app.getUrl();
@@ -67,6 +69,54 @@ describe('santé de l’API avec les vrais services', () => {
       expect(schema.required).toEqual(expect.arrayContaining(['status', 'dependencies']));
       expect(schema.properties.dependencies.additionalProperties.enum).toEqual(['up', 'down']);
       expect(doc.paths['/health'].get.responses['503']).toBeDefined();
+    });
+
+    it('chaque route qui reçoit un corps le décrit (schéma Zod d’entrée)', async () => {
+      const doc = await (await fetch(`${url}/docs-json`)).json();
+      const body = (path: string, method: string) =>
+        doc.paths[path][method].requestBody as
+          | { required?: boolean; content: Record<string, { schema: Record<string, unknown> }> }
+          | undefined;
+      const login = body('/api/v1/auth/login', 'post');
+      expect(login?.required).toBe(true);
+      expect(login?.content['application/json']?.schema).toMatchObject({
+        required: ['identifier', 'password'],
+        additionalProperties: false,
+      });
+      expect(
+        body('/api/v1/auth/mfa/verify', 'post')?.content['application/json']?.schema,
+      ).toMatchObject({ required: ['challengeToken', 'code'] });
+      // Corps facultatif (`.default({})`) : le web envoie le cookie, le mobile le jeton
+      expect(body('/api/v1/auth/refresh', 'post')?.required).toBe(false);
+      // Aucun corps sans schéma : toute route POST, PUT ou PATCH qui en reçoit un le décrit
+      for (const [path, operations] of Object.entries(doc.paths) as [string, object][]) {
+        for (const [method, operation] of Object.entries(operations) as [
+          string,
+          { requestBody?: { content: Record<string, { schema?: unknown }> } },
+        ][]) {
+          if (!operation.requestBody) continue;
+          const schema = operation.requestBody.content['application/json']?.schema;
+          expect(schema, `${method.toUpperCase()} ${path}`).toHaveProperty('type', 'object');
+        }
+      }
+    });
+
+    it('les paramètres de requête sont décrits un par un', async () => {
+      const doc = await (await fetch(`${url}/docs-json`)).json();
+      const params = (path: string) =>
+        (doc.paths[path].get.parameters as { name: string; in: string; required: boolean }[])
+          .filter((p) => p.in === 'query')
+          .map((p) => [p.name, p.required]);
+      expect(params('/api/v1/circuits')).toEqual([
+        ['branchId', false],
+        ['includeArchived', false],
+      ]);
+      expect(params('/api/v1/geo/delegations')).toEqual(
+        expect.arrayContaining([
+          ['q', true],
+          ['governorateCode', false],
+        ]),
+      );
     });
 
     it('GET /docs sert la page Swagger', async () => {

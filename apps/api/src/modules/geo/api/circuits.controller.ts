@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Permission } from '../../../core/auth/decorators.js';
 import type { Principal } from '../../../core/auth/principal.js';
 import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
+import { ZodBody, ZodQuery } from '../../../core/validation/zod-params.js';
 import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
 import { CircuitCommands } from '../application/circuit.commands.js';
 import {
@@ -35,7 +36,7 @@ export class CircuitsController {
   @ApiOperation({ summary: 'Circuits des agences du périmètre (404 si agence hors périmètre)' })
   @ApiOkResponse({ schema: zodToOpenApi(z.array(CircuitSchema)) })
   list(
-    @Query(new ZodValidationPipe(CircuitListQuerySchema))
+    @ZodQuery(CircuitListQuerySchema)
     query: z.infer<typeof CircuitListQuerySchema>,
     @CurrentUser() user: Principal,
   ) {
@@ -56,7 +57,7 @@ export class CircuitsController {
   @Permission('ops.circuits', 'WRITE')
   @ApiOkResponse({ schema: zodToOpenApi(CircuitSchema) })
   create(
-    @Body(new ZodValidationPipe(CreateCircuitBodySchema)) body: CreateCircuitBody,
+    @ZodBody(CreateCircuitBodySchema) body: CreateCircuitBody,
     @CurrentUser() user: Principal,
   ) {
     return this.circuits.create(user.scope, body, user.userId);
@@ -67,7 +68,7 @@ export class CircuitsController {
   @ApiOkResponse({ schema: zodToOpenApi(CircuitSchema) })
   update(
     @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
-    @Body(new ZodValidationPipe(UpdateCircuitBodySchema)) body: UpdateCircuitBody,
+    @ZodBody(UpdateCircuitBodySchema) body: UpdateCircuitBody,
     @CurrentUser() user: Principal,
   ) {
     return this.circuits.update(user.scope, id, body);
@@ -79,7 +80,7 @@ export class CircuitsController {
   @ApiOkResponse({ schema: zodToOpenApi(CircuitSchema) })
   setOpenDays(
     @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
-    @Body(new ZodValidationPipe(SetOpenDaysBodySchema)) body: SetOpenDaysBody,
+    @ZodBody(SetOpenDaysBodySchema) body: SetOpenDaysBody,
     @CurrentUser() user: Principal,
   ) {
     return this.circuits.setOpenDays(user.scope, id, body);
@@ -90,7 +91,7 @@ export class CircuitsController {
   @ApiOkResponse({ schema: zodToOpenApi(CircuitSchema) })
   archive(
     @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
-    @Body(new ZodValidationPipe(VersionBodySchema)) body: z.infer<typeof VersionBodySchema>,
+    @ZodBody(VersionBodySchema) body: z.infer<typeof VersionBodySchema>,
     @CurrentUser() user: Principal,
   ) {
     return this.circuits.archive(user.scope, id, body.version);

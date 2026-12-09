@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Patch, Post, Req, Res } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject, Patch, Post, Req, Res } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiNoContentResponse,
@@ -12,7 +12,7 @@ import { CurrentUser, Public } from '../../../core/auth/decorators.js';
 import type { Principal } from '../../../core/auth/principal.js';
 import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
 import { API_PREFIX } from '../../../core/http/configure-http.js';
-import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
+import { ZodBody } from '../../../core/validation/zod-params.js';
 import { LoginCommand } from '../application/login.command.js';
 import { ChangePasswordCommand } from '../application/change-password.command.js';
 import { MeQuery } from '../application/me.query.js';
@@ -81,7 +81,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Connexion par e-mail ou téléphone + mot de passe' })
   @ApiOkResponse({ schema: zodToOpenApi(LoginResponseSchema) })
   async signIn(
-    @Body(new ZodValidationPipe(LoginBodySchema)) body: LoginBody,
+    @ZodBody(LoginBodySchema) body: LoginBody,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
@@ -96,9 +96,7 @@ export class AuthController {
     summary: 'Nouveau code de vérification pour la même connexion (l’ancien ne vaut plus rien)',
   })
   @ApiOkResponse({ schema: zodToOpenApi(MfaResendResponseSchema) })
-  resend(
-    @Body(new ZodValidationPipe(MfaResendBodySchema)) body: z.infer<typeof MfaResendBodySchema>,
-  ) {
+  resend(@ZodBody(MfaResendBodySchema) body: z.infer<typeof MfaResendBodySchema>) {
     return this.mfa.resend(body.challengeToken);
   }
 
@@ -108,7 +106,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Code de vérification reçu par e-mail : termine la connexion' })
   @ApiOkResponse({ schema: zodToOpenApi(TokensSchema) })
   async verify(
-    @Body(new ZodValidationPipe(MfaVerifyBodySchema)) body: z.infer<typeof MfaVerifyBodySchema>,
+    @ZodBody(MfaVerifyBodySchema) body: z.infer<typeof MfaVerifyBodySchema>,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
@@ -127,7 +125,7 @@ export class AuthController {
   })
   @ApiOkResponse({ schema: zodToOpenApi(TokensSchema) })
   async refresh(
-    @Body(new ZodValidationPipe(RefreshBodySchema)) body: z.infer<typeof RefreshBodySchema>,
+    @ZodBody(RefreshBodySchema) body: z.infer<typeof RefreshBodySchema>,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
@@ -162,7 +160,7 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Mot de passe changé, se reconnecter' })
   async password(
     @CurrentUser() user: Principal,
-    @Body(new ZodValidationPipe(ChangePasswordBodySchema))
+    @ZodBody(ChangePasswordBodySchema)
     body: z.infer<typeof ChangePasswordBodySchema>,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
@@ -185,7 +183,7 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Langue enregistrée' })
   async locale(
     @CurrentUser() user: Principal,
-    @Body(new ZodValidationPipe(UpdateLocaleBodySchema)) body: UpdateLocaleBody,
+    @ZodBody(UpdateLocaleBodySchema) body: UpdateLocaleBody,
   ): Promise<void> {
     await this.updateLocale.execute(user.userId, body.locale);
   }

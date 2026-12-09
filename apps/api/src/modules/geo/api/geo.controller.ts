@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Inject, Param, Patch, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Patch } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { Permission } from '../../../core/auth/decorators.js';
 import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
+import { ZodBody, ZodQuery } from '../../../core/validation/zod-params.js';
 import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
 import { DelegationCommands } from '../application/delegation.commands.js';
 import { ReferentialQueries } from '../application/referential.queries.js';
@@ -44,7 +45,7 @@ export class GeoController {
   @ApiOperation({ summary: 'Recherche de délégations tolérante aux fautes (pg_trgm)' })
   @ApiOkResponse({ schema: zodToOpenApi(z.array(DelegationSchema)) })
   search(
-    @Query(new ZodValidationPipe(DelegationSearchQuerySchema))
+    @ZodQuery(DelegationSearchQuerySchema)
     query: z.infer<typeof DelegationSearchQuerySchema>,
   ) {
     return this.queries.searchDelegations(query.q, query.governorateCode);
@@ -56,7 +57,7 @@ export class GeoController {
   @ApiOkResponse({ schema: zodToOpenApi(DelegationSchema) })
   updateDelegation(
     @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
-    @Body(new ZodValidationPipe(UpdateDelegationBodySchema)) body: UpdateDelegationBody,
+    @ZodBody(UpdateDelegationBodySchema) body: UpdateDelegationBody,
   ) {
     return this.delegations.update(id, body);
   }
