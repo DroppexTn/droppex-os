@@ -3,9 +3,8 @@ import {
   adminUsersEnable,
   adminUsersResetPassword,
   adminUsersRevokeSessions,
-  adminUsersSetMfaPolicy,
+  adminUsersSetMfa,
   type AdminUser,
-  type MfaPolicy,
   useAdminRolesList,
 } from '@droppex/api-client';
 import { formatDateTime, type Language } from '@droppex/i18n';
@@ -29,7 +28,7 @@ import { applyServerFieldErrors } from '@/shared/errors';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { LockableButton } from '@/shared/permissions/guards';
 import { useCan } from '@/shared/permissions/use-can';
-import { MfaPolicyPicker } from './mfa-policy-picker';
+import { MfaSwitch } from './mfa-switch';
 import { useUserCache } from './use-user-cache';
 
 /** Sécurité du compte : double authentification, mot de passe, sessions, activation (décision n° 50). */
@@ -74,21 +73,20 @@ export function UserSecurityTab({ user, self }: { user: AdminUser; self: boolean
 
 function MfaSection({ user, lockedReason }: { user: AdminUser; lockedReason: string | null }) {
   const { t } = useTranslation('access');
+  const canApprove = useCan(FEATURES.access, 'APPROVE');
   const cache = useUserCache();
   const roles = useAdminRolesList({ query: { staleTime: 60_000 } });
-  const [value, setValue] = useState<MfaPolicy>(user.mfaPolicy);
+  const [value, setValue] = useState(user.mfaEnabled);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const roleIds = new Set(user.roles.map((r) => r.id));
-  const roleRequiresMfa = (roles.data ?? []).some((r) => roleIds.has(r.id) && r.mfaRequired);
+  const proposed = (roles.data ?? []).some((r) => roleIds.has(r.id) && r.mfaRequired);
 
   const save = async () => {
     setPending(true);
     setError(null);
     try {
-      cache.store(
-        await adminUsersSetMfaPolicy(user.id, { version: user.version, mfaPolicy: value }),
-      );
+      cache.store(await adminUsersSetMfa(user.id, { version: user.version, mfaEnabled: value }));
       toast.success(t('users.mfaSaved'));
     } catch (caught) {
       setError(caught);
@@ -101,18 +99,20 @@ function MfaSection({ user, lockedReason }: { user: AdminUser; lockedReason: str
     <FormSection
       title={t('mfa.title')}
       description={t('mfa.description')}
-      aside={<MfaStatus required={user.mfaRequired} policy={user.mfaPolicy} />}
+      aside={<MfaStatus enabled={user.mfaEnabled} />}
     >
       {error !== null && <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />}
-      <MfaPolicyPicker
-        value={value}
-        onChange={setValue}
-        roleRequiresMfa={roleRequiresMfa}
+      <MfaSwitch
+        checked={value}
+        onCheckedChange={setValue}
+        proposed={proposed}
         disabled={Boolean(lockedReason)}
+        disableLocked={user.mfaEnabled && !canApprove}
+        showEnableImpact={!user.mfaEnabled}
       />
       {!lockedReason && (
         <div className="flex justify-end border-t pt-4">
-          <Button onClick={() => void save()} disabled={value === user.mfaPolicy || pending}>
+          <Button onClick={() => void save()} disabled={value === user.mfaEnabled || pending}>
             <SaveIcon aria-hidden />
             {pending ? t('ui:actions.saving') : t('ui:actions.save')}
           </Button>

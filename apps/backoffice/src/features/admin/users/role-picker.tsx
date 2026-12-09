@@ -76,7 +76,7 @@ export function RolePicker({
                   {role.mfaRequired && (
                     <Badge variant="secondary" className="gap-1">
                       <ShieldCheckIcon className="size-3" aria-hidden />
-                      {t('roles.mfaRequiredShort')}
+                      {t('roles.sensitive')}
                     </Badge>
                   )}
                 </span>

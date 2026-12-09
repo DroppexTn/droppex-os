@@ -468,7 +468,7 @@ Repris des deux maquettes ([a-01](screens/pro-sender/a-01-dashboard.png), [b-01]
 
 ### 6.5 Tableaux
 
-- TanStack Table, **tri, filtres et pagination par le serveur** (DAT §13). En-tête collant, `scope="col"`, `<caption>` (visible ou `sr-only`).
+- TanStack Table, **tri, filtres et pagination par le serveur** (DAT §13). En-tête non collant (il défile avec la page), `scope="col"`, `<caption>` (visible ou `sr-only`).
 - En-tête : `bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600 h-10`. Lignes `h-14`, `divide-y divide-slate-100`, survol `bg-slate-50`.
 - Colonnes : référence en mono `text-brand-700` cliquable ; montants **alignés à droite** en mono ; état en pastille (§6.6) ; actions à droite (`text-end`), icônes avec `aria-label`.
 - Ligne extensible (lot → colis, capture [a-04](screens/pro-sender/a-04-flux-entrant.png)) : bouton `aria-expanded`, chevron qui pivote, sous-tableau sur fond `slate-50`.

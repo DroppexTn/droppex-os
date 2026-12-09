@@ -6,10 +6,7 @@ function Table({
   containerClassName,
   ...props
 }: React.ComponentProps<'table'> & {
-  /**
-   * Classes du conteneur (défilement horizontal par défaut). Un en-tête collant à la fenêtre demande
-   * `overflow-visible` : un conteneur qui défile devient sa référence et le décale.
-   */
+  /** Classes du conteneur (défilement horizontal par défaut). */
   containerClassName?: string;
 }) {
   return (

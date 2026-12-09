@@ -79,7 +79,7 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 - Thème UI : `cn()` vient du paquet `cn` (shadcn-ui/cn) et non de clsx + tailwind-merge comme dans le guide.
 - Les autres paquets partagés (`contracts`, `domain`, `config`), `.claude/rules`, `agents`, hooks, les skills propres au projet et Maestro (tests mobiles de `e2e/`, DAT §17) n'existent pas encore ; `infra/` n'a pas encore le Compose de production.
 - Le client d'API est généré depuis l'export OpenAPI de l'API (`packages/api-client/openapi.json`) et non depuis `packages/contracts`, qui n'existe pas encore.
-- Catalogue des fonctions de droits et rôles livrés dans `apps/api/src/modules/identity/public/` et non dans `packages/contracts/permissions` (DAT §10) ; colonnes ajoutées au DAT §7 (`users.auth_version`, `users.mfa_enabled`, `users.display_name`, `roles.code`, `roles.mfa_required`).
+- Catalogue des fonctions de droits et rôles livrés dans `apps/api/src/modules/identity/public/` et non dans `packages/contracts/permissions` (DAT §10) ; colonnes ajoutées au DAT §7 (`users.auth_version`, `users.mfa_enabled`, `users.display_name`, `roles.code`, `roles.mfa_required`). 2FA réglée sur le compte seulement, proposée à la création selon la sensibilité des rôles (`roles.mfa_required`, lecture seule ; décision n° 55).
 - Connexion par matricule absente (question n° 31). Comptes, rôles et droits gérés par l'API `/admin` (décision n° 50, fonction `access`, écrans du back-office sous `/admin`) ; comptes de départ créés par le seed (`admin@droppex.com` et un compte par rôle du personnel, mot de passe `Admin123??`, décision n° 41) ou par `user:create`.
 
 ## Commandes

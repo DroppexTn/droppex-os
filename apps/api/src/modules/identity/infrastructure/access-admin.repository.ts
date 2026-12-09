@@ -6,7 +6,7 @@ import {
 } from '../../../core/database/transactions.js';
 import { Errors } from '../../../core/errors/domain-error.js';
 import type { ScopeContext } from '../../../core/scope/scope.js';
-import type { Locale, MfaPolicy, Prisma, UserStatus } from '../../../generated/prisma/client.js';
+import type { Locale, Prisma, UserStatus } from '../../../generated/prisma/client.js';
 import {
   MANAGED_AUDIENCES,
   type ManagedAudience,
@@ -140,7 +140,7 @@ export class AccessAdminRepository {
     displayName: string;
     passwordHash: string;
     locale: Locale;
-    mfaPolicy: MfaPolicy;
+    mfaEnabled: boolean;
     createdBy: string;
     roleIds: readonly string[];
     scopes: readonly UserScopeRow[];
@@ -242,7 +242,6 @@ export class AccessAdminRepository {
   createRole(data: {
     name: string;
     audience: ManagedAudience;
-    mfaRequired: boolean;
     permissions: Readonly<Record<string, PermissionLevel>>;
   }): Promise<AdminRoleRow> {
     const { permissions, ...role } = data;
@@ -258,11 +257,7 @@ export class AccessAdminRepository {
     });
   }
 
-  async updateRole(
-    id: string,
-    version: number,
-    data: { name?: string; mfaRequired?: boolean },
-  ): Promise<void> {
+  async updateRole(id: string, version: number, data: { name?: string }): Promise<void> {
     const { count } = await this.db.role.updateMany({
       where: { id, version },
       data: { ...data, version: { increment: 1 } },
@@ -287,13 +282,6 @@ export class AccessAdminRepository {
   async deleteRole(id: string, version: number): Promise<void> {
     const { count } = await this.db.role.deleteMany({ where: { id, version } });
     if (count === 0) throw Errors.versionConflict();
-  }
-
-  /** Titulaires qui suivent leur rôle (`mfa_policy = ROLE`) et n'ont pas d'e-mail (décision n° 48). */
-  countHoldersWithoutEmail(roleId: string): Promise<number> {
-    return this.db.user.count({
-      where: { mfaPolicy: 'ROLE', email: null, roles: { some: { roleId } } },
-    });
   }
 
   /** Titulaires du rôle : leurs droits changent, leurs jetons d'accès sont refusés (DAT §10). */

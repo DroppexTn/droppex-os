@@ -62,11 +62,9 @@ export function RolesPage() {
         cell: (role) =>
           role.mfaRequired ? (
             <StatusPill tone="success" icon={<ShieldCheckIcon aria-hidden />}>
-              {t('roles.mfaRequired')}
+              {t('roles.sensitive')}
             </StatusPill>
-          ) : (
-            <span className="text-sm text-muted-foreground">{t('roles.mfaOptional')}</span>
-          ),
+          ) : null,
         hideBelow: 'xl',
       },
       {

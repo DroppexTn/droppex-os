@@ -74,29 +74,14 @@
     "description": "A code is sent by email at each sign-in.",
     "on": "On",
     "off": "Off",
-    "policyLabel": "2FA policy",
-    "policies": {
-      "ROLE": {
-        "label": "Follow roles",
-        "help": "On if one of the account’s roles requires it."
-      },
-      "ENABLED": {
-        "label": "Always on",
-        "help": "Required even if no role requires it."
-      },
-      "DISABLED": {
-        "label": "Off",
-        "help": "Never asked for this account."
-      }
-    },
-    "policySource": {
-      "ROLE": "from roles",
-      "ENABLED": "forced on the account",
-      "DISABLED": "turned off on the account"
-    },
+    "switchLabel": "2FA on",
+    "switchHelp": "A 6-digit code is sent by email at each sign-in.",
+    "proposed": "Suggested: one of the chosen roles is sensitive.",
+    "notProposed": "No sensitive role chosen: not suggested by default.",
+    "enableImpact": "The account will be signed out and will enter a code at its next sign-in.",
     "disableLocked": "Requires Approve level",
     "disableWarning": {
-      "title": "A role of this account requires 2FA",
+      "title": "A role of this account is sensitive",
       "description": "This account will no longer receive a code at sign-in. Keep this for justified cases."
     }
   },
@@ -147,13 +132,13 @@
       "name": "Name",
       "kind": "Type",
       "audience": "Accounts",
-      "mfa": "2FA",
+      "mfa": "Sensitive",
       "rights": "Permissions",
       "holders": "Holders"
     },
-    "mfaRequired": "Required",
-    "mfaOptional": "Optional",
-    "mfaRequiredShort": "2FA required",
+    "sensitive": "Sensitive",
+    "sensitiveBadge": "Sensitive role",
+    "sensitiveHelp": "2FA is suggested by default when creating accounts that get this role. It is then set on each account.",
     "holdersLink_one": "See the account holding role {{name}}",
     "holdersLink_other": "See the {{count}} accounts holding role {{name}}",
     "summary_one": "Permissions granted: {{rights}} · {{count}} holder",
@@ -169,7 +154,7 @@
     "backToList": "Back to roles",
     "superAdmin": {
       "title": "Super Admin role",
-      "description": "Its permissions are complete and cannot be changed. The name and 2FA can still be edited.",
+      "description": "Its permissions are complete and cannot be changed. The name can still be edited.",
       "short": "Complete permissions, not editable."
     },
     "beyondMe": {
@@ -192,11 +177,6 @@
       "title": "Delete this role?",
       "description": "Role “{{name}}” will be permanently deleted."
     },
-    "mfaConfirm": {
-      "title": "Require 2FA?",
-      "description_one": "The holder of role “{{name}}” will be signed out and will enter a code at the next sign-in.",
-      "description_other": "The {{count}} holders of role “{{name}}” will be signed out and will enter a code at their next sign-in."
-    },
     "exceedsOwnRights": "Permissions above your own",
     "noneForAudience": "No role for this account type",
     "form": {
@@ -208,10 +188,6 @@
         "STAFF": "Head office, branches and depot stations",
         "DRIVER": "Driver app"
       },
-      "mfaRequired": "Require 2FA",
-      "mfaRequiredHelp": "Holders receive a code by email at each sign-in.",
-      "mfaEnableImpact_one": "{{count}} holder will be signed out",
-      "mfaEnableImpact_other": "{{count}} holders will be signed out",
       "permissions": "Permissions",
       "permissionsHelp": "Level of each feature: Hidden, Read, Edit or Approve."
     }

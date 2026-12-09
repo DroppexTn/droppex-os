@@ -21,8 +21,7 @@ interface AdminUser {
   id: string;
   version: number;
   status: string;
-  mfaPolicy: string;
-  mfaRequired: boolean;
+  mfaEnabled: boolean;
   email: string | null;
   roles: { id: string; code: string | null }[];
   scopes: { scopeType: string; scopeId: string | null }[];
@@ -124,8 +123,7 @@ describe('décision n° 50 : comptes', () => {
     expect(created.body).toMatchObject({
       email: address,
       status: 'ACTIVE',
-      mfaPolicy: 'ROLE',
-      mfaRequired: false,
+      mfaEnabled: false,
       roles: [{ code: 'MAGASINIER' }],
       scopes: [{ scopeType: 'BRANCH', scopeId: branchA }],
       permissions: { 'ops.dock': 'WRITE' },
@@ -140,17 +138,54 @@ describe('décision n° 50 : comptes', () => {
     });
     expect(audit.actorUserId).toBe(superAdmin.id);
     expect(JSON.stringify(audit.after)).not.toContain(address);
-    expect(audit.after).toMatchObject({ hasEmail: true, hasPhone: false, mfa: 'ROLE' });
+    expect(audit.after).toMatchObject({
+      hasEmail: true,
+      hasPhone: false,
+      mfaEnabled: false,
+      mfaProposed: false,
+    });
   });
 
-  it('décision n° 49 : compte créé avec double authentification activée → code demandé', async () => {
+  it('décision n° 55 : 2FA activée à la création → code demandé', async () => {
     const address = email();
-    const created = await createViaApi({ email: address, mfaPolicy: 'ENABLED' });
-    expect(created.body.mfaRequired).toBe(true);
+    const created = await createViaApi({ email: address, mfaEnabled: true });
+    expect(created.body.mfaEnabled).toBe(true);
     const response = await call(api, 'POST', '/auth/login', {
       body: { identifier: address, password: PASSWORD },
     });
     expect(response.body).toMatchObject({ status: 'MFA_REQUIRED', channel: 'email' });
+  });
+
+  it('décision n° 55 : sans choix, la 2FA suit la sensibilité des rôles ; un choix explicite l’emporte', async () => {
+    const sensitive = await createViaApi({
+      roleIds: [await roleId('FINANCE')],
+      scopes: [{ scopeType: 'GLOBAL' }],
+    });
+    expect(sensitive.status, JSON.stringify(sensitive.body)).toBe(201);
+    expect(sensitive.body.mfaEnabled).toBe(true);
+
+    expect((await createViaApi({})).body.mfaEnabled).toBe(false);
+
+    const optedOut = await createViaApi({
+      roleIds: [await roleId('FINANCE')],
+      scopes: [{ scopeType: 'GLOBAL' }],
+      mfaEnabled: false,
+    });
+    expect(optedOut.body.mfaEnabled).toBe(false);
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'identity.user.created', targetId: optedOut.body.id },
+    });
+    expect(audit.after).toMatchObject({ mfaEnabled: false, mfaProposed: true });
+  });
+
+  it('décision n° 55 : changer les rôles d’un compte ne change pas sa 2FA', async () => {
+    const created = await createViaApi({});
+    const updated = await call<AdminUser>(api, 'PUT', `/admin/users/${created.body.id}/roles`, {
+      token: superAdmin.token,
+      body: { version: created.body.version, roleIds: [await roleId('FINANCE')] },
+    });
+    expect(updated.status, JSON.stringify(updated.body)).toBe(200);
+    expect(updated.body).toMatchObject({ mfaEnabled: false, roles: [{ code: 'FINANCE' }] });
   });
 
   it('refuse un identifiant déjà pris, un compte sans e-mail à double authentification, un mot de passe faible', async () => {
@@ -163,7 +198,7 @@ describe('décision n° 50 : comptes', () => {
     const phoneOnly = await createViaApi({
       email: undefined,
       phone: '22 123 456',
-      mfaPolicy: 'ENABLED',
+      mfaEnabled: true,
     });
     expect(phoneOnly.status).toBe(422);
     expect(phoneOnly.body).toMatchObject({ code: 'MFA_EMAIL_REQUIRED' });
@@ -398,29 +433,36 @@ describe('décision n° 50 : garde-fous', () => {
     expect(allowed.status).toBe(200);
   });
 
-  it('(4) désactiver la double authentification demande Validation', async () => {
+  it('(4) désactiver la 2FA d’un compte demande Validation', async () => {
     const actor = await actorWith({ access: 'WRITE', 'ops.dock': 'WRITE' }, { global: true });
     // Cible aux droits inférieurs à ceux de l'auteur (garde-fou 1)
     const weaker = await customRole({ 'ops.dock': 'READ' });
     const target = await createUser(api, { roles: [weaker.code], scope: { branchIds: [branchA] } });
-    const refused = await call(api, 'PUT', `/admin/users/${target.id}/mfa-policy`, {
+    const refused = await call(api, 'PUT', `/admin/users/${target.id}/mfa`, {
       token: actor.token,
-      body: { version: 1, mfaPolicy: 'DISABLED' },
+      body: { version: 1, mfaEnabled: false },
     });
     expect(refused.status).toBe(403);
     expect(refused.body).toMatchObject({ code: 'MFA_DISABLE_REQUIRES_APPROVAL' });
 
-    const enabled = await call<AdminUser>(api, 'PUT', `/admin/users/${target.id}/mfa-policy`, {
+    const enabled = await call<AdminUser>(api, 'PUT', `/admin/users/${target.id}/mfa`, {
       token: actor.token,
-      body: { version: 1, mfaPolicy: 'ENABLED' },
+      body: { version: 1, mfaEnabled: true },
     });
-    expect(enabled.body).toMatchObject({ mfaPolicy: 'ENABLED', mfaRequired: true });
+    expect(enabled.body).toMatchObject({ mfaEnabled: true });
 
-    const approved = await call<AdminUser>(api, 'PUT', `/admin/users/${target.id}/mfa-policy`, {
+    const approved = await call<AdminUser>(api, 'PUT', `/admin/users/${target.id}/mfa`, {
       token: superAdmin.token,
-      body: { version: enabled.body.version, mfaPolicy: 'DISABLED' },
+      body: { version: enabled.body.version, mfaEnabled: false },
     });
-    expect(approved.body).toMatchObject({ mfaPolicy: 'DISABLED', mfaRequired: false });
+    expect(approved.body).toMatchObject({ mfaEnabled: false });
+    const audits = await api.prisma.auditLog.findMany({
+      where: { action: 'identity.user.mfa_changed', targetId: target.id },
+    });
+    expect(audits).toHaveLength(2);
+    expect(audits.map((a) => a.after)).toEqual(
+      expect.arrayContaining([{ mfaEnabled: true }, { mfaEnabled: false }]),
+    );
   });
 });
 
@@ -486,6 +528,33 @@ describe('décision n° 50 : rôles', () => {
       body: { version: superAdminRole.version, permissions: { finance: 'READ' } },
     });
     expect(locked.body).toMatchObject({ code: 'ROLE_LOCKED' });
+  });
+
+  it('décision n° 55 : la sensibilité d’un rôle (2FA proposée) ne se règle pas par l’API', async () => {
+    const created = await call<{ mfaRequired?: boolean; code?: string }>(
+      api,
+      'POST',
+      '/admin/roles',
+      {
+        token: superAdmin.token,
+        body: { name: 'Rôle sensible ?', audience: 'STAFF', mfaRequired: true },
+      },
+    );
+    expect(created.status).toBe(400);
+    expect(created.body).toMatchObject({ code: 'VALIDATION_FAILED' });
+
+    const finance = await api.prisma.role.findUniqueOrThrow({ where: { code: 'FINANCE' } });
+    const updated = await call(api, 'PATCH', `/admin/roles/${finance.id}`, {
+      token: superAdmin.token,
+      body: { version: finance.version, mfaRequired: false },
+    });
+    expect(updated.status).toBe(400);
+    expect(updated.body).toMatchObject({ code: 'VALIDATION_FAILED' });
+
+    const read = await call<{ mfaRequired: boolean }>(api, 'GET', `/admin/roles/${finance.id}`, {
+      token: superAdmin.token,
+    });
+    expect(read.body.mfaRequired).toBe(true);
   });
 
   it('un rôle livré n’est jamais supprimé ; un rôle sans titulaire l’est', async () => {

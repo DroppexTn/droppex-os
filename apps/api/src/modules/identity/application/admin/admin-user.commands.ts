@@ -8,13 +8,13 @@ import type {
   AdminUserDto,
   CreateUserBody,
   ResetPasswordBody,
-  SetMfaPolicyBody,
+  SetMfaBody,
   SetUserRolesBody,
   SetUserScopesBody,
   UpdateUserBody,
 } from '../../api/admin.schemas.js';
 import { canDisableMfa } from '../../domain/access-guards.js';
-import { isMfaRequired } from '../../domain/mfa-policy.js';
+import { defaultMfaFor } from '../../domain/mfa-default.js';
 import {
   AccessAdminRepository,
   type AdminUserRow,
@@ -28,13 +28,6 @@ const roleRefs = (user: AdminUserRow) =>
   user.roles.map((ur) => ({ id: ur.role.id, code: ur.role.code }));
 const scopeRefs = (user: AdminUserRow) =>
   user.scopes.map((s) => ({ scopeType: s.scopeType, scopeId: s.scopeId }));
-const mfaOf = (user: AdminUserRow) => ({
-  mfa: user.mfaPolicy,
-  mfaRequired: isMfaRequired(
-    user.mfaPolicy,
-    user.roles.some((ur) => ur.role.mfaRequired),
-  ),
-});
 
 /**
  * Comptes du personnel et des livreurs (décision n° 50, DAT §8, §10) : création, profil, rôles,
@@ -53,8 +46,6 @@ export class AdminUserCommands {
   ) {}
 
   async create(actor: Principal, body: CreateUserBody): Promise<AdminUserDto> {
-    if (body.mfaPolicy === 'DISABLED' && !canDisableMfa(actor.permissions))
-      throw AccessErrors.mfaDisableNeedsApproval();
     const email = body.email ?? null;
     const phone = body.phone ?? null;
     await this.support.checkPassword(body.password, [email, phone]);
@@ -74,7 +65,9 @@ export class AdminUserCommands {
   ): Promise<AdminUserDto> {
     const roles = await this.support.rolesToGrant(actor, body.audience, body.roleIds);
     const scopes = await this.support.scopesToGrant(actor, body.scopes);
-    this.support.assertMfaReachable(email, body.mfaPolicy, roles);
+    // Décision n° 55 : choisie à la création, proposée selon la sensibilité des rôles
+    const mfaEnabled = body.mfaEnabled ?? defaultMfaFor(roles);
+    this.support.assertMfaReachable(email, mfaEnabled);
     if (await this.repository.identifierTaken({ email, phone }))
       throw AccessErrors.identifierTaken();
     const user = await this.repository
@@ -85,7 +78,7 @@ export class AdminUserCommands {
         displayName: body.displayName,
         passwordHash,
         locale: body.locale,
-        mfaPolicy: body.mfaPolicy,
+        mfaEnabled,
         createdBy: actor.userId,
         roleIds: roles.map((r) => r.id),
         scopes,
@@ -102,7 +95,8 @@ export class AdminUserCommands {
         audience: user.audience,
         roles: roleRefs(user),
         scopes: scopeRefs(user),
-        ...mfaOf(user),
+        mfaEnabled: user.mfaEnabled,
+        mfaProposed: defaultMfaFor(roles),
         hasEmail: email !== null,
         hasPhone: phone !== null,
       },
@@ -116,11 +110,7 @@ export class AdminUserCommands {
     const email = body.email === undefined ? user.email : body.email;
     const phone = body.phone === undefined ? user.phone : body.phone;
     if (!email && !phone) throw AccessErrors.identifierRequired();
-    this.support.assertMfaReachable(
-      email,
-      user.mfaPolicy,
-      user.roles.map((ur) => ur.role),
-    );
+    this.support.assertMfaReachable(email, user.mfaEnabled);
     if (await this.repository.identifierTaken({ email, phone }, userId))
       throw AccessErrors.identifierTaken();
     const changes = {
@@ -164,7 +154,7 @@ export class AdminUserCommands {
       user.audience as 'STAFF' | 'DRIVER',
       body.roleIds,
     );
-    this.support.assertMfaReachable(user.email, user.mfaPolicy, roles);
+    // La 2FA reste celle du compte : un changement de rôle ne la modifie pas (décision n° 55)
     await this.repository.updateUser(userId, body.version, {}, { cutRights: true });
     await this.repository.replaceRoles(
       userId,
@@ -214,48 +204,40 @@ export class AdminUserCommands {
   }
 
   /**
-   * Décision n° 49 et 50 : réglage de la double authentification ; DISABLED demande Validation. Quand
-   * elle devient exigée, les sessions sont coupées : la prochaine connexion demande le code.
+   * Décisions n° 50 et 55 : 2FA du compte, activée ou désactivée ; la désactiver demande Validation.
+   * Quand elle s'active, les sessions sont coupées : la prochaine connexion demande le code.
    */
-  async setMfaPolicy(
-    actor: Principal,
-    userId: string,
-    body: SetMfaPolicyBody,
-  ): Promise<AdminUserDto> {
-    if (body.mfaPolicy === 'DISABLED' && !canDisableMfa(actor.permissions))
+  async setMfa(actor: Principal, userId: string, body: SetMfaBody): Promise<AdminUserDto> {
+    if (!body.mfaEnabled && !canDisableMfa(actor.permissions))
       throw AccessErrors.mfaDisableNeedsApproval();
-    const { user, families } = await this.setMfaPolicyInTransaction(actor, userId, body);
+    const { user, families } = await this.setMfaInTransaction(actor, userId, body);
     await this.support.afterCommit([userId], families);
     return user;
   }
 
   @Transactional()
-  private async setMfaPolicyInTransaction(
+  private async setMfaInTransaction(
     actor: Principal,
     userId: string,
-    body: SetMfaPolicyBody,
+    body: SetMfaBody,
   ): Promise<{ user: AdminUserDto; families: string[] }> {
     const user = await this.support.manageableUser(actor, userId);
-    const roles = user.roles.map((ur) => ur.role);
-    this.support.assertMfaReachable(user.email, body.mfaPolicy, roles);
-    const before = mfaOf(user);
+    this.support.assertMfaReachable(user.email, body.mfaEnabled);
     await this.repository.updateUser(
       userId,
       body.version,
-      { mfaPolicy: body.mfaPolicy },
+      { mfaEnabled: body.mfaEnabled },
       { cutRights: true },
     );
-    const updated = await this.reload(userId);
-    const families =
-      !before.mfaRequired && updated.mfaRequired ? await this.revokeSessions(userId) : [];
+    const families = !user.mfaEnabled && body.mfaEnabled ? await this.revokeSessions(userId) : [];
     await this.audit.record({
-      action: 'identity.user.mfa_policy_changed',
+      action: 'identity.user.mfa_changed',
       targetType: 'user',
       targetId: userId,
-      before,
-      after: { mfa: updated.mfaPolicy, mfaRequired: updated.mfaRequired },
+      before: { mfaEnabled: user.mfaEnabled },
+      after: { mfaEnabled: body.mfaEnabled },
     });
-    return { user: updated, families };
+    return { user: await this.reload(userId), families };
   }
 
   /** Nouveau mot de passe donné par l'administrateur (politique appliquée) ; sessions coupées. */

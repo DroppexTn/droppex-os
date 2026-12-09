@@ -4,8 +4,8 @@
 //   pnpm --filter @droppex/api user:create --email a@b.tn --name "Nom" --role SUPER_ADMIN --scope GLOBAL
 //   pnpm --filter @droppex/api user:create --email c@d.tn --name "Nom" --role CHEF_DEPOT --scope BRANCH --branch SOUSSE
 //
-// 2FA (décision n° 49) : --mfa role (par défaut, selon le rôle), on ou off.
-// Le choix on / off est gardé même si le rôle change ensuite.
+// 2FA du compte (décision n° 55) : --mfa on ou off ; sans --mfa, activée si le rôle est sensible
+// (`roles.mfa_required` lu en base). Un changement de rôle ne la modifie pas ensuite.
 //
 // Le mot de passe est lu sur l'entrée standard (jamais en argument : il resterait dans l'historique).
 import { createInterface } from 'node:readline/promises';
@@ -14,7 +14,7 @@ import { hash } from '@node-rs/argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { normalizeEmail, normalizePhone } from '../modules/identity/domain/identifiers.js';
-import { isMfaRequired, type MfaPolicy } from '../modules/identity/domain/mfa-policy.js';
+import { defaultMfaFor } from '../modules/identity/domain/mfa-default.js';
 import { checkPassword } from '../modules/identity/domain/password-policy.js';
 import { SYSTEM_ROLES } from '../modules/identity/public/system-roles.js';
 import { IdentitySettings } from '../modules/identity/application/identity.settings.js';
@@ -27,11 +27,9 @@ const { values } = parseArgs({
     role: { type: 'string' },
     scope: { type: 'string' },
     branch: { type: 'string', multiple: true },
-    mfa: { type: 'string', default: 'role' },
+    mfa: { type: 'string' },
   },
 });
-
-const MFA_OPTIONS: Record<string, MfaPolicy> = { role: 'ROLE', on: 'ENABLED', off: 'DISABLED' };
 
 function fail(message: string): never {
   console.error(message);
@@ -44,17 +42,14 @@ if (!values.name) fail('--name obligatoire');
 const email = values.email ? normalizeEmail(values.email) : null;
 const phone = values.phone ? normalizePhone(values.phone) : null;
 if (!email && !phone) fail('--email ou --phone obligatoire (téléphone tunisien à 8 chiffres)');
-const mfaPolicy = MFA_OPTIONS[values.mfa] ?? fail('--mfa : role, on ou off');
-const mfaRequired = isMfaRequired(mfaPolicy, role.mfaRequired);
-// Le code de la 2FA part par e-mail (décision n° 48)
-if (mfaRequired && !email)
-  fail(
-    `--email obligatoire : 2FA ${mfaPolicy === 'ENABLED' ? 'activée' : `exigée par le rôle ${role.code}`} (code envoyé par e-mail)`,
-  );
-if (mfaPolicy === 'DISABLED' && role.mfaRequired)
-  console.error(
-    `Attention : 2FA désactivée pour le rôle ${role.code}, qui l’exige par défaut. Choix tracé dans l’audit.`,
-  );
+const mfaChoice =
+  values.mfa === undefined
+    ? undefined
+    : values.mfa === 'on'
+      ? true
+      : values.mfa === 'off'
+        ? false
+        : fail('--mfa : on ou off');
 const scope = values.scope ?? 'GLOBAL';
 if (scope !== 'GLOBAL' && scope !== 'BRANCH')
   fail('--scope : GLOBAL ou BRANCH (les autres viendront avec leurs modules)');
@@ -82,6 +77,15 @@ try {
 
   const savedRole = await prisma.role.findUnique({ where: { code: role.code } });
   if (!savedRole) fail('Rôle absent de la base : lancer `db:seed` d’abord');
+  // Sensibilité du rôle enregistré (lecture seule, décision n° 55)
+  const mfaProposed = defaultMfaFor([savedRole]);
+  const mfaEnabled = mfaChoice ?? mfaProposed;
+  // Le code de la 2FA part par e-mail (décision n° 48)
+  if (mfaEnabled && !email) fail('--email obligatoire : 2FA activée (code envoyé par e-mail)');
+  if (!mfaEnabled && mfaProposed)
+    console.error(
+      `Attention : 2FA désactivée pour le rôle sensible ${role.code}. Choix tracé dans l’audit.`,
+    );
   const branches =
     scope === 'BRANCH'
       ? await prisma.branch.findMany({ where: { code: { in: values.branch } } })
@@ -102,7 +106,7 @@ try {
           parallelism: 1,
         }),
         passwordChangedAt: new Date(),
-        mfaPolicy,
+        mfaEnabled,
         roles: { create: { roleId: savedRole.id } },
         scopes: {
           create:
@@ -121,8 +125,8 @@ try {
           role: role.code,
           scope,
           branches: branches.map((b) => b.code),
-          mfa: mfaPolicy,
-          mfaRequired,
+          mfaEnabled,
+          mfaProposed,
           via: 'cli',
         },
       },
@@ -130,7 +134,7 @@ try {
     return created;
   });
   console.log(
-    `Compte créé (${user.id}), rôle ${role.code} : 2FA ${mfaRequired ? 'active (code envoyé par e-mail à chaque connexion)' : 'inactive'}${mfaPolicy === 'ROLE' ? ', selon le rôle' : ', choisie à la création'}`,
+    `Compte créé (${user.id}), rôle ${role.code} : 2FA ${mfaEnabled ? 'activée (code envoyé par e-mail à chaque connexion)' : 'désactivée'}`,
   );
 } finally {
   await prisma.$disconnect();

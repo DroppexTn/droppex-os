@@ -25,7 +25,6 @@ export type Me = AuthProfile200;
 export type MeScope = AuthProfile200Scope;
 export type Audience = Me['audience'];
 export type Locale = Me['locale'];
-export type MfaPolicy = Me['mfaPolicy'];
 /** Niveaux de droit, du plus faible au plus fort (DAT §10) */
 export const PERMISSION_LEVELS = ['HIDDEN', 'READ', 'WRITE', 'APPROVE'] as const;
 export type PermissionLevel = (typeof PERMISSION_LEVELS)[number];

@@ -3,6 +3,7 @@ import { hash } from '@node-rs/argon2';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { parseDelay } from '../modules/geo/domain/delivery-delay.js';
 import { READABLE_CODE, toCode } from '../modules/geo/domain/geo.js';
+import { defaultMfaFor } from '../modules/identity/domain/mfa-default.js';
 import { FEATURE_KEYS } from '../modules/identity/public/permissions.js';
 import { SYSTEM_ROLES } from '../modules/identity/public/system-roles.js';
 
@@ -192,8 +193,8 @@ export function defaultEmail(roleCode: string): string {
 /**
  * Comptes par défaut (décision n° 41, risque accepté) : un Super Admin et un compte par rôle du
  * personnel, rattachés au hub de Sousse quand le rôle travaille sur une agence. Un compte existant
- * n'est **jamais** modifié : un mot de passe changé reste changé. Les rôles à double authentification
- * (Super Admin, Finance, RH, Gestionnaire Parc) l'enrôlent à la première connexion.
+ * n'est **jamais** modifié : un mot de passe changé reste changé. La 2FA est activée pour les rôles
+ * sensibles (Super Admin, Finance, RH, Gestionnaire Parc ; code envoyé par e-mail, décisions n° 48 et 55).
  */
 export async function seedDefaultUsers(prisma: PrismaClient, password: string): Promise<string[]> {
   const hub = await prisma.branch.findUniqueOrThrow({ where: { code: DEFAULT_BRANCH_CODE } });
@@ -225,6 +226,7 @@ export async function seedDefaultUsers(prisma: PrismaClient, password: string): 
           email,
           displayName: role.name,
           passwordHash,
+          mfaEnabled: defaultMfaFor([savedRole]),
           roles: { create: { roleId: savedRole.id } },
           scopes: { create: scopes },
         },

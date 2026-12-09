@@ -114,7 +114,7 @@ export function UsersPage() {
       {
         id: 'mfa',
         header: t('users.columns.mfa'),
-        cell: (user) => <MfaStatus required={user.mfaRequired} policy={user.mfaPolicy} />,
+        cell: (user) => <MfaStatus enabled={user.mfaEnabled} />,
         hideBelow: 'xl',
       },
       {

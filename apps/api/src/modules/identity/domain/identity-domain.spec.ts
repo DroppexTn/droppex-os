@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { effectiveScope, mergePermissions } from './effective-rights.js';
 import { normalizePhone, parseIdentifier } from './identifiers.js';
-import { isMfaRequired } from './mfa-policy.js';
+import { defaultMfaFor } from './mfa-default.js';
 import { checkPassword } from './password-policy.js';
 import { decideRefresh } from './refresh-rotation.js';
 
@@ -81,15 +81,14 @@ describe('identifiants de connexion', () => {
   });
 });
 
-describe('décision n° 49 : double authentification selon le rôle ou choisie à la création', () => {
+describe('décision n° 55 : 2FA proposée à la création selon la sensibilité des rôles', () => {
   it.each([
-    ['ROLE', true, true],
-    ['ROLE', false, false],
-    ['ENABLED', false, true],
-    ['ENABLED', true, true],
-    ['DISABLED', true, false],
-    ['DISABLED', false, false],
-  ] as const)('%s, rôle qui l’exige : %s → %s', (policy, roleRequires, expected) => {
-    expect(isMfaRequired(policy, roleRequires)).toBe(expected);
+    [[], false],
+    [[false], false],
+    [[false, false], false],
+    [[true], true],
+    [[false, true], true],
+  ] as const)('rôles sensibles %j → %s', (flags, expected) => {
+    expect(defaultMfaFor(flags.map((mfaRequired) => ({ mfaRequired })))).toBe(expected);
   });
 });

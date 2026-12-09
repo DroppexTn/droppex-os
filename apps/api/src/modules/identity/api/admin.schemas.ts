@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { PERMISSION_LEVELS } from '../../../core/auth/permission-level.js';
 import { MANAGED_AUDIENCES } from '../domain/access-guards.js';
 import { normalizePhone } from '../domain/identifiers.js';
-import { MFA_POLICIES } from '../domain/mfa-policy.js';
 import { PASSWORD_MAX_LENGTH } from '../domain/password-policy.js';
 import { LocaleSchema } from './identity.schemas.js';
 
@@ -75,6 +74,10 @@ export const RoleSchema = z.object({
   audience: AudienceSchema,
   /** Rôle livré : jamais supprimé (décision n° 50) */
   isSystem: z.boolean(),
+  /**
+   * Rôle sensible : 2FA proposée par défaut à la création d'un compte (décision n° 55). Lecture seule,
+   * fixée par le catalogue des rôles livrés ; un rôle personnalisé n'est pas sensible.
+   */
   mfaRequired: z.boolean(),
   /** Nombre de comptes qui portent ce rôle */
   holders: z.number().int(),
@@ -87,7 +90,6 @@ export type RoleDto = z.infer<typeof RoleSchema>;
 export const CreateRoleBodySchema = z.strictObject({
   name: DisplayNameSchema,
   audience: AudienceSchema,
-  mfaRequired: z.boolean().default(false),
   permissions: PermissionsInputSchema.default({}),
 });
 export type CreateRoleBody = z.infer<typeof CreateRoleBodySchema>;
@@ -95,7 +97,6 @@ export type CreateRoleBody = z.infer<typeof CreateRoleBodySchema>;
 export const UpdateRoleBodySchema = z.strictObject({
   version,
   name: DisplayNameSchema.optional(),
-  mfaRequired: z.boolean().optional(),
   /** Seulement les fonctions à changer */
   permissions: PermissionsInputSchema.optional(),
 });
@@ -124,10 +125,8 @@ export const AdminUserSchema = z.object({
   phone: z.string().nullable(),
   status: z.enum(['ACTIVE', 'DISABLED']),
   locale: LocaleSchema,
-  /** Réglage du compte (décision n° 49) */
-  mfaPolicy: z.enum(MFA_POLICIES),
-  /** Double authentification effective (réglage du compte ou rôles) */
-  mfaRequired: z.boolean(),
+  /** 2FA du compte : code envoyé par e-mail à chaque connexion (décisions n° 48 et 55) */
+  mfaEnabled: z.boolean(),
   roles: z.array(z.object({ id: z.uuid(), code: z.string().nullable(), name: z.string() })),
   scopes: z.array(z.object({ scopeType: ScopeTypeSchema, scopeId: z.uuid().nullable() })),
   /** Droits effectifs : niveau le plus fort de tous ses rôles (DAT §10) */
@@ -155,8 +154,11 @@ export const CreateUserBodySchema = z
     locale: LocaleSchema.default('fr'),
     roleIds: z.array(z.uuid()).min(1).max(20),
     scopes: ScopesInputSchema,
-    /** Décision n° 49 : selon le rôle (par défaut), activée ou désactivée */
-    mfaPolicy: z.enum(MFA_POLICIES).default('ROLE'),
+    /**
+     * 2FA du compte (décision n° 55) ; absente : activée si un des rôles est sensible (`mfaRequired`).
+     * Un changement de rôle ne la modifie pas ensuite.
+     */
+    mfaEnabled: z.boolean().optional(),
   })
   .refine((body) => body.email !== undefined || body.phone !== undefined, {
     message: 'E-mail ou téléphone obligatoire',
@@ -184,11 +186,8 @@ export type SetUserRolesBody = z.infer<typeof SetUserRolesBodySchema>;
 export const SetUserScopesBodySchema = z.strictObject({ version, scopes: ScopesInputSchema });
 export type SetUserScopesBody = z.infer<typeof SetUserScopesBodySchema>;
 
-export const SetMfaPolicyBodySchema = z.strictObject({
-  version,
-  mfaPolicy: z.enum(MFA_POLICIES),
-});
-export type SetMfaPolicyBody = z.infer<typeof SetMfaPolicyBodySchema>;
+export const SetMfaBodySchema = z.strictObject({ version, mfaEnabled: z.boolean() });
+export type SetMfaBody = z.infer<typeof SetMfaBodySchema>;
 
 export const ResetPasswordBodySchema = z.strictObject({ version, password: PasswordSchema });
 export type ResetPasswordBody = z.infer<typeof ResetPasswordBodySchema>;

@@ -36,6 +36,8 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await page.getByRole('textbox', { name: 'E-mail' }).fill(email);
   await page.getByRole('textbox', { name: 'Mot de passe provisoire' }).fill(E2E_PASSWORD);
   await page.getByRole('checkbox', { name: /^Chef Dépôt/ }).check();
+  // Décision n° 55 : rôle non sensible, 2FA non proposée
+  await expect(page.getByRole('switch', { name: '2FA activée' })).not.toBeChecked();
   await page.getByRole('radio', { name: /^Agences/ }).check();
   await page.getByRole('combobox', { name: 'Choisir les agences' }).click();
   await page.getByRole('option', { name: /Sousse/ }).click();
@@ -63,10 +65,11 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await expectScreen(page, renamed);
   await capture(page, testInfo, '23-compte-acces');
 
-  // Sécurité : 2FA forcée, sessions, désactivation puis réactivation
+  // Sécurité : 2FA activée sur le compte, sessions, désactivation puis réactivation
   await page.getByRole('tab', { name: 'Sécurité' }).click();
   await expect(page).toHaveURL(/tab=security/);
-  await page.getByRole('radio', { name: /^Toujours activée/ }).check();
+  await page.getByRole('switch', { name: '2FA activée' }).click();
+  await expect(page.getByText('Le compte sera déconnecté', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Enregistrer' }).first().click();
   await expectToast(page, '2FA enregistrée');
 

@@ -14,7 +14,6 @@ import {
   SUPER_ADMIN_ROLE,
 } from '../../domain/access-guards.js';
 import { mergePermissions, type UserScopeRow } from '../../domain/effective-rights.js';
-import { isMfaRequired, type MfaPolicy } from '../../domain/mfa-policy.js';
 import { checkPassword } from '../../domain/password-policy.js';
 import {
   AccessAdminRepository,
@@ -39,11 +38,7 @@ export function toAdminUserDto(user: AdminUserRow): AdminUserDto {
     phone: user.phone,
     status: user.status,
     locale: user.locale,
-    mfaPolicy: user.mfaPolicy,
-    mfaRequired: isMfaRequired(
-      user.mfaPolicy,
-      roles.some((r) => r.mfaRequired),
-    ),
+    mfaEnabled: user.mfaEnabled,
     roles: roles.map((r) => ({ id: r.id, code: r.code, name: r.name })),
     scopes: user.scopes.map((s) => ({ scopeType: s.scopeType, scopeId: s.scopeId })),
     permissions: { ...rightsOfRoles(roles) },
@@ -128,20 +123,9 @@ export class AccessAdminSupport {
     return rows;
   }
 
-  /** Décision n° 48 : sans e-mail, pas de code de connexion ; refusé si la double authentification s'applique. */
-  assertMfaReachable(
-    email: string | null,
-    policy: MfaPolicy,
-    roles: readonly { mfaRequired: boolean }[],
-  ): void {
-    if (
-      !email &&
-      isMfaRequired(
-        policy,
-        roles.some((r) => r.mfaRequired),
-      )
-    )
-      throw AccessErrors.mfaEmailRequired();
+  /** Décision n° 48 : sans e-mail, pas de code de connexion ; refusé si la 2FA du compte est activée. */
+  assertMfaReachable(email: string | null, mfaEnabled: boolean): void {
+    if (!email && mfaEnabled) throw AccessErrors.mfaEmailRequired();
   }
 
   /** Garde-fou (3), appelé dans la transaction **après** le changement. */

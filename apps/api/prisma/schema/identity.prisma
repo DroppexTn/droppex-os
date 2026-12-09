@@ -28,16 +28,6 @@ enum Locale {
   @@schema("identity")
 }
 
-/// Double authentification d'un compte (décision n° 49) : selon ses rôles (`mfa_required`), ou choix
-/// fait à la création, gardé même si le rôle change
-enum MfaPolicy {
-  ROLE
-  ENABLED
-  DISABLED
-
-  @@schema("identity")
-}
-
 /// Niveaux de droit (DAT §10, §17.6) : HIDDEN < READ < WRITE < APPROVE
 enum PermissionLevel {
   HIDDEN
@@ -76,8 +66,9 @@ model User {
   locale            Locale       @default(fr)
   // Pas de `mfa_secret_enc` (DAT §7) : la double authentification se fait par code envoyé par e-mail,
   // gardé dans Redis le temps du défi (décision n° 48)
-  /// Écart au DAT §7 : double authentification selon le rôle (par défaut), activée ou désactivée (décision n° 49)
-  mfaPolicy         MfaPolicy    @default(ROLE) @map("mfa_policy")
+  /// Écart au DAT §7 : 2FA du compte, choisie à la création (proposée selon la sensibilité des rôles) puis
+  /// réglable sur le compte ; un changement de rôle ne la modifie pas (décision n° 55)
+  mfaEnabled        Boolean      @default(false) @map("mfa_enabled")
   /// Écart au DAT §7 : version d'autorisation, incrémentée quand un rôle, un périmètre, le mot de passe
   /// ou le statut change ; portée par le jeton d'accès, elle le rend invalide immédiatement (DAT §10)
   authVersion       Int          @default(1) @map("auth_version")
@@ -102,7 +93,8 @@ model Role {
   name        String
   audience    UserAudience
   isSystem    Boolean          @default(false) @map("is_system")
-  /// Écart au DAT §7 : double authentification obligatoire pour ce rôle (DAT §10)
+  /// Écart au DAT §7 : rôle sensible, 2FA proposée par défaut à la création d'un compte (décision n° 55) ;
+  /// lecture seule, fixée à la création du rôle livré (catalogue, DAT §10, décision n° 41)
   mfaRequired Boolean          @default(false) @map("mfa_required")
   /// Rôle créé par un gérant Pro (étape 5)
   accountId   String?          @map("account_id") @db.Uuid

@@ -25,6 +25,8 @@ test('créer un rôle personnalisé, modifier sa matrice puis le supprimer', asy
   await page.getByRole('link', { name: 'Nouveau rôle' }).click();
   await expectScreen(page, 'Nouveau rôle');
   await page.getByRole('textbox', { name: 'Nom du rôle' }).fill(roleName);
+  // Décision n° 55 : la 2FA ne se règle plus sur le rôle
+  await expect(page.getByRole('switch')).toHaveCount(0);
   await page
     .getByRole('radiogroup', { name: DOCK })
     .getByRole('radio', { name: 'Lecture' })
@@ -66,5 +68,8 @@ test('Super Admin : droits complets et verrouillés', async ({ page }, testInfo)
   await expect(page.getByText('Rôle Super Admin')).toBeVisible();
   await expect(page.getByRole('radiogroup', { name: DOCK })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Supprimer le rôle' })).toHaveCount(0);
+  // Décision n° 55 : rôle sensible en lecture seule, pas de réglage de la 2FA sur le rôle
+  await expect(page.getByText('Rôle sensible', { exact: true })).toBeVisible();
+  await expect(page.getByRole('switch')).toHaveCount(0);
   await capture(page, testInfo, '32-role-super-admin');
 });

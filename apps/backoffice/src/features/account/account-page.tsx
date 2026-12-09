@@ -95,7 +95,7 @@ function IdentityCard() {
             <ScopeSummary scope={me.scope} />
           </Row>
           <Row label={t('identity.mfa')}>
-            <MfaStatus required={me.mfaRequired} policy={me.mfaPolicy} />
+            <MfaStatus enabled={me.mfaRequired} />
           </Row>
         </dl>
       </CardContent>

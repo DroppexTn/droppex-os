@@ -31,7 +31,7 @@ import { SubmitButton } from '@/shared/components/submit-button';
 import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
 import { rolesForAudience, toScopes, type ScopeValue } from './access-rules';
-import { MfaPolicyPicker } from './mfa-policy-picker';
+import { MfaSwitch } from './mfa-switch';
 import { PhoneInput } from './phone-input';
 import { RolePicker } from './role-picker';
 import { ScopeEditor } from './scope-editor';
@@ -86,7 +86,8 @@ export function UserCreatePage() {
             mode: z.enum(['GLOBAL', 'BRANCH', 'SELF']),
             branchIds: z.array(z.string()),
           }),
-          mfaPolicy: z.enum(['ROLE', 'ENABLED', 'DISABLED']),
+          /** Décision n° 55 : null tant que l'interrupteur n'a pas été touché (suit la proposition) */
+          mfaEnabled: z.boolean().nullable(),
         })
         .superRefine((values, ctx) => {
           // Décision n° 50 : un compte a un e-mail ou un téléphone
@@ -117,7 +118,7 @@ export function UserCreatePage() {
       locale: 'fr',
       roleIds: [],
       scope: { mode: 'BRANCH', branchIds: [] },
-      mfaPolicy: 'ROLE',
+      mfaEnabled: null,
     },
   });
   const { errors, isSubmitting, isDirty } = form.formState;
@@ -130,7 +131,10 @@ export function UserCreatePage() {
   const audience = useWatch({ control: form.control, name: 'audience' });
   const roleIds = useWatch({ control: form.control, name: 'roleIds' });
   const audienceRoles = rolesForAudience(roles.data, audience);
-  const roleRequiresMfa = audienceRoles.some((r) => roleIds.includes(r.id) && r.mfaRequired);
+  // Décision n° 55 : 2FA proposée si un des rôles choisis est sensible, jusqu'à un choix explicite
+  const mfaProposed = audienceRoles.some((r) => roleIds.includes(r.id) && r.mfaRequired);
+  const mfaChoice = useWatch({ control: form.control, name: 'mfaEnabled' });
+  const mfaEnabled = mfaChoice ?? mfaProposed;
 
   const submit = form.handleSubmit(async (values) => {
     setError(null);
@@ -144,7 +148,7 @@ export function UserCreatePage() {
         locale: values.locale,
         roleIds: values.roleIds,
         scopes: toScopes(values.scope as ScopeValue),
-        mfaPolicy: values.mfaPolicy,
+        mfaEnabled: values.mfaEnabled ?? mfaProposed,
       });
       await invalidatePaths(queryClient, API_PATHS.users, API_PATHS.roles);
       toast.success(t('users.created', { name: user.displayName }));
@@ -336,12 +340,12 @@ export function UserCreatePage() {
         <FormSection title={t('mfa.title')} description={t('mfa.description')}>
           <Controller
             control={form.control}
-            name="mfaPolicy"
+            name="mfaEnabled"
             render={({ field }) => (
-              <MfaPolicyPicker
-                value={field.value}
-                onChange={field.onChange}
-                roleRequiresMfa={roleRequiresMfa}
+              <MfaSwitch
+                checked={mfaEnabled}
+                onCheckedChange={field.onChange}
+                proposed={mfaProposed}
               />
             )}
           />

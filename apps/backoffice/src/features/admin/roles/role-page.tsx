@@ -14,9 +14,7 @@ import { AdminRolesCreateBody } from '@droppex/api-client/zod';
 import { Alert, AlertDescription, AlertTitle } from '@droppex/ui/components/alert';
 import { Button } from '@droppex/ui/components/button';
 import { Input } from '@droppex/ui/components/input';
-import { Label } from '@droppex/ui/components/label';
 import { RadioGroup, RadioGroupItem } from '@droppex/ui/components/radio-group';
-import { Switch } from '@droppex/ui/components/switch';
 import { cn } from '@droppex/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -26,7 +24,6 @@ import {
   ShieldOffIcon,
   ShieldCheckIcon,
   Trash2Icon,
-  TriangleAlertIcon,
   TruckIcon,
   UserRoundIcon,
 } from 'lucide-react';
@@ -73,7 +70,7 @@ export function RoleCreatePage() {
   return <RoleEditor catalogue={catalogue.data.features} />;
 }
 
-/** Rôle existant : nom, double authentification, matrice des droits, suppression. */
+/** Rôle existant : nom, matrice des droits, suppression ; sensibilité en lecture seule (décision n° 55). */
 export function RoleEditPage() {
   const { t } = useTranslation('access');
   const { id = '' } = useParams();
@@ -120,11 +117,10 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
   const [name, setName] = useState(role?.name ?? '');
   const [nameError, setNameError] = useState<string>();
   const [audience, setAudience] = useState<Audience>(role?.audience ?? 'STAFF');
-  const [mfaRequired, setMfaRequired] = useState(role?.mfaRequired ?? false);
   const [draft, setDraft] = useState<PermissionMap>(initialPermissions);
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
-  const [confirm, setConfirm] = useState<'mfa' | 'delete' | null>(null);
+  const [confirm, setConfirm] = useState<'delete' | null>(null);
   // Navigation après création ou suppression, une fois le garde de saisie levé
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
 
@@ -138,10 +134,8 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
   const changed = new Set(Object.keys(diff));
   const trimmedName = name.trim();
   const nameChanged = trimmedName !== (role?.name ?? '');
-  const mfaChanged = mfaRequired !== (role?.mfaRequired ?? false);
-  const changeCount = changed.size + (nameChanged ? 1 : 0) + (mfaChanged ? 1 : 0);
+  const changeCount = changed.size + (nameChanged ? 1 : 0);
   const dirty = changeCount > 0 && leaveTo === null;
-  const enablesMfa = Boolean(role) && mfaChanged && mfaRequired;
 
   useEffect(() => {
     if (leaveTo) void navigate(leaveTo, { replace: true });
@@ -153,7 +147,6 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
   const reset = () => {
     setName(role?.name ?? '');
     setNameError(undefined);
-    setMfaRequired(role?.mfaRequired ?? false);
     setDraft(initialPermissions);
     setError(null);
   };
@@ -176,7 +169,6 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
         const created = await adminRolesCreate({
           name: trimmedName,
           audience,
-          mfaRequired,
           permissions: granted,
         });
         await invalidatePaths(queryClient, API_PATHS.roles);
@@ -187,7 +179,6 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
       const updated = await adminRolesUpdate(role.id, {
         version: role.version,
         ...(nameChanged ? { name: trimmedName } : {}),
-        ...(mfaChanged ? { mfaRequired } : {}),
         ...(changed.size > 0 ? { permissions: diff } : {}),
       });
       queryClient.setQueryData(getAdminRolesGetQueryKey(role.id), updated);
@@ -206,10 +197,6 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
 
   const submit = () => {
     if (!validateName()) return;
-    if (enablesMfa && role && role.holders > 0) {
-      setConfirm('mfa');
-      return;
-    }
     void save();
   };
 
@@ -232,6 +219,11 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
                 <StatusPill tone="brand">{t('roles.custom')}</StatusPill>
               )}
               <AudiencePill audience={role.audience} />
+              {role.mfaRequired && (
+                <StatusPill tone="success" icon={<ShieldCheckIcon aria-hidden />}>
+                  {t('roles.sensitive')}
+                </StatusPill>
+              )}
               {role.code && (
                 <CodeText className="text-xs text-muted-foreground">{role.code}</CodeText>
               )}
@@ -367,30 +359,16 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
               <p className="text-xs text-muted-foreground">{t('roles.form.audienceFixed')}</p>
             </fieldset>
           )}
-          <div className="flex items-start justify-between gap-4 rounded-xl border p-4">
-            <div className="space-y-1">
-              <Label
-                htmlFor={`${audienceId}-mfa`}
-                className="flex items-center gap-1.5 text-sm font-medium"
-              >
-                <ShieldCheckIcon className="size-4 text-muted-foreground" aria-hidden />
-                {t('roles.form.mfaRequired')}
-              </Label>
-              <p className="text-xs text-muted-foreground">{t('roles.form.mfaRequiredHelp')}</p>
-              {enablesMfa && role && role.holders > 0 && (
-                <p className="flex items-center gap-1.5 text-xs font-medium text-warning">
-                  <TriangleAlertIcon className="size-3.5" aria-hidden />
-                  {t('roles.form.mfaEnableImpact', { count: role.holders })}
-                </p>
-              )}
+          {role?.mfaRequired && (
+            // Décision n° 55 : sensibilité en lecture seule ; la 2FA se règle sur chaque compte
+            <div className="flex items-start gap-3 rounded-xl border bg-muted/40 p-4">
+              <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+              <div className="space-y-1">
+                <p className="text-sm font-medium">{t('roles.sensitiveBadge')}</p>
+                <p className="text-xs text-muted-foreground">{t('roles.sensitiveHelp')}</p>
+              </div>
             </div>
-            <Switch
-              id={`${audienceId}-mfa`}
-              checked={mfaRequired}
-              onCheckedChange={setMfaRequired}
-              disabled={readOnly}
-            />
-          </div>
+          )}
         </FormSection>
 
         <FormSection
@@ -439,22 +417,6 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
 
       {role && (
         <>
-          <ConfirmDialog
-            open={confirm === 'mfa'}
-            onOpenChange={(open) => !open && setConfirm(null)}
-            icon={ShieldCheckIcon}
-            title={t('roles.mfaConfirm.title')}
-            description={t('roles.mfaConfirm.description', {
-              name: role.name,
-              count: role.holders,
-            })}
-            confirmLabel={t('ui:actions.save')}
-            pendingLabel={t('ui:actions.saving')}
-            onConfirm={async () => {
-              setConfirm(null);
-              await save();
-            }}
-          />
           <ConfirmDialog
             open={confirm === 'delete'}
             onOpenChange={(open) => !open && setConfirm(null)}

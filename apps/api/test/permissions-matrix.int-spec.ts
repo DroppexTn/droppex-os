@@ -224,12 +224,12 @@ const ROUTES: RouteCase[] = [
   },
   {
     method: 'PUT',
-    route: 'admin/users/:id/mfa-policy',
+    route: 'admin/users/:id/mfa',
     request: async (c) => {
       const user = await c.freshUser();
       return {
-        path: `/admin/users/${user.id}/mfa-policy`,
-        body: { version: user.version, mfaPolicy: 'ENABLED' },
+        path: `/admin/users/${user.id}/mfa`,
+        body: { version: user.version, mfaEnabled: true },
       };
     },
   },

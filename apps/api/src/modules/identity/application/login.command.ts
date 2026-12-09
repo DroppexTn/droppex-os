@@ -6,7 +6,6 @@ import { Transactional } from '../../../core/database/transactions.js';
 import { DomainError } from '../../../core/errors/domain-error.js';
 import { CONTEXT_KEYS } from '../../../core/request-context/request-context.js';
 import { parseIdentifier } from '../domain/identifiers.js';
-import { isMfaRequired } from '../domain/mfa-policy.js';
 import { IdentityRepository, type UserWithRights } from '../infrastructure/identity.repository.js';
 import { PasswordHasher } from '../infrastructure/password-hasher.js';
 import { audienceAllowed } from '../domain/client-apps.js';
@@ -91,12 +90,9 @@ export class LoginCommand {
 }
 
 /**
- * Double authentification exigée pour ce compte : selon ses rôles (DAT §10), sauf choix contraire fait à
- * la création (décision n° 49).
+ * 2FA exigée pour ce compte : réglage du compte seulement (décision n° 55) ; ses rôles ne la proposent
+ * qu'à la création.
  */
 export function requiresMfa(user: UserWithRights): boolean {
-  return isMfaRequired(
-    user.mfaPolicy,
-    user.roles.some((ur) => ur.role.mfaRequired),
-  );
+  return user.mfaEnabled;
 }

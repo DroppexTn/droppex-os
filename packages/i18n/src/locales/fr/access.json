@@ -74,29 +74,14 @@
     "description": "Un code est envoyé par e-mail à chaque connexion.",
     "on": "Activée",
     "off": "Désactivée",
-    "policyLabel": "Politique de 2FA",
-    "policies": {
-      "ROLE": {
-        "label": "Selon les rôles",
-        "help": "Activée si un des rôles du compte l’exige."
-      },
-      "ENABLED": {
-        "label": "Toujours activée",
-        "help": "Exigée même si aucun rôle ne l’exige."
-      },
-      "DISABLED": {
-        "label": "Désactivée",
-        "help": "Jamais demandée pour ce compte."
-      }
-    },
-    "policySource": {
-      "ROLE": "selon les rôles",
-      "ENABLED": "forcée sur le compte",
-      "DISABLED": "désactivée sur le compte"
-    },
+    "switchLabel": "2FA activée",
+    "switchHelp": "Un code à 6 chiffres est envoyé par e-mail à chaque connexion.",
+    "proposed": "Proposée : un des rôles choisis est sensible.",
+    "notProposed": "Aucun rôle sensible choisi : non proposée par défaut.",
+    "enableImpact": "Le compte sera déconnecté et saisira un code à sa prochaine connexion.",
     "disableLocked": "Demande le niveau Validation",
     "disableWarning": {
-      "title": "Un rôle de ce compte exige la 2FA",
+      "title": "Un rôle de ce compte est sensible",
       "description": "Ce compte ne recevra plus de code à la connexion. À réserver aux cas justifiés."
     }
   },
@@ -147,13 +132,13 @@
       "name": "Nom",
       "kind": "Type",
       "audience": "Comptes",
-      "mfa": "2FA",
+      "mfa": "Sensible",
       "rights": "Droits",
       "holders": "Titulaires"
     },
-    "mfaRequired": "Exigée",
-    "mfaOptional": "Facultative",
-    "mfaRequiredShort": "2FA exigée",
+    "sensitive": "Sensible",
+    "sensitiveBadge": "Rôle sensible",
+    "sensitiveHelp": "La 2FA est proposée par défaut à la création des comptes qui reçoivent ce rôle. Elle se règle ensuite sur chaque compte.",
     "holdersLink_one": "Voir le compte titulaire du rôle {{name}}",
     "holdersLink_other": "Voir les {{count}} comptes titulaires du rôle {{name}}",
     "summary_one": "Droits accordés : {{rights}} · {{count}} titulaire",
@@ -169,7 +154,7 @@
     "backToList": "Retour aux rôles",
     "superAdmin": {
       "title": "Rôle Super Admin",
-      "description": "Ses droits sont complets et ne se modifient pas. Le nom et la 2FA restent modifiables.",
+      "description": "Ses droits sont complets et ne se modifient pas. Le nom reste modifiable.",
       "short": "Droits complets, non modifiables."
     },
     "beyondMe": {
@@ -192,11 +177,6 @@
       "title": "Supprimer ce rôle ?",
       "description": "Le rôle « {{name}} » sera supprimé définitivement."
     },
-    "mfaConfirm": {
-      "title": "Exiger la 2FA ?",
-      "description_one": "Le titulaire du rôle « {{name}} » sera déconnecté et saisira un code à sa prochaine connexion.",
-      "description_other": "Les {{count}} titulaires du rôle « {{name}} » seront déconnectés et saisiront un code à leur prochaine connexion."
-    },
     "exceedsOwnRights": "Droits supérieurs aux vôtres",
     "noneForAudience": "Aucun rôle pour ce type de compte",
     "form": {
@@ -208,10 +188,6 @@
         "STAFF": "Siège, agences et postes du dépôt",
         "DRIVER": "Application Livreur"
       },
-      "mfaRequired": "Exiger la 2FA",
-      "mfaRequiredHelp": "Les titulaires reçoivent un code par e-mail à chaque connexion.",
-      "mfaEnableImpact_one": "{{count}} titulaire sera déconnecté",
-      "mfaEnableImpact_other": "{{count}} titulaires seront déconnectés",
       "permissions": "Droits",
       "permissionsHelp": "Niveau de chaque fonction : Masqué, Lecture, Édition ou Validation."
     }

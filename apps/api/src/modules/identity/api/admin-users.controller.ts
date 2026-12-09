@@ -19,7 +19,7 @@ import {
   CreateUserBodySchema,
   IdParamSchema,
   ResetPasswordBodySchema,
-  SetMfaPolicyBodySchema,
+  SetMfaBodySchema,
   SetUserRolesBodySchema,
   SetUserScopesBodySchema,
   UpdateUserBodySchema,
@@ -28,7 +28,7 @@ import {
   VersionBodySchema,
   type CreateUserBody,
   type ResetPasswordBody,
-  type SetMfaPolicyBody,
+  type SetMfaBody,
   type SetUserRolesBody,
   type SetUserScopesBody,
   type UpdateUserBody,
@@ -111,18 +111,18 @@ export class AdminUsersController {
     return this.users.setScopes(user, id, body);
   }
 
-  @Put(':id/mfa-policy')
+  @Put(':id/mfa')
   @Permission('access', 'WRITE')
   @ApiOperation({
-    summary: '2FA : selon le rôle, activée, désactivée (Validation exigée)',
+    summary: '2FA du compte : activée ou désactivée (désactiver demande Validation)',
   })
   @ApiOkResponse({ schema: zodToOpenApi(AdminUserSchema) })
-  setMfaPolicy(
+  setMfa(
     @UserIdParam() id: string,
-    @ZodBody(SetMfaPolicyBodySchema) body: SetMfaPolicyBody,
+    @ZodBody(SetMfaBodySchema) body: SetMfaBody,
     @CurrentUser() user: Principal,
   ) {
-    return this.users.setMfaPolicy(user, id, body);
+    return this.users.setMfa(user, id, body);
   }
 
   @Post(':id/password')

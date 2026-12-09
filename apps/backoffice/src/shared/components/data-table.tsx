@@ -107,15 +107,14 @@ export function DataTable<T extends RowData>({
       )}
       <div
         className={cn(
-          'rounded-2xl border bg-card shadow-xs',
-          // overflow-clip (et non hidden) : arrondis gardés sans créer de zone de défilement, sinon
-          // l'en-tête collant se décale sur la première ligne
-          mobileCard ? 'hidden overflow-clip lg:block' : 'overflow-hidden',
+          'overflow-hidden rounded-2xl border bg-card shadow-xs',
+          mobileCard && 'hidden lg:block',
         )}
       >
-        <Table containerClassName={mobileCard ? 'overflow-visible' : undefined}>
+        <Table>
           <TableCaption className="sr-only">{caption}</TableCaption>
-          <TableHeader className={cn(mobileCard && 'sticky top-16 z-10')}>
+          {/* En-tête non collant : il défile avec la page */}
+          <TableHeader>
             {table.getHeaderGroups().map((group) => (
               <TableRow key={group.id} className="hover:bg-transparent">
                 {group.headers.map((header) => (

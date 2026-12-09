@@ -118,8 +118,8 @@ export interface TestUserOptions {
   status?: 'ACTIVE' | 'DISABLED';
   /** Compte sans e-mail, connexion par téléphone (`email` renvoyé = le téléphone) */
   phoneOnly?: boolean;
-  /** Double authentification (décision n° 49) ; `ROLE` par défaut */
-  mfaPolicy?: 'ROLE' | 'ENABLED' | 'DISABLED';
+  /** 2FA du compte (décision n° 55) ; par défaut, activée si un des rôles est sensible, comme à la création */
+  mfaEnabled?: boolean;
   /** Public du compte ; `STAFF` par défaut */
   audience?: 'STAFF' | 'DRIVER' | 'MERCHANT' | 'OFFICE';
 }
@@ -152,7 +152,7 @@ export async function createUser(
       displayName: 'Compte de test',
       passwordHash: await passwordHash,
       status: options.status ?? 'ACTIVE',
-      mfaPolicy: options.mfaPolicy ?? 'ROLE',
+      mfaEnabled: options.mfaEnabled ?? roles.some((r) => r.mfaRequired),
       roles: { create: roles.map((r) => ({ roleId: r.id })) },
       scopes: { create: scopes },
     },
@@ -206,7 +206,7 @@ export async function login(api: TestApi, email: string): Promise<string> {
 }
 
 /**
- * Remet les rôles livrés comme le seed les crée (nom, double authentification, droits) : un test qui
+ * Remet les rôles livrés comme le seed les crée (nom, sensibilité, droits) : un test qui
  * les modifie par `/admin/roles` ne doit pas changer la matrice des autres fichiers (décision n° 50).
  */
 export async function restoreSystemRoles(api: TestApi): Promise<void> {

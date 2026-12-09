@@ -7,7 +7,7 @@ export interface SystemRole {
   code: string;
   name: string;
   audience: Audience;
-  /** Double authentification obligatoire (DAT §10 « Authentification ») */
+  /** Rôle sensible : 2FA proposée à la création d’un compte (DAT §10 « Authentification », décision n° 55) */
   mfaRequired: boolean;
   /** Périmètre par défaut, indicatif : le périmètre réel se pose sur l'utilisateur (DAT §10) */
   defaultScope: string;

@@ -9,10 +9,18 @@ import { UserCreatePage } from './user-create-page';
 
 const ADMIN = makeMe({ permissions: { access: 'APPROVE', 'ops.circuits': 'APPROVE' } });
 const DISPATCH = makeRole();
+const FINANCE = makeRole({
+  id: '44444444-4444-4444-8444-444444444444',
+  name: 'Finance',
+  code: 'FINANCE',
+  isSystem: true,
+  mfaRequired: true,
+  permissions: {},
+});
 
 function serveLists() {
   server.use(
-    http.get(api('/admin/roles'), () => HttpResponse.json([DISPATCH])),
+    http.get(api('/admin/roles'), () => HttpResponse.json([DISPATCH, FINANCE])),
     http.get(api('/branches'), () => HttpResponse.json([])),
   );
 }
@@ -57,8 +65,53 @@ describe('Décision n° 50 : création d’un compte', () => {
       email: 'karim@droppex.com',
       roleIds: [DISPATCH.id],
       scopes: [{ scopeType: 'GLOBAL' }],
-      mfaPolicy: 'ROLE',
+      mfaEnabled: false,
     });
     expect(screen.getByLabelText(/^E-mail/)).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+describe('Décision n° 55 : 2FA choisie à la création, proposée selon la sensibilité des rôles', () => {
+  it('pré-cochée avec un rôle sensible, décochée sans ; un choix explicite est gardé', async () => {
+    serveLists();
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+    const mfa = await screen.findByRole('switch', { name: '2FA activée' });
+    expect(mfa).not.toBeChecked();
+
+    await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
+    expect(mfa).toBeChecked();
+    expect(screen.getByText('Proposée : un des rôles choisis est sensible.')).toBeInTheDocument();
+
+    await user.click(mfa);
+    expect(mfa).not.toBeChecked();
+    expect(screen.getByText('Un rôle de ce compte est sensible')).toBeInTheDocument();
+
+    // Le choix fait à la main ne suit plus les rôles
+    await user.click(screen.getByRole('checkbox', { name: /Agent Dispatch/ }));
+    expect(mfa).not.toBeChecked();
+  });
+
+  it('envoie la 2FA affichée', async () => {
+    serveLists();
+    let sent: Record<string, unknown> | undefined;
+    server.use(
+      http.post(api('/admin/users'), async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return problem(409, 'USER_IDENTIFIER_TAKEN');
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+
+    await user.type(await screen.findByLabelText(/^Nom affiché/), 'Sana Gharbi');
+    await user.type(screen.getByLabelText(/^E-mail/), 'sana@droppex.com');
+    await user.type(screen.getByLabelText(/^Mot de passe provisoire/), 'Provisoire-2026!');
+    await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
+    await user.click(screen.getByRole('radio', { name: /^Global/ }));
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    await screen.findByText('E-mail ou téléphone déjà utilisé par un autre compte');
+    expect(sent).toMatchObject({ roleIds: [FINANCE.id], mfaEnabled: true });
   });
 });

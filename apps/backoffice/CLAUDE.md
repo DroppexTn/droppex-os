@@ -41,7 +41,7 @@ Une fonctionnalité n'importe jamais l'intérieur d'une autre : ce qui sert à p
 
 - `shared/permissions/` : `hasLevel`, `useCan(feature, level)`, `<RequireCan>` sur les routes (page 403 qui nomme le droit manquant), `<LockableButton>` (action visible mais verrouillée, avec une infobulle qui dit pourquoi, guide principe 6). Les créations sans droit sont masquées ; le menu cache ce qui est « Masqué ».
 - Libellé d'une fonction de droit : `t(featureLabelKey(code))` (les points du code deviennent `_` : i18next lit le point comme une imbrication), repli sur la description du catalogue.
-- Garde-fous de la décision n° 50 reproduits dans l'interface pour l'explication (`features/admin/users/access-rules.ts`) : jamais au-delà de ses propres droits, pas sur son propre compte (« Gérez votre compte depuis Mon compte »), dernier Super Admin, désactiver la 2FA demande `APPROVE`. **Le serveur reste seul juge.**
+- Garde-fous de la décision n° 50 reproduits dans l'interface pour l'explication (`features/admin/users/access-rules.ts`) : jamais au-delà de ses propres droits, pas sur son propre compte (« Gérez votre compte depuis Mon compte »), dernier Super Admin, désactiver la 2FA d’un compte demande `APPROVE` (`MfaSwitch` verrouillé sur la valeur enregistrée seulement). **Le serveur reste seul juge.**
 - Matrice d'un rôle : `PATCH` n'envoie que les fonctions modifiées (`role-diff.ts`) ; Super Admin verrouillé (`ROLE_LOCKED`).
 
 ### Écrans
@@ -51,8 +51,8 @@ Une fonctionnalité n'importe jamais l'intérieur d'une autre : ce qui sert à p
 | `/login`, `/login/verify` | public | Identifiant e-mail ou téléphone (pas de matricule, question n° 31), code par e-mail ; deux volets : formulaire à gauche, panneau de marque (`auth-panel.tsx` : dégradé `brand` en clair, surface `card` neutre éclairée d’orange en sombre, sans second logo) à droite dès 1024 px ; pilule langue + thème (`PreferencesPill`, la même que dans le menu latéral, boutons de 44 px sous 768 px) en en-tête ; erreurs des champs seulement après le premier envoi puis effacées à la saisie (`mode: onSubmit`), retraduites au changement de langue (`shared/forms/use-localized-errors.ts`) |
 | `/` | connecté | Accueil : raccourcis selon les droits, état de l'API |
 | `/account` | connecté | Identité (lecture), langue, mot de passe |
-| `/admin/users` (+ `/new`, `/:id`) | `access` READ / APPROVE pour créer | Liste filtrable (URL), « Afficher plus » par curseur ; fiche à onglets Profil (WRITE), Rôles et périmètre (APPROVE), Sécurité (2FA, mot de passe, sessions, couper / réactiver) |
-| `/admin/roles` (+ `/new`, `/:id`) | `access` READ / APPROVE pour modifier | Liste, matrice des droits à 4 niveaux, 2FA obligatoire, suppression d'un rôle personnalisé sans titulaire |
+| `/admin/users` (+ `/new`, `/:id`) | `access` READ / APPROVE pour créer | Liste filtrable (URL), « Afficher plus » par curseur ; fiche à onglets Profil (WRITE), Rôles et périmètre (APPROVE), Sécurité (2FA activée ou désactivée, mot de passe, sessions, couper / réactiver) ; à la création, interrupteur 2FA pré-coché si un rôle choisi est sensible, puis gardé tel que choisi (décision n° 55) |
+| `/admin/roles` (+ `/new`, `/:id`) | `access` READ / APPROVE pour modifier | Liste, matrice des droits à 4 niveaux, badge « Sensible » en lecture seule (la 2FA ne se règle pas sur le rôle, décision n° 55), suppression d'un rôle personnalisé sans titulaire |
 | `/geo/governorates` (+ `/:code`) | connecté ; zone : `geo.referential` APPROVE | 24 gouvernorats, recherche de zone ; zones avec agence, circuit par défaut, délai affiché tel quel (question n° 43), GPS |
 | `/geo/branches` (+ `/:id`) | connecté ; écriture : `geo.referential` APPROVE | Agences (HUB / AGENCE), création et modification, circuits de l'agence |
 | `/circuits` | `ops.circuits` READ / WRITE / APPROVE pour archiver | Filtres agence et archivés dans l'URL, jours d'ouverture, zone A/B/C sans description inventée (question n° 35) |
@@ -61,7 +61,7 @@ Filtres, onglet et recherche vivent dans l'URL (`use-url-state.ts`) ; la préfé
 
 ### Erreurs
 
-`shared/errors.ts` : `ApiProblem.code` → `errors:codes.<code>` ; `errors[]` du serveur → erreurs sous les champs (`setError`), jamais seulement dans une notification ; 404 d'une fiche → « Introuvable ou hors de votre périmètre » ; 429 → compte à rebours depuis `retryAfter`. Messages Zod traduits par `shared/forms/zod-messages.ts` (`errors:validation.*`). Libellé unique « 2FA » dans les trois langues ; l’origine « selon les rôles » (politique par défaut) n’est pas affichée par `MfaStatus`, seules les exceptions posées sur le compte le sont.
+`shared/errors.ts` : `ApiProblem.code` → `errors:codes.<code>` ; `errors[]` du serveur → erreurs sous les champs (`setError`), jamais seulement dans une notification ; 404 d'une fiche → « Introuvable ou hors de votre périmètre » ; 429 → compte à rebours depuis `retryAfter`. Messages Zod traduits par `shared/forms/zod-messages.ts` (`errors:validation.*`). Libellé unique « 2FA » dans les trois langues ; `MfaStatus` affiche seulement Activée ou Désactivée (décision n° 55).
 
 ### Interface
 
@@ -75,10 +75,9 @@ Chaque écran fonctionne à 1440, 768 et 375 px (règle du `CLAUDE.md` racine, g
 | --- | --- | --- |
 | < 768 px (mobile) | Menu en tiroir (`Sheet`), bouton « Ouvrir le menu » dans la seule barre collante | Cartes empilées (`mobileCard`) |
 | 768–1023 px (tablette) | Barre latérale fixe de 256 px, réductible à 72 px | Cartes empilées : il reste moins de 770 px au tableau |
-| ≥ 1024 px (ordinateur) | Barre latérale fixe, réductible à 72 px | Tableau, en-tête collant ; colonnes secondaires `hideBelow: 'xl'` (affichées dès 1280 px) |
+| ≥ 1024 px (ordinateur) | Barre latérale fixe, réductible à 72 px | Tableau, en-tête non collant (il défile avec la page) ; colonnes secondaires `hideBelow: 'xl'` (affichées dès 1280 px) |
 
 - Toute liste passe par `DataTable` **avec** `mobileCard`. Un bouton d'action d'une carte porte le nom de son objet (`aria-label={t('circuits.edit.action', { code })}`).
-- En-tête collant : aucun ancêtre en `overflow-hidden` ou `overflow-auto` (il deviendrait la référence et l'en-tête recouvrirait la première ligne) ; `overflow-clip` pour garder les arrondis, `Table containerClassName="overflow-visible"`.
 - Filtres en `flex-wrap` / `w-full sm:w-auto` ; boutons d'en-tête de page qui passent sous le titre sur mobile (`PageHeader`) ; fenêtres pleine largeur sur mobile.
 - Jamais de largeur fixe en pixels qui dépasse 343 px (375 px moins les marges).
 

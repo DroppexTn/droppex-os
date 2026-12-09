@@ -188,10 +188,6 @@
                     ],
                     "type": "string"
                   },
-                  "mfaRequired": {
-                    "default": false,
-                    "type": "boolean"
-                  },
                   "name": {
                     "maxLength": 120,
                     "minLength": 2,
@@ -456,9 +452,6 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "mfaRequired": {
-                    "type": "boolean"
-                  },
                   "name": {
                     "maxLength": 120,
                     "minLength": 2,
@@ -571,7 +564,7 @@
             "bearer": []
           }
         ],
-        "summary": "Nom, 2FA et droits d’un rôle (livré ou personnalisé ; droits du Super Admin verrouillés)",
+        "summary": "Nom et droits d’un rôle (livré ou personnalisé ; droits du Super Admin verrouillés)",
         "tags": [
           "admin"
         ]
@@ -705,15 +698,7 @@
                             ],
                             "type": "string"
                           },
-                          "mfaPolicy": {
-                            "enum": [
-                              "ROLE",
-                              "ENABLED",
-                              "DISABLED"
-                            ],
-                            "type": "string"
-                          },
-                          "mfaRequired": {
+                          "mfaEnabled": {
                             "type": "boolean"
                           },
                           "permissions": {
@@ -810,8 +795,7 @@
                           "phone",
                           "status",
                           "locale",
-                          "mfaPolicy",
-                          "mfaRequired",
+                          "mfaEnabled",
                           "roles",
                           "scopes",
                           "permissions",
@@ -885,14 +869,8 @@
                     ],
                     "type": "string"
                   },
-                  "mfaPolicy": {
-                    "default": "ROLE",
-                    "enum": [
-                      "ROLE",
-                      "ENABLED",
-                      "DISABLED"
-                    ],
-                    "type": "string"
+                  "mfaEnabled": {
+                    "type": "boolean"
                   },
                   "password": {
                     "maxLength": 128,
@@ -1002,15 +980,7 @@
                       ],
                       "type": "string"
                     },
-                    "mfaPolicy": {
-                      "enum": [
-                        "ROLE",
-                        "ENABLED",
-                        "DISABLED"
-                      ],
-                      "type": "string"
-                    },
-                    "mfaRequired": {
+                    "mfaEnabled": {
                       "type": "boolean"
                     },
                     "permissions": {
@@ -1107,8 +1077,7 @@
                     "phone",
                     "status",
                     "locale",
-                    "mfaPolicy",
-                    "mfaRequired",
+                    "mfaEnabled",
                     "roles",
                     "scopes",
                     "permissions",
@@ -1192,15 +1161,7 @@
                       ],
                       "type": "string"
                     },
-                    "mfaPolicy": {
-                      "enum": [
-                        "ROLE",
-                        "ENABLED",
-                        "DISABLED"
-                      ],
-                      "type": "string"
-                    },
-                    "mfaRequired": {
+                    "mfaEnabled": {
                       "type": "boolean"
                     },
                     "permissions": {
@@ -1297,8 +1258,7 @@
                     "phone",
                     "status",
                     "locale",
-                    "mfaPolicy",
-                    "mfaRequired",
+                    "mfaEnabled",
                     "roles",
                     "scopes",
                     "permissions",
@@ -1425,15 +1385,7 @@
                       ],
                       "type": "string"
                     },
-                    "mfaPolicy": {
-                      "enum": [
-                        "ROLE",
-                        "ENABLED",
-                        "DISABLED"
-                      ],
-                      "type": "string"
-                    },
-                    "mfaRequired": {
+                    "mfaEnabled": {
                       "type": "boolean"
                     },
                     "permissions": {
@@ -1530,8 +1482,7 @@
                     "phone",
                     "status",
                     "locale",
-                    "mfaPolicy",
-                    "mfaRequired",
+                    "mfaEnabled",
                     "roles",
                     "scopes",
                     "permissions",
@@ -1638,15 +1589,7 @@
                       ],
                       "type": "string"
                     },
-                    "mfaPolicy": {
-                      "enum": [
-                        "ROLE",
-                        "ENABLED",
-                        "DISABLED"
-                      ],
-                      "type": "string"
-                    },
-                    "mfaRequired": {
+                    "mfaEnabled": {
                       "type": "boolean"
                     },
                     "permissions": {
@@ -1743,8 +1686,7 @@
                     "phone",
                     "status",
                     "locale",
-                    "mfaPolicy",
-                    "mfaRequired",
+                    "mfaEnabled",
                     "roles",
                     "scopes",
                     "permissions",
@@ -1851,15 +1793,7 @@
                       ],
                       "type": "string"
                     },
-                    "mfaPolicy": {
-                      "enum": [
-                        "ROLE",
-                        "ENABLED",
-                        "DISABLED"
-                      ],
-                      "type": "string"
-                    },
-                    "mfaRequired": {
+                    "mfaEnabled": {
                       "type": "boolean"
                     },
                     "permissions": {
@@ -1956,8 +1890,7 @@
                     "phone",
                     "status",
                     "locale",
-                    "mfaPolicy",
-                    "mfaRequired",
+                    "mfaEnabled",
                     "roles",
                     "scopes",
                     "permissions",
@@ -1983,9 +1916,9 @@
         ]
       }
     },
-    "/api/v1/admin/users/{id}/mfa-policy": {
+    "/api/v1/admin/users/{id}/mfa": {
       "put": {
-        "operationId": "adminUsersSetMfaPolicy",
+        "operationId": "adminUsersSetMfa",
         "parameters": [
           {
             "in": "path",
@@ -2002,13 +1935,8 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "mfaPolicy": {
-                    "enum": [
-                      "ROLE",
-                      "ENABLED",
-                      "DISABLED"
-                    ],
-                    "type": "string"
+                  "mfaEnabled": {
+                    "type": "boolean"
                   },
                   "version": {
                     "description": "version lue (409 si modifié entre-temps)",
@@ -2020,7 +1948,7 @@
                 },
                 "required": [
                   "version",
-                  "mfaPolicy"
+                  "mfaEnabled"
                 ],
                 "type": "object"
               }
@@ -2073,15 +2001,7 @@
                       ],
                       "type": "string"
                     },
-                    "mfaPolicy": {
-                      "enum": [
-                        "ROLE",
-                        "ENABLED",
-                        "DISABLED"
-                      ],
-                      "type": "string"
-                    },
-                    "mfaRequired": {
+                    "mfaEnabled": {
                       "type": "boolean"
                     },
                     "permissions": {
@@ -2178,8 +2098,7 @@
                     "phone",
                     "status",
                     "locale",
-                    "mfaPolicy",
-                    "mfaRequired",
+                    "mfaEnabled",
                     "roles",
                     "scopes",
                     "permissions",
@@ -2199,7 +2118,7 @@
             "bearer": []
           }
         ],
-        "summary": "2FA : selon le rôle, activée, désactivée (Validation exigée)",
+        "summary": "2FA du compte : activée ou désactivée (désactiver demande Validation)",
         "tags": [
           "admin"
         ]
@@ -2292,15 +2211,7 @@
                       ],
                       "type": "string"
                     },
-                    "mfaPolicy": {
-                      "enum": [
-                        "ROLE",
-                        "ENABLED",
-                        "DISABLED"
-                      ],
-                      "type": "string"
-                    },
-                    "mfaRequired": {
+                    "mfaEnabled": {
                       "type": "boolean"
                     },
                     "permissions": {
@@ -2397,8 +2308,7 @@
                     "phone",
                     "status",
                     "locale",
-                    "mfaPolicy",
-                    "mfaRequired",
+                    "mfaEnabled",
                     "roles",
                     "scopes",
                     "permissions",
@@ -2515,15 +2425,7 @@
                       ],
                       "type": "string"
                     },
-                    "mfaPolicy": {
-                      "enum": [
-                        "ROLE",
-                        "ENABLED",
-                        "DISABLED"
-                      ],
-                      "type": "string"
-                    },
-                    "mfaRequired": {
+                    "mfaEnabled": {
                       "type": "boolean"
                     },
                     "permissions": {
@@ -2620,8 +2522,7 @@
                     "phone",
                     "status",
                     "locale",
-                    "mfaPolicy",
-                    "mfaRequired",
+                    "mfaEnabled",
                     "roles",
                     "scopes",
                     "permissions",
@@ -2759,15 +2660,7 @@
                       ],
                       "type": "string"
                     },
-                    "mfaPolicy": {
-                      "enum": [
-                        "ROLE",
-                        "ENABLED",
-                        "DISABLED"
-                      ],
-                      "type": "string"
-                    },
-                    "mfaRequired": {
+                    "mfaEnabled": {
                       "type": "boolean"
                     },
                     "permissions": {
@@ -2864,8 +2757,7 @@
                     "phone",
                     "status",
                     "locale",
-                    "mfaPolicy",
-                    "mfaRequired",
+                    "mfaEnabled",
                     "roles",
                     "scopes",
                     "permissions",
@@ -5001,14 +4893,6 @@
                       ],
                       "type": "string"
                     },
-                    "mfaPolicy": {
-                      "enum": [
-                        "ROLE",
-                        "ENABLED",
-                        "DISABLED"
-                      ],
-                      "type": "string"
-                    },
                     "mfaRequired": {
                       "type": "boolean"
                     },
@@ -5117,7 +5001,6 @@
                     "email",
                     "phone",
                     "mfaRequired",
-                    "mfaPolicy",
                     "locale",
                     "roles",
                     "permissions",
