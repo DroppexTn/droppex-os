@@ -22,7 +22,8 @@ import { type ClientInfo, type IssuedTokens, SessionIssuer } from './session-iss
 
 const challengeInvalid = () =>
   new DomainError('MFA_CHALLENGE_INVALID', 401, 'Étape de connexion expirée, se reconnecter');
-const codeInvalid = () => new DomainError('MFA_CODE_INVALID', 401, 'Code incorrect');
+const codeInvalid = () =>
+  new DomainError('MFA_CODE_INVALID', 401, 'Code de vérification incorrect');
 
 /**
  * Double authentification TOTP (DAT §10) : enrôlement de l'application d'authentification, puis

@@ -6,10 +6,10 @@
   },
   "card": {
     "title": "Sample card",
-    "description": "Buttons, input, badges, dialog and toast."
+    "description": "Buttons, field, badges, dialog and notification."
   },
   "field": {
-    "label": "Input field",
+    "label": "Text field",
     "placeholder": "Free text"
   },
   "buttons": {
@@ -19,13 +19,13 @@
     "destructive": "Danger"
   },
   "toast": {
-    "show": "Show a toast",
-    "shown": "Toast shown"
+    "show": "Show a notification",
+    "shown": "Notification shown"
   },
   "dialog": {
     "open": "Open a dialog",
     "title": "Demo dialog",
-    "description": "Close with Esc, an outside click or the button."
+    "description": "Close it with the Esc key, a click outside or the button."
   },
   "tooltip": {
     "trigger": "Hover",

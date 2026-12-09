@@ -50,7 +50,7 @@ describe('décision n° 45 : langues', () => {
     expect(i18n.t('close')).toBe('إغلاق');
     expect(i18n.t('errors:codes.AUTH_REQUIRED')).toBe('يلزم تسجيل الدخول');
     const fr = createI18n('backoffice', 'fr');
-    expect(fr.t('health:dependencyState', { name: 'Redis', state: 'OK' })).toBe('Redis : OK');
+    expect(fr.t('health:dependencyState', { name: 'Redis', state: 'OK' })).toBe('Redis : OK');
   });
 });
 

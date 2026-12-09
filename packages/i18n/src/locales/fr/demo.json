@@ -6,7 +6,7 @@
   },
   "card": {
     "title": "Exemple de carte",
-    "description": "Boutons, champ, pastilles, modale et toast."
+    "description": "Boutons, champ, pastilles, fenêtre et notification."
   },
   "field": {
     "label": "Champ de saisie",
@@ -19,13 +19,13 @@
     "destructive": "Danger"
   },
   "toast": {
-    "show": "Afficher un toast",
-    "shown": "Toast affiché"
+    "show": "Afficher une notification",
+    "shown": "Notification affichée"
   },
   "dialog": {
-    "open": "Ouvrir une modale",
-    "title": "Modale de démonstration",
-    "description": "Fermeture par Échap, clic extérieur ou bouton."
+    "open": "Ouvrir une fenêtre",
+    "title": "Fenêtre de démonstration",
+    "description": "Fermeture par la touche Échap, un clic à l’extérieur ou le bouton."
   },
   "tooltip": {
     "trigger": "Survoler",

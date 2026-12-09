@@ -22,6 +22,21 @@ Traductions et formats partagés (DAT §13, §17 ; décision n° 45 de `docs/ope
 - Tout nouveau code d'erreur du serveur (`new DomainError('CODE', …)`) a sa traduction dans `errors.codes` : un test de l'API le vérifie (`apps/api/src/core/i18n/locale.spec.ts`). L'API lit `errors.json` à l'exécution (titres traduits selon `Accept-Language`).
 - Pluriels par i18next (`_one`, `_other`… ; 6 formes en arabe), jamais `+ "s"`.
 
+## Lexique (garder les mêmes mots partout)
+
+| Français (cahiers) | English | العربية |
+| --- | --- | --- |
+| agence | branch | وكالة |
+| circuit | circuit | مسار |
+| livreur | driver | الموزّع |
+| droits | permissions | صلاحيات |
+| identifiant | username | المعرّف |
+| se reconnecter | sign in again | أعد تسجيل الدخول |
+| fenêtre (jamais « modale ») | dialog | نافذة |
+| notification (jamais « toast ») | notification | إشعار |
+
+Style : en français, infinitif pour les consignes (« réessayer plus tard »), apostrophe typographique `’`, espace insécable avant `:` (` `). Aucune valeur paramétrable écrite dans un texte (longueur minimale, délais…) : la passer en interpolation `{{valeur}}`.
+
 ## Utilisation
 
 Le paquet ne dépend pas d'i18next à l'exécution : chaque application crée son instance avec **son** i18next (une seule copie par application) :

@@ -31,9 +31,15 @@ export class LoginThrottle {
   async checkNotLocked(identifierHash: string): Promise<void> {
     const lock = await this.limiter.peek(`login:lock:${identifierHash}`);
     if (lock.count > 0) {
-      throw new DomainError('AUTH_LOCKED', 429, 'Trop d’essais, réessayer plus tard', undefined, {
-        'Retry-After': String(Math.max(lock.ttl, 1)),
-      });
+      throw new DomainError(
+        'AUTH_LOCKED',
+        429,
+        'Connexion bloquée après trop d’essais, réessayer plus tard',
+        undefined,
+        {
+          'Retry-After': String(Math.max(lock.ttl, 1)),
+        },
+      );
     }
   }
 
