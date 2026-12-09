@@ -345,6 +345,70 @@ describe('DAT §10, décision n° 48 : double authentification par code e-mail',
   });
 });
 
+describe('décision n° 49 : double authentification selon le rôle ou choisie à la création', () => {
+  const signIn = async (identifier: string) =>
+    call<Challenge & { accessToken?: string }>(api, 'POST', '/auth/login', {
+      body: { identifier, password: PASSWORD },
+    });
+  const me = (token: string) =>
+    call<{ mfaRequired: boolean; mfaPolicy: string }>(api, 'GET', '/me', { token });
+  const setRole = async (userId: string, code: string) => {
+    const role = await api.prisma.role.findUniqueOrThrow({ where: { code } });
+    await api.prisma.userRole.deleteMany({ where: { userId } });
+    await api.prisma.userRole.create({ data: { userId, roleId: role.id } });
+  };
+
+  it('désactivée à la création : un Super Admin se connecte sans code', async () => {
+    const user = await createUser(api, {
+      roles: ['SUPER_ADMIN'],
+      scope: { global: true },
+      mfaPolicy: 'DISABLED',
+    });
+    const response = await signIn(user.email);
+    expect(response.body.status).toBe('AUTHENTICATED');
+    expect(api.mailbox.messages).toHaveLength(0);
+    expect((await me(response.body.accessToken!)).body).toMatchObject({
+      mfaRequired: false,
+      mfaPolicy: 'DISABLED',
+    });
+  });
+
+  it('activée à la création : un Chef Dépôt reçoit un code', async () => {
+    const user = await createUser(api, { roles: ['CHEF_DEPOT'], mfaPolicy: 'ENABLED' });
+    const first = await signIn(user.email);
+    expect(first.body.status).toBe('MFA_REQUIRED');
+    const verified = await call<{ accessToken: string }>(api, 'POST', '/auth/mfa/verify', {
+      body: { challengeToken: first.body.challengeToken, code: api.mailbox.lastCode(user.email) },
+    });
+    expect(verified.status).toBe(200);
+    expect((await me(verified.body.accessToken)).body).toMatchObject({
+      mfaRequired: true,
+      mfaPolicy: 'ENABLED',
+    });
+  });
+
+  it('selon le rôle (par défaut) : suit le rôle actuel', async () => {
+    const user = await createUser(api, { roles: ['CHEF_DEPOT'] });
+    expect((await signIn(user.email)).body.status).toBe('AUTHENTICATED');
+    await setRole(user.id, 'SUPER_ADMIN');
+    expect((await signIn(user.email)).body.status).toBe('MFA_REQUIRED');
+  });
+
+  it('un choix fait à la création est gardé quand le rôle change', async () => {
+    const disabled = await createUser(api, {
+      roles: ['SUPER_ADMIN'],
+      scope: { global: true },
+      mfaPolicy: 'DISABLED',
+    });
+    await setRole(disabled.id, 'FINANCE');
+    expect((await signIn(disabled.email)).body.status).toBe('AUTHENTICATED');
+
+    const enabled = await createUser(api, { roles: ['FINANCE'], mfaPolicy: 'ENABLED' });
+    await setRole(enabled.id, 'CHEF_DEPOT');
+    expect((await signIn(enabled.email)).body.status).toBe('MFA_REQUIRED');
+  });
+});
+
 describe('DAT §10 jetons de renouvellement', () => {
   async function mobileLogin(email: string) {
     const response = await call<{ accessToken: string; refreshToken: string }>(

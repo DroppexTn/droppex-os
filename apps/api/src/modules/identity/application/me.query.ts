@@ -20,6 +20,7 @@ export class MeQuery {
       email: user.email,
       phone: user.phone,
       mfaRequired: requiresMfa(user),
+      mfaPolicy: user.mfaPolicy,
       locale: user.locale,
       roles: user.roles.map((ur) => ({ code: ur.role.code, name: ur.role.name })),
       permissions: { ...principal.permissions },

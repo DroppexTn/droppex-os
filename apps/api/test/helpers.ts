@@ -114,6 +114,8 @@ export interface TestUserOptions {
   status?: 'ACTIVE' | 'DISABLED';
   /** Compte sans e-mail, connexion par téléphone (`email` renvoyé = le téléphone) */
   phoneOnly?: boolean;
+  /** Double authentification (décision n° 49) ; `ROLE` par défaut */
+  mfaPolicy?: 'ROLE' | 'ENABLED' | 'DISABLED';
 }
 
 /** Crée un compte directement en base (l'administration des accès attend AV-39). */
@@ -144,6 +146,7 @@ export async function createUser(
       displayName: 'Compte de test',
       passwordHash: await passwordHash,
       status: options.status ?? 'ACTIVE',
+      mfaPolicy: options.mfaPolicy ?? 'ROLE',
       roles: { create: roles.map((r) => ({ roleId: r.id })) },
       scopes: { create: scopes },
     },

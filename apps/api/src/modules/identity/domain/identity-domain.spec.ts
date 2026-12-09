@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { effectiveScope, mergePermissions } from './effective-rights.js';
 import { normalizePhone, parseIdentifier } from './identifiers.js';
+import { isMfaRequired } from './mfa-policy.js';
 import { checkPassword } from './password-policy.js';
 import { decideRefresh } from './refresh-rotation.js';
 
@@ -77,5 +78,18 @@ describe('identifiants de connexion', () => {
     expect(normalizePhone('+216 98.123.456')).toBe('+21698123456');
     expect(normalizePhone('0021698123456')).toBe('+21698123456');
     expect(parseIdentifier('1234')).toBeNull();
+  });
+});
+
+describe('décision n° 49 : double authentification selon le rôle ou choisie à la création', () => {
+  it.each([
+    ['ROLE', true, true],
+    ['ROLE', false, false],
+    ['ENABLED', false, true],
+    ['ENABLED', true, true],
+    ['DISABLED', true, false],
+    ['DISABLED', false, false],
+  ] as const)('%s, rôle qui l’exige : %s → %s', (policy, roleRequires, expected) => {
+    expect(isMfaRequired(policy, roleRequires)).toBe(expected);
   });
 });

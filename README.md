@@ -89,7 +89,7 @@ Seule la matrice Ops est transcrite : les rôles hors Opérations et Super Admin
 
 > ⚠️ **Production** : ce mot de passe est public (il est dans le dépôt). Changer celui de chaque compte dès la première connexion, ou définir `SEED_DEFAULT_PASSWORD` avant le premier seed. Le seed ne remplace jamais le mot de passe d'un compte existant (`docs/open-questions.md` n° 41).
 
-Autre compte : `pnpm --filter @droppex/api user:create --email … --name … --role <CODE> --scope GLOBAL|BRANCH [--branch SOUSSE]` (mot de passe saisi sur l'entrée standard).
+Autre compte : `pnpm --filter @droppex/api user:create --email … --name … --role <CODE> --scope GLOBAL|BRANCH [--branch SOUSSE] [--mfa role|on|off]` (mot de passe saisi sur l'entrée standard). Double authentification : selon le rôle par défaut, ou activée / désactivée pour ce compte (décision n° 49).
 
 ## Connexion à l'API
 

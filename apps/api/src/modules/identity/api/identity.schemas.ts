@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LOCALES } from '../../../core/i18n/locale.js';
 import { PERMISSION_LEVELS } from '../../../core/auth/permission-level.js';
+import { MFA_POLICIES } from '../domain/mfa-policy.js';
 import { PASSWORD_MAX_LENGTH } from '../domain/password-policy.js';
 
 // Formats des routes de connexion et de profil (règle d'or n° 8). Entrées : z.strictObject.
@@ -73,6 +74,8 @@ export const MeSchema = z.object({
   phone: z.string().nullable(),
   /** Un de ses rôles impose la double authentification par code (DAT §10, décision n° 48) */
   mfaRequired: z.boolean(),
+  /** Réglage du compte : selon le rôle, activée ou désactivée à la création (décision n° 49) */
+  mfaPolicy: z.enum(MFA_POLICIES),
   /** Langue choisie ; chaque application ne propose que les siennes (portail : fr, en, ar ; autres : fr, en) */
   locale: LocaleSchema,
   roles: z.array(z.object({ code: z.string().nullable(), name: z.string() })),
