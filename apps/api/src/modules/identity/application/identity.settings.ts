@@ -15,7 +15,8 @@ export const IdentitySettings = {
     key: 'identity.refresh_token_days',
     schema: z.number().int().min(1).max(90),
     defaultValue: 7,
-    source: 'DAT §10 (durée non fixée ; session longue des livreurs) : provisoire',
+    source:
+      'Décision n° 51 : 7 jours pour tous, comptés depuis la connexion (DAT §10 ne fixe pas la durée)',
   }),
   passwordMinLength: defineSetting({
     key: 'identity.password_min_length',
