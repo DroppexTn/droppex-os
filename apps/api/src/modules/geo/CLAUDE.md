@@ -23,7 +23,7 @@ Couche basse (DAT §5) : appelé par tous, n'appelle aucun autre module. Sources
 | `POST /circuits`, `PATCH /circuits/{id}`, `PUT /circuits/{id}/open-days`                                                                        | `ops.circuits` WRITE (Agent Dispatch « Création & Édition ») |
 | `POST /circuits/{id}/archive`                                                                                                                   | `ops.circuits` APPROVE (Chef Dépôt « Complet »)              |
 
-`ops.circuits` suit DS-08 §1 ligne 2.4 et §5.1 plutôt que le DAT §8 : décision n° 38. Hors périmètre : 404 (DAT §10). Écritures conditionnées par `version` (409 `VERSION_CONFLICT`), jamais de suppression (archivage), audit `geo.branch.*`, `geo.circuit.*`, `geo.delegation.updated` dans la transaction.
+`ops.circuits` suit DS-08 §1 ligne 2.4 et §5.1 plutôt que le DAT §8 : décision n° 38. Hors périmètre : 404 (DAT §10). Écritures conditionnées par `version` (409 `VERSION_CONFLICT`), jamais de suppression (archivage : `POST /circuits/{id}/archive` répond 200 avec le circuit, c’est une action et non une création ; les créations répondent 201), filtre `governorateCode` de la recherche de zones jusqu’à 40 caractères (comme `{code}`), audit `geo.branch.*`, `geo.circuit.*`, `geo.delegation.updated` dans la transaction.
 
 ## Façade (`public/geo.facade.ts`)
 

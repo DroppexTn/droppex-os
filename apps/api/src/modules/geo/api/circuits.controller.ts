@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, Patch, Post, Put } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Permission } from '../../../core/auth/decorators.js';
@@ -87,6 +87,7 @@ export class CircuitsController {
   }
 
   @Post(':id/archive')
+  @HttpCode(200)
   @Permission('ops.circuits', 'APPROVE')
   @ApiOkResponse({ schema: zodToOpenApi(CircuitSchema) })
   archive(

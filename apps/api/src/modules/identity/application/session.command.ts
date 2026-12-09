@@ -4,7 +4,9 @@ import { CLOCK, type Clock } from '../../../core/clock/clock.js';
 import { CryptoService } from '../../../core/crypto/crypto.service.js';
 import { Transactional } from '../../../core/database/transactions.js';
 import { DomainError } from '../../../core/errors/domain-error.js';
+import { audienceAllowed } from '../domain/client-apps.js';
 import { decideRefresh } from '../domain/refresh-rotation.js';
+import { staffOnly } from './client-access.js';
 import { IdentityRepository } from '../infrastructure/identity.repository.js';
 import { PrincipalCache } from './principal-cache.js';
 import { type ClientInfo, type IssuedTokens, SessionIssuer } from './session-issuer.js';
@@ -35,6 +37,10 @@ export class SessionCommand {
       await this.cache.markFamiliesRevoked([outcome.familyId]);
       throw new DomainError('SESSION_REVOKED', 401, 'Session révoquée, se reconnecter');
     }
+    if (outcome.kind === 'forbidden') {
+      await this.cache.markFamiliesRevoked([outcome.familyId]);
+      throw staffOnly();
+    }
     if (outcome.kind === 'rejected') throw sessionInvalid();
     return outcome.tokens;
   }
@@ -52,6 +58,7 @@ export class SessionCommand {
   ): Promise<
     | { kind: 'rotated'; tokens: IssuedTokens }
     | { kind: 'reused'; familyId: string }
+    | { kind: 'forbidden'; familyId: string }
     | { kind: 'rejected' }
   > {
     const now = this.clock.now();
@@ -75,6 +82,11 @@ export class SessionCommand {
     if (!user || user.status !== 'ACTIVE') {
       await this.repository.revokeFamily(session.familyId, now);
       return { kind: 'rejected' };
+    }
+    // Décision n° 52 : un jeton d'un autre public présenté au back-office coupe la session
+    if (!audienceAllowed(client.app, user.audience)) {
+      await this.repository.revokeFamily(session.familyId, now);
+      return { kind: 'forbidden', familyId: session.familyId };
     }
     const tokens = await this.issuer.issue(
       user,

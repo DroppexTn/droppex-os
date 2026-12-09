@@ -6,6 +6,8 @@ coverage/
 .turbo/
 pnpm-lock.yaml
 apps/api/src/generated/
+packages/api-client/src/generated/
+packages/api-client/openapi.json
 apps/api/prisma/migrations/
 apps/driver/.expo/
 apps/driver/android/
@@ -22,3 +24,9 @@ docs/
 .claude/
 .agents/
 .impeccable/
+# Tests de bout en bout (Playwright)
+apps/api/dist-e2e/
+apps/backoffice/dist-e2e/
+e2e/test-results/
+e2e/playwright-report/
+e2e/screenshots/

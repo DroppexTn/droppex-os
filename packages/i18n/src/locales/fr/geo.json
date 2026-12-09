@@ -1,0 +1,164 @@
+{
+  "archived": "Archivé",
+  "delivery": {
+    "HOURS": "Délai en heures",
+    "WEEKLY": "Passages hebdomadaires",
+    "OUT_OF_ZONE": "Hors zone",
+    "UNDEFINED": "Non défini"
+  },
+  "coordinates": {
+    "title": "Coordonnées GPS",
+    "lat": "Latitude",
+    "lng": "Longitude"
+  },
+  "governorates": {
+    "title": "Gouvernorats et zones",
+    "description": "Gouvernorats de Tunisie et leurs zones de livraison.",
+    "listTitle": "Gouvernorats",
+    "ins": "Code INS {{code}}",
+    "notFound": {
+      "title": "Gouvernorat introuvable",
+      "description": "Ce code ne correspond à aucun gouvernorat."
+    },
+    "backToList": "Retour aux gouvernorats"
+  },
+  "zones": {
+    "searchTitle": "Rechercher une zone de livraison",
+    "searchHelp": "Recherche tolérante aux fautes de frappe, dans tous les gouvernorats ou un seul.",
+    "searchPlaceholder": "Nom de la zone, ex. Regueb",
+    "filterGovernorate": "Gouvernorat",
+    "allGovernorates": "Tous les gouvernorats",
+    "minQuery_one": "Saisir au moins {{count}} caractère",
+    "minQuery_other": "Saisir au moins {{count}} caractères",
+    "resultsCaption": "Zones trouvées pour « {{query}} »",
+    "noResultsHelp": "Vérifier l’orthographe ou chercher dans tous les gouvernorats.",
+    "description": "Zones de livraison du gouvernorat : agence, circuit par défaut et délai.",
+    "caption": "Zones de livraison de {{name}}",
+    "count_one": "{{count}} zone",
+    "count_other": "{{count}} zones",
+    "filterPlaceholder": "Filtrer les zones",
+    "empty": "Aucune zone de livraison dans ce gouvernorat",
+    "noBranch": "Sans agence",
+    "circuitSet": "Défini",
+    "circuitHidden": "Voir le circuit demande le droit Circuits en lecture",
+    "columns": {
+      "name": "Zone",
+      "governorate": "Gouvernorat",
+      "branch": "Agence",
+      "circuit": "Circuit par défaut",
+      "delay": "Délai de livraison",
+      "center": "Centre GPS"
+    },
+    "edit": {
+      "action": "Modifier la zone {{name}}",
+      "title": "Zone {{name}}",
+      "description": "Agence, circuit par défaut et centre de la zone. Le délai suit la liste officielle.",
+      "saved": "Zone {{name}} enregistrée"
+    },
+    "form": {
+      "noBranch": "Aucune agence",
+      "noCircuit": "Aucun circuit",
+      "circuitHelp": "Circuits actifs de vos agences, regroupés par agence. Agence et circuit sont enregistrés tels quels, sans contrôle entre eux.",
+      "circuitLocked": "Modifier le circuit demande le droit Circuits en lecture.",
+      "otherBranch": "Autre agence",
+      "unlistedCircuit": "Circuit archivé ou hors périmètre",
+      "center": "Centre de la zone"
+    }
+  },
+  "branches": {
+    "title": "Agences",
+    "description": "Hub et agences du réseau Droppex.",
+    "caption": "Liste des agences",
+    "create": "Nouvelle agence",
+    "createAction": "Créer l’agence",
+    "createDescription": "Le code ne pourra plus être modifié après la création.",
+    "created": "Agence {{name}} créée",
+    "saved": "Agence {{name}} enregistrée",
+    "open": "Ouvrir l’agence {{name}}",
+    "details": "Informations",
+    "noAddress": "Adresse non renseignée",
+    "searchPlaceholder": "Rechercher une agence",
+    "manageCircuits": "Gérer les circuits",
+    "circuitsHelp": "Circuits actifs de l’agence.",
+    "noCircuits": "Aucun circuit actif pour cette agence.",
+    "backToList": "Retour aux agences",
+    "columns": {
+      "code": "Code",
+      "name": "Nom",
+      "kind": "Type",
+      "address": "Adresse"
+    },
+    "kind": {
+      "HUB": "Hub",
+      "AGENCY": "Agence"
+    },
+    "edit": {
+      "action": "Modifier l’agence {{name}}",
+      "title": "Modifier {{name}}",
+      "description": "Nom, type, adresse et coordonnées."
+    },
+    "form": {
+      "codeHelp": "Nom complet en majuscules, ex. SIDI_BOUZID",
+      "codeFixed": "Le code ne se modifie pas."
+    },
+    "empty": {
+      "title": "Aucune agence",
+      "description": "Créer le hub et les agences du réseau."
+    },
+    "notFound": {
+      "title": "Agence introuvable",
+      "description": "Cette agence n’existe pas ou a été archivée."
+    }
+  },
+  "circuits": {
+    "title": "Circuits",
+    "description": "Circuits des agences : zone et jours de passage.",
+    "caption": "Liste des circuits",
+    "captionBranch": "Circuits de {{name}}",
+    "create": "Nouveau circuit",
+    "createAction": "Créer le circuit",
+    "createDescription": "Un circuit appartient à une agence ; son code est unique dans l’agence.",
+    "created": "Circuit {{code}} créé",
+    "saved": "Circuit {{code}} enregistré",
+    "zone": "Zone {{zone}}",
+    "noDays": "Aucun jour de passage",
+    "searchPlaceholder": "Rechercher un circuit",
+    "noneForSearch": "Aucun circuit",
+    "columns": {
+      "code": "Code",
+      "name": "Nom",
+      "branch": "Agence",
+      "zone": "Zone",
+      "openDays": "Jours de passage"
+    },
+    "filters": {
+      "branch": "Agence",
+      "allBranches": "Toutes les agences",
+      "showArchived": "Afficher les archivés"
+    },
+    "form": {
+      "chooseBranch": "Choisir une agence",
+      "codeHelp": "Majuscules, chiffres et tirets, ex. SOU-01",
+      "openDaysHelp": "Jours où le circuit est desservi.",
+      "branchValue": "Agence : {{name}}"
+    },
+    "edit": {
+      "action": "Modifier le circuit {{code}}",
+      "title": "Modifier le circuit {{code}}",
+      "description": "Code, nom, zone et jours de passage. L’agence ne change pas."
+    },
+    "archive": {
+      "action": "Archiver le circuit {{code}}",
+      "short": "Archiver",
+      "title": "Archiver ce circuit ?",
+      "description": "Le circuit {{code}} de {{branch}} ne sera plus proposé. Cet écran ne permet pas de le rétablir.",
+      "pending": "Archivage…",
+      "done": "Circuit {{code}} archivé"
+    },
+    "empty": {
+      "title": "Aucun circuit",
+      "branch": "Aucun circuit pour {{name}}",
+      "description": "Créer un circuit pour définir sa zone et ses jours de passage."
+    }
+  }
+}

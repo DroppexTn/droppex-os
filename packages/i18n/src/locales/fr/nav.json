@@ -1,0 +1,48 @@
+{
+  "main": "Navigation principale",
+  "product": "Back-office",
+  "skipToContent": "Aller au contenu",
+  "openMenu": "Ouvrir le menu",
+  "sidebar": {
+    "collapse": "Réduire le menu",
+    "expand": "Développer le menu"
+  },
+  "activeBranch": "Agence active",
+  "allBranches": "Toutes les agences",
+  "realtime": {
+    "connected": "Mises à jour en direct actives",
+    "disconnected": "Mises à jour en direct interrompues, reconnexion…"
+  },
+  "notifications": {
+    "label": "Notifications",
+    "empty": "Aucune notification",
+    "emptyHelp": "Les alertes opérationnelles arriveront ici."
+  },
+  "search": {
+    "label": "Recherche globale",
+    "help": "Rechercher un écran et s’y rendre",
+    "placeholder": "Rechercher un écran…",
+    "empty": "Aucun résultat"
+  },
+  "theme": {
+    "label": "Thème",
+    "system": "Selon l’appareil",
+    "light": "Clair",
+    "dark": "Sombre",
+    "toDark": "Passer au thème sombre",
+    "toLight": "Passer au thème clair"
+  },
+  "account": "Mon compte",
+  "signOut": "Se déconnecter",
+  "userMenu": "Menu de {{name}}",
+  "home": "Accueil",
+  "users": "Comptes",
+  "roles": "Rôles et droits",
+  "governorates": "Gouvernorats et zones",
+  "branches": "Agences",
+  "circuits": "Circuits",
+  "groups": {
+    "access": "Accès",
+    "referential": "Référentiel"
+  }
+}

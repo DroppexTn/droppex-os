@@ -5,7 +5,7 @@
 Droppex OS : plateforme logistique interne Droppex (Tunisie), conçue pour 10 000 colis/jour, 500 utilisateurs internes et 180 véhicules.
 Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 
-**État actuel : étape 0 « Fondations » en cours (DAT §18)**. En place : les modules serveur `identity` (connexion e-mail ou téléphone + mot de passe, double authentification par code envoyé par e-mail (décision n° 48 ; SMS plus tard), jetons EdDSA, rôles livrés, droits à 4 niveaux, périmètres, administration des comptes, rôles et droits par `/admin` (décision n° 50)) et `geo` (24 gouvernorats, délégations, agences, circuits) avec le socle `core/` (garde des droits, périmètre, problem+json, validation Zod, transaction nestjs-cls, audit, paramètres), Prisma 7 (schémas `platform`, `geo`, `identity`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Swagger (`/docs`), BullMQ (les sept files du DAT §9 et les tâches programmées `@ScheduledTask` du worker, sans traitement métier encore), l'envoi d'e-mails par SMTP (`core/mail`, Mailpit en développement), le socle temps réel Socket.IO (connexion par jeton d'accès, salles attribuées selon le périmètre ; clients prêts dans les trois applications), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API, la bibliothèque UI `packages/ui` (shadcn/ui sur Radix + Tailwind v4, thème Droppex) branchée dans portal et backoffice, l'UI de l'app Livreur (Uniwind + react-native-reusables, même thème), les langues (décision n° 45 : portal fr/en/ar, backoffice fr/en, driver fr/en, fr par défaut) avec `packages/i18n` et i18next dans les trois applications, ESLint + Prettier. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
+**État actuel : étape 0 « Fondations » en cours (DAT §18)**. En place : les modules serveur `identity` (connexion e-mail ou téléphone + mot de passe, double authentification par code envoyé par e-mail (décision n° 48 ; SMS plus tard), jetons EdDSA, rôles livrés, droits à 4 niveaux, périmètres, administration des comptes, rôles et droits par `/admin` (décision n° 50)) et `geo` (24 gouvernorats, délégations, agences, circuits) avec le socle `core/` (garde des droits, périmètre, problem+json, validation Zod, transaction nestjs-cls, audit, paramètres), Prisma 7 (schémas `platform`, `geo`, `identity`), l'API et le worker branchés à PostgreSQL, Redis et S3 (`apps/api/src/core/`), Swagger (`/docs`), BullMQ (les sept files du DAT §9 et les tâches programmées `@ScheduledTask` du worker, sans traitement métier encore), l'envoi d'e-mails par SMTP (`core/mail`, Mailpit en développement), le socle temps réel Socket.IO (connexion par jeton d'accès, salles attribuées selon le périmètre ; clients prêts dans les trois applications), Docker Compose de développement et de pré-production (`infra/docker/`), Vitest dans l'API et le back-office, le client d'API généré par Orval (`packages/api-client`, depuis l'export OpenAPI de l'API), les écrans du back-office pour toute l'API existante (connexion avec code par e-mail, compte, comptes, rôles et droits, référentiel géographique, circuits ; voir `apps/backoffice/CLAUDE.md`), la bibliothèque UI `packages/ui` (shadcn/ui sur Radix + Tailwind v4, thème Droppex) branchée dans portal et backoffice, l'UI de l'app Livreur (Uniwind + react-native-reusables, même thème), les langues (décision n° 45 : portal fr/en/ar, backoffice fr/en, driver fr/en, fr par défaut) avec `packages/i18n` et i18next dans les trois applications, ESLint + Prettier. Ne pas ajouter la CI ou une autre brique du stack cible sans demande explicite.
 
 ## Sources de vérité (à lire avant de coder)
 
@@ -54,11 +54,12 @@ Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 | --- | --- | --- | --- | --- |
 | `apps/api` | `@droppex/api` | NestJS 12, ESM ; `src/main.api.ts` (port 3000, `/health`, routes sous `/api/v1`), `src/main.worker.ts` ; modules `identity` et `geo` | Monolithe modulaire : 18 modules métier + platform (§5, §6) | tous |
 | `apps/portal` | `@droppex/portal` | React + Vite, port 5173 | Dropship Lite, Pro Sender, Droppex Office (§13) | DS-03, DS-04, DS-05 |
-| `apps/backoffice` | `@droppex/backoffice` | React + Vite, port 5174 | Personnel siège et agences, postes du dépôt (§13) | DS-02, DS-07, DS-08, DS-09, DS-10 |
+| `apps/backoffice` | `@droppex/backoffice` | React + Vite, port 5174 ; connexion, compte, administration des accès, référentiel géographique et circuits (TanStack Query, React Router, Zustand, React Hook Form, TanStack Table) | Personnel siège et agences, postes du dépôt (§13) | DS-02, DS-07, DS-08, DS-09, DS-10 |
 | `apps/driver` | `@droppex/driver` | Expo SDK 58 + Expo Router, Android d'abord ; UI Uniwind + react-native-reusables, thème Droppex (`global.css`) | Application Livreur hors réseau (§14) | DS-06 |
-| `packages/ui` | `@droppex/ui` | shadcn/ui (Radix) + Tailwind v4, 14 composants de base, thème Droppex (orange `#EF6824`, Inter / JetBrains Mono) | Composants communs aux deux sites, champ de scan, lecteur de sons (§17) | — |
+| `packages/ui` | `@droppex/ui` | shadcn/ui (Radix) + Tailwind v4, 30 composants de base, thème Droppex (orange `#EA580C`, Inter / JetBrains Mono) | Composants communs aux deux sites, champ de scan, lecteur de sons (§17) | — |
 | `packages/i18n` | `@droppex/i18n` | Langues de chaque application, traductions fr/en/ar (le français fait foi), formats des montants et des dates (heure de Tunisie) ; lu aussi par l'API pour les titres d'erreur | Traductions et formats (§17) | — |
-| `packages/` (autres) | — | absents | `contracts`, `domain`, `api-client`, `config` (§17) | — |
+| `packages/api-client` | `@droppex/api-client` | Fonctions, hooks TanStack Query et schémas Zod générés par Orval depuis `openapi.json` ; renouvellement du jeton, lecture de problem+json | Client d'API des sites (§13, §17) | — |
+| `packages/` (autres) | — | absents | `contracts`, `domain`, `config` (§17) | — |
 
 Chaque application a son propre `CLAUDE.md`.
 
@@ -76,10 +77,10 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 - Lint et mise en forme : ESLint + Prettier configurés une seule fois à la racine (`eslint.config.mjs`, `.prettierrc.json`) et non dans `packages/config` comme le prévoit le DAT §17.
 - `apps/api/src/api.module.ts` + `worker.module.ts` au lieu du `app.module.ts` du DAT §6.
 - Thème UI : `cn()` vient du paquet `cn` (shadcn-ui/cn) et non de clsx + tailwind-merge comme dans le guide.
-- Les autres paquets partagés (`contracts`, `domain`, `api-client`, `config`), `.claude/rules`, `agents`, hooks, les skills propres au projet et `e2e/` du DAT §17 n'existent pas encore ; `infra/` n'a pas encore le Compose de production.
-- Commande `pnpm e2e` pas encore disponible ; `pnpm generate` ne génère que le client Prisma (pas encore le client d'API).
+- Les autres paquets partagés (`contracts`, `domain`, `config`), `.claude/rules`, `agents`, hooks, les skills propres au projet et Maestro (tests mobiles de `e2e/`, DAT §17) n'existent pas encore ; `infra/` n'a pas encore le Compose de production.
+- Le client d'API est généré depuis l'export OpenAPI de l'API (`packages/api-client/openapi.json`) et non depuis `packages/contracts`, qui n'existe pas encore.
 - Catalogue des fonctions de droits et rôles livrés dans `apps/api/src/modules/identity/public/` et non dans `packages/contracts/permissions` (DAT §10) ; colonnes ajoutées au DAT §7 (`users.auth_version`, `users.mfa_enabled`, `users.display_name`, `roles.code`, `roles.mfa_required`).
-- Connexion par matricule absente (question n° 31). Comptes, rôles et droits gérés par l'API `/admin` (décision n° 50, fonction `access`, sans écran du back-office pour l'instant) ; comptes de départ créés par le seed (`admin@droppex.com` et un compte par rôle du personnel, mot de passe `Admin123??`, décision n° 41) ou par `user:create`.
+- Connexion par matricule absente (question n° 31). Comptes, rôles et droits gérés par l'API `/admin` (décision n° 50, fonction `access`, écrans du back-office sous `/admin`) ; comptes de départ créés par le seed (`admin@droppex.com` et un compte par rôle du personnel, mot de passe `Admin123??`, décision n° 41) ou par `user:create`.
 
 ## Commandes
 
@@ -87,9 +88,10 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 - `pnpm dev` (api + portal + backoffice), `pnpm dev:driver` (Expo)
 - `pnpm build`, `pnpm typecheck`, `pnpm lint` (ESLint), `pnpm format` / `pnpm format:check` (Prettier)
 - `pnpm infra:up` / `pnpm infra:down` : PostgreSQL, Redis, S3, faux e-mail (Docker)
-- `pnpm test` (unitaires), `pnpm test:int` (demande `pnpm infra:up`)
+- `pnpm test` (unitaires, dont le back-office : Vitest + Testing Library + MSW), `pnpm test:int` (demande `pnpm infra:up`)
+- `pnpm e2e` : parcours du back-office dans Chromium (Playwright) à 1440, 768 et 375 px (demande `pnpm infra:up` ; base `<base>_e2e` recréée, API et site de test lancés seuls, voir [e2e/CLAUDE.md](e2e/CLAUDE.md)) ; `pnpm --filter @droppex/e2e e2e:report` pour le rapport
 - `pnpm staging:env` / `staging:up` / `staging:down` : voir [infra/docker/README.md](infra/docker/README.md)
-- `pnpm db:migrate:dev` (migrations), `pnpm db:seed` (données de référence), `pnpm generate` (client Prisma)
+- `pnpm db:migrate:dev` (migrations), `pnpm db:seed` (données de référence), `pnpm generate` (client Prisma et client d'API Orval) ; après un changement de route ou de schéma de l'API : `pnpm --filter @droppex/api openapi:export` puis `pnpm generate`
 - `pnpm --filter @droppex/api user:create --email … --name … --role <CODE> --scope GLOBAL|BRANCH [--branch <code>]` (mot de passe sur l'entrée standard)
 - Une seule app : `pnpm --filter @droppex/<nom> <script>`
 
@@ -120,6 +122,7 @@ Vocabulaire métier en français, comme dans les cahiers (EXCR, Runsheet, Chef D
 - Pas de secret dans le dépôt : `.env.example` ne contient que des noms de variables ; ne jamais lire ni afficher `.env*`.
 - Aucune donnée personnelle dans les journaux ; ne jamais affaiblir un contrôle pour faire passer un test.
 - Dans `apps/api` (ESM), les imports relatifs se terminent par `.js`.
+- **Écrans web pour ordinateur, tablette et mobile** (guide UI/UX §5.2, §13) : chaque écran du portail et du back-office fonctionne et se vérifie à **1440 px** (ordinateur, ≥ 1024 px), **768 px** (tablette, 768–1023 px) et **375 px** (mobile, < 768 px), en clair et en sombre. Exigences : jamais de défilement horizontal de la page ; menu latéral en tiroir sous 768 px (une seule barre collante, tiroir fermé après chaque navigation et par Échap) ; listes en **cartes empilées** quand le tableau ne tient pas (sous 1024 px dans le back-office) et colonnes secondaires masquées par palier ; aucun tableau coupé par son cadre ; fenêtres pleine largeur sur mobile avec corps défilant (`max-h-[90dvh]`) ; cibles tactiles de 44 px sur mobile ; propriétés logiques (`ms-`, `pe-`, `start-`…) pour l’arabe ; chaque bouton d’une carte nomme son objet (« Modifier le circuit SOU-01 », pas dix « Modifier »). Tout nouvel écran ou parcours a son test de bout en bout aux trois tailles dans `e2e/` (`pnpm e2e`).
 
 ## Méthode de travail (DAT §17)
 

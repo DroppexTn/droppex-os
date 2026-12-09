@@ -680,3 +680,81 @@ describe('décision n° 45 : langues', () => {
     ).toBe(1);
   });
 });
+
+describe('décision n° 52 : back-office réservé au personnel', () => {
+  const backoffice = { 'x-droppex-client': 'backoffice' };
+  const signIn = (email: string, headers: Record<string, string> = {}) =>
+    call<Challenge>(api, 'POST', '/auth/login', {
+      body: { identifier: email, password: PASSWORD },
+      headers,
+    });
+  /** `nom=valeur` du cookie posé par la réponse */
+  const cookieOf = (response: { headers: Headers }) =>
+    (response.headers.get('set-cookie') ?? '').split(';')[0]!;
+
+  it('le personnel se connecte au back-office avec un cookie de session à part', async () => {
+    const user = await createUser(api, { roles: ['CHEF_DEPOT'] });
+    const response = await signIn(user.email, backoffice);
+    expect(response.status).toBe(200);
+    const cookie = cookieOf(response);
+    expect(cookie).toMatch(/^droppex_backoffice_refresh=/);
+
+    // Le cookie du portail n'est pas lu par le back-office, et inversement
+    const refreshed = await call(api, 'POST', '/auth/refresh', {
+      headers: { ...backoffice, cookie },
+    });
+    expect(refreshed.status).toBe(200);
+    expect(cookieOf(refreshed)).toMatch(/^droppex_backoffice_refresh=/);
+    const asPortal = await call(api, 'POST', '/auth/refresh', { headers: { cookie } });
+    expect(asPortal.status).toBe(401);
+  });
+
+  it('refuse un compte livreur au back-office, sans envoyer de code ; le portail reste ouvert', async () => {
+    const driver = await createUser(api, { roles: ['LIVREUR'], audience: 'DRIVER' });
+    const refused = await signIn(driver.email, backoffice);
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({ code: 'AUTH_STAFF_ONLY' });
+    expect(refused.headers.get('set-cookie')).toBeNull();
+    expect(api.mailbox.messages).toHaveLength(0);
+    const audit = await api.prisma.auditLog.findFirst({
+      where: { action: 'identity.user.login_failed', targetId: driver.id },
+    });
+    expect(audit?.after).toMatchObject({ reason: 'AUDIENCE_NOT_ALLOWED', app: 'backoffice' });
+
+    expect((await signIn(driver.email)).status).toBe(200);
+  });
+
+  it('refuse le code de vérification présenté par le back-office pour un compte non STAFF', async () => {
+    const driver = await createUser(api, {
+      roles: ['LIVREUR'],
+      audience: 'DRIVER',
+      mfaPolicy: 'ENABLED',
+    });
+    const first = await signIn(driver.email);
+    expect(first.body).toMatchObject({ status: 'MFA_REQUIRED' });
+    const code = api.mailbox.lastCode(driver.email);
+    const body = { challengeToken: first.body.challengeToken, code };
+
+    const refused = await call(api, 'POST', '/auth/mfa/verify', { body, headers: backoffice });
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({ code: 'AUTH_STAFF_ONLY' });
+    // Le code n'a pas été consommé : l'application d'origine termine la connexion
+    expect((await call(api, 'POST', '/auth/mfa/verify', { body })).status).toBe(200);
+  });
+
+  it('un jeton de renouvellement d’un compte non STAFF présenté au back-office coupe la session', async () => {
+    const driver = await createUser(api, { roles: ['LIVREUR'], audience: 'DRIVER' });
+    const session = await signIn(driver.email);
+    const token = cookieOf(session).split('=')[1]!;
+
+    const refused = await call(api, 'POST', '/auth/refresh', {
+      headers: { ...backoffice, cookie: `droppex_backoffice_refresh=${token}` },
+    });
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({ code: 'AUTH_STAFF_ONLY' });
+    expect(refused.headers.get('set-cookie')).toMatch(/droppex_backoffice_refresh=;/);
+
+    const accessToken = (session.body as unknown as { accessToken: string }).accessToken;
+    expect((await call(api, 'GET', '/me', { token: accessToken })).status).toBe(401);
+  });
+});

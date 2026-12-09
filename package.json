@@ -16,11 +16,12 @@
     "format:check": "prettier --check .",
     "infra:up": "node infra/docker/init-env.mjs && docker compose -f infra/docker/docker-compose.dev.yml up -d --wait",
     "infra:down": "docker compose -f infra/docker/docker-compose.dev.yml down",
-    "generate": "pnpm --filter @droppex/api generate",
+    "generate": "turbo run generate",
     "db:migrate:dev": "pnpm --filter @droppex/api db:migrate:dev",
     "db:seed": "pnpm --filter @droppex/api db:seed",
     "test": "turbo run test",
     "test:int": "pnpm --filter @droppex/api test:int",
+    "e2e": "pnpm --filter @droppex/e2e e2e",
     "staging:env": "node infra/docker/init-env.mjs staging",
     "staging:up": "docker compose --env-file infra/docker/staging/.env -f infra/docker/docker-compose.staging.yml up -d --build --wait",
     "staging:down": "docker compose --env-file infra/docker/staging/.env -f infra/docker/docker-compose.staging.yml down"

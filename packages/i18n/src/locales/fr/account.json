@@ -1,0 +1,30 @@
+{
+  "title": "Mon compte",
+  "description": "Vos informations, votre langue et votre mot de passe.",
+  "identity": {
+    "title": "Identité",
+    "description": "Ces informations sont gérées par un administrateur.",
+    "name": "Nom",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "roles": "Rôles",
+    "scope": "Périmètre",
+    "mfa": "Double authentification"
+  },
+  "language": {
+    "title": "Langue",
+    "description": "Langue des écrans, enregistrée sur votre compte."
+  },
+  "password": {
+    "title": "Mot de passe",
+    "description": "Après le changement, toutes vos sessions sont fermées : se reconnecter avec le nouveau mot de passe.",
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "confirm": "Confirmer le nouveau mot de passe",
+    "help": "Éviter un mot de passe courant ou contenant votre identifiant.",
+    "mismatch": "Les deux mots de passe ne correspondent pas",
+    "wrongCurrent": "Mot de passe actuel incorrect",
+    "submit": "Changer le mot de passe",
+    "submitting": "Changement…"
+  }
+}

@@ -3,7 +3,7 @@
  *
  * Mêmes valeurs que packages/ui/src/styles/globals.css (portal, backoffice) : à modifier ensemble.
  * Source : guide UI/UX docs/ui-ux/README.md §3, §5.5 et décisions 6 à 9 de docs/open-questions.md
- * (orange de marque #EF6824, bouton principal #C2410C en clair, polices Inter et JetBrains Mono).
+ * (orange de marque #EA580C partout, décision n° 54 ; polices Inter et JetBrains Mono).
  * Les composants n'utilisent que ces jetons, jamais de couleur en dur.
  *
  * Tailwind analyse les fichiers à partir de ce dossier (app/, src/), en respectant .gitignore.
@@ -22,7 +22,7 @@
   --color-brand-200: #fed7aa;
   --color-brand-300: #fdba74;
   --color-brand-400: #fb923c;
-  --color-brand-500: #ef6824; /* logo, bouton de scan ; jamais pour du texte sur blanc */
+  --color-brand-500: #ea580c; /* orange officiel (n° 54) : logo, bouton principal, bouton de scan */
   --color-brand-600: #ea580c;
   --color-brand-700: #c2410c;
   --color-brand-800: #9a3412;
@@ -38,9 +38,9 @@
       --color-card-foreground: #0f172a;
       --color-popover: #ffffff;
       --color-popover-foreground: #0f172a;
-      --color-primary: #c2410c; /* brand-700 : texte blanc 5,18:1 */
+      --color-primary: #ea580c; /* orange officiel, texte blanc 3,56:1 (n° 54) */
       --color-primary-foreground: #ffffff;
-      --color-primary-active: #9a3412; /* appui : le bouton fonce */
+      --color-primary-active: #c2410c; /* appui : le bouton fonce */
       --color-secondary: #f1f5f9;
       --color-secondary-foreground: #0f172a;
       --color-muted: #f1f5f9;
@@ -63,7 +63,7 @@
       --color-card-foreground: #f1f5f9;
       --color-popover: #151c2a;
       --color-popover-foreground: #f1f5f9;
-      --color-primary: #ef6824; /* orange de marque + texte sombre : 6,10:1 */
+      --color-primary: #ea580c; /* orange officiel + texte sombre : 5,36:1 */
       --color-primary-foreground: #0b0f17;
       --color-primary-active: #fb923c; /* appui : le bouton s'éclaircit */
       --color-secondary: #1e293b;

@@ -16,6 +16,7 @@
     "INTERNAL_ERROR": "Erreur interne",
     "AUTH_INVALID_CREDENTIALS": "Identifiant ou mot de passe incorrect",
     "AUTH_LOCKED": "Connexion bloquée après trop d’essais, réessayer plus tard",
+    "AUTH_STAFF_ONLY": "Espace réservé au personnel Droppex",
     "MFA_CHALLENGE_INVALID": "Étape de connexion expirée, se reconnecter",
     "MFA_CODE_INVALID": "Code de vérification incorrect ou expiré",
     "MFA_DELIVERY_FAILED": "Le code de vérification n’a pas pu être envoyé, réessayer dans un instant",

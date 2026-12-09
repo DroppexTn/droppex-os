@@ -1,0 +1,337 @@
+{
+  "audience": {
+    "STAFF": "Staff",
+    "DRIVER": "Driver"
+  },
+  "status": {
+    "ACTIVE": "Active",
+    "DISABLED": "Disabled"
+  },
+  "levels": {
+    "HIDDEN": "Hidden",
+    "READ": "Read",
+    "WRITE": "Edit",
+    "APPROVE": "Approve"
+  },
+  "featureGroups": {
+    "administration": "Administration and HR",
+    "geo": "Geographic reference data",
+    "ops": "Hub and branch operations",
+    "finance": "Finance",
+    "fleet": "Fleet",
+    "care": "Customer care",
+    "pro": "Pro portal",
+    "office": "Droppex Office",
+    "portal": "Merchant portal"
+  },
+  "features": {
+    "ops_pickup": "Pickups (planning and tracking)",
+    "ops_dock": "Dock reception (EDEP)",
+    "ops_dock_rectify": "Size correction at the dock",
+    "ops_sorting": "Sorting, bagging and Linehaul",
+    "ops_runsheet": "Runsheet generation",
+    "ops_runsheet_print": "Runsheet printing",
+    "ops_circuits": "Circuits (assignment and matrix)",
+    "ops_monitoring": "Live route monitoring",
+    "ops_debrief_physical": "Physical debrief (step 1)",
+    "ops_debrief_financial": "Financial debrief (step 2)",
+    "ops_returns": "Depot stock and return preparation",
+    "ops_tools": "Correction tools",
+    "ops_linehaul": "Linehaul",
+    "ops_inventory": "Inventory",
+    "geo_referential": "Geographic reference data (governorates, zones, branches)",
+    "finance": "Finance",
+    "finance_cheques": "Cheque circuit",
+    "fleet_vehicles": "Fleet: vehicles",
+    "fleet_fuel": "Fleet: fuel",
+    "fleet_fines": "Fleet: fines",
+    "care": "Customer care",
+    "care_modify": "Customer care: changes",
+    "care_cancel": "Customer care: cancellation",
+    "hr": "HR",
+    "access": "Accounts, roles and permissions",
+    "pro_bank": "Pro: Bank",
+    "pro_liverescue": "Pro: Live Rescue",
+    "pro_team": "Pro: team",
+    "office_counter": "Office: counter",
+    "office_cash": "Office: cash desk",
+    "office_team": "Office: team",
+    "parcels": "Shipments",
+    "labels": "Labels",
+    "pickup": "Pickup requests",
+    "inbound": "Inbound flow",
+    "bank": "Statements and transfers"
+  },
+  "matrix": {
+    "search": "Search a feature",
+    "changed": "Changed",
+    "levelFor": "Level for {{feature}}",
+    "noRights": "No permissions granted",
+    "aboveOwnLevel": "Above your own level: you cannot grant it"
+  },
+  "mfa": {
+    "title": "Two-step verification",
+    "description": "A code is sent by email at each sign-in.",
+    "on": "On",
+    "off": "Off",
+    "policyLabel": "Two-step verification policy",
+    "policies": {
+      "ROLE": {
+        "label": "Follow roles",
+        "help": "On if one of the account’s roles requires it."
+      },
+      "ENABLED": {
+        "label": "Always on",
+        "help": "Required even if no role requires it."
+      },
+      "DISABLED": {
+        "label": "Off",
+        "help": "Never asked for this account."
+      }
+    },
+    "policySource": {
+      "ROLE": "from roles",
+      "ENABLED": "forced on the account",
+      "DISABLED": "turned off on the account"
+    },
+    "disableLocked": "Requires Approve level",
+    "disableWarning": {
+      "title": "A role of this account requires two-step verification",
+      "description": "This account will no longer receive a code at sign-in. Keep this for justified cases."
+    }
+  },
+  "scope": {
+    "title": "Scope",
+    "description": "Branches whose data the account can see and handle.",
+    "label": "Scope",
+    "global": "All branches",
+    "self": "Own data only",
+    "none": "No scope",
+    "branchesCount_one": "{{count}} branch",
+    "branchesCount_other": "{{count}} branches",
+    "unknownBranch": "Unknown branch",
+    "chooseBranches": "Choose branches",
+    "searchBranch": "Search a branch",
+    "noBranch": "No branch",
+    "globalLocked": "Only for accounts with a global scope",
+    "branchRequired": "Choose at least one branch",
+    "modes": {
+      "GLOBAL": {
+        "label": "Global",
+        "help": "All branches, current and future."
+      },
+      "BRANCH": {
+        "label": "Branches",
+        "help": "Only the chosen branches."
+      },
+      "SELF": {
+        "label": "Self",
+        "help": "Own data only (drivers)."
+      }
+    }
+  },
+  "roles": {
+    "title": "Roles and permissions",
+    "description": "Built-in and custom roles, with their permissions by feature.",
+    "caption": "Role list",
+    "create": "New role",
+    "createAction": "Create role",
+    "created": "Role “{{name}}” created",
+    "saved": "Role “{{name}}” saved",
+    "new": "New role",
+    "newDescription": "A role groups permissions and is then assigned to accounts.",
+    "system": "Built-in",
+    "custom": "Custom",
+    "open": "Open role {{name}}",
+    "columns": {
+      "name": "Name",
+      "kind": "Type",
+      "audience": "Accounts",
+      "mfa": "Two-step verification",
+      "rights": "Permissions",
+      "holders": "Holders"
+    },
+    "mfaRequired": "Required",
+    "mfaOptional": "Optional",
+    "mfaRequiredShort": "Two-step verification required",
+    "holdersLink_one": "See the account holding role {{name}}",
+    "holdersLink_other": "See the {{count}} accounts holding role {{name}}",
+    "summary_one": "Permissions granted: {{rights}} · {{count}} holder",
+    "summary_other": "Permissions granted: {{rights}} · {{count}} holders",
+    "empty": {
+      "title": "No roles",
+      "description": "Create a role to group permissions."
+    },
+    "notFound": {
+      "title": "Role not found",
+      "description": "This role does not exist or was deleted."
+    },
+    "backToList": "Back to roles",
+    "superAdmin": {
+      "title": "Super Admin role",
+      "description": "Its permissions are complete and cannot be changed. The name and two-step verification can still be edited.",
+      "short": "Complete permissions, not editable."
+    },
+    "beyondMe": {
+      "title": "Read only",
+      "description": "This role grants permissions above your own: you cannot change it."
+    },
+    "liveImpact_one": "Changes apply immediately to the account holding this role.",
+    "liveImpact_other": "Changes apply immediately to the {{count}} accounts holding this role.",
+    "seeHolders": "See holders",
+    "changes_one": "{{count}} change",
+    "changes_other": "{{count}} changes",
+    "noChanges": "No changes",
+    "saveBar": "Save role",
+    "delete": "Delete role",
+    "deleting": "Deleting…",
+    "deleted": "Role “{{name}}” deleted",
+    "deleteInUse_one": "Assigned to {{count}} account: remove it first.",
+    "deleteInUse_other": "Assigned to {{count}} accounts: remove it from them first.",
+    "deleteConfirm": {
+      "title": "Delete this role?",
+      "description": "Role “{{name}}” will be permanently deleted."
+    },
+    "mfaConfirm": {
+      "title": "Require two-step verification?",
+      "description_one": "The holder of role “{{name}}” will be signed out and will enter a code at the next sign-in.",
+      "description_other": "The {{count}} holders of role “{{name}}” will be signed out and will enter a code at their next sign-in."
+    },
+    "exceedsOwnRights": "Permissions above your own",
+    "noneForAudience": "No role for this account type",
+    "form": {
+      "general": "General",
+      "name": "Role name",
+      "audience": "Account type",
+      "audienceFixed": "The account type cannot change after creation.",
+      "audienceHelp": {
+        "STAFF": "Head office, branches and depot stations",
+        "DRIVER": "Driver app"
+      },
+      "mfaRequired": "Require two-step verification",
+      "mfaRequiredHelp": "Holders receive a code by email at each sign-in.",
+      "mfaEnableImpact_one": "{{count}} holder will be signed out",
+      "mfaEnableImpact_other": "{{count}} holders will be signed out",
+      "permissions": "Permissions",
+      "permissionsHelp": "Level of each feature: Hidden, Read, Edit or Approve."
+    }
+  },
+  "users": {
+    "title": "Accounts",
+    "description": "Staff and driver accounts.",
+    "caption": "Account list",
+    "create": "New account",
+    "createTitle": "New account",
+    "createDescription": "The account gets a temporary password to pass on to the person.",
+    "created": "Account for {{name}} created",
+    "saved": "Profile saved",
+    "open": "Open account of {{name}}",
+    "search": "Search an account",
+    "searchPlaceholder": "Name, email or phone",
+    "neverLoggedIn": "Never signed in",
+    "backToList": "Back to accounts",
+    "readOnly": "Read only: editing requires the Edit level.",
+    "approveRequired": "Roles and scope: changes require the Approve level.",
+    "rolesSaved": "Roles saved",
+    "scopeSaved": "Scope saved",
+    "mfaSaved": "Two-step verification saved",
+    "passwordReset": "Password of {{name}} reset",
+    "effectiveRights": "Effective permissions",
+    "effectiveRightsHelp": "The highest level of each feature across the account’s roles.",
+    "columns": {
+      "name": "Name",
+      "audience": "Type",
+      "roles": "Roles",
+      "scope": "Scope",
+      "mfa": "Two-step verification",
+      "status": "Status",
+      "lastLogin": "Last sign-in"
+    },
+    "filters": {
+      "status": "Status",
+      "audience": "Account type",
+      "role": "Role",
+      "branch": "Branch",
+      "allStatuses": "All statuses",
+      "allAudiences": "All types",
+      "allRoles": "All roles",
+      "allBranches": "All branches"
+    },
+    "empty": {
+      "title": "No accounts",
+      "description": "Create the first account."
+    },
+    "notFound": {
+      "title": "Account not found",
+      "description": "This account does not exist or is outside your scope."
+    },
+    "self": {
+      "title": "Your own account",
+      "description": "Administration cannot change your own account. Manage it from",
+      "short": "Manage your own account from “My account”."
+    },
+    "tabs": {
+      "profile": "Profile",
+      "access": "Roles and scope",
+      "security": "Security"
+    },
+    "form": {
+      "audience": "Account type",
+      "audienceHelp": {
+        "STAFF": "Head office, branches and depot stations",
+        "DRIVER": "Driver app"
+      },
+      "create": "Create account",
+      "creating": "Creating…",
+      "displayName": "Display name",
+      "email": "Email",
+      "emailHelp": "Used as username and receives sign-in codes.",
+      "phone": "Phone",
+      "phoneHelp": "Tunisian number, also used as username.",
+      "identifierRequired": "Enter an email or a phone number",
+      "identity": "Identity",
+      "identityHelp": "Account type, name and sign-in identifiers.",
+      "locale": "Language",
+      "password": "Temporary password",
+      "passwordHelp": "Pass it on to the person; they will change it from “My account”.",
+      "newPassword": "New password",
+      "profileHelp": "Account name, identifiers and language.",
+      "roles": "Roles",
+      "rolesHelp": "The roles offered depend on the account type.",
+      "rolesLiveHelp": "The change applies without signing out.",
+      "signIn": "Sign-in",
+      "signInHelp": "Account password and language."
+    },
+    "security": {
+      "activity": "Activity",
+      "createdAt": "Created on",
+      "password": "Password",
+      "passwordHelp": "Sets a new password to pass on to the person; their sessions are closed.",
+      "resetPassword": "Reset",
+      "resetting": "Resetting…",
+      "sensitive": "Sensitive actions",
+      "sensitiveHelp": "They take effect immediately.",
+      "sessions": "Sessions",
+      "sessionsHelp": "Closes all open sessions of the account.",
+      "revokeSessions": "Sign out all sessions",
+      "revokeTitle": "Sign out all sessions?",
+      "revokeDescription": "{{name}} will have to sign in again on all devices.",
+      "revoking": "Signing out…",
+      "revoked": "Sessions closed",
+      "disable": "Disable account",
+      "disableHelp": "The account can no longer sign in; its sessions are closed.",
+      "disableAction": "Disable",
+      "disableTitle": "Disable this account?",
+      "disableDescription": "{{name}} will no longer be able to sign in. The account can be re-enabled.",
+      "disabling": "Disabling…",
+      "disabled": "Account disabled",
+      "enable": "Re-enable account",
+      "enableHelp": "The account will be able to sign in again.",
+      "enableAction": "Re-enable",
+      "enableTitle": "Re-enable this account?",
+      "enableDescription": "{{name}} will be able to sign in again.",
+      "enabling": "Re-enabling…",
+      "enabled": "Account re-enabled"
+    }
+  }
+}

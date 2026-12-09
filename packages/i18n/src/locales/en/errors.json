@@ -16,6 +16,7 @@
     "INTERNAL_ERROR": "Internal error",
     "AUTH_INVALID_CREDENTIALS": "Incorrect username or password",
     "AUTH_LOCKED": "Sign-in blocked after too many attempts, try again later",
+    "AUTH_STAFF_ONLY": "Restricted to Droppex staff",
     "MFA_CHALLENGE_INVALID": "Sign-in step expired, sign in again",
     "MFA_CODE_INVALID": "Incorrect or expired verification code",
     "MFA_DELIVERY_FAILED": "The verification code could not be sent, try again in a moment",

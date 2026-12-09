@@ -1,0 +1,77 @@
+{
+  "breadcrumb": "Fil d’Ariane",
+  "loading": "Chargement…",
+  "loadingSession": "Ouverture de la session…",
+  "empty": "Non renseigné",
+  "noResults": "Aucun résultat",
+  "noResultsFor": "Aucun résultat pour « {{query}} »",
+  "actions": {
+    "actions": "Actions",
+    "backHome": "Retour à l’accueil",
+    "cancel": "Annuler",
+    "clear": "Effacer",
+    "clearFilters": "Effacer les filtres",
+    "creating": "Création…",
+    "edit": "Modifier",
+    "open": "Ouvrir",
+    "reload": "Recharger",
+    "removeItem": "Retirer {{item}}",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "showMore": "Afficher plus"
+  },
+  "conflict": {
+    "title": "Modifié entre-temps",
+    "description": "Une autre personne a modifié ces données. Recharger pour voir la dernière version, puis refaire la modification."
+  },
+  "crash": {
+    "title": "Cette page a rencontré une erreur",
+    "description": "Recharger la page. Si le problème continue, prévenir l’équipe technique."
+  },
+  "forbidden": {
+    "title": "Accès refusé",
+    "description": "Cet écran demande le droit « {{feature}} » au niveau {{level}}. Demander à un administrateur."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "Cette adresse ne correspond à aucun écran du back-office."
+  },
+  "form": {
+    "required": "Champ obligatoire",
+    "optional": "(facultatif)",
+    "invalid": "Valeur invalide",
+    "email": "Adresse e-mail invalide",
+    "format": "Format incorrect",
+    "chooseOne": "Choisir au moins une option",
+    "min": "Valeur minimale : {{value}}",
+    "max": "Valeur maximale : {{value}}",
+    "minLength_one": "Au moins {{count}} caractère",
+    "minLength_other": "Au moins {{count}} caractères",
+    "maxLength_one": "{{count}} caractère au maximum",
+    "maxLength_other": "{{count}} caractères au maximum",
+    "minItems_one": "Choisir au moins {{count}} élément",
+    "minItems_other": "Choisir au moins {{count}} éléments",
+    "maxItems_one": "{{count}} élément au maximum",
+    "maxItems_other": "{{count}} éléments au maximum",
+    "selectedCount_one": "{{count}} sélectionné",
+    "selectedCount_other": "{{count}} sélectionnés"
+  },
+  "lock": {
+    "requires": "Demande le niveau {{level}}"
+  },
+  "password": {
+    "capsLock": "Majuscules verrouillées",
+    "show": "Afficher le mot de passe",
+    "hide": "Masquer le mot de passe"
+  },
+  "unsaved": {
+    "title": "Quitter sans enregistrer ?",
+    "description": "Les modifications non enregistrées seront perdues.",
+    "leave": "Quitter"
+  },
+  "notifications": {
+    "label": "Notifications",
+    "close": "Fermer la notification"
+  }
+}

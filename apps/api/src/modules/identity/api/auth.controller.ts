@@ -13,6 +13,7 @@ import type { Principal } from '../../../core/auth/principal.js';
 import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
 import { API_PREFIX } from '../../../core/http/configure-http.js';
 import { ZodBody } from '../../../core/validation/zod-params.js';
+import { CLIENT_APP_HEADER, type ClientApp, parseClientApp } from '../domain/client-apps.js';
 import { LoginCommand } from '../application/login.command.js';
 import { ChangePasswordCommand } from '../application/change-password.command.js';
 import { MeQuery } from '../application/me.query.js';
@@ -37,12 +38,21 @@ import {
 
 /** Cookie du jeton de renouvellement sur le web (DAT §10) : HttpOnly, Secure, SameSite=Strict. */
 export const REFRESH_COOKIE = 'droppex_refresh';
+/** Cookie de session à part pour le back-office (DAT §13, décision n° 52). */
+export const BACKOFFICE_REFRESH_COOKIE = 'droppex_backoffice_refresh';
 const REFRESH_COOKIE_PATH = `/${API_PREFIX}/auth`;
-/** L'application Livreur reçoit le jeton de renouvellement dans le corps (coffre sécurisé). */
-const MOBILE_CLIENT_HEADER = 'x-droppex-client';
 
-const isMobile = (request: Request) => request.headers[MOBILE_CLIENT_HEADER] === 'mobile';
-const clientInfo = (request: Request): ClientInfo => ({ userAgent: request.headers['user-agent'] });
+const appOf = (request: Request): ClientApp => parseClientApp(request.headers[CLIENT_APP_HEADER]);
+/** L'application Livreur reçoit le jeton de renouvellement dans le corps (coffre sécurisé). */
+const isMobile = (request: Request) => appOf(request) === 'mobile';
+const cookieName = (request: Request) =>
+  appOf(request) === 'backoffice' ? BACKOFFICE_REFRESH_COOKIE : REFRESH_COOKIE;
+const clearRefreshCookie = (request: Request, response: Response) =>
+  response.clearCookie(cookieName(request), { path: REFRESH_COOKIE_PATH });
+const clientInfo = (request: Request): ClientInfo => ({
+  app: appOf(request),
+  userAgent: request.headers['user-agent'],
+});
 
 /** Réponse : jeton d'accès dans le corps ; jeton de renouvellement en cookie (web) ou dans le corps (mobile). */
 function deliver(request: Request, response: Response, tokens: IssuedTokens) {
@@ -52,7 +62,7 @@ function deliver(request: Request, response: Response, tokens: IssuedTokens) {
     expiresIn: tokens.expiresIn,
   };
   if (isMobile(request)) return { ...body, refreshToken: tokens.refreshToken };
-  response.cookie(REFRESH_COOKIE, tokens.refreshToken, {
+  response.cookie(cookieName(request), tokens.refreshToken, {
     httpOnly: true,
     secure: true,
     sameSite: 'strict',
@@ -130,13 +140,13 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const fromCookie = (request.cookies as Record<string, string | undefined> | undefined)?.[
-      REFRESH_COOKIE
+      cookieName(request)
     ];
     const token = isMobile(request) ? body.refreshToken : fromCookie;
     try {
       return deliver(request, response, await this.sessions.refresh(token, clientInfo(request)));
     } catch (error) {
-      if (!isMobile(request)) response.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH });
+      if (!isMobile(request)) clearRefreshCookie(request, response);
       throw error;
     }
   }
@@ -147,10 +157,11 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Session révoquée' })
   async logout(
     @CurrentUser() user: Principal,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     await this.sessions.logout(user.userId, user.sessionId);
-    response.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH });
+    clearRefreshCookie(request, response);
   }
 
   @Post('auth/password')
@@ -162,10 +173,11 @@ export class AuthController {
     @CurrentUser() user: Principal,
     @ZodBody(ChangePasswordBodySchema)
     body: z.infer<typeof ChangePasswordBodySchema>,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     await this.changePassword.execute(user.userId, body.currentPassword, body.newPassword);
-    response.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH });
+    clearRefreshCookie(request, response);
   }
 
   @Get('me')

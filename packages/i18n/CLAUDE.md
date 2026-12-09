@@ -14,13 +14,13 @@ Traductions et formats partagés (DAT §13, §17 ; décision n° 45 de `docs/ope
 
 ## Traductions
 
-- `src/locales/<langue>/<espace>.json` : `common`, `demo` (page de contrôle provisoire), `health`, `errors` (`codes.<CODE_SERVEUR>`, `password.<VIOLATION>`, `validation.<code Zod>`).
+- `src/locales/<langue>/<espace>.json` : `common`, `demo` (page de contrôle provisoire du portail), `health`, `errors` (`codes.<CODE_SERVEUR>`, `password.<VIOLATION>`, `validation.<code Zod>`) ; écrans du back-office : `nav`, `ui` (états et actions communs), `auth`, `account`, `home`, `access` (dont `features.<fonction>` : libellé de chaque fonction de droit, points du code remplacés par `_`), `geo`.
 - **Le français fait foi.** L'anglais et l'arabe sont à relire par Droppex (question n° 46).
 - Messages envoyés aux clients (SMS, WhatsApp, e-mails, PDF, Excel) : en français par défaut (décision n° 47) ; modèles par code de message, pour ajouter d'autres langues plus tard.
 - Les codes métier des cahiers (EXCR, CHQ_AGENCE, RG-…) ne se traduisent jamais.
 - Toute clé ajoutée en fr l'est aussi en en et ar : le test `src/i18n.spec.ts` refuse une clé manquante ou vide.
 - Tout nouveau code d'erreur du serveur (`new DomainError('CODE', …)`) a sa traduction dans `errors.codes` : un test de l'API le vérifie (`apps/api/src/core/i18n/locale.spec.ts`). L'API lit `errors.json` à l'exécution (titres traduits selon `Accept-Language`).
-- Pluriels par i18next (`_one`, `_other`… ; 6 formes en arabe), jamais `+ "s"`.
+- Pluriels par i18next (`_one`, `_other`), jamais `+ "s"`. Le test exige les mêmes clés dans les trois langues : l’arabe n’a donc que `_one` et `_other` (i18next se replie sur `_other` pour ses autres formes).
 
 ## Lexique (garder les mêmes mots partout)
 

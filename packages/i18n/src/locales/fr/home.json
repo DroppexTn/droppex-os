@@ -1,0 +1,34 @@
+{
+  "title": "Accueil",
+  "greeting": "Bonjour {{name}}",
+  "description": "Accès rapides aux écrans permis par vos droits.",
+  "shortcuts": "Accès rapides",
+  "tiles": {
+    "users": {
+      "title": "Comptes",
+      "description": "Comptes du personnel et des livreurs."
+    },
+    "roles": {
+      "title": "Rôles et droits",
+      "description": "Droits de chaque rôle, par fonction."
+    },
+    "governorates": {
+      "title": "Gouvernorats et zones",
+      "description": "Zones de livraison, agence et circuit par défaut."
+    },
+    "branches": {
+      "title": "Agences",
+      "description": "Hub et agences du réseau."
+    },
+    "circuits": {
+      "title": "Circuits",
+      "description": "Circuits des agences et jours de passage."
+    }
+  },
+  "services": {
+    "title": "État des services",
+    "description": "Base de données, cache et stockage de l’API.",
+    "up": "Tous les services répondent",
+    "down": "Un service ne répond pas"
+  }
+}

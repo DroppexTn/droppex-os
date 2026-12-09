@@ -1,0 +1,164 @@
+{
+  "archived": "مؤرشف",
+  "delivery": {
+    "HOURS": "مهلة بالساعات",
+    "WEEKLY": "مرور أسبوعي",
+    "OUT_OF_ZONE": "خارج المنطقة",
+    "UNDEFINED": "غير محدد"
+  },
+  "coordinates": {
+    "title": "إحداثيات GPS",
+    "lat": "خط العرض",
+    "lng": "خط الطول"
+  },
+  "governorates": {
+    "title": "الولايات والمناطق",
+    "description": "ولايات تونس ومناطق التوصيل فيها.",
+    "listTitle": "الولايات",
+    "ins": "رمز INS {{code}}",
+    "notFound": {
+      "title": "الولاية غير موجودة",
+      "description": "هذا الرمز لا يطابق أي ولاية."
+    },
+    "backToList": "العودة إلى الولايات"
+  },
+  "zones": {
+    "searchTitle": "البحث عن منطقة توصيل",
+    "searchHelp": "بحث يتسامح مع الأخطاء الإملائية، في كل الولايات أو في ولاية واحدة.",
+    "searchPlaceholder": "اسم المنطقة، مثل الرقاب",
+    "filterGovernorate": "الولاية",
+    "allGovernorates": "كل الولايات",
+    "minQuery_one": "اكتب حرفًا واحدًا على الأقل",
+    "minQuery_other": "اكتب {{count}} أحرف على الأقل",
+    "resultsCaption": "المناطق الموجودة لـ «{{query}}»",
+    "noResultsHelp": "تحقق من الإملاء أو ابحث في كل الولايات.",
+    "description": "مناطق التوصيل في الولاية: الوكالة والمسار الافتراضي والمهلة.",
+    "caption": "مناطق التوصيل في {{name}}",
+    "count_one": "منطقة واحدة",
+    "count_other": "{{count}} مناطق",
+    "filterPlaceholder": "تصفية المناطق",
+    "empty": "لا توجد منطقة توصيل في هذه الولاية",
+    "noBranch": "بدون وكالة",
+    "circuitSet": "محدد",
+    "circuitHidden": "رؤية المسار تتطلب صلاحية قراءة المسارات",
+    "columns": {
+      "name": "المنطقة",
+      "governorate": "الولاية",
+      "branch": "الوكالة",
+      "circuit": "المسار الافتراضي",
+      "delay": "مهلة التوصيل",
+      "center": "مركز GPS"
+    },
+    "edit": {
+      "action": "تعديل المنطقة {{name}}",
+      "title": "المنطقة {{name}}",
+      "description": "الوكالة والمسار الافتراضي ومركز المنطقة. تتبع المهلة القائمة الرسمية.",
+      "saved": "تم حفظ المنطقة {{name}}"
+    },
+    "form": {
+      "noBranch": "بدون وكالة",
+      "noCircuit": "بدون مسار",
+      "circuitHelp": "المسارات النشطة لوكالاتك مجمّعة حسب الوكالة. تُحفظ الوكالة والمسار كما هما دون تحقق بينهما.",
+      "circuitLocked": "تعديل المسار يتطلب صلاحية قراءة المسارات.",
+      "otherBranch": "وكالة أخرى",
+      "unlistedCircuit": "مسار مؤرشف أو خارج النطاق",
+      "center": "مركز المنطقة"
+    }
+  },
+  "branches": {
+    "title": "الوكالات",
+    "description": "المركز ووكالات شبكة Droppex.",
+    "caption": "قائمة الوكالات",
+    "create": "وكالة جديدة",
+    "createAction": "إنشاء الوكالة",
+    "createDescription": "لا يمكن تعديل الرمز بعد الإنشاء.",
+    "created": "تم إنشاء الوكالة {{name}}",
+    "saved": "تم حفظ الوكالة {{name}}",
+    "open": "فتح الوكالة {{name}}",
+    "details": "المعلومات",
+    "noAddress": "العنوان غير محدد",
+    "searchPlaceholder": "البحث عن وكالة",
+    "manageCircuits": "إدارة المسارات",
+    "circuitsHelp": "المسارات النشطة للوكالة.",
+    "noCircuits": "لا يوجد مسار نشط لهذه الوكالة.",
+    "backToList": "العودة إلى الوكالات",
+    "columns": {
+      "code": "الرمز",
+      "name": "الاسم",
+      "kind": "النوع",
+      "address": "العنوان"
+    },
+    "kind": {
+      "HUB": "مركز",
+      "AGENCY": "وكالة"
+    },
+    "edit": {
+      "action": "تعديل الوكالة {{name}}",
+      "title": "تعديل {{name}}",
+      "description": "الاسم والنوع والعنوان والإحداثيات."
+    },
+    "form": {
+      "codeHelp": "الاسم الكامل بأحرف كبيرة، مثل SIDI_BOUZID",
+      "codeFixed": "لا يمكن تعديل الرمز."
+    },
+    "empty": {
+      "title": "لا توجد وكالات",
+      "description": "أنشئ المركز ووكالات الشبكة."
+    },
+    "notFound": {
+      "title": "الوكالة غير موجودة",
+      "description": "هذه الوكالة غير موجودة أو مؤرشفة."
+    }
+  },
+  "circuits": {
+    "title": "المسارات",
+    "description": "مسارات الوكالات: المنطقة وأيام المرور.",
+    "caption": "قائمة المسارات",
+    "captionBranch": "مسارات {{name}}",
+    "create": "مسار جديد",
+    "createAction": "إنشاء المسار",
+    "createDescription": "ينتمي المسار إلى وكالة واحدة؛ رمزه فريد داخل الوكالة.",
+    "created": "تم إنشاء المسار {{code}}",
+    "saved": "تم حفظ المسار {{code}}",
+    "zone": "المنطقة {{zone}}",
+    "noDays": "لا توجد أيام مرور",
+    "searchPlaceholder": "البحث عن مسار",
+    "noneForSearch": "لا يوجد مسار",
+    "columns": {
+      "code": "الرمز",
+      "name": "الاسم",
+      "branch": "الوكالة",
+      "zone": "المنطقة",
+      "openDays": "أيام المرور"
+    },
+    "filters": {
+      "branch": "الوكالة",
+      "allBranches": "كل الوكالات",
+      "showArchived": "إظهار المؤرشفة"
+    },
+    "form": {
+      "chooseBranch": "اختر وكالة",
+      "codeHelp": "أحرف كبيرة وأرقام وشرطات، مثل SOU-01",
+      "openDaysHelp": "الأيام التي يُخدم فيها المسار.",
+      "branchValue": "الوكالة: {{name}}"
+    },
+    "edit": {
+      "action": "تعديل المسار {{code}}",
+      "title": "تعديل المسار {{code}}",
+      "description": "الرمز والاسم والمنطقة وأيام المرور. لا تتغير الوكالة."
+    },
+    "archive": {
+      "action": "أرشفة المسار {{code}}",
+      "short": "أرشفة",
+      "title": "أرشفة هذا المسار؟",
+      "description": "لن يُقترح المسار {{code}} التابع لـ {{branch}} بعد الآن. لا تسمح هذه الشاشة باستعادته.",
+      "pending": "جارٍ الأرشفة…",
+      "done": "تمت أرشفة المسار {{code}}"
+    },
+    "empty": {
+      "title": "لا توجد مسارات",
+      "branch": "لا يوجد مسار لـ {{name}}",
+      "description": "أنشئ مسارًا لتحديد منطقته وأيام مروره."
+    }
+  }
+}

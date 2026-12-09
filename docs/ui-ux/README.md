@@ -80,13 +80,13 @@ Une seule échelle `brand`, reprise de la maquette A (ses tons 50 à 900 sont ce
 | `brand-200` | `#FED7AA` | Bordure d'encart de marque |
 | `brand-300` | `#FDBA74` | Texte de marque sur fond sombre |
 | `brand-400` | `#FB923C` | Texte et icônes de marque en mode sombre |
-| **`brand-500`** | **`#EF6824`** *(officiel, logo, Q. 6)* | Logo, illustrations, cartes de paiement, curseurs, **jamais pour du texte sur fond blanc** |
-| `brand-600` | `#EA580C` | Anneau de focus (3,56:1 sur blanc, suffisant pour un élément non textuel) |
-| **`brand-700`** | **`#C2410C`** | **Bouton principal** (texte blanc 5,18:1), liens, références, texte de marque sur blanc |
-| `brand-800` | `#9A3412` | Survol du bouton principal, texte sur `brand-50/100` (6,38:1) |
-| `brand-900` | `#7C2D12` | Bouton principal enfoncé |
+| **`brand-500`** | **`#EA580C`** *(officiel, Q. 6 et n° 54)* | Logo, **bouton principal** (texte blanc 3,56:1), élément actif, pastilles, illustrations |
+| `brand-600` | `#EA580C` | = `brand-500` ; anneau de focus, icônes et texte d’accent en gras |
+| **`brand-700`** | **`#C2410C`** | Survol du bouton principal, liens, références, petit texte de marque sur blanc (5,18:1) |
+| `brand-800` | `#9A3412` | Bouton principal enfoncé, texte sur `brand-50/100` (6,38:1) |
+| `brand-900` | `#7C2D12` | Texte très foncé sur fond de marque |
 
-> **Pourquoi pas l'orange vif pour les boutons ?** Texte blanc sur l'orange officiel `#EF6824` = **3,15:1** (et sur `#F27420` / `#FF6B00` des maquettes, 2,9:1), sous le minimum WCAG AA (4,5:1 pour le texte courant). Décision Q. 7 : bouton principal `brand-700` en mode clair, `brand-500` avec texte sombre en mode sombre.
+> **Bouton principal en orange officiel** (décision n° 54, remplace Q. 7) : texte blanc sur `#EA580C` = **3,56:1** en mode clair (suffisant pour le grand texte et les éléments d'interface, sous les 4,5:1 du texte courant : écart accepté) ; texte sombre `#0B0F17` en mode sombre (5,36:1). Les liens et petits textes restent en `brand-700`.
 
 ### 3.2 Neutres et couleurs sémantiques
 
@@ -234,7 +234,7 @@ Prévu par le DAT (§13) et DS-03 (commutateur dans la barre latérale). Classe 
   --color-brand-200: #fed7aa;
   --color-brand-300: #fdba74;
   --color-brand-400: #fb923c;
-  --color-brand-500: #ef6824; /* officiel, logo (open-questions n° 6) */
+  --color-brand-500: #ea580c; /* officiel (open-questions n° 54) */
   --color-brand-600: #ea580c;
   --color-brand-700: #c2410c;
   --color-brand-800: #9a3412;
@@ -274,7 +274,7 @@ Prévu par le DAT (§13) et DS-03 (commutateur dans la barre latérale). Classe 
   --card-foreground: #0f172a;
   --popover: #ffffff;
   --popover-foreground: #0f172a;
-  --primary: #c2410c;            /* brand-700 : texte blanc 5,18:1 */
+  --primary: #ea580c;            /* orange officiel : texte blanc 3,56:1 (n° 54) */
   --primary-foreground: #ffffff;
   --secondary: #f1f5f9;
   --secondary-foreground: #0f172a;
@@ -299,7 +299,7 @@ Prévu par le DAT (§13) et DS-03 (commutateur dans la barre latérale). Classe 
   --card-foreground: #f1f5f9;
   --popover: #151c2a;
   --popover-foreground: #f1f5f9;
-  --primary: #ef6824;            /* orange de marque + texte sombre : 6,10:1 */
+  --primary: #ea580c;            /* orange officiel + texte sombre : 5,36:1 */
   --primary-foreground: #0b0f17;
   --secondary: #1e293b;
   --secondary-foreground: #f1f5f9;
@@ -684,10 +684,10 @@ Synthèse de l'analyse ; chaque ligne est appliquée dans les sections précéde
 
 | # | Constat | Maquette | Correction |
 | --- | --- | --- | --- |
-| 1 | Deux oranges différents (`#F27420`, `#FF6B00`) et dégradé du logo à part | A, B | Une seule échelle `brand` (§3.1), valeur de base `#EF6824` (Q. 6) |
+| 1 | Deux oranges différents (`#F27420`, `#FF6B00`) et dégradé du logo à part | A, B | Une seule échelle `brand` (§3.1), valeur de base `#EA580C` (Q. 6, n° 54) |
 | 2 | Jetons de couleur définis mais jamais utilisés ; hex en dur partout | A, B | Jetons shadcn obligatoires (§4) |
-| 3 | Texte blanc sur orange vif (2,9:1) | A, B | Bouton principal `brand-700` (§3.1) |
-| 4 | Logo : dégradé SVG dupliqué par identifiant, rendu vide sur ordinateur (voir [a-01](screens/pro-sender/a-01-dashboard.png), cercle blanc en haut à gauche) ; `stopColor` dans le fichier SVG (rendu noir) ; jambages du « p » coupés | A | Fichiers vectoriels du logo officiel (à fournir, Q. 6), `useId()` pour les identifiants SVG |
+| 3 | Texte blanc sur orange vif (2,9:1) | A, B | Orange officiel plus foncé `#EA580C` (3,56:1, décision n° 54, §3.1) |
+| 4 | Logo : dégradé SVG dupliqué par identifiant, rendu vide sur ordinateur (voir [a-01](screens/pro-sender/a-01-dashboard.png), cercle blanc en haut à gauche) ; `stopColor` dans le fichier SVG (rendu noir) ; jambages du « p » coupés | A | Fichiers vectoriels du logo officiel (fournis le 09/12/2026, Q. 6 : `packages/ui/assets/droppex-logo.svg`, composant `DroppexLogo`), `useId()` pour les identifiants SVG |
 | 5 | Police Inter déclarée mais jamais chargée | A | Polices auto-hébergées (§3.4) |
 | 6 | Textes de 8 à 11 px | A, B | Minimum 12 px, corps 14 px (§3.4) |
 | 7 | Navigation sans adresse : pas de lien direct ni retour | A | React Router, filtres dans l'adresse (§5.1) |

@@ -1,0 +1,32 @@
+# packages/api-client — CLAUDE.md
+
+Client de l'API Droppex OS pour les sites web (DAT §13, §17) : fonctions, hooks TanStack Query et schémas Zod **générés par Orval** depuis le document OpenAPI de l'API. Voir aussi le `CLAUDE.md` racine.
+
+## Chaîne de génération
+
+1. `openapi.json` : copie du document OpenAPI de l'API, **versionnée**, seule entrée d'Orval. Jamais écrite à la main : `pnpm --filter @droppex/api openapi:export` la régénère (sans serveur lancé, clés triées). Le test d'intégration `apps/api/test/openapi-snapshot.int-spec.ts` échoue si elle n'est plus à jour : après toute route ou tout schéma changé dans l'API, relancer l'export.
+2. `pnpm generate` (racine, par turbo) ou `pnpm --filter @droppex/api-client generate` : Orval (`orval.config.ts`) écrit `src/generated/` (ignoré par git, comme le client Prisma).
+   - `endpoints/<tag>/` : fonctions et hooks `use…` (`useAuthProfile`, `useAdminUsersList`, `useCircuitsList`…) avec leurs clés de cache (`get…QueryKey`). `adminUsersList` a aussi sa version infinie (curseur).
+   - `model/` : types ; Orval les nomme d'après l'opération (`AdminUsersGet200`), d'où les noms lisibles de `src/types.ts` (`Me`, `AdminUser`, `Role`, `Branch`, `Circuit`, `ZoneSearchResult`…).
+   - `zod/` : schémas Zod des entrées (`AdminUsersCreateBody`…), pour React Hook Form (règle d'or n° 8 : mêmes contraintes que le serveur).
+3. turbo : `typecheck`, `test` et `build` dépendent de `generate` ; le Dockerfile web lance la génération avant la construction des sites.
+
+## Exports
+
+| Chemin | Contenu |
+| --- | --- |
+| `@droppex/api-client` | fonctions et hooks générés + types lisibles (`src/types.ts`, `PERMISSION_LEVELS`) |
+| `@droppex/api-client/zod` | schémas Zod des requêtes |
+| `@droppex/api-client/http` | `configureApiClient`, `customFetch`, `refreshOnce`, `ApiProblem`, `isApiProblem`, `parseRetryAfter` |
+
+## HTTP (`src/http/`)
+
+- `configureApiClient({ baseUrl, getAccessToken, refreshSession, getLanguage, onSessionLost, clientApp })` (`clientApp: 'backoffice'` → en-tête `X-Droppex-Client`, décision n° 52) : appelé une fois par l'application (back-office : `shared/auth/session.ts`). Pas d'état de session dans ce paquet.
+- `customFetch` (mutateur d'Orval) : ajoute `Authorization: Bearer`, `Accept-Language`, `credentials: 'include'` sur `/auth/*` seulement (cookie de renouvellement). Sur un **401** : un seul renouvellement partagé par toutes les requêtes en cours (`refreshOnce`), une seule reprise, puis `onSessionLost`.
+- `ApiProblem` : erreur lue depuis problem+json (`status`, `code`, `title`, `errors[]` par champ, `retryAfter` en secondes depuis `Retry-After`). Panne réseau → `NETWORK_ERROR`, corps illisible → `UNKNOWN` (codes traduits dans `errors:codes`).
+
+## Règles
+
+- Ne jamais modifier `src/generated/` ni `openapi.json` à la main ; corriger l'API (schémas Zod des routes) puis exporter et générer.
+- Aucun texte d'interface ici ; les messages se traduisent dans l'application à partir du `code`.
+- Commandes : `pnpm --filter @droppex/api-client generate`, `typecheck`, `lint`, `test` (Vitest : renouvellement unique, reprise, lecture de problem+json).

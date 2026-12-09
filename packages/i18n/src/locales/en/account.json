@@ -1,0 +1,30 @@
+{
+  "title": "My account",
+  "description": "Your details, language and password.",
+  "identity": {
+    "title": "Identity",
+    "description": "These details are managed by an administrator.",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "roles": "Roles",
+    "scope": "Scope",
+    "mfa": "Two-step verification"
+  },
+  "language": {
+    "title": "Language",
+    "description": "Screen language, saved to your account."
+  },
+  "password": {
+    "title": "Password",
+    "description": "After the change, all your sessions are closed: sign in again with the new password.",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "help": "Avoid a common password or one containing your username.",
+    "mismatch": "The passwords do not match",
+    "wrongCurrent": "Current password is incorrect",
+    "submit": "Change password",
+    "submitting": "Changing…"
+  }
+}

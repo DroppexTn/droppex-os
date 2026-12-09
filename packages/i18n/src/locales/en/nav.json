@@ -1,0 +1,48 @@
+{
+  "main": "Main navigation",
+  "product": "Back office",
+  "skipToContent": "Skip to content",
+  "openMenu": "Open menu",
+  "sidebar": {
+    "collapse": "Collapse menu",
+    "expand": "Expand menu"
+  },
+  "activeBranch": "Active branch",
+  "allBranches": "All branches",
+  "realtime": {
+    "connected": "Live updates on",
+    "disconnected": "Live updates interrupted, reconnecting…"
+  },
+  "notifications": {
+    "label": "Notifications",
+    "empty": "No notifications",
+    "emptyHelp": "Operational alerts will appear here."
+  },
+  "search": {
+    "label": "Global search",
+    "help": "Find a screen and go to it",
+    "placeholder": "Search for a screen…",
+    "empty": "No results"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "Device setting",
+    "light": "Light",
+    "dark": "Dark",
+    "toDark": "Switch to dark theme",
+    "toLight": "Switch to light theme"
+  },
+  "account": "My account",
+  "signOut": "Sign out",
+  "userMenu": "Menu for {{name}}",
+  "home": "Home",
+  "users": "Accounts",
+  "roles": "Roles and permissions",
+  "governorates": "Governorates and zones",
+  "branches": "Branches",
+  "circuits": "Circuits",
+  "groups": {
+    "access": "Access",
+    "referential": "Reference data"
+  }
+}

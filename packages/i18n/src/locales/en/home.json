@@ -1,0 +1,34 @@
+{
+  "title": "Home",
+  "greeting": "Hello {{name}}",
+  "description": "Shortcuts to the screens your permissions allow.",
+  "shortcuts": "Shortcuts",
+  "tiles": {
+    "users": {
+      "title": "Accounts",
+      "description": "Staff and driver accounts."
+    },
+    "roles": {
+      "title": "Roles and permissions",
+      "description": "Permissions of each role, by feature."
+    },
+    "governorates": {
+      "title": "Governorates and zones",
+      "description": "Delivery zones, branch and default circuit."
+    },
+    "branches": {
+      "title": "Branches",
+      "description": "Hub and network branches."
+    },
+    "circuits": {
+      "title": "Circuits",
+      "description": "Branch circuits and service days."
+    }
+  },
+  "services": {
+    "title": "Service status",
+    "description": "API database, cache and storage.",
+    "up": "All services are responding",
+    "down": "A service is not responding"
+  }
+}

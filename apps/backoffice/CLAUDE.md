@@ -1,28 +1,116 @@
 # apps/backoffice — CLAUDE.md
 
-Back-office web du personnel (siège et agences) et postes du dépôt. Voir aussi le `CLAUDE.md` racine.
+Back-office web du personnel (siège et agences) et postes du dépôt. Voir aussi le `CLAUDE.md` racine et le [guide UI/UX](../../docs/ui-ux/README.md).
 
-## Aujourd'hui (squelette)
+## Aujourd'hui (étape 0 : écrans `identity` et `geo`)
 
-React + Vite, port 5174 (`src/main.tsx`, `src/App.tsx`). Pas de données, pas d'auth.
+React + Vite, port 5174. Toutes les routes de l'API existante ont leur écran : connexion avec double authentification par e-mail, compte personnel, administration des comptes, rôles et droits (décision n° 50), référentiel géographique et circuits.
 
-UI : composants et thème de `@droppex/ui` (voir [packages/ui/CLAUDE.md](../../packages/ui/CLAUDE.md)) ; Tailwind v4 par `@tailwindcss/vite`, alias `@` → `src/`. `src/App.tsx` n'est qu'une page de contrôle des composants, à remplacer par les vrais écrans. Pour ajouter un composant shadcn, le faire depuis `packages/ui`.
+### Organisation de `src/`
 
-Langues (décision n° 45) : fr (par défaut), en. `src/shared/i18n.ts` crée l'instance i18next (`i18nOptions` de `@droppex/i18n`), lit et mémorise la langue dans `localStorage` (`droppex.language`), met à jour `<html lang dir>` et le titre de l'onglet ; `src/shared/language-switcher.tsx` propose les langues de l'application. **Aucun texte en dur** : `useTranslation()` et `t('espace:clé')`, `<Trans>` pour un texte mêlé de balises, traductions dans `packages/i18n`. Erreurs du serveur : traduire `errors:codes.<code>`. Après la connexion (écrans à venir) : relire la langue du profil (`GET /me`) et l'envoyer au changement (`PATCH /me/locale`).
+```
+app/        providers.tsx · router.tsx (routes chargées à la demande) · session-gate.tsx (écran d'attente au démarrage)
+            route-error.tsx · layouts/ (app-shell, auth-layout, auth-panel, auth-controls, sidebar-nav, sidebar-toggle, navigation.ts, global-search, user-menu, notifications)
+shared/     api/ (queryClient, invalidate) · auth/ (session, session-store, use-me, require-auth, redirect)
+            permissions/ (permissions, use-can, guards) · components/ (DataTable, PageHeader, états, Field, Combobox,
+            ConfirmDialog, UnsavedChangesGuard, SubmitButton, PasswordInput, StatusPill, CodeText, RelativeTime…)
+            hooks/ (use-url-state, use-debounced-value, use-now, use-countdown, use-branches, use-theme, use-language…)
+            stores/preferences.ts · keyboard.ts (raccourcis) · forms/zod-messages.ts · errors.ts · format.ts · scope-shape.ts · i18n.ts · realtime.ts · config.ts
+features/   auth · account · home · admin/{users, roles, geo}
+test/       setup.ts · server.ts (MSW) · fixtures.ts · render.tsx
+```
 
-Temps réel : `src/shared/realtime.ts` (socket.io-client, websocket seul, `autoConnect: false`). Ouvrir avec `realtime.connect()` seulement après la connexion de l'utilisateur ; le serveur refuse tout client non identifié (`AUTH_REQUIRED`). Un message ne porte qu'un identifiant, un état et une version : invalider la requête TanStack Query concernée et recharger par l'API ; tout recharger à la reconnexion. Adresse : `VITE_API_URL` (par défaut http://localhost:3000).
+Une fonctionnalité n'importe jamais l'intérieur d'une autre : ce qui sert à plusieurs remonte dans `shared/`.
 
-Contrôle de la communication avec l'API : `src/shared/api-status.tsx` (carte affichée sur la page de contrôle) appelle `GET /health` par `src/shared/api-health.ts` (`fetch` écrit à la main et type recopié, **provisoires** : TanStack Query + client Orval et `packages/contracts` les remplaceront). L'API n'accepte que les sites de `WEB_ORIGINS` (CORS).
+### Données
 
-Variables : `.env` de l'application (ignoré par git), modèle `.env.example`. Seules les `VITE_*` sont lues, figées dans le site à la construction : jamais de secret. Adresse de l'API centralisée dans `src/shared/config.ts`.
+- **Client généré** `@droppex/api-client` (Orval, voir [packages/api-client/CLAUDE.md](../../packages/api-client/CLAUDE.md)) : hooks TanStack Query (`useAuthProfile`, `useAdminUsersList`…), fonctions et schémas Zod des requêtes (`@droppex/api-client/zod`, réutilisés par React Hook Form : mêmes contraintes que le serveur, règle d'or n° 8). Jamais de `fetch` écrit à la main.
+- Configuration dans `shared/auth/session.ts` (`configureApiClient`) : jeton `Bearer`, `Accept-Language`, `X-Droppex-Client: backoffice`, cookie sur `/auth/*` ; un 401 déclenche **un seul** renouvellement partagé puis une seule reprise ; échec → session perdue (cache vidé, notification, retour à `/login?redirect=`).
+- Après une écriture : `setQueryData` de la réponse puis invalidation des listes concernées. Les écritures portent la `version` lue (`VERSION_CONFLICT` → alerte « modifié entre-temps » avec « Recharger »).
+- Zustand seulement pour les réglages locaux (`shared/stores/preferences.ts` : thème, agence active mémorisée, menu réduit), jamais pour des données du serveur.
+
+### Session (DAT §10, décisions n° 48 à 51)
+
+- Jeton d'accès **en mémoire seulement** (`session-store.ts`) ; le jeton de renouvellement reste dans le cookie `HttpOnly`. Au démarrage : `POST /auth/refresh` puis `GET /me`, sinon écran de connexion.
+- Connexion : `POST /auth/login` → `MFA_REQUIRED` → `/login/verify` (code à 6 chiffres envoyé par e-mail, durée lue dans `expiresIn`, renvoi limité par `Retry-After`). L'état de l'étape reste en mémoire, jamais dans l'URL.
+- **Personnel seulement** (décision n° 52) : le client envoie `X-Droppex-Client: backoffice` (`clientApp` de `configureApiClient`) ; le serveur refuse les autres publics (`403 AUTH_STAFF_ONLY`) et pose un cookie de session à part (`droppex_backoffice_refresh`). Second contrôle dans `startSession` : un profil dont `audience !== 'STAFF'` ferme la session.
+- Après un renouvellement, `GET /me` est relu : les droits ont pu changer (`auth_version`). Changer son mot de passe coupe toutes les sessions → retour à la connexion.
+- Langue : celle du profil (`me.locale`) si le back-office la propose (fr, en), sinon celle du poste ; le changement est envoyé par `PATCH /me/locale`.
+
+### Droits (DAT §10)
+
+- `shared/permissions/` : `hasLevel`, `useCan(feature, level)`, `<RequireCan>` sur les routes (page 403 qui nomme le droit manquant), `<LockableButton>` (action visible mais verrouillée, avec une infobulle qui dit pourquoi, guide principe 6). Les créations sans droit sont masquées ; le menu cache ce qui est « Masqué ».
+- Libellé d'une fonction de droit : `t(featureLabelKey(code))` (les points du code deviennent `_` : i18next lit le point comme une imbrication), repli sur la description du catalogue.
+- Garde-fous de la décision n° 50 reproduits dans l'interface pour l'explication (`features/admin/users/access-rules.ts`) : jamais au-delà de ses propres droits, pas sur son propre compte (« Gérez votre compte depuis Mon compte »), dernier Super Admin, désactiver la double authentification demande `APPROVE`. **Le serveur reste seul juge.**
+- Matrice d'un rôle : `PATCH` n'envoie que les fonctions modifiées (`role-diff.ts`) ; Super Admin verrouillé (`ROLE_LOCKED`).
+
+### Écrans
+
+| Route | Droit | Contenu |
+| --- | --- | --- |
+| `/login`, `/login/verify` | public | Identifiant e-mail ou téléphone (pas de matricule, question n° 31), code par e-mail ; deux volets : formulaire à gauche, panneau de marque (`auth-panel.tsx`, dégradé `brand`, promesse de la plateforme) à droite dès 1024 px ; pilule langue (drapeau) + thème clair/sombre (`auth-controls.tsx`) en en-tête |
+| `/` | connecté | Accueil : raccourcis selon les droits, état de l'API |
+| `/account` | connecté | Identité (lecture), langue, mot de passe |
+| `/admin/users` (+ `/new`, `/:id`) | `access` READ / APPROVE pour créer | Liste filtrable (URL), « Afficher plus » par curseur ; fiche à onglets Profil (WRITE), Rôles et périmètre (APPROVE), Sécurité (double authentification, mot de passe, sessions, couper / réactiver) |
+| `/admin/roles` (+ `/new`, `/:id`) | `access` READ / APPROVE pour modifier | Liste, matrice des droits à 4 niveaux, double authentification obligatoire, suppression d'un rôle personnalisé sans titulaire |
+| `/geo/governorates` (+ `/:code`) | connecté ; zone : `geo.referential` APPROVE | 24 gouvernorats, recherche de zone ; zones avec agence, circuit par défaut, délai affiché tel quel (question n° 43), GPS |
+| `/geo/branches` (+ `/:id`) | connecté ; écriture : `geo.referential` APPROVE | Agences (HUB / AGENCE), création et modification, circuits de l'agence |
+| `/circuits` | `ops.circuits` READ / WRITE / APPROVE pour archiver | Filtres agence et archivés dans l'URL, jours d'ouverture, zone A/B/C sans description inventée (question n° 35) |
+
+Filtres, onglet et recherche vivent dans l'URL (`use-url-state.ts`) ; la préférence d'agence (`useActiveBranch`, agence du périmètre par défaut) préremplit le filtre agence des listes (le sélecteur d'en-tête a été retiré).
+
+### Erreurs
+
+`shared/errors.ts` : `ApiProblem.code` → `errors:codes.<code>` ; `errors[]` du serveur → erreurs sous les champs (`setError`), jamais seulement dans une notification ; 404 d'une fiche → « Introuvable ou hors de votre périmètre » ; 429 → compte à rebours depuis `retryAfter`. Messages Zod traduits par `shared/forms/zod-messages.ts` (`errors:validation.*`).
+
+### Interface
+
+Composants de `@droppex/ui` (voir [packages/ui/CLAUDE.md](../../packages/ui/CLAUDE.md)) ; pour ajouter un composant shadcn, le faire depuis `packages/ui`. Logo officiel par `Brand` (`app/layouts/brand.tsx`, `DroppexLogo` de `@droppex/ui`, sans texte visible : le nom de l'espace reste le nom accessible du lien) dans la barre latérale, le tiroir et les écrans de connexion ; icône seule (`Brand compact`) dans la barre collante mobile ; icône d’onglet `public/favicon.png` et `public/apple-touch-icon.png`, reprises telles quelles de droppex.com. Coquille du guide §5 : barre latérale 256 px (tiroir sous 768 px, élément actif en `primary` plein) réductible à 72 px dès 768 px (`sidebar-toggle.tsx` : bouton icône seule en pied de barre avec infobulle, `aria-expanded` / `aria-controls`, raccourci `Ctrl+B` / `⌘+B` hors des champs de saisie ; choix mémorisé dans `preferences.ts` ; réduite, la barre montre le logo en icône, les entrées en icônes seules avec le libellé en infobulle et comme nom accessible, les titres de groupe en traits ; `SidebarLink` calcule l’état actif par `useMatch` car `TooltipTrigger asChild` casse la fonction `className` de `NavLink`), en-tête 64 px avec recherche globale (`global-search.tsx` : palette `Ctrl+K` ou `/` qui ouvre les écrans permis par les droits via `allowedNavigation` ; la recherche de colis et de clients viendra avec leurs modules), cloche de notifications (`notifications.tsx`, panneau vide en attendant le module `notifications` ; l'état du temps réel s'affiche en pied de panneau et en pastille d'alerte sur la cloche quand il est interrompu ; compteur orange `brand-500` cerclé de blanc quand `unread` > 0), menu utilisateur (avatar carré 40 px `rounded-xl` aux initiales, fond `brand-50`, bord `brand-200`, texte `brand-600`, nom et rôle dès 1024 px ; compte, thème et langue en accès direct avec drapeaux `shared/components/language-flag.tsx`, déconnexion). Fil d'Ariane + H1 par page. Squelettes, état vide avec action, boutons désactivés pendant l'envoi, confirmation avant de quitter un formulaire modifié (`UnsavedChangesGuard`), dates par `formatDate` / `formatDateTime` (heure de Tunisie). Propriétés logiques seulement.
+
+### Tailles d'écran (ordinateur, tablette, mobile)
+
+Chaque écran fonctionne à 1440, 768 et 375 px (règle du `CLAUDE.md` racine, guide UI/UX §5.2), vérifié par `pnpm e2e` :
+
+| Largeur | Coquille | Listes (`DataTable`) |
+| --- | --- | --- |
+| < 768 px (mobile) | Menu en tiroir (`Sheet`), bouton « Ouvrir le menu » dans la seule barre collante | Cartes empilées (`mobileCard`) |
+| 768–1023 px (tablette) | Barre latérale fixe de 256 px, réductible à 72 px | Cartes empilées : il reste moins de 770 px au tableau |
+| ≥ 1024 px (ordinateur) | Barre latérale fixe, réductible à 72 px | Tableau, en-tête collant ; colonnes secondaires `hideBelow: 'xl'` (affichées dès 1280 px) |
+
+- Toute liste passe par `DataTable` **avec** `mobileCard`. Un bouton d'action d'une carte porte le nom de son objet (`aria-label={t('circuits.edit.action', { code })}`).
+- En-tête collant : aucun ancêtre en `overflow-hidden` ou `overflow-auto` (il deviendrait la référence et l'en-tête recouvrirait la première ligne) ; `overflow-clip` pour garder les arrondis, `Table containerClassName="overflow-visible"`.
+- Filtres en `flex-wrap` / `w-full sm:w-auto` ; boutons d'en-tête de page qui passent sous le titre sur mobile (`PageHeader`) ; fenêtres pleine largeur sur mobile.
+- Jamais de largeur fixe en pixels qui dépasse 343 px (375 px moins les marges).
+
+**Règle du compilateur React** (lint) : pas de `Date.now()` pendant le rendu (`useNow`, `deadlineIn` de `shared/hooks/use-now.ts`), pas de lecture de `ref` pendant le rendu, pas de `setState` direct dans un effet ; un fichier `.tsx` n'exporte que des composants.
+
+### Langues (décision n° 45)
+
+fr (par défaut), en. `shared/i18n.ts` crée l'instance i18next, mémorise la langue (`droppex.language`), met à jour `<html lang dir>` et le titre. **Aucun texte en dur** : `t('espace:clé')` dans les espaces `nav`, `ui`, `auth`, `account`, `home`, `access`, `geo`, `common`, `errors` de `packages/i18n` (clé ajoutée en fr, en **et** ar).
+
+### Temps réel
+
+`shared/realtime.ts` (socket.io-client, websocket seul) : ouvert après la connexion avec le jeton d'accès, mis à jour à chaque renouvellement, fermé à la déconnexion. Une reconnexion invalide toutes les requêtes. Un message ne porte qu'un identifiant, un état et une version : invalider la requête concernée et relire par l'API.
+
+### Tests
+
+Vitest + jsdom + Testing Library + MSW (`pnpm --filter @droppex/backoffice test`) : `src/**/*.spec.{ts,tsx}`. `test/render.tsx` (`renderRoutes`, `renderPage` avec un profil `makeMe`), `test/server.ts` (`api(path)`, `problem(status, code)` ; requête non simulée = erreur). Les noms de test commencent par la règle ou la décision (`Décision 50 garde-fou 1 : …`).
+
+### Variables
+
+`.env` de l'application (ignoré par git), modèle `.env.example`. Seules les `VITE_*` sont lues, figées dans le site à la construction : jamais de secret. Adresse de l'API dans `src/shared/config.ts` (`VITE_API_URL`, par défaut http://localhost:3000). L'API n'accepte que les sites de `WEB_ORIGINS` (CORS).
+
+### Pas encore (pas d'API)
+
+Journal d'audit, réglages (`settings`), liste des sessions d'un compte, archivage d'une agence, localités et codes postaux (question n° 34), connexion par matricule (question n° 31). Les postes du dépôt et les modules métier viendront avec leurs étapes (DAT §18).
 
 ## Cible (DAT §13)
 
 Application séparée du portail : le code réservé au personnel n'est jamais envoyé aux clients ; domaine et cookie de session séparés.
 
-**Bibliothèques** : mêmes rôles que le portail (voir `apps/portal/CLAUDE.md`) — TanStack Query + client généré pour toutes les données serveur, Zustand pour les réglages locaux (agence active, volume des sons, saisie au poste de scan), React Hook Form + Zod, TanStack Table côté serveur, React Router gardé par droits, Socket.IO pour rafraîchir et déclencher les sons, Recharts, MapLibre, i18next (aucun texte en dur).
+**Bibliothèques** : en plus de celles en place, Recharts, MapLibre, sons pour les postes du dépôt.
 
-**Fonctionnalités** (`src/features/`) : control-tower (M1), pickup-dispatch (M2.1), station-dock (M2.2), station-sorting (M2.3), runsheet-builder (M2.4), agency-monitor (M2.5), station-debrief-physical (M2.6), station-debrief-financial (M2.7), returns-preparation (M2.8), cash-days, finance (M3), fleet (M4), care (M5), access-crm (M6), hr (M7), tms-tools, admin. Une fonctionnalité n'importe jamais l'intérieur d'une autre.
+**Fonctionnalités** (`src/features/`) : control-tower (M1), pickup-dispatch (M2.1), station-dock (M2.2), station-sorting (M2.3), runsheet-builder (M2.4), agency-monitor (M2.5), station-debrief-physical (M2.6), station-debrief-financial (M2.7), returns-preparation (M2.8), cash-days, finance (M3), fleet (M4), care (M5), access-crm (M6), hr (M7), tms-tools, admin.
 
 **Postes du dépôt (quai, tri, débrief)** :
 - 100 % clavier et douchette : champ de scan toujours actif, douchette lue comme un clavier terminé par Entrée, raccourcis F2/F3, aucune action à la souris.
@@ -30,7 +118,7 @@ Application séparée du portail : le code réservé au personnel n'est jamais e
 - Sons préchargés : bip court, double bip, sirène bloquante ; messages de tri dictés.
 - Webcam pour la photo de rectification ; impression selon les imprimantes (AV-16 non tranché).
 
-**Comportements communs** : erreurs traduites depuis le code du serveur ; squelettes de chargement ; boutons désactivés pendant l'envoi ; identifiant anti-doublon ; le serveur reste seul juge des droits.
+**Comportements communs** : identifiant anti-doublon sur les actions métier ; découpage du code par fonctionnalité (le paquet principal dépasse aujourd'hui 500 kB, toutes les traductions étant chargées d'avance).
 
 ## Où lire
 

@@ -15,6 +15,7 @@ import { IdentityRepository, type UserWithRights } from '../infrastructure/ident
 import { IdentitySettings } from './identity.settings.js';
 import { MfaChannels, type MfaCodeChannel } from './mfa-channels.js';
 import { MfaCodeStore } from './mfa-code.store.js';
+import { assertAudienceAllowed } from './client-access.js';
 import { type ClientInfo, type IssuedTokens, SessionIssuer } from './session-issuer.js';
 
 const challengeInvalid = () =>
@@ -116,6 +117,8 @@ export class MfaCommand {
 
     const user = await this.repository.findWithRights(challenge.userId);
     if (!user || user.status !== 'ACTIVE') throw challengeInvalid();
+    // Décision n° 52 : le défi a pu être ouvert par une autre application
+    assertAudienceAllowed(client.app, user.audience);
 
     if (!(await this.codes.consume(challenge.challengeId, code, this.clock.now()))) {
       await this.audit.record({

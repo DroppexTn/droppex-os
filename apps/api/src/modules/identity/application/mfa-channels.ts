@@ -71,7 +71,7 @@ export class EmailMfaChannel implements MfaCodeChannel {
       html:
         `<div dir="${dir}" style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#1f2937">` +
         `<p>${h.greeting}</p><p>${h.intro}</p>` +
-        `<p style="font-family:'JetBrains Mono',Consolas,monospace;font-size:28px;font-weight:600;letter-spacing:6px;color:#EF6824" dir="ltr">${code}</p>` +
+        `<p style="font-family:'JetBrains Mono',Consolas,monospace;font-size:28px;font-weight:600;letter-spacing:6px;color:#EA580C" dir="ltr">${code}</p>` +
         `<p>${h.validity}</p><p style="color:#6b7280">${h.warning}</p><p>${h.signature}</p></div>`,
     });
   }

@@ -9,6 +9,8 @@ import { parseIdentifier } from '../domain/identifiers.js';
 import { isMfaRequired } from '../domain/mfa-policy.js';
 import { IdentityRepository, type UserWithRights } from '../infrastructure/identity.repository.js';
 import { PasswordHasher } from '../infrastructure/password-hasher.js';
+import { audienceAllowed } from '../domain/client-apps.js';
+import { staffOnly } from './client-access.js';
 import { LoginThrottle } from './login-throttle.js';
 import { type MfaChallenge, MfaCommand } from './mfa.command.js';
 import { type ClientInfo, type IssuedTokens, SessionIssuer } from './session-issuer.js';
@@ -65,6 +67,18 @@ export class LoginCommand {
       throw invalidCredentials();
     }
     await this.throttle.reset(identifierHash);
+
+    // Décision n° 52 : back-office réservé au personnel, refusé avant tout envoi de code
+    if (!audienceAllowed(client.app, user.audience)) {
+      await this.audit.record({
+        action: 'identity.user.login_failed',
+        targetType: 'user',
+        targetId: user.id,
+        actorUserId: user.id,
+        after: { reason: 'AUDIENCE_NOT_ALLOWED', app: client.app },
+      });
+      throw staffOnly();
+    }
 
     if (requiresMfa(user)) return this.mfa.start(user);
     return { status: 'AUTHENTICATED', ...(await this.start(user, client)) };

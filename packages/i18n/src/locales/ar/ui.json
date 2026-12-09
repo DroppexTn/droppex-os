@@ -1,0 +1,77 @@
+{
+  "breadcrumb": "مسار التنقل",
+  "loading": "جارٍ التحميل…",
+  "loadingSession": "جارٍ فتح الجلسة…",
+  "empty": "غير محدد",
+  "noResults": "لا توجد نتائج",
+  "noResultsFor": "لا توجد نتائج لـ «{{query}}»",
+  "actions": {
+    "actions": "إجراءات",
+    "backHome": "العودة إلى الرئيسية",
+    "cancel": "إلغاء",
+    "clear": "مسح",
+    "clearFilters": "مسح عوامل التصفية",
+    "creating": "جارٍ الإنشاء…",
+    "edit": "تعديل",
+    "open": "فتح",
+    "reload": "إعادة التحميل",
+    "removeItem": "إزالة {{item}}",
+    "retry": "إعادة المحاولة",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ…",
+    "showMore": "عرض المزيد"
+  },
+  "conflict": {
+    "title": "تم التعديل في الأثناء",
+    "description": "عدّل شخص آخر هذه البيانات. أعد التحميل لرؤية أحدث نسخة ثم أعد التعديل."
+  },
+  "crash": {
+    "title": "حدث خطأ في هذه الصفحة",
+    "description": "أعد تحميل الصفحة. إذا استمرت المشكلة، أبلغ الفريق التقني."
+  },
+  "forbidden": {
+    "title": "الوصول مرفوض",
+    "description": "تتطلب هذه الشاشة صلاحية «{{feature}}» بمستوى {{level}}. اطلبها من مسؤول."
+  },
+  "notFound": {
+    "title": "الصفحة غير موجودة",
+    "description": "هذا العنوان لا يطابق أي شاشة في المكتب الخلفي."
+  },
+  "form": {
+    "required": "حقل إلزامي",
+    "optional": "(اختياري)",
+    "invalid": "قيمة غير صالحة",
+    "email": "عنوان بريد إلكتروني غير صالح",
+    "format": "صيغة غير صحيحة",
+    "chooseOne": "اختر خيارًا واحدًا على الأقل",
+    "min": "القيمة الدنيا: {{value}}",
+    "max": "القيمة القصوى: {{value}}",
+    "minLength_one": "حرف واحد على الأقل",
+    "minLength_other": "{{count}} أحرف على الأقل",
+    "maxLength_one": "حرف واحد كحد أقصى",
+    "maxLength_other": "{{count}} أحرف كحد أقصى",
+    "minItems_one": "اختر عنصرًا واحدًا على الأقل",
+    "minItems_other": "اختر {{count}} عناصر على الأقل",
+    "maxItems_one": "عنصر واحد كحد أقصى",
+    "maxItems_other": "{{count}} عناصر كحد أقصى",
+    "selectedCount_one": "{{count}} محدد",
+    "selectedCount_other": "{{count}} محددة"
+  },
+  "lock": {
+    "requires": "يتطلب مستوى {{level}}"
+  },
+  "password": {
+    "capsLock": "الأحرف الكبيرة مفعّلة",
+    "show": "إظهار كلمة المرور",
+    "hide": "إخفاء كلمة المرور"
+  },
+  "unsaved": {
+    "title": "المغادرة دون حفظ؟",
+    "description": "ستُفقد التعديلات غير المحفوظة.",
+    "leave": "مغادرة"
+  },
+  "notifications": {
+    "label": "الإشعارات",
+    "close": "إغلاق الإشعار"
+  }
+}

@@ -1,0 +1,35 @@
+import { Outlet } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { AuthControls } from './auth-controls';
+import { AuthPanel } from './auth-panel';
+import { Brand } from './brand';
+
+/**
+ * Écrans de connexion en deux volets : formulaire à gauche, panneau de marque à droite
+ * (≥ 1024 px seulement) ; choix de la langue en en-tête.
+ */
+export function AuthLayout() {
+  const { t } = useTranslation('auth');
+  return (
+    <div className="flex min-h-dvh bg-background">
+      <div className="flex min-h-dvh flex-1 flex-col">
+        <header className="flex h-16 shrink-0 items-center justify-between px-4 md:px-8">
+          <Brand />
+          <AuthControls />
+        </header>
+        <main
+          id="main"
+          className="flex flex-1 items-start justify-center px-4 pt-6 pb-16 sm:items-center sm:pt-0"
+        >
+          <div className="w-full max-w-md">
+            <Outlet />
+          </div>
+        </main>
+        <footer className="px-4 pb-6 text-center text-xs text-muted-foreground">
+          {t('footer')}
+        </footer>
+      </div>
+      <AuthPanel className="hidden lg:block lg:w-1/2" />
+    </div>
+  );
+}

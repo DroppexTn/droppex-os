@@ -1,0 +1,337 @@
+{
+  "audience": {
+    "STAFF": "موظف",
+    "DRIVER": "موزّع"
+  },
+  "status": {
+    "ACTIVE": "نشط",
+    "DISABLED": "معطّل"
+  },
+  "levels": {
+    "HIDDEN": "مخفي",
+    "READ": "قراءة",
+    "WRITE": "تعديل",
+    "APPROVE": "مصادقة"
+  },
+  "featureGroups": {
+    "administration": "الإدارة والموارد البشرية",
+    "geo": "المرجع الجغرافي",
+    "ops": "عمليات المركز والوكالات",
+    "finance": "المالية",
+    "fleet": "الأسطول",
+    "care": "خدمة العملاء",
+    "pro": "بوابة Pro",
+    "office": "Droppex Office",
+    "portal": "بوابة التاجر"
+  },
+  "features": {
+    "ops_pickup": "الاستلام (التخطيط والمتابعة)",
+    "ops_dock": "الاستقبال في الرصيف (EDEP)",
+    "ops_dock_rectify": "تصحيح الحجم في الرصيف",
+    "ops_sorting": "الفرز والتعبئة و Linehaul",
+    "ops_runsheet": "إنشاء Runsheet",
+    "ops_runsheet_print": "طباعة Runsheet",
+    "ops_circuits": "المسارات (التعيين والمصفوفة)",
+    "ops_monitoring": "متابعة الجولات مباشرة",
+    "ops_debrief_physical": "الجرد المادي (المرحلة 1)",
+    "ops_debrief_financial": "الجرد المالي (المرحلة 2)",
+    "ops_returns": "مخزون المستودع وتحضير المرتجعات",
+    "ops_tools": "أدوات التصحيح",
+    "ops_linehaul": "Linehaul",
+    "ops_inventory": "الجرد",
+    "geo_referential": "المرجع الجغرافي (الولايات، المناطق، الوكالات)",
+    "finance": "المالية",
+    "finance_cheques": "مسار الشيكات",
+    "fleet_vehicles": "الأسطول: المركبات",
+    "fleet_fuel": "الأسطول: الوقود",
+    "fleet_fines": "الأسطول: المخالفات",
+    "care": "خدمة العملاء",
+    "care_modify": "خدمة العملاء: التعديل",
+    "care_cancel": "خدمة العملاء: الإلغاء",
+    "hr": "الموارد البشرية",
+    "access": "الحسابات والأدوار والصلاحيات",
+    "pro_bank": "Pro: Bank",
+    "pro_liverescue": "Pro: Live Rescue",
+    "pro_team": "Pro: الفريق",
+    "office_counter": "Office: الشباك",
+    "office_cash": "Office: الصندوق",
+    "office_team": "Office: الفريق",
+    "parcels": "الشحنات",
+    "labels": "الملصقات",
+    "pickup": "طلبات الاستلام",
+    "inbound": "التدفق الوارد",
+    "bank": "الكشوف والتحويلات"
+  },
+  "matrix": {
+    "search": "البحث عن وظيفة",
+    "changed": "معدّل",
+    "levelFor": "المستوى لـ {{feature}}",
+    "noRights": "لا توجد صلاحيات ممنوحة",
+    "aboveOwnLevel": "أعلى من مستواك: لا يمكنك منحه"
+  },
+  "mfa": {
+    "title": "التحقق بخطوتين",
+    "description": "يُرسل رمز عبر البريد الإلكتروني عند كل تسجيل دخول.",
+    "on": "مفعّل",
+    "off": "غير مفعّل",
+    "policyLabel": "سياسة التحقق بخطوتين",
+    "policies": {
+      "ROLE": {
+        "label": "حسب الأدوار",
+        "help": "مفعّل إذا تطلبه أحد أدوار الحساب."
+      },
+      "ENABLED": {
+        "label": "مفعّل دائمًا",
+        "help": "مطلوب حتى لو لم يتطلبه أي دور."
+      },
+      "DISABLED": {
+        "label": "غير مفعّل",
+        "help": "لا يُطلب أبدًا لهذا الحساب."
+      }
+    },
+    "policySource": {
+      "ROLE": "حسب الأدوار",
+      "ENABLED": "مفروض على الحساب",
+      "DISABLED": "معطّل على الحساب"
+    },
+    "disableLocked": "يتطلب مستوى المصادقة",
+    "disableWarning": {
+      "title": "أحد أدوار هذا الحساب يتطلب التحقق بخطوتين",
+      "description": "لن يتلقى هذا الحساب رمزًا عند تسجيل الدخول. يُستعمل في الحالات المبررة فقط."
+    }
+  },
+  "scope": {
+    "title": "النطاق",
+    "description": "الوكالات التي يرى الحساب بياناتها ويعالجها.",
+    "label": "النطاق",
+    "global": "كل الوكالات",
+    "self": "بياناته فقط",
+    "none": "بدون نطاق",
+    "branchesCount_one": "وكالة واحدة",
+    "branchesCount_other": "{{count}} وكالات",
+    "unknownBranch": "وكالة غير معروفة",
+    "chooseBranches": "اختر الوكالات",
+    "searchBranch": "البحث عن وكالة",
+    "noBranch": "لا توجد وكالة",
+    "globalLocked": "مخصص للحسابات ذات النطاق الشامل",
+    "branchRequired": "اختر وكالة واحدة على الأقل",
+    "modes": {
+      "GLOBAL": {
+        "label": "شامل",
+        "help": "كل الوكالات، الحالية والمستقبلية."
+      },
+      "BRANCH": {
+        "label": "وكالات",
+        "help": "الوكالات المختارة فقط."
+      },
+      "SELF": {
+        "label": "ذاتي",
+        "help": "بياناته فقط (الموزّعون)."
+      }
+    }
+  },
+  "roles": {
+    "title": "الأدوار والصلاحيات",
+    "description": "الأدوار المدمجة والمخصصة مع صلاحياتها حسب الوظيفة.",
+    "caption": "قائمة الأدوار",
+    "create": "دور جديد",
+    "createAction": "إنشاء الدور",
+    "created": "تم إنشاء الدور «{{name}}»",
+    "saved": "تم حفظ الدور «{{name}}»",
+    "new": "دور جديد",
+    "newDescription": "يجمع الدور صلاحيات ثم يُسند إلى الحسابات.",
+    "system": "مدمج",
+    "custom": "مخصص",
+    "open": "فتح الدور {{name}}",
+    "columns": {
+      "name": "الاسم",
+      "kind": "النوع",
+      "audience": "الحسابات",
+      "mfa": "التحقق بخطوتين",
+      "rights": "الصلاحيات",
+      "holders": "الحاملون"
+    },
+    "mfaRequired": "مطلوب",
+    "mfaOptional": "اختياري",
+    "mfaRequiredShort": "التحقق بخطوتين مطلوب",
+    "holdersLink_one": "عرض الحساب الحامل للدور {{name}}",
+    "holdersLink_other": "عرض {{count}} حسابات حاملة للدور {{name}}",
+    "summary_one": "الصلاحيات الممنوحة: {{rights}} · حامل واحد",
+    "summary_other": "الصلاحيات الممنوحة: {{rights}} · {{count}} حاملين",
+    "empty": {
+      "title": "لا توجد أدوار",
+      "description": "أنشئ دورًا لتجميع الصلاحيات."
+    },
+    "notFound": {
+      "title": "الدور غير موجود",
+      "description": "هذا الدور غير موجود أو تم حذفه."
+    },
+    "backToList": "العودة إلى الأدوار",
+    "superAdmin": {
+      "title": "دور Super Admin",
+      "description": "صلاحياته كاملة ولا يمكن تعديلها. يبقى الاسم والتحقق بخطوتين قابلين للتعديل.",
+      "short": "صلاحيات كاملة غير قابلة للتعديل."
+    },
+    "beyondMe": {
+      "title": "للقراءة فقط",
+      "description": "يمنح هذا الدور صلاحيات أعلى من صلاحياتك: لا يمكنك تعديله."
+    },
+    "liveImpact_one": "تُطبق التعديلات فورًا على الحساب الحامل لهذا الدور.",
+    "liveImpact_other": "تُطبق التعديلات فورًا على {{count}} حسابات حاملة لهذا الدور.",
+    "seeHolders": "عرض الحاملين",
+    "changes_one": "تعديل واحد",
+    "changes_other": "{{count}} تعديلات",
+    "noChanges": "لا توجد تعديلات",
+    "saveBar": "حفظ الدور",
+    "delete": "حذف الدور",
+    "deleting": "جارٍ الحذف…",
+    "deleted": "تم حذف الدور «{{name}}»",
+    "deleteInUse_one": "مُسند إلى حساب واحد: أزله منه أولًا.",
+    "deleteInUse_other": "مُسند إلى {{count}} حسابات: أزله منها أولًا.",
+    "deleteConfirm": {
+      "title": "حذف هذا الدور؟",
+      "description": "سيُحذف الدور «{{name}}» نهائيًا."
+    },
+    "mfaConfirm": {
+      "title": "فرض التحقق بخطوتين؟",
+      "description_one": "سيتم تسجيل خروج حامل الدور «{{name}}» وسيُدخل رمزًا عند تسجيل الدخول القادم.",
+      "description_other": "سيتم تسجيل خروج {{count}} حاملين للدور «{{name}}» وسيُدخلون رمزًا عند تسجيل الدخول القادم."
+    },
+    "exceedsOwnRights": "صلاحيات أعلى من صلاحياتك",
+    "noneForAudience": "لا يوجد دور لهذا النوع من الحسابات",
+    "form": {
+      "general": "عام",
+      "name": "اسم الدور",
+      "audience": "نوع الحسابات",
+      "audienceFixed": "لا يتغير نوع الحسابات بعد الإنشاء.",
+      "audienceHelp": {
+        "STAFF": "المقر والوكالات ومحطات المستودع",
+        "DRIVER": "تطبيق الموزّع"
+      },
+      "mfaRequired": "فرض التحقق بخطوتين",
+      "mfaRequiredHelp": "يتلقى الحاملون رمزًا عبر البريد الإلكتروني عند كل تسجيل دخول.",
+      "mfaEnableImpact_one": "سيتم تسجيل خروج حامل واحد",
+      "mfaEnableImpact_other": "سيتم تسجيل خروج {{count}} حاملين",
+      "permissions": "الصلاحيات",
+      "permissionsHelp": "مستوى كل وظيفة: مخفي، قراءة، تعديل أو مصادقة."
+    }
+  },
+  "users": {
+    "title": "الحسابات",
+    "description": "حسابات الموظفين والموزّعين.",
+    "caption": "قائمة الحسابات",
+    "create": "حساب جديد",
+    "createTitle": "حساب جديد",
+    "createDescription": "يحصل الحساب على كلمة مرور مؤقتة تُسلَّم إلى صاحبه.",
+    "created": "تم إنشاء حساب {{name}}",
+    "saved": "تم حفظ الملف الشخصي",
+    "open": "فتح حساب {{name}}",
+    "search": "البحث عن حساب",
+    "searchPlaceholder": "الاسم أو البريد أو الهاتف",
+    "neverLoggedIn": "لم يسجل الدخول أبدًا",
+    "backToList": "العودة إلى الحسابات",
+    "readOnly": "للقراءة فقط: التعديل يتطلب مستوى التعديل.",
+    "approveRequired": "الأدوار والنطاق: التعديل يتطلب مستوى المصادقة.",
+    "rolesSaved": "تم حفظ الأدوار",
+    "scopeSaved": "تم حفظ النطاق",
+    "mfaSaved": "تم حفظ التحقق بخطوتين",
+    "passwordReset": "تمت إعادة تعيين كلمة مرور {{name}}",
+    "effectiveRights": "الصلاحيات الفعلية",
+    "effectiveRightsHelp": "أعلى مستوى لكل وظيفة بين أدوار الحساب.",
+    "columns": {
+      "name": "الاسم",
+      "audience": "النوع",
+      "roles": "الأدوار",
+      "scope": "النطاق",
+      "mfa": "التحقق بخطوتين",
+      "status": "الحالة",
+      "lastLogin": "آخر تسجيل دخول"
+    },
+    "filters": {
+      "status": "الحالة",
+      "audience": "نوع الحساب",
+      "role": "الدور",
+      "branch": "الوكالة",
+      "allStatuses": "كل الحالات",
+      "allAudiences": "كل الأنواع",
+      "allRoles": "كل الأدوار",
+      "allBranches": "كل الوكالات"
+    },
+    "empty": {
+      "title": "لا توجد حسابات",
+      "description": "أنشئ أول حساب."
+    },
+    "notFound": {
+      "title": "الحساب غير موجود",
+      "description": "هذا الحساب غير موجود أو خارج نطاقك."
+    },
+    "self": {
+      "title": "حسابك الخاص",
+      "description": "لا تعدّل الإدارة حسابك الخاص. أدِره من",
+      "short": "يُدار حسابك الخاص من «حسابي»."
+    },
+    "tabs": {
+      "profile": "الملف الشخصي",
+      "access": "الأدوار والنطاق",
+      "security": "الأمان"
+    },
+    "form": {
+      "audience": "نوع الحساب",
+      "audienceHelp": {
+        "STAFF": "المقر والوكالات ومحطات المستودع",
+        "DRIVER": "تطبيق الموزّع"
+      },
+      "create": "إنشاء الحساب",
+      "creating": "جارٍ الإنشاء…",
+      "displayName": "الاسم المعروض",
+      "email": "البريد الإلكتروني",
+      "emailHelp": "يُستعمل معرّفًا ويستقبل رموز تسجيل الدخول.",
+      "phone": "الهاتف",
+      "phoneHelp": "رقم تونسي، يُستعمل أيضًا معرّفًا.",
+      "identifierRequired": "أدخل بريدًا إلكترونيًا أو رقم هاتف",
+      "identity": "الهوية",
+      "identityHelp": "نوع الحساب والاسم ومعرّفات تسجيل الدخول.",
+      "locale": "اللغة",
+      "password": "كلمة مرور مؤقتة",
+      "passwordHelp": "سلّمها لصاحب الحساب؛ سيغيّرها من «حسابي».",
+      "newPassword": "كلمة المرور الجديدة",
+      "profileHelp": "اسم الحساب ومعرّفاته ولغته.",
+      "roles": "الأدوار",
+      "rolesHelp": "تعتمد الأدوار المقترحة على نوع الحساب.",
+      "rolesLiveHelp": "يُطبق التغيير دون تسجيل الخروج.",
+      "signIn": "تسجيل الدخول",
+      "signInHelp": "كلمة مرور الحساب ولغته."
+    },
+    "security": {
+      "activity": "النشاط",
+      "createdAt": "تاريخ الإنشاء",
+      "password": "كلمة المرور",
+      "passwordHelp": "يعيّن كلمة مرور جديدة تُسلَّم لصاحب الحساب؛ تُغلق جلساته.",
+      "resetPassword": "إعادة التعيين",
+      "resetting": "جارٍ إعادة التعيين…",
+      "sensitive": "إجراءات حساسة",
+      "sensitiveHelp": "تسري فورًا.",
+      "sessions": "الجلسات",
+      "sessionsHelp": "يغلق كل الجلسات المفتوحة للحساب.",
+      "revokeSessions": "تسجيل الخروج من كل الجلسات",
+      "revokeTitle": "تسجيل الخروج من كل الجلسات؟",
+      "revokeDescription": "سيتعيّن على {{name}} تسجيل الدخول من جديد على كل أجهزته.",
+      "revoking": "جارٍ تسجيل الخروج…",
+      "revoked": "تم إغلاق الجلسات",
+      "disable": "تعطيل الحساب",
+      "disableHelp": "لا يمكن للحساب تسجيل الدخول؛ تُغلق جلساته.",
+      "disableAction": "تعطيل",
+      "disableTitle": "تعطيل هذا الحساب؟",
+      "disableDescription": "لن يتمكن {{name}} من تسجيل الدخول. يمكن إعادة تفعيل الحساب.",
+      "disabling": "جارٍ التعطيل…",
+      "disabled": "تم تعطيل الحساب",
+      "enable": "إعادة تفعيل الحساب",
+      "enableHelp": "سيتمكن الحساب من تسجيل الدخول مجددًا.",
+      "enableAction": "إعادة التفعيل",
+      "enableTitle": "إعادة تفعيل هذا الحساب؟",
+      "enableDescription": "سيتمكن {{name}} من تسجيل الدخول مجددًا.",
+      "enabling": "جارٍ إعادة التفعيل…",
+      "enabled": "تمت إعادة تفعيل الحساب"
+    }
+  }
+}

@@ -13,3 +13,10 @@ docs
 **/.env.*
 infra/docker/staging/certs
 apps/api/src/generated
+packages/api-client/src/generated
+# Tests de bout en bout (Playwright)
+apps/api/dist-e2e/
+apps/backoffice/dist-e2e/
+e2e/test-results/
+e2e/playwright-report/
+e2e/screenshots/

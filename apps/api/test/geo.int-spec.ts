@@ -56,6 +56,27 @@ describe('référentiel (lecture : connecté, DAT §8)', () => {
     expect(result.body[0]?.name).toBe('Hammam Sousse');
   });
 
+  it('décision n° 44 filtre la recherche par un code de gouvernorat long (SIDI_BOUZID)', async () => {
+    const token = await userToken(['MARCHAND_LITE'], []);
+    const governorates = await call<{ id: string; code: string }[]>(
+      api,
+      'GET',
+      '/geo/governorates',
+      { token },
+    );
+    const sidiBouzid = governorates.body.find((g) => g.code === 'SIDI_BOUZID');
+    expect(sidiBouzid).toBeDefined();
+    const result = await call<{ governorateId: string }[]>(
+      api,
+      'GET',
+      '/geo/delegations?q=Regueb&governorateCode=SIDI_BOUZID',
+      { token },
+    );
+    expect(result.status).toBe(200);
+    expect(result.body.length).toBeGreaterThan(0);
+    expect(result.body.every((d) => d.governorateId === sidiBouzid!.id)).toBe(true);
+  });
+
   it('refuse la lecture sans connexion', async () => {
     expect((await call(api, 'GET', '/geo/governorates')).status).toBe(401);
   });
@@ -163,7 +184,7 @@ describe('circuits (DS-08 §5.1, décision n° 38)', () => {
       `/circuits/${circuit.id}/archive`,
       { token, body: { version: 1 } },
     );
-    expect(archived.status).toBe(201);
+    expect(archived.status).toBe(200);
     expect(archived.body.archivedAt).not.toBeNull();
     expect(await api.prisma.circuit.count({ where: { id: circuit.id } })).toBe(1);
     expect(

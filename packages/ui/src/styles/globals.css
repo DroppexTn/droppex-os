@@ -2,9 +2,9 @@
  * Thème Droppex partagé par portal et backoffice (Tailwind v4 + shadcn/ui).
  *
  * Source : guide UI/UX (docs/ui-ux/README.md §3 et §4) et décisions 6 à 9 de
- * docs/open-questions.md : orange de marque #EF6824 (logo officiel), bouton
- * principal brand-700 #C2410C en mode clair (texte blanc 5,18:1), orange de
- * marque + texte sombre en mode sombre (6,10:1), polices Inter et JetBrains
+ * docs/open-questions.md : orange de marque #EA580C partout (décision n° 54) :
+ * bouton principal #EA580C, texte blanc en clair (3,56:1), texte sombre en
+ * sombre (5,36:1) ; survol brand-700 #C2410C ; polices Inter et JetBrains
  * Mono auto-hébergées. Les composants n'utilisent que ces variables, jamais de
  * couleur en dur : changer la charte = modifier ce fichier seulement.
  */
@@ -32,11 +32,11 @@
   --color-brand-200: #fed7aa;
   --color-brand-300: #fdba74;
   --color-brand-400: #fb923c;
-  --color-brand-500: #ef6824; /* logo, illustrations ; jamais pour du texte sur blanc */
-  --color-brand-600: #ea580c; /* anneau de focus */
-  --color-brand-700: #c2410c; /* bouton principal, liens, texte de marque sur blanc */
-  --color-brand-800: #9a3412; /* survol du bouton principal */
-  --color-brand-900: #7c2d12; /* bouton principal enfoncé */
+  --color-brand-500: #ea580c; /* orange officiel (n° 54) : logo, bouton principal, accents */
+  --color-brand-600: #ea580c; /* = brand-500 : anneau de focus, texte d'accent */
+  --color-brand-700: #c2410c; /* survol du bouton principal, liens et petit texte sur blanc (5,18:1) */
+  --color-brand-800: #9a3412; /* bouton principal enfoncé */
+  --color-brand-900: #7c2d12;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -75,10 +75,10 @@
   --card-foreground: #0f172a;
   --popover: #ffffff;
   --popover-foreground: #0f172a;
-  --primary: #c2410c; /* brand-700 : texte blanc 5,18:1 */
+  --primary: #ea580c; /* orange officiel, texte blanc 3,56:1 (décision n° 54) */
   --primary-foreground: #ffffff;
-  --primary-hover: #9a3412; /* brand-800 : le bouton fonce au survol (7,31:1) */
-  --primary-active: #7c2d12; /* brand-900 */
+  --primary-hover: #c2410c; /* brand-700 : le bouton fonce au survol (5,18:1) */
+  --primary-active: #9a3412; /* brand-800 */
   --secondary: #f1f5f9;
   --secondary-foreground: #0f172a;
   --muted: #f1f5f9;
@@ -102,7 +102,7 @@
   --card-foreground: #f1f5f9;
   --popover: #151c2a;
   --popover-foreground: #f1f5f9;
-  --primary: #ef6824; /* orange de marque + texte sombre : 6,10:1 */
+  --primary: #ea580c; /* orange officiel + texte sombre : 5,36:1 */
   --primary-foreground: #0b0f17;
   --primary-hover: #fb923c; /* brand-400 : s'éclaircit au survol (8,47:1) */
   --primary-active: #fdba74; /* brand-300 */

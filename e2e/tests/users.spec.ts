@@ -1,0 +1,113 @@
+// Administration des comptes (décision n° 50) à chaque taille d'écran.
+import { ACCOUNTS, E2E_PASSWORD } from '../support/env.ts';
+import {
+  capture,
+  expect,
+  expectScreen,
+  navigate,
+  rowLink,
+  signIn,
+  test,
+  expectToast,
+  uniqueSuffix,
+} from '../support/fixtures.ts';
+
+test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa sécurité', async ({
+  page,
+}, testInfo) => {
+  const suffix = uniqueSuffix(testInfo);
+  const name = `Agent ${suffix}`;
+  const email = `agent-${suffix.toLowerCase()}@droppex.test`;
+
+  await signIn(page, ACCOUNTS.admin);
+  await navigate(page, 'Comptes');
+  await expectScreen(page, 'Comptes');
+  await expect(rowLink(page, ACCOUNTS.admin.name)).toBeVisible();
+
+  // Création : erreurs sous les champs, puis compte créé
+  await page.getByRole('link', { name: 'Nouveau compte' }).click();
+  await expectScreen(page, 'Nouveau compte');
+  await capture(page, testInfo, '20-compte-creation');
+  await page.getByRole('button', { name: 'Créer le compte' }).click();
+  await expect(page.getByText('Champ obligatoire').first()).toBeVisible();
+  await capture(page, testInfo, '21-compte-creation-erreurs');
+
+  await page.getByRole('textbox', { name: 'Nom affiché' }).fill(name);
+  await page.getByRole('textbox', { name: 'E-mail' }).fill(email);
+  await page.getByRole('textbox', { name: 'Mot de passe provisoire' }).fill(E2E_PASSWORD);
+  await page.getByRole('checkbox', { name: /^Chef Dépôt/ }).check();
+  await page.getByRole('radio', { name: /^Agences/ }).check();
+  await page.getByRole('combobox', { name: 'Choisir les agences' }).click();
+  await page.getByRole('option', { name: /Sousse/ }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Créer le compte' }).click();
+
+  await expectScreen(page, name);
+  await expectToast(page, `Compte de ${name} créé`);
+  await capture(page, testInfo, '22-compte-profil');
+
+  // Profil : nouveau nom
+  const renamed = `${name} B`;
+  await page.getByRole('textbox', { name: 'Nom affiché' }).fill(renamed);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expectToast(page, 'Profil enregistré');
+  await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible();
+
+  // Rôles et périmètre
+  await page.getByRole('tab', { name: 'Rôles et périmètre' }).click();
+  await expect(page).toHaveURL(/tab=access/);
+  await page.getByRole('checkbox', { name: /^Magasinier/ }).check();
+  await page.getByRole('button', { name: 'Enregistrer' }).first().click();
+  await expectToast(page, 'Rôles enregistrés');
+  await expect(page.getByText('Droits effectifs')).toBeVisible();
+  await expectScreen(page, renamed);
+  await capture(page, testInfo, '23-compte-acces');
+
+  // Sécurité : double authentification forcée, sessions, désactivation puis réactivation
+  await page.getByRole('tab', { name: 'Sécurité' }).click();
+  await expect(page).toHaveURL(/tab=security/);
+  await page.getByRole('radio', { name: /^Toujours activée/ }).check();
+  await page.getByRole('button', { name: 'Enregistrer' }).first().click();
+  await expectToast(page, 'Double authentification enregistrée');
+
+  await page.getByRole('textbox', { name: 'Nouveau mot de passe' }).fill(`${E2E_PASSWORD}x`);
+  await page.getByRole('button', { name: 'Réinitialiser' }).click();
+  await expectToast(page, `Mot de passe de ${renamed} réinitialisé`);
+
+  await page.getByRole('button', { name: 'Déconnecter toutes les sessions' }).click();
+  const revoke = page.getByRole('alertdialog');
+  await expect(revoke).toContainText(`${renamed} devra se reconnecter`);
+  await capture(page, testInfo, '24-compte-confirmation');
+  await revoke.getByRole('button', { name: 'Déconnecter toutes les sessions' }).click();
+  await expectToast(page, 'Sessions fermées');
+
+  await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Désactiver' }).click();
+  await expectToast(page, 'Compte désactivé');
+  await expect(page.getByText('Désactivé', { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Réactiver', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Réactiver' }).click();
+  await expectToast(page, 'Compte réactivé');
+  await expectScreen(page, renamed);
+  await capture(page, testInfo, '25-compte-securite');
+
+  // Retour à la liste : recherche par nom
+  await navigate(page, 'Comptes');
+  await page.getByRole('searchbox', { name: 'Rechercher un compte' }).fill(suffix);
+  await expect(page).toHaveURL(new RegExp(`q=${suffix}`, 'i'));
+  await expect(rowLink(page, renamed)).toBeVisible();
+  await expect(rowLink(page, ACCOUNTS.admin.name)).toBeHidden();
+  await capture(page, testInfo, '26-comptes-recherche');
+});
+
+test('décision n° 50 garde-fou 2 : son propre compte est en lecture seule', async ({
+  page,
+}, testInfo) => {
+  await signIn(page, ACCOUNTS.admin);
+  await navigate(page, 'Comptes');
+  await rowLink(page, ACCOUNTS.admin.name).click();
+  await expectScreen(page, ACCOUNTS.admin.name);
+  await expect(page.getByText('Votre propre compte').first()).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Nom affiché' })).toBeDisabled();
+  await capture(page, testInfo, '27-compte-soi-meme');
+});

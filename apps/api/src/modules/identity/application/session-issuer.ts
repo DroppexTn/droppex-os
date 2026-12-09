@@ -9,6 +9,7 @@ import { CONTEXT_KEYS } from '../../../core/request-context/request-context.js';
 import { SettingsService } from '../../../core/settings/settings.service.js';
 import { IdentityRepository } from '../infrastructure/identity.repository.js';
 import { IdentitySettings } from './identity.settings.js';
+import type { ClientApp } from '../domain/client-apps.js';
 
 export interface IssuedTokens {
   accessToken: string;
@@ -19,6 +20,8 @@ export interface IssuedTokens {
 }
 
 export interface ClientInfo {
+  /** Application qui se connecte (décision n° 52) */
+  app: ClientApp;
   userAgent?: string;
 }
 

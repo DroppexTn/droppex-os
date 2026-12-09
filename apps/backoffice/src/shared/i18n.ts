@@ -22,8 +22,8 @@ function storedLanguage(): string | null {
 
 /**
  * Instance i18next de l'application (DAT §13). La langue vient du navigateur (choix mémorisé), sinon
- * le français ; une fois les écrans de connexion en place, elle suivra aussi le profil (`GET /me`,
- * `PATCH /me/locale`).
+ * le français ; après la connexion, elle suit le profil (`GET /me`) et chaque changement est envoyé
+ * par `PATCH /me/locale` (`shared/hooks/use-language.ts`).
  */
 export const i18n = i18next.createInstance().use(initReactI18next);
 void i18n.init(i18nOptions(APP_NAME, pickLanguage(APP_NAME, storedLanguage())));

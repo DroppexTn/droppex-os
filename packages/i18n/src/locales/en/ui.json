@@ -1,0 +1,77 @@
+{
+  "breadcrumb": "Breadcrumb",
+  "loading": "Loading…",
+  "loadingSession": "Opening your session…",
+  "empty": "Not set",
+  "noResults": "No results",
+  "noResultsFor": "No results for “{{query}}”",
+  "actions": {
+    "actions": "Actions",
+    "backHome": "Back to home",
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "clearFilters": "Clear filters",
+    "creating": "Creating…",
+    "edit": "Edit",
+    "open": "Open",
+    "reload": "Reload",
+    "removeItem": "Remove {{item}}",
+    "retry": "Try again",
+    "save": "Save",
+    "saving": "Saving…",
+    "showMore": "Show more"
+  },
+  "conflict": {
+    "title": "Changed in the meantime",
+    "description": "Someone else changed this data. Reload to see the latest version, then make your change again."
+  },
+  "crash": {
+    "title": "This page ran into an error",
+    "description": "Reload the page. If the problem continues, contact the technical team."
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "description": "This screen requires the “{{feature}}” permission at {{level}} level. Ask an administrator."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This address does not match any back-office screen."
+  },
+  "form": {
+    "required": "Required field",
+    "optional": "(optional)",
+    "invalid": "Invalid value",
+    "email": "Invalid email address",
+    "format": "Invalid format",
+    "chooseOne": "Choose at least one option",
+    "min": "Minimum value: {{value}}",
+    "max": "Maximum value: {{value}}",
+    "minLength_one": "At least {{count}} character",
+    "minLength_other": "At least {{count}} characters",
+    "maxLength_one": "{{count}} character maximum",
+    "maxLength_other": "{{count}} characters maximum",
+    "minItems_one": "Choose at least {{count}} item",
+    "minItems_other": "Choose at least {{count}} items",
+    "maxItems_one": "{{count}} item maximum",
+    "maxItems_other": "{{count}} items maximum",
+    "selectedCount_one": "{{count}} selected",
+    "selectedCount_other": "{{count}} selected"
+  },
+  "lock": {
+    "requires": "Requires {{level}} level"
+  },
+  "password": {
+    "capsLock": "Caps Lock is on",
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "unsaved": {
+    "title": "Leave without saving?",
+    "description": "Unsaved changes will be lost.",
+    "leave": "Leave"
+  },
+  "notifications": {
+    "label": "Notifications",
+    "close": "Close notification"
+  }
+}

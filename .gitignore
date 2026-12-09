@@ -47,3 +47,12 @@ infra/docker/staging/certs/*
 *firebase-adminsdk*.json
 *service-account*.json
 infra/docker/staging/secrets/
+
+# Client de l'API généré par Orval (pnpm generate)
+packages/api-client/src/generated/
+# Tests de bout en bout (Playwright)
+apps/api/dist-e2e/
+apps/backoffice/dist-e2e/
+e2e/test-results/
+e2e/playwright-report/
+e2e/screenshots/

@@ -7,14 +7,18 @@ COPY apps/portal/package.json apps/portal/
 COPY apps/backoffice/package.json apps/backoffice/
 COPY packages/ui/package.json packages/ui/
 COPY packages/i18n/package.json packages/i18n/
+COPY packages/api-client/package.json packages/api-client/
 RUN pnpm install --frozen-lockfile --filter "@droppex/portal..." --filter "@droppex/backoffice..."
 COPY packages/ui packages/ui
 COPY packages/i18n packages/i18n
+COPY packages/api-client packages/api-client
 COPY apps/portal apps/portal
 COPY apps/backoffice apps/backoffice
 # Adresse publique de l'API, figée dans les sites à la construction
 ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL
+# Client de l'API généré par Orval depuis openapi.json (packages/api-client), ignoré par git
+RUN pnpm --filter @droppex/api-client generate
 RUN pnpm --filter @droppex/portal build && pnpm --filter @droppex/backoffice build
 
 FROM nginx:1.30-alpine

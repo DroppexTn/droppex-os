@@ -1,0 +1,164 @@
+{
+  "archived": "Archived",
+  "delivery": {
+    "HOURS": "Delay in hours",
+    "WEEKLY": "Weekly visits",
+    "OUT_OF_ZONE": "Out of zone",
+    "UNDEFINED": "Not defined"
+  },
+  "coordinates": {
+    "title": "GPS coordinates",
+    "lat": "Latitude",
+    "lng": "Longitude"
+  },
+  "governorates": {
+    "title": "Governorates and zones",
+    "description": "Tunisian governorates and their delivery zones.",
+    "listTitle": "Governorates",
+    "ins": "INS code {{code}}",
+    "notFound": {
+      "title": "Governorate not found",
+      "description": "This code matches no governorate."
+    },
+    "backToList": "Back to governorates"
+  },
+  "zones": {
+    "searchTitle": "Search a delivery zone",
+    "searchHelp": "Typo-tolerant search, across all governorates or one.",
+    "searchPlaceholder": "Zone name, e.g. Regueb",
+    "filterGovernorate": "Governorate",
+    "allGovernorates": "All governorates",
+    "minQuery_one": "Type at least {{count}} character",
+    "minQuery_other": "Type at least {{count}} characters",
+    "resultsCaption": "Zones found for “{{query}}”",
+    "noResultsHelp": "Check the spelling or search all governorates.",
+    "description": "Delivery zones of the governorate: branch, default circuit and delay.",
+    "caption": "Delivery zones of {{name}}",
+    "count_one": "{{count}} zone",
+    "count_other": "{{count}} zones",
+    "filterPlaceholder": "Filter zones",
+    "empty": "No delivery zone in this governorate",
+    "noBranch": "No branch",
+    "circuitSet": "Set",
+    "circuitHidden": "Seeing the circuit requires read access to Circuits",
+    "columns": {
+      "name": "Zone",
+      "governorate": "Governorate",
+      "branch": "Branch",
+      "circuit": "Default circuit",
+      "delay": "Delivery delay",
+      "center": "GPS center"
+    },
+    "edit": {
+      "action": "Edit zone {{name}}",
+      "title": "Zone {{name}}",
+      "description": "Branch, default circuit and zone center. The delay follows the official list.",
+      "saved": "Zone {{name}} saved"
+    },
+    "form": {
+      "noBranch": "No branch",
+      "noCircuit": "No circuit",
+      "circuitHelp": "Active circuits of your branches, grouped by branch. Branch and circuit are saved as chosen, with no check between them.",
+      "circuitLocked": "Changing the circuit requires read access to Circuits.",
+      "otherBranch": "Other branch",
+      "unlistedCircuit": "Archived or out-of-scope circuit",
+      "center": "Zone center"
+    }
+  },
+  "branches": {
+    "title": "Branches",
+    "description": "Hub and branches of the Droppex network.",
+    "caption": "Branch list",
+    "create": "New branch",
+    "createAction": "Create branch",
+    "createDescription": "The code cannot be changed after creation.",
+    "created": "Branch {{name}} created",
+    "saved": "Branch {{name}} saved",
+    "open": "Open branch {{name}}",
+    "details": "Details",
+    "noAddress": "No address",
+    "searchPlaceholder": "Search a branch",
+    "manageCircuits": "Manage circuits",
+    "circuitsHelp": "Active circuits of the branch.",
+    "noCircuits": "No active circuit for this branch.",
+    "backToList": "Back to branches",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "kind": "Type",
+      "address": "Address"
+    },
+    "kind": {
+      "HUB": "Hub",
+      "AGENCY": "Branch"
+    },
+    "edit": {
+      "action": "Edit branch {{name}}",
+      "title": "Edit {{name}}",
+      "description": "Name, type, address and coordinates."
+    },
+    "form": {
+      "codeHelp": "Full name in capitals, e.g. SIDI_BOUZID",
+      "codeFixed": "The code cannot be changed."
+    },
+    "empty": {
+      "title": "No branches",
+      "description": "Create the hub and network branches."
+    },
+    "notFound": {
+      "title": "Branch not found",
+      "description": "This branch does not exist or was archived."
+    }
+  },
+  "circuits": {
+    "title": "Circuits",
+    "description": "Branch circuits: zone and service days.",
+    "caption": "Circuit list",
+    "captionBranch": "Circuits of {{name}}",
+    "create": "New circuit",
+    "createAction": "Create circuit",
+    "createDescription": "A circuit belongs to one branch; its code is unique within the branch.",
+    "created": "Circuit {{code}} created",
+    "saved": "Circuit {{code}} saved",
+    "zone": "Zone {{zone}}",
+    "noDays": "No service day",
+    "searchPlaceholder": "Search a circuit",
+    "noneForSearch": "No circuit",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "branch": "Branch",
+      "zone": "Zone",
+      "openDays": "Service days"
+    },
+    "filters": {
+      "branch": "Branch",
+      "allBranches": "All branches",
+      "showArchived": "Show archived"
+    },
+    "form": {
+      "chooseBranch": "Choose a branch",
+      "codeHelp": "Capitals, digits and dashes, e.g. SOU-01",
+      "openDaysHelp": "Days when the circuit is served.",
+      "branchValue": "Branch: {{name}}"
+    },
+    "edit": {
+      "action": "Edit circuit {{code}}",
+      "title": "Edit circuit {{code}}",
+      "description": "Code, name, zone and service days. The branch does not change."
+    },
+    "archive": {
+      "action": "Archive circuit {{code}}",
+      "short": "Archive",
+      "title": "Archive this circuit?",
+      "description": "Circuit {{code}} of {{branch}} will no longer be offered. This screen cannot restore it.",
+      "pending": "Archiving…",
+      "done": "Circuit {{code}} archived"
+    },
+    "empty": {
+      "title": "No circuits",
+      "branch": "No circuit for {{name}}",
+      "description": "Create a circuit to set its zone and service days."
+    }
+  }
+}

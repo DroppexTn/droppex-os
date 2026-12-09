@@ -18,6 +18,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@droppex/ui/components/dialog';
+import { DroppexLogo } from '@droppex/ui/components/droppex-logo';
 import { Input } from '@droppex/ui/components/input';
 import { Label } from '@droppex/ui/components/label';
 import { Separator } from '@droppex/ui/components/separator';
@@ -48,8 +49,9 @@ export default function App() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
-      <header className="flex items-center justify-between gap-4">
-        <div>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-3">
+          <DroppexLogo className="h-6 sm:h-7" />
           <h1 className="text-2xl font-bold">{t(`appName.${APP_NAME}`)}</h1>
           <p className="text-sm text-muted-foreground">{t('demo:subtitle')}</p>
         </div>

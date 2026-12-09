@@ -15,6 +15,7 @@
     "db:migrate:dev": "prisma migrate dev && prisma generate",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "nest build && node --env-file-if-exists=../../infra/docker/.env dist/cli/seed.js",
+    "openapi:export": "nest build && node --env-file-if-exists=../../infra/docker/.env dist/cli/export-openapi.js",
     "user:create": "nest build && node --env-file-if-exists=../../infra/docker/.env dist/cli/create-user.js",
     "test": "prisma generate && vitest run --project unit",
     "test:int": "prisma generate && vitest run --project int"

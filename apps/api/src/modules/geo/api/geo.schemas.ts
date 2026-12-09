@@ -61,7 +61,7 @@ export type DelegationDto = z.infer<typeof DelegationSchema>;
 
 export const DelegationSearchQuerySchema = z.strictObject({
   q: z.string().trim().min(2).max(60),
-  governorateCode: z.string().trim().max(10).optional(),
+  governorateCode: ReadableCodeSchema.optional(),
 });
 
 export const UpdateDelegationBodySchema = z.strictObject({

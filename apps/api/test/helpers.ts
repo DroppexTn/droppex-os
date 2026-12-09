@@ -120,6 +120,8 @@ export interface TestUserOptions {
   phoneOnly?: boolean;
   /** Double authentification (décision n° 49) ; `ROLE` par défaut */
   mfaPolicy?: 'ROLE' | 'ENABLED' | 'DISABLED';
+  /** Public du compte ; `STAFF` par défaut */
+  audience?: 'STAFF' | 'DRIVER' | 'MERCHANT' | 'OFFICE';
 }
 
 /** Crée un compte directement en base (plus rapide que `POST /admin/users`, testé à part). */
@@ -145,7 +147,7 @@ export async function createUser(
   ];
   const user = await api.prisma.user.create({
     data: {
-      audience: 'STAFF',
+      audience: options.audience ?? 'STAFF',
       ...(options.phoneOnly ? { phone } : { email }),
       displayName: 'Compte de test',
       passwordHash: await passwordHash,

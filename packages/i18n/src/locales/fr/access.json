@@ -1,0 +1,337 @@
+{
+  "audience": {
+    "STAFF": "Personnel",
+    "DRIVER": "Livreur"
+  },
+  "status": {
+    "ACTIVE": "Actif",
+    "DISABLED": "Désactivé"
+  },
+  "levels": {
+    "HIDDEN": "Masqué",
+    "READ": "Lecture",
+    "WRITE": "Édition",
+    "APPROVE": "Validation"
+  },
+  "featureGroups": {
+    "administration": "Administration et RH",
+    "geo": "Référentiel géographique",
+    "ops": "Opérations hub et agences",
+    "finance": "Finance",
+    "fleet": "Flotte",
+    "care": "Service client (SAV)",
+    "pro": "Portail Pro",
+    "office": "Droppex Office",
+    "portal": "Portail marchand"
+  },
+  "features": {
+    "ops_pickup": "Ramassages (planification et suivi)",
+    "ops_dock": "Réception quai (EDEP)",
+    "ops_dock_rectify": "Rectification de taille au quai",
+    "ops_sorting": "Tri, ensachage et Linehaul",
+    "ops_runsheet": "Génération des Runsheets",
+    "ops_runsheet_print": "Impression des Runsheets",
+    "ops_circuits": "Circuits (affectation et matrice)",
+    "ops_monitoring": "Suivi des tournées en direct",
+    "ops_debrief_physical": "Débrief physique (étape 1)",
+    "ops_debrief_financial": "Débrief financier (étape 2)",
+    "ops_returns": "Stock dépôt et préparation des retours",
+    "ops_tools": "Outils de correction",
+    "ops_linehaul": "Linehaul",
+    "ops_inventory": "Inventaire",
+    "geo_referential": "Référentiel géographique (gouvernorats, zones, agences)",
+    "finance": "Finance",
+    "finance_cheques": "Circuit des chèques",
+    "fleet_vehicles": "Flotte : véhicules",
+    "fleet_fuel": "Flotte : carburant",
+    "fleet_fines": "Flotte : amendes",
+    "care": "SAV",
+    "care_modify": "SAV : modification",
+    "care_cancel": "SAV : annulation",
+    "hr": "RH",
+    "access": "Comptes, rôles et droits",
+    "pro_bank": "Pro : Bank",
+    "pro_liverescue": "Pro : Live Rescue",
+    "pro_team": "Pro : équipe",
+    "office_counter": "Office : guichet",
+    "office_cash": "Office : caisse",
+    "office_team": "Office : équipe",
+    "parcels": "Expéditions",
+    "labels": "Étiquettes",
+    "pickup": "Demandes de ramassage",
+    "inbound": "Flux entrant",
+    "bank": "Relevés et virements"
+  },
+  "matrix": {
+    "search": "Rechercher une fonction",
+    "changed": "Modifié",
+    "levelFor": "Niveau pour {{feature}}",
+    "noRights": "Aucun droit accordé",
+    "aboveOwnLevel": "Niveau supérieur au vôtre : impossible de l’accorder"
+  },
+  "mfa": {
+    "title": "Double authentification",
+    "description": "Un code est envoyé par e-mail à chaque connexion.",
+    "on": "Activée",
+    "off": "Désactivée",
+    "policyLabel": "Politique de double authentification",
+    "policies": {
+      "ROLE": {
+        "label": "Selon les rôles",
+        "help": "Activée si un des rôles du compte l’exige."
+      },
+      "ENABLED": {
+        "label": "Toujours activée",
+        "help": "Exigée même si aucun rôle ne l’exige."
+      },
+      "DISABLED": {
+        "label": "Désactivée",
+        "help": "Jamais demandée pour ce compte."
+      }
+    },
+    "policySource": {
+      "ROLE": "selon les rôles",
+      "ENABLED": "forcée sur le compte",
+      "DISABLED": "désactivée sur le compte"
+    },
+    "disableLocked": "Demande le niveau Validation",
+    "disableWarning": {
+      "title": "Un rôle de ce compte exige la double authentification",
+      "description": "Ce compte ne recevra plus de code à la connexion. À réserver aux cas justifiés."
+    }
+  },
+  "scope": {
+    "title": "Périmètre",
+    "description": "Agences dont le compte voit et traite les données.",
+    "label": "Périmètre",
+    "global": "Toutes les agences",
+    "self": "Ses propres données",
+    "none": "Aucun périmètre",
+    "branchesCount_one": "{{count}} agence",
+    "branchesCount_other": "{{count}} agences",
+    "unknownBranch": "Agence inconnue",
+    "chooseBranches": "Choisir les agences",
+    "searchBranch": "Rechercher une agence",
+    "noBranch": "Aucune agence",
+    "globalLocked": "Réservé aux comptes à périmètre global",
+    "branchRequired": "Choisir au moins une agence",
+    "modes": {
+      "GLOBAL": {
+        "label": "Global",
+        "help": "Toutes les agences, présentes et futures."
+      },
+      "BRANCH": {
+        "label": "Agences",
+        "help": "Seulement les agences choisies."
+      },
+      "SELF": {
+        "label": "Soi-même",
+        "help": "Seulement ses propres données (livreurs)."
+      }
+    }
+  },
+  "roles": {
+    "title": "Rôles et droits",
+    "description": "Rôles livrés et personnalisés, avec leurs droits par fonction.",
+    "caption": "Liste des rôles",
+    "create": "Nouveau rôle",
+    "createAction": "Créer le rôle",
+    "created": "Rôle « {{name}} » créé",
+    "saved": "Rôle « {{name}} » enregistré",
+    "new": "Nouveau rôle",
+    "newDescription": "Un rôle regroupe des droits, puis s’attribue aux comptes.",
+    "system": "Livré",
+    "custom": "Personnalisé",
+    "open": "Ouvrir le rôle {{name}}",
+    "columns": {
+      "name": "Nom",
+      "kind": "Type",
+      "audience": "Comptes",
+      "mfa": "Double authentification",
+      "rights": "Droits",
+      "holders": "Titulaires"
+    },
+    "mfaRequired": "Exigée",
+    "mfaOptional": "Facultative",
+    "mfaRequiredShort": "Double authentification exigée",
+    "holdersLink_one": "Voir le compte titulaire du rôle {{name}}",
+    "holdersLink_other": "Voir les {{count}} comptes titulaires du rôle {{name}}",
+    "summary_one": "Droits accordés : {{rights}} · {{count}} titulaire",
+    "summary_other": "Droits accordés : {{rights}} · {{count}} titulaires",
+    "empty": {
+      "title": "Aucun rôle",
+      "description": "Créer un rôle pour regrouper des droits."
+    },
+    "notFound": {
+      "title": "Rôle introuvable",
+      "description": "Ce rôle n’existe pas ou a été supprimé."
+    },
+    "backToList": "Retour aux rôles",
+    "superAdmin": {
+      "title": "Rôle Super Admin",
+      "description": "Ses droits sont complets et ne se modifient pas. Le nom et la double authentification restent modifiables.",
+      "short": "Droits complets, non modifiables."
+    },
+    "beyondMe": {
+      "title": "Lecture seule",
+      "description": "Ce rôle accorde des droits supérieurs aux vôtres : vous ne pouvez pas le modifier."
+    },
+    "liveImpact_one": "Les modifications s’appliquent immédiatement au compte titulaire.",
+    "liveImpact_other": "Les modifications s’appliquent immédiatement aux {{count}} comptes titulaires.",
+    "seeHolders": "Voir les titulaires",
+    "changes_one": "{{count}} modification",
+    "changes_other": "{{count}} modifications",
+    "noChanges": "Aucune modification",
+    "saveBar": "Enregistrement du rôle",
+    "delete": "Supprimer le rôle",
+    "deleting": "Suppression…",
+    "deleted": "Rôle « {{name}} » supprimé",
+    "deleteInUse_one": "Attribué à {{count}} compte : le lui retirer d’abord.",
+    "deleteInUse_other": "Attribué à {{count}} comptes : le leur retirer d’abord.",
+    "deleteConfirm": {
+      "title": "Supprimer ce rôle ?",
+      "description": "Le rôle « {{name}} » sera supprimé définitivement."
+    },
+    "mfaConfirm": {
+      "title": "Exiger la double authentification ?",
+      "description_one": "Le titulaire du rôle « {{name}} » sera déconnecté et saisira un code à sa prochaine connexion.",
+      "description_other": "Les {{count}} titulaires du rôle « {{name}} » seront déconnectés et saisiront un code à leur prochaine connexion."
+    },
+    "exceedsOwnRights": "Droits supérieurs aux vôtres",
+    "noneForAudience": "Aucun rôle pour ce type de compte",
+    "form": {
+      "general": "Général",
+      "name": "Nom du rôle",
+      "audience": "Type de comptes",
+      "audienceFixed": "Le type de comptes ne change plus après la création.",
+      "audienceHelp": {
+        "STAFF": "Siège, agences et postes du dépôt",
+        "DRIVER": "Application Livreur"
+      },
+      "mfaRequired": "Exiger la double authentification",
+      "mfaRequiredHelp": "Les titulaires reçoivent un code par e-mail à chaque connexion.",
+      "mfaEnableImpact_one": "{{count}} titulaire sera déconnecté",
+      "mfaEnableImpact_other": "{{count}} titulaires seront déconnectés",
+      "permissions": "Droits",
+      "permissionsHelp": "Niveau de chaque fonction : Masqué, Lecture, Édition ou Validation."
+    }
+  },
+  "users": {
+    "title": "Comptes",
+    "description": "Comptes du personnel et des livreurs.",
+    "caption": "Liste des comptes",
+    "create": "Nouveau compte",
+    "createTitle": "Nouveau compte",
+    "createDescription": "Le compte reçoit un mot de passe provisoire, à transmettre à la personne.",
+    "created": "Compte de {{name}} créé",
+    "saved": "Profil enregistré",
+    "open": "Ouvrir le compte de {{name}}",
+    "search": "Rechercher un compte",
+    "searchPlaceholder": "Nom, e-mail ou téléphone",
+    "neverLoggedIn": "Jamais connecté",
+    "backToList": "Retour aux comptes",
+    "readOnly": "Lecture seule : la modification demande le niveau Édition.",
+    "approveRequired": "Rôles et périmètre : la modification demande le niveau Validation.",
+    "rolesSaved": "Rôles enregistrés",
+    "scopeSaved": "Périmètre enregistré",
+    "mfaSaved": "Double authentification enregistrée",
+    "passwordReset": "Mot de passe de {{name}} réinitialisé",
+    "effectiveRights": "Droits effectifs",
+    "effectiveRightsHelp": "Le niveau le plus fort de chaque fonction parmi les rôles du compte.",
+    "columns": {
+      "name": "Nom",
+      "audience": "Type",
+      "roles": "Rôles",
+      "scope": "Périmètre",
+      "mfa": "Double authentification",
+      "status": "Statut",
+      "lastLogin": "Dernière connexion"
+    },
+    "filters": {
+      "status": "Statut",
+      "audience": "Type de compte",
+      "role": "Rôle",
+      "branch": "Agence",
+      "allStatuses": "Tous les statuts",
+      "allAudiences": "Tous les types",
+      "allRoles": "Tous les rôles",
+      "allBranches": "Toutes les agences"
+    },
+    "empty": {
+      "title": "Aucun compte",
+      "description": "Créer le premier compte."
+    },
+    "notFound": {
+      "title": "Compte introuvable",
+      "description": "Ce compte n’existe pas ou est hors de votre périmètre."
+    },
+    "self": {
+      "title": "Votre propre compte",
+      "description": "L’administration ne modifie pas votre propre compte. Le gérer depuis",
+      "short": "Votre propre compte se gère depuis « Mon compte »."
+    },
+    "tabs": {
+      "profile": "Profil",
+      "access": "Rôles et périmètre",
+      "security": "Sécurité"
+    },
+    "form": {
+      "audience": "Type de compte",
+      "audienceHelp": {
+        "STAFF": "Siège, agences et postes du dépôt",
+        "DRIVER": "Application Livreur"
+      },
+      "create": "Créer le compte",
+      "creating": "Création…",
+      "displayName": "Nom affiché",
+      "email": "E-mail",
+      "emailHelp": "Sert d’identifiant et reçoit les codes de connexion.",
+      "phone": "Téléphone",
+      "phoneHelp": "Numéro tunisien, sert aussi d’identifiant.",
+      "identifierRequired": "Renseigner un e-mail ou un téléphone",
+      "identity": "Identité",
+      "identityHelp": "Type de compte, nom et identifiants de connexion.",
+      "locale": "Langue",
+      "password": "Mot de passe provisoire",
+      "passwordHelp": "À transmettre à la personne ; elle le changera depuis « Mon compte ».",
+      "newPassword": "Nouveau mot de passe",
+      "profileHelp": "Nom, identifiants et langue du compte.",
+      "roles": "Rôles",
+      "rolesHelp": "Les rôles proposés dépendent du type de compte.",
+      "rolesLiveHelp": "Le changement s’applique sans déconnexion.",
+      "signIn": "Connexion",
+      "signInHelp": "Mot de passe et langue du compte."
+    },
+    "security": {
+      "activity": "Activité",
+      "createdAt": "Créé le",
+      "password": "Mot de passe",
+      "passwordHelp": "Définit un nouveau mot de passe à transmettre à la personne ; ses sessions sont fermées.",
+      "resetPassword": "Réinitialiser",
+      "resetting": "Réinitialisation…",
+      "sensitive": "Actions sensibles",
+      "sensitiveHelp": "Elles prennent effet immédiatement.",
+      "sessions": "Sessions",
+      "sessionsHelp": "Ferme toutes les sessions ouvertes du compte.",
+      "revokeSessions": "Déconnecter toutes les sessions",
+      "revokeTitle": "Déconnecter toutes les sessions ?",
+      "revokeDescription": "{{name}} devra se reconnecter sur tous ses appareils.",
+      "revoking": "Déconnexion…",
+      "revoked": "Sessions fermées",
+      "disable": "Désactiver le compte",
+      "disableHelp": "Le compte ne peut plus se connecter ; ses sessions sont fermées.",
+      "disableAction": "Désactiver",
+      "disableTitle": "Désactiver ce compte ?",
+      "disableDescription": "{{name}} ne pourra plus se connecter. Le compte pourra être réactivé.",
+      "disabling": "Désactivation…",
+      "disabled": "Compte désactivé",
+      "enable": "Réactiver le compte",
+      "enableHelp": "Le compte pourra de nouveau se connecter.",
+      "enableAction": "Réactiver",
+      "enableTitle": "Réactiver ce compte ?",
+      "enableDescription": "{{name}} pourra de nouveau se connecter.",
+      "enabling": "Réactivation…",
+      "enabled": "Compte réactivé"
+    }
+  }
+}
