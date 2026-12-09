@@ -23,7 +23,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { API_PATHS, invalidatePaths } from '@/shared/api/invalidate';
 import { Field, FieldSet } from '@/shared/components/field';
-import { FormSection } from '@/shared/components/form-section';
+import { FormSection, FormSubsection } from '@/shared/components/form-section';
 import { PageHeader } from '@/shared/components/page-header';
 import { PasswordInput } from '@/shared/components/password-input';
 import { ProblemAlert } from '@/shared/components/states';
@@ -258,6 +258,41 @@ export function UserCreatePage() {
               {(control) => <PhoneInput {...control} {...form.register('phone')} />}
             </Field>
           </div>
+          <FormSubsection title={t('scope.title')} description={t('scope.description')}>
+            <Controller
+              control={form.control}
+              name="scope"
+              render={({ field }) => (
+                <ScopeEditor
+                  value={field.value as ScopeValue}
+                  onChange={field.onChange}
+                  audience={audience}
+                  error={errors.scope?.message ?? errors.scope?.branchIds?.message}
+                />
+              )}
+            />
+          </FormSubsection>
+        </FormSection>
+
+        <FormSection title={t('users.form.roles')} description={t('users.form.rolesHelp')}>
+          <Controller
+            control={form.control}
+            name="roleIds"
+            render={({ field }) => (
+              <RolePicker
+                roles={audienceRoles}
+                isLoading={roles.isPending}
+                value={field.value}
+                onChange={field.onChange}
+                invalid={Boolean(errors.roleIds)}
+              />
+            )}
+          />
+          {errors.roleIds && (
+            <p className="text-xs text-destructive" role="alert">
+              {errors.roleIds.message}
+            </p>
+          )}
         </FormSection>
 
         <FormSection title={t('users.form.signIn')} description={t('users.form.signInHelp')}>
@@ -299,56 +334,19 @@ export function UserCreatePage() {
               )}
             </Field>
           </div>
-        </FormSection>
-
-        <FormSection title={t('users.form.roles')} description={t('users.form.rolesHelp')}>
-          <Controller
-            control={form.control}
-            name="roleIds"
-            render={({ field }) => (
-              <RolePicker
-                roles={audienceRoles}
-                isLoading={roles.isPending}
-                value={field.value}
-                onChange={field.onChange}
-                invalid={Boolean(errors.roleIds)}
-              />
-            )}
-          />
-          {errors.roleIds && (
-            <p className="text-xs text-destructive" role="alert">
-              {errors.roleIds.message}
-            </p>
-          )}
-        </FormSection>
-
-        <FormSection title={t('scope.title')} description={t('scope.description')}>
-          <Controller
-            control={form.control}
-            name="scope"
-            render={({ field }) => (
-              <ScopeEditor
-                value={field.value as ScopeValue}
-                onChange={field.onChange}
-                audience={audience}
-                error={errors.scope?.message ?? errors.scope?.branchIds?.message}
-              />
-            )}
-          />
-        </FormSection>
-
-        <FormSection title={t('mfa.title')} description={t('mfa.description')}>
-          <Controller
-            control={form.control}
-            name="mfaEnabled"
-            render={({ field }) => (
-              <MfaSwitch
-                checked={mfaEnabled}
-                onCheckedChange={field.onChange}
-                proposed={mfaProposed}
-              />
-            )}
-          />
+          <FormSubsection title={t('mfa.title')} description={t('mfa.description')}>
+            <Controller
+              control={form.control}
+              name="mfaEnabled"
+              render={({ field }) => (
+                <MfaSwitch
+                  checked={mfaEnabled}
+                  onCheckedChange={field.onChange}
+                  proposed={mfaProposed}
+                />
+              )}
+            />
+          </FormSubsection>
         </FormSection>
 
         <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">

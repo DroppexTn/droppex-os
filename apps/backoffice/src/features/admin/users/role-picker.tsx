@@ -72,7 +72,6 @@ export function RolePicker({
               <span className="min-w-0 flex-1 space-y-1">
                 <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                   {role.name}
-                  {role.isSystem && <Badge variant="outline">{t('roles.system')}</Badge>}
                   {role.mfaRequired && (
                     <Badge variant="secondary" className="gap-1">
                       <ShieldCheckIcon className="size-3" aria-hidden />

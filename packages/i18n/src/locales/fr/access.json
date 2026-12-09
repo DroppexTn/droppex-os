@@ -266,7 +266,7 @@
       "phoneHelp": "Numéro tunisien, sert aussi d’identifiant.",
       "identifierRequired": "Renseigner un e-mail ou un téléphone",
       "identity": "Identité",
-      "identityHelp": "Type de compte, nom et identifiants de connexion.",
+      "identityHelp": "Type de compte, nom, identifiants et périmètre.",
       "locale": "Langue",
       "password": "Mot de passe provisoire",
       "passwordHelp": "À transmettre à la personne ; elle le changera depuis « Mon compte ».",
@@ -276,7 +276,7 @@
       "rolesHelp": "Les rôles proposés dépendent du type de compte.",
       "rolesLiveHelp": "Le changement s’applique sans déconnexion.",
       "signIn": "Connexion",
-      "signInHelp": "Mot de passe et langue du compte."
+      "signInHelp": "Mot de passe, langue et 2FA du compte."
     },
     "security": {
       "activity": "Activité",

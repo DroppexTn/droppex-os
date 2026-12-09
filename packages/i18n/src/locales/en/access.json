@@ -266,7 +266,7 @@
       "phoneHelp": "Tunisian number, also used as username.",
       "identifierRequired": "Enter an email or a phone number",
       "identity": "Identity",
-      "identityHelp": "Account type, name and sign-in identifiers.",
+      "identityHelp": "Account type, name, identifiers and scope.",
       "locale": "Language",
       "password": "Temporary password",
       "passwordHelp": "Pass it on to the person; they will change it from “My account”.",
@@ -276,7 +276,7 @@
       "rolesHelp": "The roles offered depend on the account type.",
       "rolesLiveHelp": "The change applies without signing out.",
       "signIn": "Sign-in",
-      "signInHelp": "Account password and language."
+      "signInHelp": "Account password, language and 2FA."
     },
     "security": {
       "activity": "Activity",

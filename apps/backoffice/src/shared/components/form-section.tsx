@@ -25,3 +25,24 @@ export function FormSection({
     </section>
   );
 }
+
+/** Partie d'une carte de formulaire, séparée par un trait (ex. périmètre dans Identité) */
+export function FormSubsection({
+  title,
+  description,
+  children,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-3 border-t pt-4">
+      <div className="space-y-0.5">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
