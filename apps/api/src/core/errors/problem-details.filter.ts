@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { detailMessage, errorTitle, type Locale, resolveLocale } from '../i18n/locale.js';
 import { DomainError, type FieldProblem } from './domain-error.js';
 
 /** Corps `application/problem+json` (RFC 9457) avec un `code` stable (DAT §6, §8). */
@@ -33,6 +34,26 @@ const CODE_BY_STATUS: Record<number, string> = {
   429: 'RATE_LIMITED',
   503: 'SERVICE_UNAVAILABLE',
 };
+
+/**
+ * Titre et détails dans la langue demandée (décision n° 45) ; le `code` ne change jamais.
+ * Un code sans traduction garde le message d'origine.
+ */
+export function localize(problem: ProblemDetails, locale: Locale): ProblemDetails {
+  const kind = problem.code === 'PASSWORD_POLICY_VIOLATED' ? 'password' : 'validation';
+  return {
+    ...problem,
+    title: errorTitle(problem.code, locale) ?? problem.title,
+    ...(problem.errors
+      ? {
+          errors: problem.errors.map((e) => ({
+            ...e,
+            message: (e.code && detailMessage(kind, e.code, locale)) || e.message,
+          })),
+        }
+      : {}),
+  };
+}
 
 /** Transforme une erreur en problème, sans jamais exposer de détail technique. */
 export function toProblem(
@@ -98,7 +119,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         return;
       }
     }
-    const { problem, headers } = toProblem(error, request.path);
+    const locale = resolveLocale(request.headers['accept-language']);
+    const { problem: raw, headers } = toProblem(error, request.path);
+    const problem = localize(raw, locale);
     if (problem.status >= 500 && !(error instanceof HttpException)) {
       // Nom et pile seulement : jamais le corps de la requête (données personnelles)
       this.logger.error(
@@ -107,6 +130,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       );
     }
     for (const [name, value] of Object.entries(headers)) response.setHeader(name, value);
+    response.setHeader('Content-Language', locale);
     response.status(problem.status).type('application/problem+json').json(problem);
   }
 }

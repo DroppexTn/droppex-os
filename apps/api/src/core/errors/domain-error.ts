@@ -1,6 +1,9 @@
 /** Détail d'un champ invalide, renvoyé dans `errors[]` (sans jamais recopier la valeur reçue). */
 export interface FieldProblem {
   path: string;
+  /** Code stable du détail, traduit par les applications (code Zod, violation de mot de passe…) */
+  code?: string;
+  /** Libellé dans la langue de la requête (Accept-Language), à titre de secours */
   message: string;
 }
 

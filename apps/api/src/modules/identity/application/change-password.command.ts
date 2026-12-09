@@ -51,7 +51,11 @@ export class ChangePasswordCommand {
         'PASSWORD_POLICY_VIOLATED',
         422,
         'Mot de passe refusé',
-        violations.map((violation) => ({ path: 'newPassword', message: violation })),
+        violations.map((violation) => ({
+          path: 'newPassword',
+          code: violation,
+          message: violation,
+        })),
       );
     }
 

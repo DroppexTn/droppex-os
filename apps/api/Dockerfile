@@ -7,7 +7,10 @@ WORKDIR /repo
 FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
+# Traductions partagées (titres d'erreur, décision n° 45)
+COPY packages/i18n/package.json packages/i18n/
 RUN pnpm install --frozen-lockfile --filter "@droppex/api..."
+COPY packages/i18n packages/i18n
 COPY apps/api apps/api
 RUN pnpm --filter @droppex/api build
 RUN pnpm --filter @droppex/api deploy --prod --legacy /prod

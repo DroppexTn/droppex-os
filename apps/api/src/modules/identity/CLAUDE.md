@@ -22,6 +22,7 @@ Plus tard : `pin_*` et `elevations` (étape 1, AV-06, OP-19), `devices` (App Liv
 | `POST /auth/refresh`                             | public : cookie `droppex_refresh` (web) ou corps avec l'en-tête `x-droppex-client: mobile`              |
 | `POST /auth/password`                            | connecté : changer son mot de passe (actuel + nouveau, politique appliquée) ; coupe toutes ses sessions |
 | `POST /auth/logout`                              | connecté : révoque la famille de jetons de la connexion                                                 |
+| `PATCH /me/locale` | connecté : langue de l'interface `fr`, `en` ou `ar` (décision n° 45), colonne `users.locale` (fr par défaut), audit `identity.user.locale_changed` |
 | `GET /me`                                        | connecté : profil, droits effectifs, périmètres                                                         |
 
 ## Règles (avec leurs sources)

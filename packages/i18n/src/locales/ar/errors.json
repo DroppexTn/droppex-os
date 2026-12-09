@@ -1,0 +1,53 @@
+{
+  "codes": {
+    "BAD_REQUEST": "طلب غير صالح",
+    "VALIDATION_FAILED": "طلب غير صالح",
+    "AUTH_REQUIRED": "يلزم تسجيل الدخول",
+    "PERMISSION_DENIED": "صلاحية غير كافية",
+    "NOT_FOUND": "غير موجود",
+    "METHOD_NOT_ALLOWED": "إجراء غير مسموح به",
+    "CONFLICT": "تعارض مع الحالة الحالية",
+    "VERSION_CONFLICT": "تم التعديل في الأثناء من قبل شخص آخر",
+    "PAYLOAD_TOO_LARGE": "المحتوى كبير جدًا",
+    "UNSUPPORTED_MEDIA_TYPE": "صيغة غير مدعومة",
+    "BUSINESS_RULE_VIOLATED": "قاعدة تسيير غير محترمة",
+    "RATE_LIMITED": "محاولات كثيرة، أعد المحاولة لاحقًا",
+    "SERVICE_UNAVAILABLE": "الخدمة غير متاحة مؤقتًا",
+    "INTERNAL_ERROR": "خطأ داخلي",
+    "AUTH_INVALID_CREDENTIALS": "المعرّف أو كلمة المرور غير صحيحة",
+    "AUTH_LOCKED": "محاولات كثيرة، أعد المحاولة لاحقًا",
+    "MFA_CHALLENGE_INVALID": "انتهت صلاحية خطوة الدخول، أعد تسجيل الدخول",
+    "MFA_CODE_INVALID": "رمز غير صحيح",
+    "SESSION_INVALID": "انتهت الجلسة، أعد تسجيل الدخول",
+    "SESSION_REVOKED": "أُلغيت الجلسة، أعد تسجيل الدخول",
+    "PASSWORD_POLICY_VIOLATED": "كلمة المرور مرفوضة",
+    "BRANCH_CODE_TAKEN": "رمز الوكالة مستعمل",
+    "BRANCH_NOT_FOUND": "وكالة غير معروفة أو مؤرشفة",
+    "BRANCH_ARCHIVED": "وكالة مؤرشفة",
+    "CIRCUIT_CODE_TAKEN": "رمز الدائرة مستعمل في هذه الوكالة",
+    "CIRCUIT_NOT_FOUND": "دائرة غير معروفة أو مؤرشفة",
+    "CIRCUIT_ARCHIVED": "الدائرة مؤرشفة",
+    "NETWORK_ERROR": "تعذّر الوصول إلى الخادم، تحقّق من الاتصال",
+    "UNKNOWN": "خطأ غير متوقّع"
+  },
+  "password": {
+    "TOO_SHORT": "كلمة المرور قصيرة جدًا",
+    "TOO_LONG": "كلمة المرور طويلة جدًا",
+    "TOO_COMMON": "كلمة المرور شائعة جدًا",
+    "CONTAINS_IDENTIFIER": "يجب ألا تحتوي كلمة المرور على المعرّف",
+    "SAME_AS_CURRENT": "يجب أن تختلف كلمة المرور الجديدة عن الحالية"
+  },
+  "validation": {
+    "invalid_type": "نوع القيمة غير صحيح",
+    "too_small": "القيمة قصيرة أو صغيرة جدًا",
+    "too_big": "القيمة طويلة أو كبيرة جدًا",
+    "invalid_format": "صيغة غير صحيحة",
+    "unrecognized_keys": "حقل غير معروف",
+    "invalid_value": "قيمة غير مسموح بها",
+    "invalid_union": "قيمة غير صحيحة",
+    "not_multiple_of": "قيمة غير صحيحة",
+    "invalid_key": "مفتاح غير صحيح",
+    "invalid_element": "عنصر غير صحيح",
+    "custom": "قيمة غير صحيحة"
+  }
+}

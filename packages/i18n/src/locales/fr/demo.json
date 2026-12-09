@@ -1,0 +1,34 @@
+{
+  "subtitle": "Contrôle des composants UI partagés",
+  "tabs": {
+    "form": "Formulaire",
+    "loading": "Chargement"
+  },
+  "card": {
+    "title": "Exemple de carte",
+    "description": "Boutons, champ, pastilles, modale et toast."
+  },
+  "field": {
+    "label": "Champ de saisie",
+    "placeholder": "Texte libre"
+  },
+  "buttons": {
+    "default": "Par défaut",
+    "secondary": "Secondaire",
+    "outline": "Contour",
+    "destructive": "Danger"
+  },
+  "toast": {
+    "show": "Afficher un toast",
+    "shown": "Toast affiché"
+  },
+  "dialog": {
+    "open": "Ouvrir une modale",
+    "title": "Modale de démonstration",
+    "description": "Fermeture par Échap, clic extérieur ou bouton."
+  },
+  "tooltip": {
+    "trigger": "Survoler",
+    "content": "Info-bulle"
+  }
+}

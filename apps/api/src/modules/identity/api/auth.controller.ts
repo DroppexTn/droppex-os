@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Patch, Post, Req, Res } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiNoContentResponse,
@@ -16,11 +16,14 @@ import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.
 import { LoginCommand } from '../application/login.command.js';
 import { ChangePasswordCommand } from '../application/change-password.command.js';
 import { MeQuery } from '../application/me.query.js';
+import { UpdateLocaleCommand } from '../application/update-locale.command.js';
 import { MfaCommand } from '../application/mfa.command.js';
 import { SessionCommand } from '../application/session.command.js';
 import type { ClientInfo, IssuedTokens } from '../application/session-issuer.js';
 import {
   ChangePasswordBodySchema,
+  UpdateLocaleBodySchema,
+  type UpdateLocaleBody,
   LoginBodySchema,
   LoginResponseSchema,
   MeSchema,
@@ -68,6 +71,7 @@ export class AuthController {
     @Inject(MfaCommand) private readonly mfa: MfaCommand,
     @Inject(SessionCommand) private readonly sessions: SessionCommand,
     @Inject(MeQuery) private readonly me: MeQuery,
+    @Inject(UpdateLocaleCommand) private readonly updateLocale: UpdateLocaleCommand,
     @Inject(ChangePasswordCommand) private readonly changePassword: ChangePasswordCommand,
   ) {}
 
@@ -170,5 +174,17 @@ export class AuthController {
   @ApiOkResponse({ schema: zodToOpenApi(MeSchema) })
   profile(@CurrentUser() user: Principal) {
     return this.me.execute(user);
+  }
+
+  @Patch('me/locale')
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Langue de l’interface (fr, en, ar), mémorisée dans le profil' })
+  @ApiNoContentResponse({ description: 'Langue enregistrée' })
+  async locale(
+    @CurrentUser() user: Principal,
+    @Body(new ZodValidationPipe(UpdateLocaleBodySchema)) body: UpdateLocaleBody,
+  ): Promise<void> {
+    await this.updateLocale.execute(user.userId, body.locale);
   }
 }

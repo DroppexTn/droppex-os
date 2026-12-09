@@ -5,6 +5,7 @@ import { LoginCommand } from './application/login.command.js';
 import { LoginThrottle } from './application/login-throttle.js';
 import { ChangePasswordCommand } from './application/change-password.command.js';
 import { MeQuery } from './application/me.query.js';
+import { UpdateLocaleCommand } from './application/update-locale.command.js';
 import { MfaCommand } from './application/mfa.command.js';
 import { PrincipalCache } from './application/principal-cache.js';
 import { PrincipalResolverService } from './application/principal-resolver.service.js';
@@ -34,6 +35,7 @@ import { IdentityFacade } from './public/identity.facade.js';
     MfaCommand,
     SessionCommand,
     MeQuery,
+    UpdateLocaleCommand,
     ChangePasswordCommand,
     IdentityFacade,
   ],

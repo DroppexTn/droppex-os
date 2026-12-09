@@ -1,6 +1,7 @@
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { i18n } from './i18n';
 
 /** Canal prioritaire : même nom que URGENT_CHANNEL côté API (apps/api/src/core/push/push-sender.ts). */
 export const URGENT_CHANNEL = 'urgent';
@@ -14,7 +15,8 @@ export const URGENT_CHANNEL = 'urgent';
 export async function registerForPush(): Promise<string | null> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(URGENT_CHANNEL, {
-      name: 'Urgences livraison',
+      // Nom affiché dans les réglages Android, dans la langue choisie (décision n° 45)
+      name: i18n.t('notifications.urgentChannel'),
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 400, 200, 400],
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,

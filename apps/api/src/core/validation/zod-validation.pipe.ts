@@ -18,6 +18,8 @@ export class ZodValidationPipe<T extends z.ZodType> implements PipeTransform<unk
     throw Errors.validation(
       result.error.issues.map((issue) => ({
         path: issue.path.map(String).join('.'),
+        // Code Zod stable (too_small, unrecognized_keys…), traduit par ProblemDetailsFilter et les applications
+        code: issue.code,
         message: issue.code === 'unrecognized_keys' ? 'champ inconnu' : issue.message,
       })),
     );

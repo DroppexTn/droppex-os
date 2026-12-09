@@ -12,6 +12,8 @@
 @import 'tw-animate-css';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
+/* Arabe du portail (décision n° 9 appliquée, décision n° 45) : repli automatique pour les caractères arabes */
+@import '@fontsource-variable/noto-sans-arabic';
 
 /* Fichiers analysés par Tailwind pour générer les classes utilisées. */
 @source "../../../../apps/portal/src";
@@ -21,7 +23,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Noto Sans Arabic Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   /* Échelle de marque (guide §3.1). brand-500 = orange officiel du logo. */

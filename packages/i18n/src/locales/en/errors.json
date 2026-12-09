@@ -1,0 +1,53 @@
+{
+  "codes": {
+    "BAD_REQUEST": "Invalid request",
+    "VALIDATION_FAILED": "Invalid request",
+    "AUTH_REQUIRED": "Authentication required",
+    "PERMISSION_DENIED": "Insufficient permission",
+    "NOT_FOUND": "Not found",
+    "METHOD_NOT_ALLOWED": "Action not allowed",
+    "CONFLICT": "Conflicts with the current state",
+    "VERSION_CONFLICT": "Changed in the meantime by someone else",
+    "PAYLOAD_TOO_LARGE": "Content too large",
+    "UNSUPPORTED_MEDIA_TYPE": "Unsupported format",
+    "BUSINESS_RULE_VIOLATED": "Business rule not met",
+    "RATE_LIMITED": "Too many attempts, try again later",
+    "SERVICE_UNAVAILABLE": "Service temporarily unavailable",
+    "INTERNAL_ERROR": "Internal error",
+    "AUTH_INVALID_CREDENTIALS": "Incorrect login or password",
+    "AUTH_LOCKED": "Too many attempts, try again later",
+    "MFA_CHALLENGE_INVALID": "Login step expired, sign in again",
+    "MFA_CODE_INVALID": "Incorrect code",
+    "SESSION_INVALID": "Session expired, sign in again",
+    "SESSION_REVOKED": "Session revoked, sign in again",
+    "PASSWORD_POLICY_VIOLATED": "Password rejected",
+    "BRANCH_CODE_TAKEN": "Branch code already in use",
+    "BRANCH_NOT_FOUND": "Unknown or archived branch",
+    "BRANCH_ARCHIVED": "Branch archived",
+    "CIRCUIT_CODE_TAKEN": "Circuit code already in use in this branch",
+    "CIRCUIT_NOT_FOUND": "Unknown or archived circuit",
+    "CIRCUIT_ARCHIVED": "Circuit already archived",
+    "NETWORK_ERROR": "Server unreachable, check the connection",
+    "UNKNOWN": "Unexpected error"
+  },
+  "password": {
+    "TOO_SHORT": "Password too short",
+    "TOO_LONG": "Password too long",
+    "TOO_COMMON": "Password too common",
+    "CONTAINS_IDENTIFIER": "The password must not contain the login",
+    "SAME_AS_CURRENT": "The new password must differ from the current one"
+  },
+  "validation": {
+    "invalid_type": "Value of the wrong type",
+    "too_small": "Value too short or too small",
+    "too_big": "Value too long or too large",
+    "invalid_format": "Incorrect format",
+    "unrecognized_keys": "Unknown field",
+    "invalid_value": "Value not allowed",
+    "invalid_union": "Incorrect value",
+    "not_multiple_of": "Incorrect value",
+    "invalid_key": "Incorrect key",
+    "invalid_element": "Incorrect item",
+    "custom": "Incorrect value"
+  }
+}

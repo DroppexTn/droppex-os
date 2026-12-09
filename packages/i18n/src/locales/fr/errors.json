@@ -1,0 +1,53 @@
+{
+  "codes": {
+    "BAD_REQUEST": "Requête invalide",
+    "VALIDATION_FAILED": "Requête invalide",
+    "AUTH_REQUIRED": "Authentification requise",
+    "PERMISSION_DENIED": "Droit insuffisant",
+    "NOT_FOUND": "Introuvable",
+    "METHOD_NOT_ALLOWED": "Action non autorisée",
+    "CONFLICT": "Conflit avec l’état actuel",
+    "VERSION_CONFLICT": "Modifié entre-temps par une autre personne",
+    "PAYLOAD_TOO_LARGE": "Contenu trop volumineux",
+    "UNSUPPORTED_MEDIA_TYPE": "Format non pris en charge",
+    "BUSINESS_RULE_VIOLATED": "Règle de gestion non respectée",
+    "RATE_LIMITED": "Trop de tentatives, réessayer plus tard",
+    "SERVICE_UNAVAILABLE": "Service momentanément indisponible",
+    "INTERNAL_ERROR": "Erreur interne",
+    "AUTH_INVALID_CREDENTIALS": "Identifiant ou mot de passe incorrect",
+    "AUTH_LOCKED": "Trop d’essais, réessayer plus tard",
+    "MFA_CHALLENGE_INVALID": "Étape de connexion expirée, se reconnecter",
+    "MFA_CODE_INVALID": "Code incorrect",
+    "SESSION_INVALID": "Session expirée, se reconnecter",
+    "SESSION_REVOKED": "Session révoquée, se reconnecter",
+    "PASSWORD_POLICY_VIOLATED": "Mot de passe refusé",
+    "BRANCH_CODE_TAKEN": "Code d’agence déjà utilisé",
+    "BRANCH_NOT_FOUND": "Agence inconnue ou archivée",
+    "BRANCH_ARCHIVED": "Agence archivée",
+    "CIRCUIT_CODE_TAKEN": "Code de circuit déjà utilisé dans cette agence",
+    "CIRCUIT_NOT_FOUND": "Circuit inconnu ou archivé",
+    "CIRCUIT_ARCHIVED": "Circuit déjà archivé",
+    "NETWORK_ERROR": "Serveur injoignable, vérifier la connexion",
+    "UNKNOWN": "Erreur inattendue"
+  },
+  "password": {
+    "TOO_SHORT": "Mot de passe trop court",
+    "TOO_LONG": "Mot de passe trop long",
+    "TOO_COMMON": "Mot de passe trop courant",
+    "CONTAINS_IDENTIFIER": "Le mot de passe ne doit pas contenir l’identifiant",
+    "SAME_AS_CURRENT": "Le nouveau mot de passe doit être différent de l’actuel"
+  },
+  "validation": {
+    "invalid_type": "Valeur de type incorrect",
+    "too_small": "Valeur trop courte ou trop petite",
+    "too_big": "Valeur trop longue ou trop grande",
+    "invalid_format": "Format incorrect",
+    "unrecognized_keys": "Champ inconnu",
+    "invalid_value": "Valeur non autorisée",
+    "invalid_union": "Valeur incorrecte",
+    "not_multiple_of": "Valeur incorrecte",
+    "invalid_key": "Clé incorrecte",
+    "invalid_element": "Élément incorrect",
+    "custom": "Valeur incorrecte"
+  }
+}

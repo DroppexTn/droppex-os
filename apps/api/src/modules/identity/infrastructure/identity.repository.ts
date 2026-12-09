@@ -3,7 +3,7 @@ import {
   TransactionHost,
   type PrismaTransactionHost,
 } from '../../../core/database/transactions.js';
-import type { Prisma } from '../../../generated/prisma/client.js';
+import type { Locale, Prisma } from '../../../generated/prisma/client.js';
 import type { LoginIdentifier } from '../domain/identifiers.js';
 
 const withRights = {
@@ -47,6 +47,10 @@ export class IdentityRepository {
 
   enableMfa(userId: string) {
     return this.db.user.update({ where: { id: userId }, data: { mfaEnabled: true } });
+  }
+
+  updateLocale(userId: string, locale: Locale) {
+    return this.db.user.update({ where: { id: userId }, data: { locale } });
   }
 
   /** Nouveau mot de passe : version d'autorisation incrémentée (jetons d'accès émis avant refusés). */

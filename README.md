@@ -147,6 +147,17 @@ Voir [infra/docker/README.md](infra/docker/README.md).
 | `apps/backoffice` | `@droppex/backoffice` | React 19 + Vite 8 (back-office personnel)| 5174         |
 | `apps/driver`     | `@droppex/driver`     | React Native + Expo SDK 58, Expo Router  | Android d'abord |
 | `packages/ui`     | `@droppex/ui`         | Composants shadcn/ui + thème Droppex     | —            |
+| `packages/i18n`   | `@droppex/i18n`       | Traductions fr/en/ar, formats des montants et des dates | —     |
+
+### Langues
+
+| Application | Langues | Par défaut |
+| --- | --- | --- |
+| Portail | français, anglais, arabe (de droite à gauche) | français |
+| Back-office | français, anglais | français |
+| Application Livreur | français, anglais | français (toujours au premier lancement) |
+
+Le choix est mémorisé sur l'appareil et dans le profil (`PATCH /api/v1/me/locale`, renvoyé par `GET /me`). Les traductions sont dans `packages/i18n/src/locales/` : le français fait foi, l'anglais et l'arabe sont à relire (`docs/open-questions.md` n° 46). L'API répond dans la langue d'`Accept-Language` (titres d'erreur traduits, `code` inchangé). Les SMS, WhatsApp, e-mails et PDF envoyés aux clients sont en français (décision n° 47). Tests : `pnpm --filter @droppex/i18n test`.
 
 ## Lancer
 

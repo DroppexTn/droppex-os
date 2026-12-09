@@ -1,0 +1,20 @@
+{
+  "appName": {
+    "portal": "دروبكس — البوابة",
+    "backoffice": "دروبكس — المكتب الخلفي",
+    "driver": "دروبكس للسائق"
+  },
+  "close": "إغلاق",
+  "check": "تحقّق",
+  "checking": "جارٍ التحقّق…",
+  "language": "اللغة",
+  "darkMode": "الوضع الداكن",
+  "languages": {
+    "fr": "Français",
+    "en": "English",
+    "ar": "العربية"
+  },
+  "notifications": {
+    "urgentChannel": "حالات التوصيل العاجلة"
+  }
+}

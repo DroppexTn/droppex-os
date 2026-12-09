@@ -19,6 +19,7 @@ export class MeQuery {
       email: user.email,
       phone: user.phone,
       mfaEnabled: user.mfaEnabled,
+      locale: user.locale,
       roles: user.roles.map((ur) => ({ code: ur.role.code, name: ur.role.name })),
       permissions: { ...principal.permissions },
       scope: {

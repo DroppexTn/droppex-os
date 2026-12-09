@@ -86,7 +86,7 @@ describe('DAT §10 connexion par mot de passe', () => {
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({
       code: 'VALIDATION_FAILED',
-      errors: [{ path: '', message: 'champ inconnu' }],
+      errors: [{ path: '', code: 'unrecognized_keys', message: 'Champ inconnu' }],
     });
   });
 
@@ -375,7 +375,7 @@ describe('DAT §10 changement de mot de passe', () => {
     expect(weak.status).toBe(422);
     expect(weak.body).toMatchObject({
       code: 'PASSWORD_POLICY_VIOLATED',
-      errors: [{ path: 'newPassword', message: 'TOO_SHORT' }],
+      errors: [{ path: 'newPassword', code: 'TOO_SHORT', message: 'Mot de passe trop court' }],
     });
   });
 
@@ -408,6 +408,52 @@ describe('DAT §10 changement de mot de passe', () => {
     expect(
       await api.prisma.auditLog.count({
         where: { action: 'identity.user.password_changed', targetId: user.id },
+      }),
+    ).toBe(1);
+  });
+});
+
+describe('décision n° 45 : langues', () => {
+  it('traduit le titre des erreurs selon Accept-Language, le code restant le même', async () => {
+    const fr = await call(api, 'GET', '/me');
+    expect(fr.body).toMatchObject({ code: 'AUTH_REQUIRED', title: 'Authentification requise' });
+    expect(fr.headers.get('content-language')).toBe('fr');
+
+    const en = await call(api, 'GET', '/me', { headers: { 'accept-language': 'en-US,en;q=0.9' } });
+    expect(en.body).toMatchObject({ code: 'AUTH_REQUIRED', title: 'Authentication required' });
+    expect(en.headers.get('content-language')).toBe('en');
+
+    const ar = await call(api, 'GET', '/me', { headers: { 'accept-language': 'ar' } });
+    expect(ar.body).toMatchObject({ code: 'AUTH_REQUIRED', title: 'يلزم تسجيل الدخول' });
+
+    const unknown = await call(api, 'GET', '/me', { headers: { 'accept-language': 'de' } });
+    expect(unknown.body).toMatchObject({ title: 'Authentification requise' });
+  });
+
+  it('traduit aussi les détails de validation', async () => {
+    const response = await call(api, 'POST', '/auth/login', {
+      body: { identifier: 'a@b.tn', password: 'x', admin: true },
+      headers: { 'accept-language': 'en' },
+    });
+    expect(response.body).toMatchObject({
+      title: 'Invalid request',
+      errors: [{ path: '', code: 'unrecognized_keys', message: 'Unknown field' }],
+    });
+  });
+
+  it('mémorise la langue dans le profil (fr par défaut) et refuse une langue inconnue', async () => {
+    const user = await createUser(api, { roles: ['CHEF_DEPOT'] });
+    const token = await login(api, user.email);
+    expect((await call<{ locale: string }>(api, 'GET', '/me', { token })).body.locale).toBe('fr');
+    expect((await call(api, 'PATCH', '/me/locale', { token, body: { locale: 'en' } })).status).toBe(
+      204,
+    );
+    expect((await call<{ locale: string }>(api, 'GET', '/me', { token })).body.locale).toBe('en');
+    const invalid = await call(api, 'PATCH', '/me/locale', { token, body: { locale: 'de' } });
+    expect(invalid.status).toBe(400);
+    expect(
+      await api.prisma.auditLog.count({
+        where: { action: 'identity.user.locale_changed', targetId: user.id },
       }),
     ).toBe(1);
   });

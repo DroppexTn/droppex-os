@@ -1,0 +1,34 @@
+{
+  "subtitle": "فحص مكوّنات الواجهة المشتركة",
+  "tabs": {
+    "form": "نموذج",
+    "loading": "تحميل"
+  },
+  "card": {
+    "title": "مثال على بطاقة",
+    "description": "أزرار وحقل وشارات ونافذة وإشعار."
+  },
+  "field": {
+    "label": "حقل إدخال",
+    "placeholder": "نص حر"
+  },
+  "buttons": {
+    "default": "افتراضي",
+    "secondary": "ثانوي",
+    "outline": "محدّد",
+    "destructive": "خطر"
+  },
+  "toast": {
+    "show": "إظهار إشعار",
+    "shown": "تم إظهار الإشعار"
+  },
+  "dialog": {
+    "open": "فتح نافذة",
+    "title": "نافذة تجريبية",
+    "description": "الإغلاق بمفتاح Esc أو بالنقر خارجها أو بالزر."
+  },
+  "tooltip": {
+    "trigger": "مرّر المؤشر",
+    "content": "تلميح"
+  }
+}

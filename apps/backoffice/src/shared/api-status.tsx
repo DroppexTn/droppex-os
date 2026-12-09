@@ -11,20 +11,16 @@ import {
 import { Skeleton } from '@droppex/ui/components/skeleton';
 import { RefreshCwIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { type ApiHealth, fetchApiHealth } from './api-health';
 import { API_URL } from './config';
 
-const DEPENDENCY_LABELS: Record<string, string> = {
-  database: 'PostgreSQL',
-  redis: 'Redis',
-  storage: 'Stockage S3',
-};
-
 /**
  * Contrôle de la communication avec l'API (`GET /health`), au chargement et à la demande.
- * Provisoire, pour la page de contrôle du squelette ; textes en dur tant qu'i18next n'est pas installé.
+ * Provisoire, pour la page de contrôle du squelette ; textes traduits (espace de noms `health`).
  */
 export function ApiStatus() {
+  const { t } = useTranslation(['health', 'common']);
   const [health, setHealth] = useState<ApiHealth | null>(null);
   const [checking, setChecking] = useState(true);
   const current = useRef<AbortController | null>(null);
@@ -56,12 +52,14 @@ export function ApiStatus() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Communication avec l'API</CardTitle>
-        <CardDescription className="break-all">{API_URL}/health</CardDescription>
+        <CardTitle>{t('title')}</CardTitle>
+        <CardDescription className="break-all">
+          <bdi dir="ltr">{API_URL}/health</bdi>
+        </CardDescription>
         <CardAction>
           <Button variant="outline" size="sm" onClick={check} disabled={checking}>
             <RefreshCwIcon className={checking ? 'animate-spin' : undefined} aria-hidden />
-            Vérifier
+            {t('common:check')}
           </Button>
         </CardAction>
       </CardHeader>
@@ -70,24 +68,24 @@ export function ApiStatus() {
           <Skeleton className="h-6 w-48" />
         ) : !health.reachable ? (
           <div className="space-y-1">
-            <Badge variant="destructive">API injoignable</Badge>
+            <Badge variant="destructive">{t('unreachable')}</Badge>
             <p className="text-sm text-muted-foreground">
-              Vérifier que l'API tourne (<code>pnpm dev</code>), l'adresse <code>VITE_API_URL</code>{' '}
-              et que ce site est dans <code>WEB_ORIGINS</code>.
+              <Trans t={t} i18nKey="webHint" components={[<code />, <code />, <code />]} />
             </p>
           </div>
         ) : (
           <>
             <Badge variant={health.report.status === 'ok' ? 'default' : 'destructive'}>
-              {health.report.status === 'ok'
-                ? 'API joignable, tous les services répondent'
-                : 'API joignable, service en panne'}
+              {health.report.status === 'ok' ? t('allUp') : t('someDown')}
             </Badge>
             <ul className="flex flex-wrap gap-2">
               {Object.entries(health.report.dependencies).map(([name, state]) => (
                 <li key={name}>
                   <Badge variant={state === 'up' ? 'secondary' : 'destructive'}>
-                    {DEPENDENCY_LABELS[name] ?? name} : {state === 'up' ? 'OK' : 'en panne'}
+                    {t('dependencyState', {
+                      name: t(`dependencies.${name}`, { defaultValue: name }),
+                      state: state === 'up' ? t('up') : t('down'),
+                    })}
                   </Badge>
                 </li>
               ))}

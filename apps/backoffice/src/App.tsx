@@ -27,14 +27,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@droppex/ui/components
 import { Tooltip, TooltipContent, TooltipTrigger } from '@droppex/ui/components/tooltip';
 import { MoonIcon } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ApiStatus } from './shared/api-status';
+import { APP_NAME } from './shared/i18n';
+import { LanguageSwitcher } from './shared/language-switcher';
 
 /**
  * Page de contrôle provisoire de la bibliothèque UI (@droppex/ui), sans donnée métier.
- * À remplacer par les vrais écrans (DAT §13). Textes provisoires en dur : i18next n'est pas encore installé.
+ * À remplacer par les vrais écrans (DAT §13). Textes traduits (décision n° 45) : aucun texte en dur.
  */
 export default function App() {
+  const { t } = useTranslation(['common', 'demo']);
   const [dark, setDark] = useState(false);
 
   const toggleDark = (value: boolean) => {
@@ -46,13 +50,16 @@ export default function App() {
     <main className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
       <header className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Droppex — Back-office</h1>
-          <p className="text-sm text-muted-foreground">Contrôle des composants UI partagés</p>
+          <h1 className="text-2xl font-bold">{t(`appName.${APP_NAME}`)}</h1>
+          <p className="text-sm text-muted-foreground">{t('demo:subtitle')}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <MoonIcon className="size-4" aria-hidden />
-          <Label htmlFor="dark-mode">Mode sombre</Label>
-          <Switch id="dark-mode" checked={dark} onCheckedChange={toggleDark} />
+        <div className="flex flex-wrap items-center gap-4">
+          <LanguageSwitcher />
+          <div className="flex items-center gap-2">
+            <MoonIcon className="size-4" aria-hidden />
+            <Label htmlFor="dark-mode">{t('darkMode')}</Label>
+            <Switch id="dark-mode" checked={dark} onCheckedChange={toggleDark} />
+          </div>
         </div>
       </header>
 
@@ -62,53 +69,53 @@ export default function App() {
 
       <Tabs defaultValue="form">
         <TabsList>
-          <TabsTrigger value="form">Formulaire</TabsTrigger>
-          <TabsTrigger value="loading">Chargement</TabsTrigger>
+          <TabsTrigger value="form">{t('demo:tabs.form')}</TabsTrigger>
+          <TabsTrigger value="loading">{t('demo:tabs.loading')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="form">
           <Card>
             <CardHeader>
-              <CardTitle>Exemple de carte</CardTitle>
-              <CardDescription>Boutons, champ, pastilles, modale et toast.</CardDescription>
+              <CardTitle>{t('demo:card.title')}</CardTitle>
+              <CardDescription>{t('demo:card.description')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="demo-input">Champ de saisie</Label>
-                <Input id="demo-input" placeholder="Texte libre" />
+                <Label htmlFor="demo-input">{t('demo:field.label')}</Label>
+                <Input id="demo-input" placeholder={t('demo:field.placeholder')} />
               </div>
               <div className="flex flex-wrap gap-2">
-                <Badge>Par défaut</Badge>
-                <Badge variant="secondary">Secondaire</Badge>
-                <Badge variant="outline">Contour</Badge>
-                <Badge variant="destructive">Danger</Badge>
+                <Badge>{t('demo:buttons.default')}</Badge>
+                <Badge variant="secondary">{t('demo:buttons.secondary')}</Badge>
+                <Badge variant="outline">{t('demo:buttons.outline')}</Badge>
+                <Badge variant="destructive">{t('demo:buttons.destructive')}</Badge>
               </div>
             </CardContent>
             <CardFooter className="flex flex-wrap gap-2">
-              <Button onClick={() => toast.success('Toast affiché')}>Afficher un toast</Button>
+              <Button onClick={() => toast.success(t('demo:toast.shown'))}>
+                {t('demo:toast.show')}
+              </Button>
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button variant="outline">Ouvrir une modale</Button>
+                  <Button variant="outline">{t('demo:dialog.open')}</Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent closeLabel={t('close')}>
                   <DialogHeader>
-                    <DialogTitle>Modale de démonstration</DialogTitle>
-                    <DialogDescription>
-                      Fermeture par Échap, clic extérieur ou bouton.
-                    </DialogDescription>
+                    <DialogTitle>{t('demo:dialog.title')}</DialogTitle>
+                    <DialogDescription>{t('demo:dialog.description')}</DialogDescription>
                   </DialogHeader>
                   <DialogFooter>
                     <DialogClose asChild>
-                      <Button variant="secondary">Fermer</Button>
+                      <Button variant="secondary">{t('close')}</Button>
                     </DialogClose>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost">Survoler</Button>
+                  <Button variant="ghost">{t('demo:tooltip.trigger')}</Button>
                 </TooltipTrigger>
-                <TooltipContent>Info-bulle</TooltipContent>
+                <TooltipContent>{t('demo:tooltip.content')}</TooltipContent>
               </Tooltip>
             </CardFooter>
           </Card>

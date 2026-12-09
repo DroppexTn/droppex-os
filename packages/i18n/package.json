@@ -1,0 +1,20 @@
+{
+  "name": "@droppex/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./locales/*": "./src/locales/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "i18next": "^27.2.11",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

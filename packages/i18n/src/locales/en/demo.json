@@ -1,0 +1,34 @@
+{
+  "subtitle": "Shared UI components check",
+  "tabs": {
+    "form": "Form",
+    "loading": "Loading"
+  },
+  "card": {
+    "title": "Sample card",
+    "description": "Buttons, input, badges, dialog and toast."
+  },
+  "field": {
+    "label": "Input field",
+    "placeholder": "Free text"
+  },
+  "buttons": {
+    "default": "Default",
+    "secondary": "Secondary",
+    "outline": "Outline",
+    "destructive": "Danger"
+  },
+  "toast": {
+    "show": "Show a toast",
+    "shown": "Toast shown"
+  },
+  "dialog": {
+    "open": "Open a dialog",
+    "title": "Demo dialog",
+    "description": "Close with Esc, an outside click or the button."
+  },
+  "tooltip": {
+    "trigger": "Hover",
+    "content": "Tooltip"
+  }
+}

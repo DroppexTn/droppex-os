@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LOCALES } from '../../../core/i18n/locale.js';
 import { PERMISSION_LEVELS } from '../../../core/auth/permission-level.js';
 import { PASSWORD_MAX_LENGTH } from '../domain/password-policy.js';
 
@@ -47,6 +48,12 @@ export const LoginResponseSchema = z.union([
 
 export const MfaEnrollResponseSchema = z.object({ secret: z.string(), otpauthUri: z.string() });
 
+/** Langue de l'interface (décision n° 45) */
+export const LocaleSchema = z.enum(LOCALES);
+
+export const UpdateLocaleBodySchema = z.strictObject({ locale: LocaleSchema });
+export type UpdateLocaleBody = z.infer<typeof UpdateLocaleBodySchema>;
+
 export const MeSchema = z.object({
   id: z.uuid(),
   audience: z.enum(['STAFF', 'DRIVER', 'MERCHANT', 'OFFICE']),
@@ -54,6 +61,8 @@ export const MeSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   mfaEnabled: z.boolean(),
+  /** Langue choisie ; chaque application ne propose que les siennes (portail : fr, en, ar ; autres : fr, en) */
+  locale: LocaleSchema,
   roles: z.array(z.object({ code: z.string().nullable(), name: z.string() })),
   /** Fonction → niveau ; une fonction absente est masquée (HIDDEN) */
   permissions: z.record(z.string(), z.enum(PERMISSION_LEVELS)),

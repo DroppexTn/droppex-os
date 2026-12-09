@@ -19,6 +19,15 @@ enum UserStatus {
   @@schema("identity")
 }
 
+/// Langue de l'interface (décision n° 45) : fr par défaut ; ar proposé sur le portail seulement
+enum Locale {
+  fr
+  en
+  ar
+
+  @@schema("identity")
+}
+
 /// Niveaux de droit (DAT §10, §17.6) : HIDDEN < READ < WRITE < APPROVE
 enum PermissionLevel {
   HIDDEN
@@ -53,6 +62,8 @@ model User {
   /// argon2id (DAT §10)
   passwordHash      String       @map("password_hash")
   status            UserStatus   @default(ACTIVE)
+  /// Langue choisie (décision n° 45), suit l'utilisateur sur tous ses appareils
+  locale            Locale       @default(fr)
   /// Secret TOTP chiffré AES-256-GCM (DAT §7 `mfa_secret_enc`)
   mfaSecretEnc      String?      @map("mfa_secret_enc")
   /// Écart au DAT §7 : distingue un secret en cours d'enrôlement d'un secret confirmé

@@ -6,8 +6,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/portal/package.json apps/portal/
 COPY apps/backoffice/package.json apps/backoffice/
 COPY packages/ui/package.json packages/ui/
+COPY packages/i18n/package.json packages/i18n/
 RUN pnpm install --frozen-lockfile --filter "@droppex/portal..." --filter "@droppex/backoffice..."
 COPY packages/ui packages/ui
+COPY packages/i18n packages/i18n
 COPY apps/portal apps/portal
 COPY apps/backoffice apps/backoffice
 # Adresse publique de l'API, figée dans les sites à la construction

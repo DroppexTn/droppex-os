@@ -44,7 +44,9 @@ describe('DAT §6 validation Zod', () => {
       expect.unreachable();
     } catch (error) {
       expect(error).toBeInstanceOf(DomainError);
-      expect((error as DomainError).errors).toEqual([{ path: '', message: 'champ inconnu' }]);
+      expect((error as DomainError).errors).toEqual([
+        { path: '', code: 'unrecognized_keys', message: 'champ inconnu' },
+      ]);
       expect(JSON.stringify((error as DomainError).errors)).not.toContain('SUPER_ADMIN');
     }
   });
