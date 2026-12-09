@@ -5,7 +5,8 @@
   "openMenu": "فتح القائمة",
   "sidebar": {
     "collapse": "طيّ القائمة",
-    "expand": "توسيع القائمة"
+    "expand": "توسيع القائمة",
+    "language": "اللغة: {{language}}"
   },
   "activeBranch": "الوكالة النشطة",
   "allBranches": "كل الوكالات",

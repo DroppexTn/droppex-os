@@ -5,7 +5,8 @@
   "openMenu": "Ouvrir le menu",
   "sidebar": {
     "collapse": "Réduire le menu",
-    "expand": "Développer le menu"
+    "expand": "Développer le menu",
+    "language": "Langue : {{language}}"
   },
   "activeBranch": "Agence active",
   "allBranches": "Toutes les agences",

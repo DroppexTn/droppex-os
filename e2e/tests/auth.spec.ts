@@ -79,4 +79,23 @@ test.describe('Connexion', () => {
     await page.reload();
     await expectScreen(page, 'Connexion');
   });
+
+  test('décision n° 45 : langue et thème depuis la pilule de l’écran de connexion', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/login');
+    const header = page.getByRole('banner');
+
+    await header.getByRole('button', { name: 'Passer au thème sombre' }).click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(header.getByRole('button', { name: 'Passer au thème clair' })).toBeVisible();
+
+    await header.getByRole('button', { name: 'Langue : Français' }).click();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Language: English' })).toBeVisible();
+    await expectScreen(page, 'Sign in');
+    await capture(page, testInfo, '03-connexion-sombre-en');
+  });
 });

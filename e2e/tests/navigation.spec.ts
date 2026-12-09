@@ -117,6 +117,46 @@ test('guide UI/UX §5.1 : menu latéral réduit aux icônes puis développé, ch
   await expectScreen(page, 'Comptes');
 });
 
+test('guide UI/UX §5.1 : thème et langue depuis le pied du menu latéral (≥ 768 px)', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name === 'mobile',
+    'sous 768 px, thème et langue sont dans le menu utilisateur',
+  );
+  // Compte partagé entre les tailles : la langue n'est pas enregistrée sur son profil ici
+  // (couvert par « Mon compte » et les tests unitaires).
+  await page.route('**/api/v1/me/locale', (route) => route.fulfill({ status: 204 }));
+  await signIn(page, ACCOUNTS.admin);
+  const sidebar = page.locator('#app-sidebar');
+
+  // Un seul bouton de thème, dont l'icône et le nom suivent le thème affiché
+  await sidebar.getByRole('button', { name: 'Passer au thème sombre' }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect(sidebar.getByRole('button', { name: 'Passer au thème clair' })).toBeVisible();
+
+  await sidebar.getByRole('button', { name: 'Langue : Français' }).click();
+  await page.getByRole('menuitemradio', { name: 'English' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Accounts' }),
+  ).toBeVisible();
+  await capture(page, testInfo, '21-pied-menu-sombre-en');
+
+  // Menu réduit : la même pilule, en colonne, et la réduction dessous
+  await sidebar.getByRole('button', { name: 'Collapse menu' }).click();
+  await expect(sidebar).toHaveCSS('width', '72px');
+  await sidebar.getByRole('button', { name: 'Language: English' }).click();
+  await page.getByRole('menuitemradio', { name: 'Français' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await sidebar.getByRole('button', { name: 'Passer au thème clair' }).click();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await capture(page, testInfo, '22-pied-menu-reduit');
+  await expectScreen(page, /^Bonjour/);
+});
+
 test('adresse inconnue : page introuvable avec retour à l’accueil', async ({ page }, testInfo) => {
   await signIn(page, ACCOUNTS.admin);
   await page.goto('/cette-page-n-existe-pas');

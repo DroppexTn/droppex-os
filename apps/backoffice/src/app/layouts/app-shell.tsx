@@ -17,7 +17,7 @@ import { Brand } from './brand';
 import { GlobalSearch } from './global-search';
 import { Notifications } from './notifications';
 import { SidebarNav } from './sidebar-nav';
-import { SidebarToggle } from './sidebar-toggle';
+import { SidebarFooter } from './sidebar-footer';
 import { UserMenu } from './user-menu';
 
 /**
@@ -56,7 +56,7 @@ export function AppShell() {
           <Brand compact={collapsed} />
         </div>
         <SidebarNav collapsed={collapsed} />
-        <SidebarToggle controls="app-sidebar" />
+        <SidebarFooter controls="app-sidebar" />
       </aside>
 
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>

@@ -5,7 +5,8 @@
   "openMenu": "Open menu",
   "sidebar": {
     "collapse": "Collapse menu",
-    "expand": "Expand menu"
+    "expand": "Expand menu",
+    "language": "Language: {{language}}"
   },
   "activeBranch": "Active branch",
   "allBranches": "All branches",
