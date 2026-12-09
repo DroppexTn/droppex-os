@@ -28,6 +28,16 @@ enum Locale {
   @@schema("identity")
 }
 
+/// Double authentification d'un compte (décision n° 49) : selon ses rôles (`mfa_required`), ou choix
+/// fait à la création, gardé même si le rôle change
+enum MfaPolicy {
+  ROLE
+  ENABLED
+  DISABLED
+
+  @@schema("identity")
+}
+
 /// Niveaux de droit (DAT §10, §17.6) : HIDDEN < READ < WRITE < APPROVE
 enum PermissionLevel {
   HIDDEN
@@ -64,10 +74,10 @@ model User {
   status            UserStatus   @default(ACTIVE)
   /// Langue choisie (décision n° 45), suit l'utilisateur sur tous ses appareils
   locale            Locale       @default(fr)
-  /// Secret TOTP chiffré AES-256-GCM (DAT §7 `mfa_secret_enc`)
-  mfaSecretEnc      String?      @map("mfa_secret_enc")
-  /// Écart au DAT §7 : distingue un secret en cours d'enrôlement d'un secret confirmé
-  mfaEnabled        Boolean      @default(false) @map("mfa_enabled")
+  // Pas de `mfa_secret_enc` (DAT §7) : la double authentification se fait par code envoyé par e-mail,
+  // gardé dans Redis le temps du défi (décision n° 48)
+  /// Écart au DAT §7 : double authentification selon le rôle (par défaut), activée ou désactivée (décision n° 49)
+  mfaPolicy         MfaPolicy    @default(ROLE) @map("mfa_policy")
   /// Écart au DAT §7 : version d'autorisation, incrémentée quand un rôle, un périmètre, le mot de passe
   /// ou le statut change ; portée par le jeton d'accès, elle le rend invalide immédiatement (DAT §10)
   authVersion       Int          @default(1) @map("auth_version")

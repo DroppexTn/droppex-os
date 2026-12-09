@@ -48,7 +48,7 @@ export class SessionIssuer {
   async startSession(
     user: { id: string; authVersion: number },
     client: ClientInfo,
-    method: 'password' | 'password+totp',
+    method: 'password' | 'password+email_code',
   ): Promise<IssuedTokens> {
     const now = this.clock.now();
     const days = await this.settings.get(IdentitySettings.refreshTokenDays);

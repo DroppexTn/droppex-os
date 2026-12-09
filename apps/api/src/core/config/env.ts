@@ -39,6 +39,9 @@ const envSchema = z.object({
     (value) => (value === '' ? undefined : value),
     z.string().optional(),
   ),
+  // Serveur d'envoi des e-mails (codes de connexion, décision n° 48). Développement : Mailpit (pnpm infra:up)
+  SMTP_URL: url('smtp', 'smtps'),
+  MAIL_FROM: z.string().min(3).default('Droppex OS <no-reply@droppex.com>'),
   // Sites web autorisés à appeler l'API (CORS) et à ouvrir une connexion temps réel (liste séparée par des virgules)
   WEB_ORIGINS: z
     .string()

@@ -12,10 +12,15 @@ const ALGORITHM = 'EdDSA';
 /** Usage d'un jeton : un jeton émis pour un usage est refusé pour tout autre. */
 export type TokenPurpose = 'access' | 'mfa';
 
+/** Canal du code de connexion : e-mail aujourd'hui, SMS plus tard (décision n° 48). */
+export type MfaChannelKind = 'email' | 'sms';
+const MFA_CHANNELS: readonly string[] = ['email', 'sms'] satisfies MfaChannelKind[];
+
 export interface MfaChallengeClaims {
   userId: string;
-  /** true : l'utilisateur doit d'abord enrôler son application TOTP */
-  enrollment: boolean;
+  /** Identifiant aléatoire du défi : le code envoyé lui est lié */
+  challengeId: string;
+  channel: MfaChannelKind;
 }
 
 /**
@@ -52,13 +57,28 @@ export class TokenService {
   }
 
   signMfaChallenge(claims: MfaChallengeClaims, ttlSeconds: number): Promise<string> {
-    return this.sign('mfa', claims.userId, { enr: claims.enrollment }, ttlSeconds);
+    return this.sign(
+      'mfa',
+      claims.userId,
+      { cid: claims.challengeId, ch: claims.channel },
+      ttlSeconds,
+    );
   }
 
   async verifyMfaChallenge(token: string): Promise<MfaChallengeClaims | null> {
     const payload = await this.verify(token, 'mfa');
-    if (!payload || typeof payload.enr !== 'boolean') return null;
-    return { userId: payload.sub as string, enrollment: payload.enr };
+    if (
+      !payload ||
+      typeof payload.cid !== 'string' ||
+      typeof payload.ch !== 'string' ||
+      !MFA_CHANNELS.includes(payload.ch)
+    )
+      return null;
+    return {
+      userId: payload.sub as string,
+      challengeId: payload.cid,
+      channel: payload.ch as MfaChannelKind,
+    };
   }
 
   private async sign(

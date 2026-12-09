@@ -38,17 +38,6 @@ export class IdentityRepository {
     return this.db.user.update({ where: { id: userId }, data: { lastLoginAt: at } });
   }
 
-  saveMfaSecret(userId: string, secretEnc: string) {
-    return this.db.user.update({
-      where: { id: userId },
-      data: { mfaSecretEnc: secretEnc, mfaEnabled: false },
-    });
-  }
-
-  enableMfa(userId: string) {
-    return this.db.user.update({ where: { id: userId }, data: { mfaEnabled: true } });
-  }
-
   updateLocale(userId: string, locale: Locale) {
     return this.db.user.update({ where: { id: userId }, data: { locale } });
   }

@@ -50,9 +50,29 @@ export const IdentitySettings = {
   }),
   mfaChallengeSeconds: defineSetting({
     key: 'identity.mfa_challenge_seconds',
-    schema: seconds(60, 900),
-    defaultValue: 300,
-    source: 'DAT §10 (double authentification) : provisoire',
+    schema: seconds(60, 1_800),
+    defaultValue: 600,
+    source: 'Décision n° 48 (code de connexion par e-mail) : provisoire',
+  }),
+  mfaCodeSeconds: defineSetting({
+    key: 'identity.mfa_code_seconds',
+    // Au moins 2 minutes : le texte de l'e-mail dit « {{minutes}} minutes »
+    schema: seconds(120, 1_800),
+    defaultValue: 600,
+    source:
+      'Décision n° 48 : durée de validité du code envoyé (au plus celle du défi) : provisoire',
+  }),
+  mfaResendCooldownSeconds: defineSetting({
+    key: 'identity.mfa_resend_cooldown_seconds',
+    schema: seconds(10, 600),
+    defaultValue: 60,
+    source: 'Décision n° 48 : délai minimal entre deux envois de code : provisoire',
+  }),
+  mfaMaxSends: defineSetting({
+    key: 'identity.mfa_max_sends',
+    schema: z.number().int().min(1).max(20),
+    defaultValue: 5,
+    source: 'Décision n° 48 : nombre maximal d’envois de code par défi : provisoire',
   }),
   mfaMaxAttempts: defineSetting({
     key: 'identity.mfa_max_attempts',

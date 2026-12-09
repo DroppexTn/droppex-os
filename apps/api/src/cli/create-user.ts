@@ -37,6 +37,9 @@ if (!values.name) fail('--name obligatoire');
 const email = values.email ? normalizeEmail(values.email) : null;
 const phone = values.phone ? normalizePhone(values.phone) : null;
 if (!email && !phone) fail('--email ou --phone obligatoire (téléphone tunisien à 8 chiffres)');
+// Le code de la double authentification part par e-mail (décision n° 48)
+if (role.mfaRequired && !email)
+  fail(`--email obligatoire pour le rôle ${role.code} (code de connexion envoyé par e-mail)`);
 const scope = values.scope ?? 'GLOBAL';
 if (scope !== 'GLOBAL' && scope !== 'BRANCH')
   fail('--scope : GLOBAL ou BRANCH (les autres viendront avec leurs modules)');
@@ -104,7 +107,7 @@ try {
     return created;
   });
   console.log(
-    `Compte créé (${user.id}), rôle ${role.code}${role.mfaRequired ? ' : double authentification à enrôler à la première connexion' : ''}`,
+    `Compte créé (${user.id}), rôle ${role.code}${role.mfaRequired ? ' : code de connexion envoyé par e-mail à chaque connexion' : ''}`,
   );
 } finally {
   await prisma.$disconnect();

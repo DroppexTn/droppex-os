@@ -12,19 +12,21 @@ import {
   resetData,
   setSetting,
   startApi,
-  totpCode,
   type TestApi,
 } from './helpers.js';
 
 const mobile = { 'x-droppex-client': 'mobile' };
 
-/** Un code faux pour toute la fenêtre de tolérance (pas -1, 0, +1). */
-function wrongCode(secret: string): string {
-  const valid = new Set([-1, 0, 1].map((offset) => totpCode(secret, offset)));
-  let candidate = 0;
-  while (valid.has(String(candidate).padStart(6, '0'))) candidate++;
-  return String(candidate).padStart(6, '0');
+interface Challenge {
+  status: string;
+  channel: string;
+  destination: string;
+  challengeToken: string;
+  expiresIn: number;
 }
+
+/** Un code différent du bon. */
+const otherCode = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, '0');
 
 let api: TestApi;
 beforeAll(async () => {
@@ -108,82 +110,238 @@ describe('DAT §10 connexion par mot de passe', () => {
   });
 });
 
-describe('DAT §10 double authentification (TOTP)', () => {
-  it('impose l’enrôlement puis le code aux rôles qui l’exigent (Super Admin)', async () => {
+describe('DAT §10, décision n° 48 : double authentification par code e-mail', () => {
+  const signIn = async (identifier: string) =>
+    call<Challenge>(api, 'POST', '/auth/login', {
+      body: { identifier, password: PASSWORD },
+    });
+
+  it('envoie un code par e-mail aux rôles qui l’exigent (Super Admin), puis ouvre la session', async () => {
     const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
-    const first = await call<{ status: string; challengeToken: string }>(
-      api,
-      'POST',
-      '/auth/login',
-      {
-        body: { identifier: user.email, password: PASSWORD },
-      },
-    );
-    expect(first.body.status).toBe('MFA_ENROLLMENT_REQUIRED');
+    const first = await signIn(user.email);
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ status: 'MFA_REQUIRED', channel: 'email', expiresIn: 600 });
+    expect(first.body.destination).toMatch(/^t\*\*\*\w@droppex\.test$/);
     expect(first.body).not.toHaveProperty('accessToken');
+    expect(api.mailbox.messages).toHaveLength(1);
+    expect(api.mailbox.messages[0]).toMatchObject({
+      to: user.email,
+      subject: 'Votre code de connexion à Droppex OS',
+    });
 
-    const enrolled = await call<{ secret: string; otpauthUri: string }>(
-      api,
-      'POST',
-      '/auth/mfa/enroll',
-      {
-        body: { challengeToken: first.body.challengeToken },
-      },
-    );
-    expect(enrolled.status).toBe(200);
-    expect(enrolled.body.otpauthUri).toMatch(/^otpauth:\/\/totp\//);
-
+    const code = api.mailbox.lastCode(user.email);
     const wrong = await call(api, 'POST', '/auth/mfa/verify', {
-      body: { challengeToken: first.body.challengeToken, code: wrongCode(enrolled.body.secret) },
+      body: { challengeToken: first.body.challengeToken, code: otherCode(code) },
     });
     expect(wrong.status).toBe(401);
     expect(wrong.body).toMatchObject({ code: 'MFA_CODE_INVALID' });
 
     const verified = await call<{ accessToken: string }>(api, 'POST', '/auth/mfa/verify', {
-      body: { challengeToken: first.body.challengeToken, code: totpCode(enrolled.body.secret) },
+      body: { challengeToken: first.body.challengeToken, code },
     });
     expect(verified.status).toBe(200);
-    expect((await call(api, 'GET', '/me', { token: verified.body.accessToken })).status).toBe(200);
-    expect((await api.prisma.user.findUniqueOrThrow({ where: { id: user.id } })).mfaEnabled).toBe(
-      true,
-    );
+    const me = await call<{ mfaRequired: boolean }>(api, 'GET', '/me', {
+      token: verified.body.accessToken,
+    });
+    expect(me.status).toBe(200);
+    expect(me.body.mfaRequired).toBe(true);
+    const loggedIn = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'identity.user.logged_in', targetId: user.id },
+    });
+    expect(loggedIn.after).toEqual({ method: 'password+email_code' });
   });
 
-  it('refuse un code déjà utilisé (rejeu, DAT §11)', async () => {
-    const secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+  it('écrit l’e-mail dans la langue de l’utilisateur', async () => {
+    const user = await createUser(api, { roles: ['FINANCE'], scope: { global: true } });
+    await api.prisma.user.update({ where: { id: user.id }, data: { locale: 'en' } });
+    await signIn(user.email);
+    expect(api.mailbox.messages[0]?.subject).toBe('Your Droppex OS sign-in code');
+    expect(api.mailbox.messages[0]?.text).toContain('valid for 10 minutes');
+  });
+
+  it('un code ne sert qu’une fois, et un défi terminé ne rouvre pas de session (DAT §11)', async () => {
+    const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    const first = await signIn(user.email);
+    const code = api.mailbox.lastCode(user.email);
+    const verify = () =>
+      call(api, 'POST', '/auth/mfa/verify', {
+        body: { challengeToken: first.body.challengeToken, code },
+      });
+    // Deux envois simultanés du bon code : une seule session
+    const statuses = (await Promise.all([verify(), verify()])).map((r) => r.status).sort();
+    expect(statuses).toEqual([200, 401]);
+    const resend = await call(api, 'POST', '/auth/mfa/resend', {
+      body: { challengeToken: first.body.challengeToken },
+    });
+    expect(resend.status).toBe(401);
+    expect(resend.body).toMatchObject({ code: 'MFA_CHALLENGE_INVALID' });
+  });
+
+  it('le code est lié à son défi : celui d’une autre connexion est refusé', async () => {
+    const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    await signIn(user.email);
+    const firstCode = api.mailbox.lastCode(user.email);
+    const second = await signIn(user.email);
+    const secondCode = api.mailbox.lastCode(user.email);
+    if (firstCode !== secondCode) {
+      const response = await call(api, 'POST', '/auth/mfa/verify', {
+        body: { challengeToken: second.body.challengeToken, code: firstCode },
+      });
+      expect(response.status).toBe(401);
+    }
+  });
+
+  it('un code expiré est refusé', async () => {
+    const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    const first = await signIn(user.email);
+    const code = api.mailbox.lastCode(user.email);
+    // Fin de validité dépassée (le défi, lui, est encore valable)
+    const key = (await api.redis.client.keys('droppex:identity:mfa-code:*')).find(
+      (k) => !k.endsWith(':cooldown'),
+    )!;
+    await api.redis.client.hset(key, 'exp', '1');
+    const response = await call(api, 'POST', '/auth/mfa/verify', {
+      body: { challengeToken: first.body.challengeToken, code },
+    });
+    expect(response.status).toBe(401);
+    expect(response.body).toMatchObject({ code: 'MFA_CODE_INVALID' });
+  });
+
+  it('Redis ne garde que l’empreinte du code ; ni code ni adresse dans l’audit', async () => {
+    const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    await signIn(user.email);
+    const code = api.mailbox.lastCode(user.email);
+    for (const key of await api.redis.client.keys('droppex:identity:mfa-code:*')) {
+      const value =
+        (await api.redis.client.type(key)) === 'hash'
+          ? JSON.stringify(await api.redis.client.hgetall(key))
+          : String(await api.redis.client.get(key));
+      expect(value).not.toContain(code);
+    }
+    const audit = await api.prisma.auditLog.findMany({ where: { targetId: user.id } });
+    expect(audit.map((a) => a.action)).toContain('identity.user.mfa_code_sent');
+    const text = JSON.stringify(audit);
+    expect(text).not.toContain(code);
+    expect(text).not.toContain(user.email);
+  });
+
+  it('bloque après le nombre d’essais paramétré, et le code en cours ne vaut plus rien', async () => {
+    await setSetting(api, 'identity.mfa_max_attempts', 3);
+    const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    const first = await signIn(user.email);
+    const code = api.mailbox.lastCode(user.email);
+    for (let i = 0; i < 3; i++) {
+      const failed = await call(api, 'POST', '/auth/mfa/verify', {
+        body: { challengeToken: first.body.challengeToken, code: otherCode(code) },
+      });
+      expect(failed.status).toBe(401);
+    }
+    const blocked = await call(api, 'POST', '/auth/mfa/verify', {
+      body: { challengeToken: first.body.challengeToken, code },
+    });
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
+    await api.redis.client.del(...(await api.redis.client.keys('droppex:limit:mfa:*')));
+    const afterUnblock = await call(api, 'POST', '/auth/mfa/verify', {
+      body: { challengeToken: first.body.challengeToken, code },
+    });
+    expect(afterUnblock.status).toBe(401);
+  });
+
+  it('renvoi : délai respecté, nouveau code, l’ancien ne vaut plus rien', async () => {
+    const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    const first = await signIn(user.email);
+    const oldCode = api.mailbox.lastCode(user.email);
+    const resend = () =>
+      call<{ channel: string; destination: string }>(api, 'POST', '/auth/mfa/resend', {
+        body: { challengeToken: first.body.challengeToken },
+      });
+
+    const tooSoon = await resend();
+    expect(tooSoon.status).toBe(429);
+    expect(tooSoon.body).toMatchObject({ code: 'MFA_RESEND_TOO_SOON' });
+    expect(Number(tooSoon.headers.get('retry-after'))).toBeGreaterThan(0);
+
+    // Délai écoulé
+    for (const key of await api.redis.client.keys('droppex:identity:mfa-code:*:cooldown'))
+      await api.redis.client.del(key);
+    const again = await resend();
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual({ channel: 'email', destination: first.body.destination });
+    expect(api.mailbox.messages).toHaveLength(2);
+    const newCode = api.mailbox.lastCode(user.email);
+
+    if (newCode !== oldCode) {
+      const old = await call(api, 'POST', '/auth/mfa/verify', {
+        body: { challengeToken: first.body.challengeToken, code: oldCode },
+      });
+      expect(old.status).toBe(401);
+    }
+    const ok = await call(api, 'POST', '/auth/mfa/verify', {
+      body: { challengeToken: first.body.challengeToken, code: newCode },
+    });
+    expect(ok.status).toBe(200);
+  });
+
+  it('plafonne le nombre d’envois par défi', async () => {
+    await setSetting(api, 'identity.mfa_max_sends', 2);
+    const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    const first = await signIn(user.email);
+    const resend = async () => {
+      for (const key of await api.redis.client.keys('droppex:identity:mfa-code:*:cooldown'))
+        await api.redis.client.del(key);
+      return call(api, 'POST', '/auth/mfa/resend', {
+        body: { challengeToken: first.body.challengeToken },
+      });
+    };
+    expect((await resend()).status).toBe(200);
+    const capped = await resend();
+    expect(capped.status).toBe(429);
+    expect(capped.body).toMatchObject({ code: 'RATE_LIMITED' });
+    expect(api.mailbox.messages).toHaveLength(2);
+  });
+
+  it('serveur e-mail en panne : 503, aucun jeton, et un nouvel essai est permis', async () => {
+    const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    api.mailbox.failing = true;
+    const failed = await signIn(user.email);
+    expect(failed.status).toBe(503);
+    expect(failed.body).toMatchObject({ code: 'MFA_DELIVERY_FAILED' });
+    expect(failed.body).not.toHaveProperty('challengeToken');
+    expect(failed.body).not.toHaveProperty('accessToken');
+
+    api.mailbox.failing = false;
+    const retried = await signIn(user.email);
+    expect(retried.status).toBe(200);
+    expect(retried.body.status).toBe('MFA_REQUIRED');
+  });
+
+  it('compte sans adresse e-mail : refusé avec MFA_EMAIL_MISSING', async () => {
     const user = await createUser(api, {
       roles: ['SUPER_ADMIN'],
       scope: { global: true },
-      mfaSecret: secret,
+      phoneOnly: true,
     });
-    const challenge = async () =>
-      (
-        await call<{ status: string; challengeToken: string }>(api, 'POST', '/auth/login', {
-          body: { identifier: user.email, password: PASSWORD },
-        })
-      ).body;
-    const first = await challenge();
-    expect(first.status).toBe('MFA_REQUIRED');
-    const code = totpCode(secret);
-    expect(
-      (
-        await call(api, 'POST', '/auth/mfa/verify', {
-          body: { challengeToken: first.challengeToken, code },
-        })
-      ).status,
-    ).toBe(200);
-    const replay = await call(api, 'POST', '/auth/mfa/verify', {
-      body: { challengeToken: (await challenge()).challengeToken, code },
-    });
-    expect(replay.status).toBe(401);
+    const response = await signIn(user.email);
+    expect(response.status).toBe(403);
+    expect(response.body).toMatchObject({ code: 'MFA_EMAIL_MISSING' });
+    expect(api.mailbox.messages).toHaveLength(0);
+  });
+
+  it('les autres rôles se connectent sans code', async () => {
+    const user = await createUser(api, { roles: ['CHEF_DEPOT'] });
+    expect((await signIn(user.email)).body.status).toBe('AUTHENTICATED');
+    expect(api.mailbox.messages).toHaveLength(0);
   });
 
   it('un jeton de défi ne sert pas de jeton d’accès', async () => {
     const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
-    const first = await call<{ challengeToken: string }>(api, 'POST', '/auth/login', {
-      body: { identifier: user.email, password: PASSWORD },
-    });
+    const first = await signIn(user.email);
     expect((await call(api, 'GET', '/me', { token: first.body.challengeToken })).status).toBe(401);
+  });
+
+  it('l’ancienne route d’enrôlement TOTP n’existe plus', async () => {
+    expect((await call(api, 'POST', '/auth/mfa/enroll', { body: {} })).status).toBe(404);
   });
 });
 

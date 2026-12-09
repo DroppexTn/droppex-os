@@ -183,8 +183,8 @@ describe('décision n° 41 : comptes par défaut', () => {
       '15 comptes par défaut créés',
     ]);
 
-    // Super Admin : double authentification à enrôler (DAT §10)
-    expect((await signIn('admin@droppex.com')).body.status).toBe('MFA_ENROLLMENT_REQUIRED');
+    // Super Admin : code de vérification envoyé par e-mail (DAT §10, décision n° 48)
+    expect((await signIn('admin@droppex.com')).body.status).toBe('MFA_REQUIRED');
 
     // Chef Dépôt : agence de Sousse, matrice Ops
     const chef = await signIn('chef-depot@droppex.com');
@@ -211,7 +211,7 @@ describe('décision n° 41 : comptes par défaut', () => {
     );
     // Livreur : soi-même, rattaché au hub de Sousse
     expect(livreurMe.body.scope).toMatchObject({ self: true, branchIds: [sousse.id] });
-    expect((await signIn('finance@droppex.com')).body.status).toBe('MFA_ENROLLMENT_REQUIRED');
+    expect((await signIn('finance@droppex.com')).body.status).toBe('MFA_REQUIRED');
   });
 
   it('relancer le seed ne remplace jamais un mot de passe changé', async () => {

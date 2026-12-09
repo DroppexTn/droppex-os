@@ -84,7 +84,7 @@ Seule la matrice Ops est transcrite : les rôles hors Opérations et Super Admin
 
 **Première connexion**
 
-- Super Admin, Finance, RH et Gestionnaire Parc : double authentification obligatoire. La connexion répond `MFA_ENROLLMENT_REQUIRED` ; `POST /api/v1/auth/mfa/enroll` renvoie le secret à ajouter dans une application d'authentification (Google Authenticator, Microsoft Authenticator…), puis `POST /api/v1/auth/mfa/verify` termine la connexion avec le code à 6 chiffres.
+- Super Admin, Finance, RH et Gestionnaire Parc : double authentification obligatoire par **code envoyé par e-mail** (décision n° 48 ; le SMS viendra plus tard). La connexion répond `MFA_REQUIRED` avec un `challengeToken` et l'adresse masquée ; un code à 6 chiffres part à l'adresse du compte (en développement, il arrive dans Mailpit : <http://localhost:8025>). `POST /api/v1/auth/mfa/verify` `{ "challengeToken", "code" }` termine la connexion ; `POST /api/v1/auth/mfa/resend` `{ "challengeToken" }` envoie un nouveau code.
 - Changer le mot de passe : `POST /api/v1/auth/password` `{ "currentPassword", "newPassword" }` (12 caractères minimum). Toutes les sessions du compte sont alors coupées.
 
 > ⚠️ **Production** : ce mot de passe est public (il est dans le dépôt). Changer celui de chaque compte dès la première connexion, ou définir `SEED_DEFAULT_PASSWORD` avant le premier seed. Le seed ne remplace jamais le mot de passe d'un compte existant (`docs/open-questions.md` n° 41).

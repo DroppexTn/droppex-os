@@ -1,0 +1,10 @@
+{
+  "mfaCode": {
+    "subject": "Votre code de connexion à Droppex OS",
+    "greeting": "Bonjour {{name}},",
+    "intro": "Voici votre code pour terminer votre connexion à Droppex OS :",
+    "validity": "Ce code est valable {{minutes}} minutes et ne sert qu’une seule fois.",
+    "warning": "Si vous n’êtes pas à l’origine de cette connexion, ne communiquez ce code à personne et prévenez votre responsable : quelqu’un connaît votre mot de passe.",
+    "signature": "Droppex OS"
+  }
+}

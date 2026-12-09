@@ -5,7 +5,7 @@ Couche basse (DAT §5). Sources : DAT §7 « identity », §8, §9, §10, §11 ;
 ## Tables (schéma PostgreSQL `identity`, `ownership.json`)
 
 `users`, `roles`, `role_permissions`, `user_roles`, `user_scopes`, `sessions`.
-Écarts au DAT §7 : `users.mfa_enabled`, `users.auth_version` (version d'autorisation portée par le jeton), `users.display_name`, `roles.code` (seed idempotent), `roles.mfa_required`. Pas de clé étrangère vers `geo` : `user_scopes.scope_id` est vérifié par la façade du module concerné.
+Écarts au DAT §7 : pas de `users.mfa_secret_enc` (codes de connexion dans Redis, décision n° 48), `users.auth_version` (version d'autorisation portée par le jeton), `users.display_name`, `roles.code` (seed idempotent), `roles.mfa_required`. Pas de clé étrangère vers `geo` : `user_scopes.scope_id` est vérifié par la façade du module concerné.
 Plus tard : `pin_*` et `elevations` (étape 1, AV-06, OP-19), `devices` (App Livreur), `otp_challenges` (étape 5, AV-23), `api_keys` (`integrations`).
 
 ## Ce que le module fournit au socle
@@ -18,7 +18,7 @@ Plus tard : `pin_*` et `elevations` (étape 1, AV-06, OP-19), `devices` (App Liv
 | Route                                            | Accès                                                                                                   |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | `POST /auth/login`                               | public : e-mail ou téléphone + mot de passe (matricule : question n° 31)                                |
-| `POST /auth/mfa/enroll`, `POST /auth/mfa/verify` | public, avec le jeton de défi renvoyé par la connexion                                                  |
+| `POST /auth/mfa/verify`, `POST /auth/mfa/resend` | public, avec le jeton de défi renvoyé par la connexion : saisir le code reçu par e-mail ; en demander un nouveau (l’ancien ne vaut plus rien) |
 | `POST /auth/refresh`                             | public : cookie `droppex_refresh` (web) ou corps avec l'en-tête `x-droppex-client: mobile`              |
 | `POST /auth/password`                            | connecté : changer son mot de passe (actuel + nouveau, politique appliquée) ; coupe toutes ses sessions |
 | `POST /auth/logout`                              | connecté : révoque la famille de jetons de la connexion                                                 |
@@ -30,11 +30,11 @@ Plus tard : `pin_*` et `elevations` (étape 1, AV-06, OP-19), `devices` (App Liv
 - Jetons (décision n° 37) : accès JWT EdDSA, `identity.access_token_seconds` (10 min, DAT §10) ; renouvellement opaque, haché HMAC, changé à chaque usage, durée fixe de la famille (`identity.refresh_token_days`, provisoire). Réutilisation d'un ancien jeton = révocation de toute la famille, jetons d'accès compris (DAT §10).
 - Droits effectifs = niveau le plus fort de tous les rôles (HIDDEN < READ < WRITE < APPROVE, DAT §17.6). Rôles livrés : `public/system-roles.ts` ; seule la matrice Ops (DS-08 §1, DAT §10.1) est chargée ; Super Admin = APPROVE partout ; les autres rôles n'ont **aucun droit** tant que leur matrice n'est pas relue.
 - Catalogue des fonctions : `public/permissions.ts` (écart : devrait vivre dans `packages/contracts/permissions`). Un test refuse toute fonction hors catalogue et toute route protégée non couverte par la matrice (`test/permissions-matrix.int-spec.ts`).
-- Double authentification TOTP obligatoire pour les rôles `mfa_required` : Super Admin, Finance, RH, Gestionnaire Parc (DAT §10). Le rôle « Access Management » n'existe pas encore (AV-39). Code à usage unique, essais limités (`identity.mfa_max_attempts`).
+- Double authentification obligatoire pour les rôles `mfa_required` : Super Admin, Finance, RH, Gestionnaire Parc (DAT §10). Le rôle « Access Management » n'existe pas encore (AV-39). **Méthode : code à 6 chiffres envoyé par e-mail (décision n° 48)**, pas de TOTP. La connexion répond `MFA_REQUIRED` avec `channel`, `destination` masquée et `challengeToken` ; `MfaCommand` (`application/mfa.command.ts`) envoie le code, `MfaCodeStore` le garde dans Redis (empreinte HMAC liée au défi, fin de validité, nombre d'envois ; scripts Lua atomiques), `EmailMfaChannel` écrit l'e-mail (textes `emails.json` de `@droppex/i18n`, langue de l'utilisateur). Code à usage unique, défi terminé après un code juste ; essais (`identity.mfa_max_attempts`, puis code révoqué), délai entre envois (`identity.mfa_resend_cooldown_seconds`), envois par défi (`identity.mfa_max_sends`), durées (`identity.mfa_code_seconds`, `identity.mfa_challenge_seconds`) : valeurs provisoires. Compte sans e-mail : `403 MFA_EMAIL_MISSING` ; serveur e-mail en panne : `503 MFA_DELIVERY_FAILED`, code retiré. **SMS plus tard** : écrire `SmsMfaChannel` (interface `MfaCodeChannel`, `mfa-channels.ts`) et la règle de choix dans `MfaChannels.pick` ; le jeton de défi porte déjà le canal.
 - Mots de passe : argon2id ; longueur minimale `identity.password_min_length` ; mots de passe courants refusés ; pas de rotation imposée (AV-36 ouverte) ; pas de vérification contre les fuites en ligne (à décider).
 - Blocage progressif (question n° 33, valeurs provisoires) : compteurs Redis par empreinte d'identifiant et par IP ; durée doublée à chaque palier. Même réponse `AUTH_INVALID_CREDENTIALS` pour un identifiant inconnu, un compte coupé ou un mauvais mot de passe.
 - Changer un rôle, un périmètre, le mot de passe ou le statut : incrémenter `auth_version` et appeler `PrincipalCache.invalidate` (DAT §10 « coupe les sessions »). `IdentityFacade.disableUser` le fait déjà.
-- Audit : `identity.user.logged_in`, `login_failed`, `mfa_enabled`, `mfa_failed`, `logged_out`, `disabled`, `identity.session.reuse_detected`.
+- Audit : `identity.user.logged_in` (`method` : `password` ou `password+email_code`), `login_failed`, `mfa_code_sent` et `mfa_failed` (canal seulement, jamais l'adresse ni le code), `logged_out`, `disabled`, `identity.session.reuse_detected`.
 
 ## Comptes par défaut
 
@@ -42,10 +42,11 @@ Plus tard : `pin_*` et `elevations` (étape 1, AV-06, OP-19), `devices` (App Liv
 
 ## Outils
 
-- `pnpm --filter @droppex/api user:create --email … --name … --role SUPER_ADMIN --scope GLOBAL` (mot de passe sur l'entrée standard) : premier compte et développement.
+- `pnpm --filter @droppex/api user:create --email … --name … --role SUPER_ADMIN --scope GLOBAL` (mot de passe sur l'entrée standard) : premier compte et développement. `--email` obligatoire pour un rôle `mfa_required` (code de connexion par e-mail).
 - L'administration des accès par l'API (`/admin/roles`, `/admin/users`…) attend **AV-39**.
 
 ## Pièges
 
-- Jamais de mot de passe, secret TOTP, jeton ou adresse IP en clair dans les journaux, l'audit ou Redis : empreintes HMAC (`CryptoService.hmac`).
-- `mfa_secret_enc` est chiffré AES-256-GCM (`DATA_ENCRYPTION_KEY`) ; les empreintes utilisent une autre clé (`HMAC_KEY`).
+- Jamais de mot de passe, code de connexion, jeton ou adresse IP en clair dans les journaux, l'audit ou Redis : empreintes HMAC (`CryptoService.hmac`).
+- Les colonnes `*_enc` sont chiffrées AES-256-GCM (`DATA_ENCRYPTION_KEY`) ; les empreintes utilisent une autre clé (`HMAC_KEY`).
+- L'e-mail du code part **directement** par SMTP (`MailSender`, `core/mail`), jamais par la file `notifications` : le code ne doit pas attendre en clair dans une tâche BullMQ (écart au DAT §9, décision n° 48). Tests : `MAIL_TRANSPORT` remplacé par `TestMailbox` (`test/helpers.ts`).

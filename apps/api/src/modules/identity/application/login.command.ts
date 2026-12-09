@@ -1,26 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../core/audit/audit.service.js';
-import { TokenService } from '../../../core/auth/token.service.js';
 import { CryptoService } from '../../../core/crypto/crypto.service.js';
 import { Transactional } from '../../../core/database/transactions.js';
 import { DomainError } from '../../../core/errors/domain-error.js';
 import { CONTEXT_KEYS } from '../../../core/request-context/request-context.js';
-import { SettingsService } from '../../../core/settings/settings.service.js';
 import { parseIdentifier } from '../domain/identifiers.js';
 import { IdentityRepository, type UserWithRights } from '../infrastructure/identity.repository.js';
 import { PasswordHasher } from '../infrastructure/password-hasher.js';
-import { IdentitySettings } from './identity.settings.js';
 import { LoginThrottle } from './login-throttle.js';
+import { type MfaChallenge, MfaCommand } from './mfa.command.js';
 import { type ClientInfo, type IssuedTokens, SessionIssuer } from './session-issuer.js';
 
-export type LoginResult =
-  | ({ status: 'AUTHENTICATED' } & IssuedTokens)
-  | {
-      status: 'MFA_REQUIRED' | 'MFA_ENROLLMENT_REQUIRED';
-      challengeToken: string;
-      expiresIn: number;
-    };
+export type LoginResult = ({ status: 'AUTHENTICATED' } & IssuedTokens) | MfaChallenge;
 
 /** Même réponse pour un identifiant inconnu, un compte coupé ou un mauvais mot de passe. */
 export const invalidCredentials = () =>
@@ -28,7 +20,8 @@ export const invalidCredentials = () =>
 
 /**
  * Connexion par e-mail ou téléphone + mot de passe (DAT §10 ; matricule : question n° 31).
- * Double authentification TOTP obligatoire pour les rôles marqués `mfa_required` (DAT §10).
+ * Double authentification obligatoire pour les rôles marqués `mfa_required` (DAT §10) : code envoyé
+ * par e-mail (décision n° 48).
  */
 @Injectable()
 export class LoginCommand {
@@ -37,9 +30,8 @@ export class LoginCommand {
     @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
     @Inject(LoginThrottle) private readonly throttle: LoginThrottle,
     @Inject(SessionIssuer) private readonly sessions: SessionIssuer,
-    @Inject(TokenService) private readonly tokens: TokenService,
+    @Inject(MfaCommand) private readonly mfa: MfaCommand,
     @Inject(CryptoService) private readonly crypto: CryptoService,
-    @Inject(SettingsService) private readonly settings: SettingsService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(ClsService) private readonly cls: ClsService,
   ) {}
@@ -73,18 +65,7 @@ export class LoginCommand {
     }
     await this.throttle.reset(identifierHash);
 
-    if (requiresMfa(user)) {
-      const expiresIn = await this.settings.get(IdentitySettings.mfaChallengeSeconds);
-      const challengeToken = await this.tokens.signMfaChallenge(
-        { userId: user.id, enrollment: !user.mfaEnabled },
-        expiresIn,
-      );
-      return {
-        status: user.mfaEnabled ? 'MFA_REQUIRED' : 'MFA_ENROLLMENT_REQUIRED',
-        challengeToken,
-        expiresIn,
-      };
-    }
+    if (requiresMfa(user)) return this.mfa.start(user);
     return { status: 'AUTHENTICATED', ...(await this.start(user, client)) };
   }
 

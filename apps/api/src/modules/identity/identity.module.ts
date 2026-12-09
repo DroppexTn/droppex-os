@@ -6,6 +6,8 @@ import { LoginThrottle } from './application/login-throttle.js';
 import { ChangePasswordCommand } from './application/change-password.command.js';
 import { MeQuery } from './application/me.query.js';
 import { UpdateLocaleCommand } from './application/update-locale.command.js';
+import { EmailMfaChannel, MfaChannels } from './application/mfa-channels.js';
+import { MfaCodeStore } from './application/mfa-code.store.js';
 import { MfaCommand } from './application/mfa.command.js';
 import { PrincipalCache } from './application/principal-cache.js';
 import { PrincipalResolverService } from './application/principal-resolver.service.js';
@@ -32,6 +34,9 @@ import { IdentityFacade } from './public/identity.facade.js';
     SessionIssuer,
     LoginThrottle,
     LoginCommand,
+    EmailMfaChannel,
+    MfaChannels,
+    MfaCodeStore,
     MfaCommand,
     SessionCommand,
     MeQuery,

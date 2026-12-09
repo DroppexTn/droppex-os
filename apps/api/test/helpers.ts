@@ -1,16 +1,15 @@
 // Outils des tests d'intégration : application démarrée, base remise à zéro, comptes de test.
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { hash } from '@node-rs/argon2';
 import { ApiModule } from '../src/api.module.js';
-import { CryptoService } from '../src/core/crypto/crypto.service.js';
 import { PrismaService } from '../src/core/database/prisma.service.js';
 import { configureHttp } from '../src/core/http/configure-http.js';
+import { MAIL_TRANSPORT, type MailMessage } from '../src/core/mail/mail-sender.js';
 import { setupRealtime } from '../src/core/realtime/setup-realtime.js';
 import { RedisService } from '../src/core/redis/redis.service.js';
 import { SettingsService } from '../src/core/settings/settings.service.js';
-import { base32Decode, hotp, totpStep } from '../src/modules/identity/domain/totp.js';
 
 export const PASSWORD = 'Une phrase de passe solide 2026';
 
@@ -22,11 +21,43 @@ export interface TestApi {
   url: string;
   prisma: PrismaService;
   redis: RedisService;
+  /** E-mails « envoyés » (aucun serveur SMTP pendant les tests) */
+  mailbox: TestMailbox;
   close(): Promise<void>;
 }
 
+/** Remplace le transport SMTP : garde les messages, peut simuler une panne. */
+export class TestMailbox {
+  messages: (MailMessage & { from: string })[] = [];
+  failing = false;
+
+  sendMail(message: MailMessage & { from: string }): Promise<unknown> {
+    if (this.failing)
+      return Promise.reject(Object.assign(new Error('SMTP en panne'), { code: 'ECONNECTION' }));
+    this.messages.push(message);
+    return Promise.resolve({});
+  }
+
+  /** Code à 6 chiffres du dernier e-mail reçu par cette adresse. */
+  lastCode(to: string): string {
+    const message = this.messages.findLast((m) => m.to === to);
+    const code = message?.text.match(/^\d{6}$/m)?.[0];
+    if (!code) throw new Error(`Aucun code reçu par ${to}`);
+    return code;
+  }
+
+  clear(): void {
+    this.messages = [];
+    this.failing = false;
+  }
+}
+
 export async function startApi(): Promise<TestApi> {
-  const moduleRef = await Test.createTestingModule({ imports: [ApiModule] }).compile();
+  const mailbox = new TestMailbox();
+  const moduleRef = await Test.createTestingModule({ imports: [ApiModule] })
+    .overrideProvider(MAIL_TRANSPORT)
+    .useValue(mailbox)
+    .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   configureHttp(app);
   // Une seule application par fichier de test : @Transactional (nestjs-cls) garde une instance statique
@@ -38,6 +69,7 @@ export async function startApi(): Promise<TestApi> {
     url: `${await app.getUrl()}/api/v1`,
     prisma: app.get(PrismaService),
     redis: app.get(RedisService),
+    mailbox,
     close: () => app.close(),
   };
 }
@@ -57,7 +89,11 @@ export async function resetData(api: TestApi): Promise<void> {
   await api.prisma.$executeRawUnsafe('DELETE FROM geo.branches');
   // Le référentiel a changé sans passer par l'API : cache geo invalidé
   await api.redis.client.incr('droppex:geo:cache-version');
-  const keys = await api.redis.client.keys('droppex:limit:*');
+  api.mailbox.clear();
+  const keys = [
+    ...(await api.redis.client.keys('droppex:limit:*')),
+    ...(await api.redis.client.keys('droppex:identity:mfa-code:*')),
+  ];
   if (keys.length > 0) await api.redis.client.del(...keys);
   api.app.get(SettingsService).clear();
 }
@@ -76,7 +112,8 @@ export interface TestUserOptions {
   roles: string[];
   scope?: { global?: boolean; branchIds?: string[] };
   status?: 'ACTIVE' | 'DISABLED';
-  mfaSecret?: string;
+  /** Compte sans e-mail, connexion par téléphone (`email` renvoyé = le téléphone) */
+  phoneOnly?: boolean;
 }
 
 /** Crée un compte directement en base (l'administration des accès attend AV-39). */
@@ -91,6 +128,7 @@ export async function createUser(
     parallelism: 1,
   });
   const email = `test-${randomUUID()}@droppex.test`;
+  const phone = `+2162${String(randomInt(0, 10_000_000)).padStart(7, '0')}`;
   const roles = await api.prisma.role.findMany({ where: { code: { in: options.roles } } });
   const scopes = [
     ...(options.scope?.global ? [{ scopeType: 'GLOBAL' as const }] : []),
@@ -102,22 +140,15 @@ export async function createUser(
   const user = await api.prisma.user.create({
     data: {
       audience: 'STAFF',
-      email,
+      ...(options.phoneOnly ? { phone } : { email }),
       displayName: 'Compte de test',
       passwordHash: await passwordHash,
       status: options.status ?? 'ACTIVE',
-      ...(options.mfaSecret
-        ? { mfaSecretEnc: encryptForTest(api, options.mfaSecret), mfaEnabled: true }
-        : {}),
       roles: { create: roles.map((r) => ({ roleId: r.id })) },
       scopes: { create: scopes },
     },
   });
-  return { id: user.id, email };
-}
-
-function encryptForTest(api: TestApi, secret: string): string {
-  return api.app.get(CryptoService).encrypt(secret);
+  return { id: user.id, email: options.phoneOnly ? phone : email };
 }
 
 export async function createBranch(api: TestApi, code: string): Promise<string> {
@@ -125,11 +156,6 @@ export async function createBranch(api: TestApi, code: string): Promise<string> 
     data: { code, name: `Agence ${code}`, kind: 'AGENCY' },
   });
   return branch.id;
-}
-
-/** Code TOTP valide maintenant (décalé d'un pas pour éviter le rejeu entre deux tests). */
-export function totpCode(secretBase32: string, offset = 0): string {
-  return hotp(base32Decode(secretBase32), totpStep(new Date()) + offset);
 }
 
 export interface JsonResponse<T = unknown> {

@@ -27,8 +27,8 @@ import {
   LoginBodySchema,
   LoginResponseSchema,
   MeSchema,
-  MfaEnrollBodySchema,
-  MfaEnrollResponseSchema,
+  MfaResendBodySchema,
+  MfaResendResponseSchema,
   MfaVerifyBodySchema,
   RefreshBodySchema,
   TokensSchema,
@@ -90,20 +90,22 @@ export class AuthController {
   }
 
   @Public()
-  @Post('auth/mfa/enroll')
+  @Post('auth/mfa/resend')
   @HttpCode(200)
-  @ApiOperation({ summary: "Enrôlement de l'application d'authentification (TOTP)" })
-  @ApiOkResponse({ schema: zodToOpenApi(MfaEnrollResponseSchema) })
-  enroll(
-    @Body(new ZodValidationPipe(MfaEnrollBodySchema)) body: z.infer<typeof MfaEnrollBodySchema>,
+  @ApiOperation({
+    summary: 'Nouveau code de vérification pour la même connexion (l’ancien ne vaut plus rien)',
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(MfaResendResponseSchema) })
+  resend(
+    @Body(new ZodValidationPipe(MfaResendBodySchema)) body: z.infer<typeof MfaResendBodySchema>,
   ) {
-    return this.mfa.enroll(body.challengeToken);
+    return this.mfa.resend(body.challengeToken);
   }
 
   @Public()
   @Post('auth/mfa/verify')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Code TOTP : termine la connexion' })
+  @ApiOperation({ summary: 'Code de vérification reçu par e-mail : termine la connexion' })
   @ApiOkResponse({ schema: zodToOpenApi(TokensSchema) })
   async verify(
     @Body(new ZodValidationPipe(MfaVerifyBodySchema)) body: z.infer<typeof MfaVerifyBodySchema>,

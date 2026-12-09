@@ -18,7 +18,8 @@ export const ChangePasswordBodySchema = z.strictObject({
   newPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 });
 
-export const MfaEnrollBodySchema = z.strictObject({ challengeToken: z.string().min(1).max(2_000) });
+/** Nouveau code pour le même défi (décision n° 48) */
+export const MfaResendBodySchema = z.strictObject({ challengeToken: z.string().min(1).max(2_000) });
 export const MfaVerifyBodySchema = z.strictObject({
   challengeToken: z.string().min(1).max(2_000),
   code: z.string().regex(/^\d{6}$/, '6 chiffres'),
@@ -37,16 +38,26 @@ export const TokensSchema = z.object({
   refreshToken: z.string().optional(),
 });
 
+/** Canal du code de vérification : e-mail aujourd'hui, SMS plus tard (décision n° 48) */
+const MfaChannelSchema = z.enum(['email', 'sms']);
+
 export const LoginResponseSchema = z.union([
   TokensSchema,
   z.object({
-    status: z.enum(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']),
+    /** Code de vérification envoyé : le saisir avec `POST /auth/mfa/verify` (décision n° 48) */
+    status: z.literal('MFA_REQUIRED'),
+    channel: MfaChannelSchema,
+    /** Destination masquée (`a***n@droppex.com`) */
+    destination: z.string(),
     challengeToken: z.string(),
     expiresIn: z.number().int(),
   }),
 ]);
 
-export const MfaEnrollResponseSchema = z.object({ secret: z.string(), otpauthUri: z.string() });
+export const MfaResendResponseSchema = z.object({
+  channel: MfaChannelSchema,
+  destination: z.string(),
+});
 
 /** Langue de l'interface (décision n° 45) */
 export const LocaleSchema = z.enum(LOCALES);
@@ -60,7 +71,8 @@ export const MeSchema = z.object({
   displayName: z.string(),
   email: z.string().nullable(),
   phone: z.string().nullable(),
-  mfaEnabled: z.boolean(),
+  /** Un de ses rôles impose la double authentification par code (DAT §10, décision n° 48) */
+  mfaRequired: z.boolean(),
   /** Langue choisie ; chaque application ne propose que les siennes (portail : fr, en, ar ; autres : fr, en) */
   locale: LocaleSchema,
   roles: z.array(z.object({ code: z.string().nullable(), name: z.string() })),

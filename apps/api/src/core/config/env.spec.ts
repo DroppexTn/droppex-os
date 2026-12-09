@@ -16,6 +16,7 @@ const valid = {
   S3_ACCESS_KEY_ID: 'cle',
   S3_SECRET_ACCESS_KEY: 'motdepasse',
   S3_BUCKET: 'bucket',
+  SMTP_URL: 'smtp://127.0.0.1:1025',
 };
 
 describe('parseEnv', () => {
@@ -60,6 +61,13 @@ describe('parseEnv', () => {
     const short = randomBytes(16).toString('base64');
     expect(() => parseEnv({ ...valid, DATA_ENCRYPTION_KEY: short })).toThrow(/DATA_ENCRYPTION_KEY/);
     expect(() => parseEnv({ ...valid, DATA_ENCRYPTION_KEY: short })).not.toThrow(short);
+  });
+
+  it('exige un serveur SMTP (codes de connexion, décision n° 48)', () => {
+    const { SMTP_URL: _, ...rest } = valid;
+    expect(() => parseEnv(rest)).toThrow(/SMTP_URL/);
+    expect(() => parseEnv({ ...valid, SMTP_URL: 'http://mail' })).toThrow(/SMTP_URL/);
+    expect(parseEnv(valid).MAIL_FROM).toBe('Droppex OS <no-reply@droppex.com>');
   });
 
   it('refuse une clé de signature qui n’est pas un PEM', () => {

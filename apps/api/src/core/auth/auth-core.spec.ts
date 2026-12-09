@@ -63,14 +63,15 @@ describe('DAT §10 jetons EdDSA', () => {
   it('un jeton de défi MFA n’est pas un jeton d’accès, et inversement', async () => {
     const service = new TokenService(keys, clockAt('2026-12-08T10:00:00Z'));
     const challenge = await service.signMfaChallenge(
-      { userId: claims.userId, enrollment: true },
+      { userId: claims.userId, challengeId: 'defi-1', channel: 'email' },
       300,
     );
     expect(await service.verifyAccess(challenge)).toBeNull();
     expect(await service.verifyMfaChallenge(await service.signAccess(claims, 600))).toBeNull();
     expect(await service.verifyMfaChallenge(challenge)).toEqual({
       userId: claims.userId,
-      enrollment: true,
+      challengeId: 'defi-1',
+      channel: 'email',
     });
   });
 

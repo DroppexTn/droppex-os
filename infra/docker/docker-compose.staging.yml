@@ -26,6 +26,10 @@ x-server: &server
     JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
     HMAC_KEY: ${HMAC_KEY}
     DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
+    # E-mails (codes de connexion, décision n° 48) : Mailpit par défaut, rien ne part réellement.
+    # Pour un vrai fournisseur : SMTP_URL=smtps://utilisateur:motdepasse@hote:465 dans staging/.env
+    SMTP_URL: ${SMTP_URL:-smtp://mail:1025}
+    MAIL_FROM: ${MAIL_FROM:-Droppex OS <no-reply@droppex.com>}
     # Clé Firebase (FCM) : facultative, déposée dans staging/secrets/ (voir README)
     GOOGLE_APPLICATION_CREDENTIALS: ${FIREBASE_CREDENTIALS_FILE:+/run/secrets/firebase.json}
   volumes:
@@ -34,6 +38,7 @@ x-server: &server
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
     s3: { condition: service_healthy }
+    mail: { condition: service_started }
     migrate: { condition: service_completed_successfully }
 
 x-api: &api
@@ -165,6 +170,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+
+  mail:
+    <<: *defaults
+    # Faux serveur e-mail : les codes de connexion se lisent sur le serveur, http://127.0.0.1:8025
+    # (tunnel SSH : ssh -L 8025:127.0.0.1:8025 serveur). Jamais exposé sur Internet.
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - '127.0.0.1:8025:8025'
 
 volumes:
   postgres-data:

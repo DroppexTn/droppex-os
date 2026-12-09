@@ -3,6 +3,7 @@ import type { Principal } from '../../../core/auth/principal.js';
 import { Errors } from '../../../core/errors/domain-error.js';
 import type { MeDto } from '../api/identity.schemas.js';
 import { IdentityRepository } from '../infrastructure/identity.repository.js';
+import { requiresMfa } from './login.command.js';
 
 /** `GET /me` (DAT §8) : profil, droits et périmètres. L'offre viendra avec `accounts` (étape 5). */
 @Injectable()
@@ -18,7 +19,7 @@ export class MeQuery {
       displayName: user.displayName,
       email: user.email,
       phone: user.phone,
-      mfaEnabled: user.mfaEnabled,
+      mfaRequired: requiresMfa(user),
       locale: user.locale,
       roles: user.roles.map((ur) => ({ code: ur.role.code, name: ur.role.name })),
       permissions: { ...principal.permissions },

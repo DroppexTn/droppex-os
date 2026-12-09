@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-09T08:43:11.608Z",
+        "reason": "Project brand font: CLAUDE.md and docs/ui-ux/README.md fix the Droppex theme as Inter / JetBrains Mono (packages/ui)"
+      }
+    ]
+  }
+}
