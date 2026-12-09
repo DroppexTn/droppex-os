@@ -3,7 +3,8 @@ import { AuditService } from '../../../core/audit/audit.service.js';
 import { Transactional } from '../../../core/database/transactions.js';
 import { DomainError, Errors } from '../../../core/errors/domain-error.js';
 import type { BranchDto, CreateBranchBody, UpdateBranchBody } from '../api/geo.schemas.js';
-import { GeoRepository, isUniqueViolation, toBranchDto } from '../infrastructure/geo.repository.js';
+import { isUniqueViolation } from '../../../core/database/prisma-errors.js';
+import { GeoRepository, toBranchDto } from '../infrastructure/geo.repository.js';
 import { GeoCache } from './geo-cache.js';
 
 /**

@@ -88,6 +88,15 @@ describe('santé de l’API avec les vrais services', () => {
       ).toMatchObject({ required: ['challengeToken', 'code'] });
       // Corps facultatif (`.default({})`) : le web envoie le cookie, le mobile le jeton
       expect(body('/api/v1/auth/refresh', 'post')?.required).toBe(false);
+      // Administration des accès (décision n° 50)
+      expect(
+        body('/api/v1/admin/users', 'post')?.content['application/json']?.schema,
+      ).toMatchObject({
+        required: expect.arrayContaining(['audience', 'displayName', 'password', 'roleIds']),
+      });
+      expect(
+        body('/api/v1/admin/roles/{id}', 'patch')?.content['application/json']?.schema,
+      ).toMatchObject({ required: ['version'], additionalProperties: false });
       // Aucun corps sans schéma : toute route POST, PUT ou PATCH qui en reçoit un le décrit
       for (const [path, operations] of Object.entries(doc.paths) as [string, object][]) {
         for (const [method, operation] of Object.entries(operations) as [
@@ -115,6 +124,13 @@ describe('santé de l’API avec les vrais services', () => {
         expect.arrayContaining([
           ['q', true],
           ['governorateCode', false],
+        ]),
+      );
+      expect(params('/api/v1/admin/users')).toEqual(
+        expect.arrayContaining([
+          ['q', false],
+          ['limit', false],
+          ['cursor', false],
         ]),
       );
     });

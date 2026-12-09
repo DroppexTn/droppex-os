@@ -4,7 +4,7 @@ import {
   type PrismaTransactionHost,
 } from '../../../core/database/transactions.js';
 import { Errors } from '../../../core/errors/domain-error.js';
-import { Prisma } from '../../../generated/prisma/client.js';
+import type { Prisma } from '../../../generated/prisma/client.js';
 import type { BranchDto, CircuitDto, DelegationDto } from '../api/geo.schemas.js';
 import type { DeliveryDelay } from '../domain/delivery-delay.js';
 import type { DelegationRouting } from '../domain/geo.js';
@@ -58,11 +58,6 @@ export const toDeliveryDelay = (row: DelegationRow): DeliveryDelay => ({
   perWeek: toNumber(row.deliveriesPerWeek),
   label: row.deliveryDelayLabel,
 });
-
-/** Contrainte d'unicité violée (code déjà pris). */
-export function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
-}
 
 /** Seul accès à la base du module `geo` (DAT §6 « infrastructure »). */
 @Injectable()

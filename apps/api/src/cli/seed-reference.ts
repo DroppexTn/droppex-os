@@ -61,7 +61,8 @@ export function checkCoverage(zones: DeliveryZones, { branches }: Branches): voi
 /**
  * Données de référence (DAT §6 « prisma/seed »), dans tous les environnements : 24 gouvernorats et
  * leurs zones de livraison avec délai (liste officielle Droppex, décision n° 42), les 8 agences et le
- * rattachement des zones (décision n° 40), les rôles livrés et leurs droits. Idempotent.
+ * rattachement des zones (décision n° 40), les rôles livrés et leurs droits (création seule : un rôle
+ * modifié par l'administration des accès n'est jamais remplacé, décision n° 50). Idempotent.
  * Ne supprime jamais rien : une zone retirée de la liste est archivée. Le délai suit la liste
  * officielle ; une adresse d'agence ou un rattachement saisis par l'administrateur ne sont jamais remplacés.
  */
@@ -140,32 +141,39 @@ export async function seedReference(
   }
   report.push(`${branches.length} agences, ${attached} zones rattachées`);
 
+  // Rôles livrés : création seule (décision n° 50). Nom, double authentification et droits sont ensuite
+  // gérés par l'administration des accès (`/admin/roles`) et ne sont jamais remplacés ici. Une fonction
+  // ajoutée au catalogue reçoit le niveau livré (HIDDEN si la matrice n'est pas transcrite) ; une ligne
+  // existante, même HIDDEN, est gardée.
+  let rolesCreated = 0;
+  let grantsAdded = 0;
   for (const role of SYSTEM_ROLES) {
-    const saved = await prisma.role.upsert({
-      where: { code: role.code },
-      create: {
-        code: role.code,
-        name: role.name,
-        audience: role.audience,
-        isSystem: true,
-        mfaRequired: role.mfaRequired,
-      },
-      update: {
-        name: role.name,
-        audience: role.audience,
-        isSystem: true,
-        mfaRequired: role.mfaRequired,
-      },
-    });
-    for (const [featureKey, level] of Object.entries(role.permissions)) {
-      await prisma.rolePermission.upsert({
-        where: { roleId_featureKey: { roleId: saved.id, featureKey } },
-        create: { roleId: saved.id, featureKey, level },
-        update: { level },
+    let saved = await prisma.role.findUnique({ where: { code: role.code } });
+    if (!saved) {
+      saved = await prisma.role.create({
+        data: {
+          code: role.code,
+          name: role.name,
+          audience: role.audience,
+          isSystem: true,
+          mfaRequired: role.mfaRequired,
+        },
       });
+      rolesCreated++;
     }
+    const { count } = await prisma.rolePermission.createMany({
+      data: FEATURE_KEYS.map((featureKey) => ({
+        roleId: saved.id,
+        featureKey,
+        level: role.permissions[featureKey] ?? 'HIDDEN',
+      })),
+      skipDuplicates: true,
+    });
+    grantsAdded += count;
   }
-  report.push(`${SYSTEM_ROLES.length} rôles livrés, ${FEATURE_KEYS.length} fonctions au catalogue`);
+  report.push(
+    `${SYSTEM_ROLES.length} rôles livrés (${rolesCreated} créés, ${grantsAdded} droits ajoutés), ${FEATURE_KEYS.length} fonctions au catalogue`,
+  );
   return report;
 }
 

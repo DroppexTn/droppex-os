@@ -14,12 +14,24 @@ import { satisfies } from '../src/core/auth/permission-level.js';
 import { TokenService } from '../src/core/auth/token.service.js';
 import { FEATURE_KEYS } from '../src/modules/identity/public/permissions.js';
 import { SYSTEM_ROLES, type SystemRole } from '../src/modules/identity/public/system-roles.js';
-import { call, createBranch, createUser, resetData, startApi, type TestApi } from './helpers.js';
+import {
+  call,
+  createBranch,
+  createUser,
+  PASSWORD,
+  resetData,
+  startApi,
+  type TestApi,
+} from './helpers.js';
 
 interface Context {
   branchA: string;
   freshCircuit(): Promise<{ id: string; version: number }>;
   delegation(): Promise<{ id: string; version: number }>;
+  /** Compte cible neuf (Chef Dépôt de l'agence A), jamais celui qui appelle */
+  freshUser(): Promise<{ id: string; version: number }>;
+  /** Rôle personnalisé neuf, sans titulaire */
+  freshRole(): Promise<{ id: string; version: number }>;
 }
 
 interface RouteCase {
@@ -113,6 +125,146 @@ const ROUTES: RouteCase[] = [
       };
     },
   },
+  // Administration des accès (décision n° 50)
+  {
+    method: 'GET',
+    route: 'admin/permissions',
+    request: async () => ({ path: '/admin/permissions' }),
+  },
+  { method: 'GET', route: 'admin/roles', request: async () => ({ path: '/admin/roles' }) },
+  {
+    method: 'GET',
+    route: 'admin/roles/:id',
+    request: async (c) => ({ path: `/admin/roles/${(await c.freshRole()).id}` }),
+  },
+  {
+    method: 'POST',
+    route: 'admin/roles',
+    request: async () => ({
+      path: '/admin/roles',
+      body: { name: `Rôle ${code()}`, audience: 'STAFF', permissions: { 'ops.dock': 'READ' } },
+    }),
+  },
+  {
+    method: 'PATCH',
+    route: 'admin/roles/:id',
+    request: async (c) => {
+      const role = await c.freshRole();
+      return {
+        path: `/admin/roles/${role.id}`,
+        body: { version: role.version, permissions: { 'ops.sorting': 'WRITE' } },
+      };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'admin/roles/:id',
+    request: async (c) => {
+      const role = await c.freshRole();
+      return { path: `/admin/roles/${role.id}?version=${role.version}` };
+    },
+  },
+  { method: 'GET', route: 'admin/users', request: async () => ({ path: '/admin/users' }) },
+  {
+    method: 'GET',
+    route: 'admin/users/:id',
+    request: async (c) => ({ path: `/admin/users/${(await c.freshUser()).id}` }),
+  },
+  {
+    method: 'POST',
+    route: 'admin/users',
+    request: async (c) => {
+      const roles = await api.prisma.role.findUniqueOrThrow({ where: { code: 'MAGASINIER' } });
+      return {
+        path: '/admin/users',
+        body: {
+          audience: 'STAFF',
+          displayName: 'Compte créé',
+          email: `matrix-${randomUUID()}@droppex.test`,
+          password: PASSWORD,
+          roleIds: [roles.id],
+          scopes: [{ scopeType: 'BRANCH', scopeId: c.branchA }],
+        },
+      };
+    },
+  },
+  {
+    method: 'PATCH',
+    route: 'admin/users/:id',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}`,
+        body: { version: user.version, displayName: 'Renommé' },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'admin/users/:id/roles',
+    request: async (c) => {
+      const user = await c.freshUser();
+      const role = await api.prisma.role.findUniqueOrThrow({ where: { code: 'MAGASINIER' } });
+      return {
+        path: `/admin/users/${user.id}/roles`,
+        body: { version: user.version, roleIds: [role.id] },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'admin/users/:id/scopes',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}/scopes`,
+        body: { version: user.version, scopes: [{ scopeType: 'BRANCH', scopeId: c.branchA }] },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'admin/users/:id/mfa-policy',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}/mfa-policy`,
+        body: { version: user.version, mfaPolicy: 'ENABLED' },
+      };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'admin/users/:id/password',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}/password`,
+        body: { version: user.version, password: 'Une autre phrase de passe 2027' },
+      };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'admin/users/:id/disable',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return { path: `/admin/users/${user.id}/disable`, body: { version: user.version } };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'admin/users/:id/enable',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return { path: `/admin/users/${user.id}/enable`, body: { version: user.version } };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'admin/users/:id/sessions/revoke',
+    request: async (c) => ({ path: `/admin/users/${(await c.freshUser()).id}/sessions/revoke` }),
+  },
 ];
 
 let api: TestApi;
@@ -163,6 +315,19 @@ beforeAll(async () => {
         data: { branchId: branchA, code: code(), name: 'Circuit', zone: 'B' },
       });
       return { id: circuit.id, version: circuit.version };
+    },
+    freshUser: async () => {
+      const user = await createUser(api, {
+        roles: ['CHEF_DEPOT'],
+        scope: { branchIds: [branchA] },
+      });
+      return { id: user.id, version: 1 };
+    },
+    freshRole: async () => {
+      const role = await api.prisma.role.create({
+        data: { name: `Rôle ${code()}`, audience: 'STAFF' },
+      });
+      return { id: role.id, version: role.version };
     },
     delegation: async () => {
       const delegation = await api.prisma.delegation.findFirstOrThrow({ orderBy: { name: 'asc' } });
@@ -233,7 +398,7 @@ describe('DAT §10 matrice : chaque route × chaque rôle livré', () => {
           body,
         });
         if (expected(role, permission)) {
-          expect([200, 201], JSON.stringify(response.body)).toContain(response.status);
+          expect([200, 201, 204], JSON.stringify(response.body)).toContain(response.status);
         } else {
           expect(response.status).toBe(403);
           expect(response.body).toMatchObject({ code: 'PERMISSION_DENIED' });

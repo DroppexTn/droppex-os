@@ -1,0 +1,194 @@
+import { z } from 'zod';
+import { PERMISSION_LEVELS } from '../../../core/auth/permission-level.js';
+import { MANAGED_AUDIENCES } from '../domain/access-guards.js';
+import { normalizePhone } from '../domain/identifiers.js';
+import { MFA_POLICIES } from '../domain/mfa-policy.js';
+import { PASSWORD_MAX_LENGTH } from '../domain/password-policy.js';
+import { LocaleSchema } from './identity.schemas.js';
+
+// Administration des accès (décision n° 50, DAT §8, §10). Entrées : z.strictObject (champ inconnu refusé).
+
+export const IdParamSchema = z.uuid();
+
+const version = z.number().int().positive().describe('version lue (409 si modifié entre-temps)');
+export const VersionBodySchema = z.strictObject({ version });
+export const VersionQuerySchema = z.strictObject({ version: z.coerce.number().int().positive() });
+
+const AudienceSchema = z.enum(MANAGED_AUDIENCES);
+const LevelSchema = z.enum(PERMISSION_LEVELS);
+const ScopeTypeSchema = z.enum([
+  'GLOBAL',
+  'BRANCH',
+  'ACCOUNT',
+  'SUB_ACCOUNT',
+  'WAREHOUSE',
+  'OFFICE',
+  'SELF',
+]);
+
+const EmailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+/** Numéro tunisien à 8 chiffres, enregistré au format +216XXXXXXXX */
+const PhoneSchema = z
+  .string()
+  .trim()
+  .max(20)
+  .transform((value, ctx) => {
+    const phone = normalizePhone(value);
+    if (!phone) {
+      ctx.addIssue({ code: 'custom', message: 'Numéro tunisien à 8 chiffres attendu' });
+      return z.NEVER;
+    }
+    return phone;
+  });
+const DisplayNameSchema = z.string().trim().min(2).max(120);
+const PasswordSchema = z.string().min(1).max(PASSWORD_MAX_LENGTH);
+
+/** Périmètre (DAT §10) : `scopeId` = agence pour BRANCH, absent pour GLOBAL et SELF. */
+const ScopeInputSchema = z
+  .strictObject({ scopeType: ScopeTypeSchema, scopeId: z.uuid().optional() })
+  .refine((s) => (s.scopeType === 'GLOBAL' || s.scopeType === 'SELF') === !s.scopeId, {
+    message: 'scopeId obligatoire sauf pour GLOBAL et SELF, où il est interdit',
+    path: ['scopeId'],
+  });
+const ScopesInputSchema = z.array(ScopeInputSchema).max(50);
+export type ScopeInput = z.infer<typeof ScopeInputSchema>;
+
+/** Fonction (`module.fonction` du catalogue) → niveau ; HIDDEN retire le droit. */
+const PermissionsInputSchema = z
+  .record(z.string().max(80), LevelSchema)
+  .refine((p) => Object.keys(p).length <= 200, { message: '200 fonctions au plus' });
+
+// Catalogue
+
+export const PermissionCatalogSchema = z.object({
+  levels: z.array(LevelSchema),
+  features: z.array(z.object({ key: z.string(), description: z.string() })),
+});
+
+// Rôles
+
+export const RoleSchema = z.object({
+  id: z.uuid(),
+  /** Code stable des rôles livrés ; absent pour un rôle personnalisé */
+  code: z.string().nullable(),
+  name: z.string(),
+  audience: AudienceSchema,
+  /** Rôle livré : jamais supprimé (décision n° 50) */
+  isSystem: z.boolean(),
+  mfaRequired: z.boolean(),
+  /** Nombre de comptes qui portent ce rôle */
+  holders: z.number().int(),
+  /** Fonction → niveau ; une fonction absente est masquée (HIDDEN) */
+  permissions: z.record(z.string(), LevelSchema),
+  version: z.number().int(),
+});
+export type RoleDto = z.infer<typeof RoleSchema>;
+
+export const CreateRoleBodySchema = z.strictObject({
+  name: DisplayNameSchema,
+  audience: AudienceSchema,
+  mfaRequired: z.boolean().default(false),
+  permissions: PermissionsInputSchema.default({}),
+});
+export type CreateRoleBody = z.infer<typeof CreateRoleBodySchema>;
+
+export const UpdateRoleBodySchema = z.strictObject({
+  version,
+  name: DisplayNameSchema.optional(),
+  mfaRequired: z.boolean().optional(),
+  /** Seulement les fonctions à changer */
+  permissions: PermissionsInputSchema.optional(),
+});
+export type UpdateRoleBody = z.infer<typeof UpdateRoleBodySchema>;
+
+// Comptes
+
+export const UserListQuerySchema = z.strictObject({
+  /** Nom, e-mail ou téléphone */
+  q: z.string().trim().max(100).optional(),
+  status: z.enum(['ACTIVE', 'DISABLED']).optional(),
+  audience: AudienceSchema.optional(),
+  roleId: z.uuid().optional(),
+  branchId: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  /** `nextCursor` de la page précédente (DAT §8) */
+  cursor: z.uuid().optional(),
+});
+export type UserListQuery = z.infer<typeof UserListQuerySchema>;
+
+export const AdminUserSchema = z.object({
+  id: z.uuid(),
+  audience: AudienceSchema,
+  displayName: z.string(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  status: z.enum(['ACTIVE', 'DISABLED']),
+  locale: LocaleSchema,
+  /** Réglage du compte (décision n° 49) */
+  mfaPolicy: z.enum(MFA_POLICIES),
+  /** Double authentification effective (réglage du compte ou rôles) */
+  mfaRequired: z.boolean(),
+  roles: z.array(z.object({ id: z.uuid(), code: z.string().nullable(), name: z.string() })),
+  scopes: z.array(z.object({ scopeType: ScopeTypeSchema, scopeId: z.uuid().nullable() })),
+  /** Droits effectifs : niveau le plus fort de tous ses rôles (DAT §10) */
+  permissions: z.record(z.string(), LevelSchema),
+  lastLoginAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  version: z.number().int(),
+});
+export type AdminUserDto = z.infer<typeof AdminUserSchema>;
+
+export const UserPageSchema = z.object({
+  items: z.array(AdminUserSchema),
+  /** À renvoyer dans `cursor` pour la page suivante ; null = dernière page */
+  nextCursor: z.uuid().nullable(),
+});
+
+export const CreateUserBodySchema = z
+  .strictObject({
+    audience: AudienceSchema,
+    displayName: DisplayNameSchema,
+    email: EmailSchema.optional(),
+    phone: PhoneSchema.optional(),
+    /** Mot de passe initial (politique appliquée, DAT §10) */
+    password: PasswordSchema,
+    locale: LocaleSchema.default('fr'),
+    roleIds: z.array(z.uuid()).min(1).max(20),
+    scopes: ScopesInputSchema,
+    /** Décision n° 49 : selon le rôle (par défaut), activée ou désactivée */
+    mfaPolicy: z.enum(MFA_POLICIES).default('ROLE'),
+  })
+  .refine((body) => body.email !== undefined || body.phone !== undefined, {
+    message: 'E-mail ou téléphone obligatoire',
+    path: ['email'],
+  });
+export type CreateUserBody = z.infer<typeof CreateUserBodySchema>;
+
+export const UpdateUserBodySchema = z.strictObject({
+  version,
+  displayName: DisplayNameSchema.optional(),
+  /** null retire l'e-mail */
+  email: EmailSchema.nullable().optional(),
+  /** null retire le téléphone */
+  phone: PhoneSchema.nullable().optional(),
+  locale: LocaleSchema.optional(),
+});
+export type UpdateUserBody = z.infer<typeof UpdateUserBodySchema>;
+
+export const SetUserRolesBodySchema = z.strictObject({
+  version,
+  roleIds: z.array(z.uuid()).max(20),
+});
+export type SetUserRolesBody = z.infer<typeof SetUserRolesBodySchema>;
+
+export const SetUserScopesBodySchema = z.strictObject({ version, scopes: ScopesInputSchema });
+export type SetUserScopesBody = z.infer<typeof SetUserScopesBodySchema>;
+
+export const SetMfaPolicyBodySchema = z.strictObject({
+  version,
+  mfaPolicy: z.enum(MFA_POLICIES),
+});
+export type SetMfaPolicyBody = z.infer<typeof SetMfaPolicyBodySchema>;
+
+export const ResetPasswordBodySchema = z.strictObject({ version, password: PasswordSchema });
+export type ResetPasswordBody = z.infer<typeof ResetPasswordBodySchema>;

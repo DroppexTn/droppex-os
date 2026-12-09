@@ -1,0 +1,562 @@
+// Test d'intégration : demande les services de développement (`pnpm infra:up`).
+// Décision n° 50 (AV-39) : administration des comptes, rôles et droits par `/admin`, DAT §8, §10.
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { PermissionLevel } from '../src/core/auth/permission-level.js';
+import { TokenService } from '../src/core/auth/token.service.js';
+import { seedReference } from '../src/cli/seed-reference.js';
+import {
+  call,
+  createBranch,
+  createUser,
+  login,
+  PASSWORD,
+  resetData,
+  restoreSystemRoles,
+  startApi,
+  type TestApi,
+} from './helpers.js';
+
+interface AdminUser {
+  id: string;
+  version: number;
+  status: string;
+  mfaPolicy: string;
+  mfaRequired: boolean;
+  email: string | null;
+  roles: { id: string; code: string | null }[];
+  scopes: { scopeType: string; scopeId: string | null }[];
+  permissions: Record<string, string>;
+}
+
+let api: TestApi;
+let branchA: string;
+let branchB: string;
+let superAdmin: { id: string; token: string };
+
+const email = () => `admin-${randomUUID()}@droppex.test`;
+
+async function roleId(code: string): Promise<string> {
+  return (await api.prisma.role.findUniqueOrThrow({ where: { code } })).id;
+}
+
+/** Jeton d'accès signé avec la version d'autorisation actuelle du compte. */
+async function tokenFor(userId: string): Promise<string> {
+  const user = await api.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  return api.app
+    .get(TokenService)
+    .signAccess({ userId, sessionId: randomUUID(), authVersion: user.authVersion }, 600);
+}
+
+/** Rôle personnalisé posé en base, avec un code pour `createUser`. */
+async function customRole(
+  permissions: Record<string, PermissionLevel>,
+  audience: 'STAFF' | 'DRIVER' = 'STAFF',
+): Promise<{ id: string; code: string }> {
+  const code = `T_${randomUUID().slice(0, 8).toUpperCase()}`;
+  const role = await api.prisma.role.create({
+    data: {
+      code,
+      name: `Rôle ${code}`,
+      audience,
+      permissions: {
+        create: Object.entries(permissions).map(([featureKey, level]) => ({ featureKey, level })),
+      },
+    },
+  });
+  return { id: role.id, code };
+}
+
+/** Auteur au profil choisi : droits d'un rôle personnalisé et périmètre donné. */
+async function actorWith(
+  permissions: Record<string, PermissionLevel>,
+  scope: { global?: boolean; branchIds?: string[] },
+): Promise<{ id: string; token: string }> {
+  const role = await customRole(permissions);
+  const user = await createUser(api, { roles: [role.code], scope });
+  return { id: user.id, token: await tokenFor(user.id) };
+}
+
+async function createViaApi(body: Record<string, unknown>, token = superAdmin.token) {
+  return call<AdminUser & { code?: string }>(api, 'POST', '/admin/users', {
+    token,
+    body: {
+      audience: 'STAFF',
+      displayName: 'Nouveau compte',
+      email: email(),
+      password: PASSWORD,
+      roleIds: [await roleId('MAGASINIER')],
+      scopes: [{ scopeType: 'BRANCH', scopeId: branchA }],
+      ...body,
+    },
+  });
+}
+
+async function adminUser(id: string, token = superAdmin.token): Promise<AdminUser> {
+  const response = await call<AdminUser>(api, 'GET', `/admin/users/${id}`, { token });
+  expect(response.status).toBe(200);
+  return response.body;
+}
+
+beforeAll(async () => {
+  api = await startApi();
+});
+
+beforeEach(async () => {
+  await resetData(api);
+  await restoreSystemRoles(api);
+  branchA = await createBranch(api, 'T_ADMIN_A');
+  branchB = await createBranch(api, 'T_ADMIN_B');
+  const user = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+  superAdmin = { id: user.id, token: await tokenFor(user.id) };
+});
+
+afterAll(async () => {
+  await restoreSystemRoles(api);
+  await api.close();
+});
+
+describe('décision n° 50 : comptes', () => {
+  it('crée un compte qui se connecte avec ses rôles et périmètres ; audit sans donnée personnelle', async () => {
+    const address = email();
+    const created = await createViaApi({ email: address.toUpperCase() });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body).toMatchObject({
+      email: address,
+      status: 'ACTIVE',
+      mfaPolicy: 'ROLE',
+      mfaRequired: false,
+      roles: [{ code: 'MAGASINIER' }],
+      scopes: [{ scopeType: 'BRANCH', scopeId: branchA }],
+      permissions: { 'ops.dock': 'WRITE' },
+    });
+
+    const token = await login(api, address);
+    const me = await call(api, 'GET', '/me', { token });
+    expect(me.body).toMatchObject({ roles: [{ code: 'MAGASINIER' }] });
+
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'identity.user.created', targetId: created.body.id },
+    });
+    expect(audit.actorUserId).toBe(superAdmin.id);
+    expect(JSON.stringify(audit.after)).not.toContain(address);
+    expect(audit.after).toMatchObject({ hasEmail: true, hasPhone: false, mfa: 'ROLE' });
+  });
+
+  it('décision n° 49 : compte créé avec double authentification activée → code demandé', async () => {
+    const address = email();
+    const created = await createViaApi({ email: address, mfaPolicy: 'ENABLED' });
+    expect(created.body.mfaRequired).toBe(true);
+    const response = await call(api, 'POST', '/auth/login', {
+      body: { identifier: address, password: PASSWORD },
+    });
+    expect(response.body).toMatchObject({ status: 'MFA_REQUIRED', channel: 'email' });
+  });
+
+  it('refuse un identifiant déjà pris, un compte sans e-mail à double authentification, un mot de passe faible', async () => {
+    const address = email();
+    expect((await createViaApi({ email: address })).status).toBe(201);
+    expect((await createViaApi({ email: address })).body).toMatchObject({
+      code: 'USER_IDENTIFIER_TAKEN',
+    });
+
+    const phoneOnly = await createViaApi({
+      email: undefined,
+      phone: '22 123 456',
+      mfaPolicy: 'ENABLED',
+    });
+    expect(phoneOnly.status).toBe(422);
+    expect(phoneOnly.body).toMatchObject({ code: 'MFA_EMAIL_REQUIRED' });
+
+    const weak = await createViaApi({ password: 'azerty123' });
+    expect(weak.status).toBe(422);
+    expect(weak.body).toMatchObject({ code: 'PASSWORD_POLICY_VIOLATED' });
+
+    const noIdentifier = await createViaApi({ email: undefined });
+    expect(noIdentifier.status).toBe(400);
+  });
+
+  it('refuse un rôle d’un autre public, un périmètre indisponible, une agence inconnue', async () => {
+    const driverRole = await createViaApi({ roleIds: [await roleId('LIVREUR')] });
+    expect(driverRole.body).toMatchObject({ code: 'ROLE_AUDIENCE_MISMATCH' });
+    const unknownRole = await createViaApi({ roleIds: [randomUUID()] });
+    expect(unknownRole.body).toMatchObject({ code: 'ROLE_NOT_FOUND' });
+    const account = await createViaApi({
+      scopes: [{ scopeType: 'ACCOUNT', scopeId: randomUUID() }],
+    });
+    expect(account.body).toMatchObject({ code: 'SCOPE_TYPE_NOT_SUPPORTED' });
+    const branch = await createViaApi({ scopes: [{ scopeType: 'BRANCH', scopeId: randomUUID() }] });
+    expect(branch.body).toMatchObject({ code: 'BRANCH_NOT_FOUND' });
+  });
+
+  it('DAT §10 : changer les rôles coupe le jeton en cours, le nouveau porte les nouveaux droits', async () => {
+    const target = await createUser(api, {
+      roles: ['MAGASINIER'],
+      scope: { branchIds: [branchA] },
+    });
+    const oldToken = await tokenFor(target.id);
+    expect((await call(api, 'GET', '/me', { token: oldToken })).status).toBe(200);
+
+    const response = await call<AdminUser>(api, 'PUT', `/admin/users/${target.id}/roles`, {
+      token: superAdmin.token,
+      body: { version: 1, roleIds: [await roleId('CHEF_DEPOT')] },
+    });
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    expect(response.body.version).toBe(2);
+
+    expect((await call(api, 'GET', '/me', { token: oldToken })).status).toBe(401);
+    const me = await call<{ permissions: Record<string, string> }>(api, 'GET', '/me', {
+      token: await tokenFor(target.id),
+    });
+    expect(me.body.permissions['ops.runsheet']).toBe('APPROVE');
+    expect(
+      await api.prisma.auditLog.count({
+        where: { action: 'identity.user.roles_changed', targetId: target.id },
+      }),
+    ).toBe(1);
+  });
+
+  it('DAT §8 : une version périmée est refusée (409)', async () => {
+    const target = await createUser(api, {
+      roles: ['MAGASINIER'],
+      scope: { branchIds: [branchA] },
+    });
+    const first = await call(api, 'PATCH', `/admin/users/${target.id}`, {
+      token: superAdmin.token,
+      body: { version: 1, displayName: 'Premier' },
+    });
+    expect(first.status).toBe(200);
+    const second = await call(api, 'PATCH', `/admin/users/${target.id}`, {
+      token: superAdmin.token,
+      body: { version: 1, displayName: 'Second' },
+    });
+    expect(second.status).toBe(409);
+    expect(second.body).toMatchObject({ code: 'VERSION_CONFLICT' });
+  });
+
+  it('couper le compte révoque ses sessions ; le réactiver permet de se reconnecter', async () => {
+    const target = await createUser(api, {
+      roles: ['MAGASINIER'],
+      scope: { branchIds: [branchA] },
+    });
+    const token = await login(api, target.email);
+    const disabled = await call<AdminUser>(api, 'POST', `/admin/users/${target.id}/disable`, {
+      token: superAdmin.token,
+      body: { version: 1 },
+    });
+    expect(disabled.body.status).toBe('DISABLED');
+    expect((await call(api, 'GET', '/me', { token })).status).toBe(401);
+    await expect(login(api, target.email)).rejects.toThrow();
+
+    await call(api, 'POST', `/admin/users/${target.id}/enable`, {
+      token: superAdmin.token,
+      body: { version: disabled.body.version },
+    });
+    expect(await login(api, target.email)).toBeTypeOf('string');
+  });
+
+  it('nouveau mot de passe : appliqué, sessions coupées', async () => {
+    const target = await createUser(api, {
+      roles: ['MAGASINIER'],
+      scope: { branchIds: [branchA] },
+    });
+    const token = await login(api, target.email);
+    const password = 'Une autre phrase de passe 2027';
+    const response = await call(api, 'POST', `/admin/users/${target.id}/password`, {
+      token: superAdmin.token,
+      body: { version: 1, password },
+    });
+    expect(response.status).toBe(200);
+    expect((await call(api, 'GET', '/me', { token })).status).toBe(401);
+    const relogin = await call(api, 'POST', '/auth/login', {
+      body: { identifier: target.email, password },
+    });
+    expect(relogin.body).toMatchObject({ status: 'AUTHENTICATED' });
+  });
+
+  it('pagination par curseur et recherche', async () => {
+    for (let i = 0; i < 3; i++)
+      await createUser(api, { roles: ['MAGASINIER'], scope: { branchIds: [branchA] } });
+    const first = await call<{ items: AdminUser[]; nextCursor: string | null }>(
+      api,
+      'GET',
+      `/admin/users?limit=2&branchId=${branchA}`,
+      { token: superAdmin.token },
+    );
+    expect(first.body.items).toHaveLength(2);
+    expect(first.body.nextCursor).not.toBeNull();
+    const second = await call<{ items: AdminUser[]; nextCursor: string | null }>(
+      api,
+      'GET',
+      `/admin/users?limit=2&branchId=${branchA}&cursor=${first.body.nextCursor}`,
+      { token: superAdmin.token },
+    );
+    expect(second.body.items).toHaveLength(1);
+    expect(second.body.nextCursor).toBeNull();
+    const ids = [...first.body.items, ...second.body.items].map((u) => u.id);
+    expect(new Set(ids).size).toBe(3);
+  });
+});
+
+describe('décision n° 50 : garde-fous', () => {
+  it('(2) jamais sur son propre compte', async () => {
+    const response = await call(api, 'POST', `/admin/users/${superAdmin.id}/disable`, {
+      token: superAdmin.token,
+      body: { version: 1 },
+    });
+    expect(response.status).toBe(403);
+    expect(response.body).toMatchObject({ code: 'ACCESS_SELF_FORBIDDEN' });
+  });
+
+  it('(1) ni rôle ni droits au-delà des siens, ni prise de main sur un compte plus fort', async () => {
+    const actor = await actorWith({ access: 'APPROVE', 'ops.dock': 'READ' }, { global: true });
+    const role = await call(api, 'POST', '/admin/roles', {
+      token: actor.token,
+      body: { name: 'Quai complet', audience: 'STAFF', permissions: { 'ops.dock': 'WRITE' } },
+    });
+    expect(role.status).toBe(403);
+    expect(role.body).toMatchObject({
+      code: 'GRANT_EXCEEDS_OWN_RIGHTS',
+      errors: [{ path: 'permissions.ops.dock' }],
+    });
+
+    const assign = await createViaApi({}, actor.token);
+    expect(assign.body).toMatchObject({ code: 'GRANT_EXCEEDS_OWN_RIGHTS' });
+
+    const takeover = await call(api, 'POST', `/admin/users/${superAdmin.id}/password`, {
+      token: actor.token,
+      body: { version: 1, password: 'Une autre phrase de passe 2027' },
+    });
+    expect(takeover.status).toBe(403);
+    expect(takeover.body).toMatchObject({ code: 'GRANT_EXCEEDS_OWN_RIGHTS' });
+  });
+
+  it('(1) un auteur d’agence ne voit que ses comptes et ne donne pas un périmètre plus large', async () => {
+    const actor = await actorWith(
+      { access: 'APPROVE', 'ops.dock': 'WRITE' },
+      { branchIds: [branchA] },
+    );
+    const weaker = await customRole({ 'ops.dock': 'READ' });
+    const other = await createUser(api, { roles: ['MAGASINIER'], scope: { branchIds: [branchB] } });
+    const mine = await createUser(api, { roles: [weaker.code], scope: { branchIds: [branchA] } });
+
+    expect(
+      (await call(api, 'GET', `/admin/users/${other.id}`, { token: actor.token })).status,
+    ).toBe(404);
+    const list = await call<{ items: AdminUser[] }>(api, 'GET', '/admin/users', {
+      token: actor.token,
+    });
+    const ids = list.body.items.map((u) => u.id);
+    expect(ids).toContain(mine.id);
+    expect(ids).not.toContain(other.id);
+
+    const widen = await call(api, 'PUT', `/admin/users/${mine.id}/scopes`, {
+      token: actor.token,
+      body: { version: 1, scopes: [{ scopeType: 'GLOBAL' }] },
+    });
+    expect(widen.status).toBe(403);
+    expect(widen.body).toMatchObject({ code: 'SCOPE_EXCEEDS_OWN_SCOPE' });
+  });
+
+  it('(3) il reste toujours un Super Admin actif à périmètre global', async () => {
+    // Auteur qui a tous les droits sans être Super Admin : la cible est le seul Super Admin
+    await api.prisma.userRole.deleteMany({ where: { userId: superAdmin.id } });
+    const all = Object.fromEntries(
+      (
+        await api.prisma.rolePermission.findMany({
+          where: { role: { code: 'SUPER_ADMIN' } },
+        })
+      ).map((p) => [p.featureKey, p.level]),
+    );
+    const actor = await actorWith(all, { global: true });
+    const target = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+
+    const disable = await call(api, 'POST', `/admin/users/${target.id}/disable`, {
+      token: actor.token,
+      body: { version: 1 },
+    });
+    expect(disable.status).toBe(409);
+    expect(disable.body).toMatchObject({ code: 'LAST_SUPER_ADMIN' });
+    const scopes = await call(api, 'PUT', `/admin/users/${target.id}/scopes`, {
+      token: actor.token,
+      body: { version: 1, scopes: [{ scopeType: 'BRANCH', scopeId: branchA }] },
+    });
+    expect(scopes.body).toMatchObject({ code: 'LAST_SUPER_ADMIN' });
+    const roles = await call(api, 'PUT', `/admin/users/${target.id}/roles`, {
+      token: actor.token,
+      body: { version: 1, roleIds: [await roleId('FINANCE')] },
+    });
+    expect(roles.body).toMatchObject({ code: 'LAST_SUPER_ADMIN' });
+    // Rien n'a changé (transaction annulée)
+    expect((await adminUser(target.id, actor.token)).status).toBe('ACTIVE');
+
+    await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    const allowed = await call(api, 'POST', `/admin/users/${target.id}/disable`, {
+      token: actor.token,
+      body: { version: 1 },
+    });
+    expect(allowed.status).toBe(200);
+  });
+
+  it('(4) désactiver la double authentification demande Validation', async () => {
+    const actor = await actorWith({ access: 'WRITE', 'ops.dock': 'WRITE' }, { global: true });
+    // Cible aux droits inférieurs à ceux de l'auteur (garde-fou 1)
+    const weaker = await customRole({ 'ops.dock': 'READ' });
+    const target = await createUser(api, { roles: [weaker.code], scope: { branchIds: [branchA] } });
+    const refused = await call(api, 'PUT', `/admin/users/${target.id}/mfa-policy`, {
+      token: actor.token,
+      body: { version: 1, mfaPolicy: 'DISABLED' },
+    });
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({ code: 'MFA_DISABLE_REQUIRES_APPROVAL' });
+
+    const enabled = await call<AdminUser>(api, 'PUT', `/admin/users/${target.id}/mfa-policy`, {
+      token: actor.token,
+      body: { version: 1, mfaPolicy: 'ENABLED' },
+    });
+    expect(enabled.body).toMatchObject({ mfaPolicy: 'ENABLED', mfaRequired: true });
+
+    const approved = await call<AdminUser>(api, 'PUT', `/admin/users/${target.id}/mfa-policy`, {
+      token: superAdmin.token,
+      body: { version: enabled.body.version, mfaPolicy: 'DISABLED' },
+    });
+    expect(approved.body).toMatchObject({ mfaPolicy: 'DISABLED', mfaRequired: false });
+  });
+});
+
+describe('décision n° 50 : rôles', () => {
+  it('crée un rôle personnalisé, l’attribue, change ses droits : le titulaire suit', async () => {
+    const created = await call<{ id: string; version: number; isSystem: boolean }>(
+      api,
+      'POST',
+      '/admin/roles',
+      {
+        token: superAdmin.token,
+        body: { name: 'Contrôle quai', audience: 'STAFF', permissions: { 'ops.dock': 'READ' } },
+      },
+    );
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body.isSystem).toBe(false);
+
+    const holder = await createViaApi({ roleIds: [created.body.id] });
+    const oldToken = await tokenFor(holder.body.id);
+
+    const updated = await call(api, 'PATCH', `/admin/roles/${created.body.id}`, {
+      token: superAdmin.token,
+      body: {
+        version: created.body.version,
+        permissions: { 'ops.dock': 'HIDDEN', 'ops.sorting': 'WRITE' },
+      },
+    });
+    expect(updated.status, JSON.stringify(updated.body)).toBe(200);
+    expect(updated.body).toMatchObject({ permissions: { 'ops.sorting': 'WRITE' }, holders: 1 });
+    expect((updated.body.permissions as Record<string, string>)['ops.dock']).toBeUndefined();
+
+    expect((await call(api, 'GET', '/me', { token: oldToken })).status).toBe(401);
+    const me = await call<{ permissions: Record<string, string> }>(api, 'GET', '/me', {
+      token: await tokenFor(holder.body.id),
+    });
+    expect(me.body.permissions).toEqual({ 'ops.sorting': 'WRITE' });
+
+    const inUse = await call(api, 'DELETE', `/admin/roles/${created.body.id}?version=2`, {
+      token: superAdmin.token,
+    });
+    expect(inUse.body).toMatchObject({ code: 'ROLE_IN_USE' });
+  });
+
+  it('refuse un nom pris, une fonction hors catalogue, de toucher aux droits du Super Admin', async () => {
+    const taken = await call(api, 'POST', '/admin/roles', {
+      token: superAdmin.token,
+      body: { name: 'chef dépôt', audience: 'STAFF' },
+    });
+    expect(taken.body).toMatchObject({ code: 'ROLE_NAME_TAKEN' });
+
+    const unknown = await call(api, 'POST', '/admin/roles', {
+      token: superAdmin.token,
+      body: { name: 'Inventé', audience: 'STAFF', permissions: { 'ops.inventee': 'READ' } },
+    });
+    expect(unknown.status).toBe(422);
+    expect(unknown.body).toMatchObject({ code: 'UNKNOWN_FEATURE' });
+
+    const superAdminRole = await api.prisma.role.findUniqueOrThrow({
+      where: { code: 'SUPER_ADMIN' },
+    });
+    const locked = await call(api, 'PATCH', `/admin/roles/${superAdminRole.id}`, {
+      token: superAdmin.token,
+      body: { version: superAdminRole.version, permissions: { finance: 'READ' } },
+    });
+    expect(locked.body).toMatchObject({ code: 'ROLE_LOCKED' });
+  });
+
+  it('un rôle livré n’est jamais supprimé ; un rôle sans titulaire l’est', async () => {
+    const system = await api.prisma.role.findUniqueOrThrow({ where: { code: 'MAGASINIER' } });
+    const refused = await call(
+      api,
+      'DELETE',
+      `/admin/roles/${system.id}?version=${system.version}`,
+      {
+        token: superAdmin.token,
+      },
+    );
+    expect(refused.body).toMatchObject({ code: 'ROLE_SYSTEM' });
+
+    const custom = await customRole({ 'ops.dock': 'READ' });
+    const deleted = await call(api, 'DELETE', `/admin/roles/${custom.id}?version=1`, {
+      token: superAdmin.token,
+    });
+    expect(deleted.status).toBe(204);
+    expect(await api.prisma.role.findUnique({ where: { id: custom.id } })).toBeNull();
+    expect(
+      await api.prisma.auditLog.count({
+        where: { action: 'identity.role.deleted', targetId: custom.id },
+      }),
+    ).toBe(1);
+  });
+
+  it('les droits d’un rôle livré changés par l’administration survivent au seed', async () => {
+    const role = await api.prisma.role.findUniqueOrThrow({ where: { code: 'MAGASINIER' } });
+    const response = await call(api, 'PATCH', `/admin/roles/${role.id}`, {
+      token: superAdmin.token,
+      body: {
+        version: role.version,
+        name: 'Agent de quai',
+        permissions: { 'ops.dock': 'HIDDEN', 'ops.tools': 'READ' },
+      },
+    });
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+
+    await seedReference(api.prisma);
+
+    const after = await api.prisma.role.findUniqueOrThrow({
+      where: { code: 'MAGASINIER' },
+      include: { permissions: true },
+    });
+    const levels = Object.fromEntries(after.permissions.map((p) => [p.featureKey, p.level]));
+    expect(after.name).toBe('Agent de quai');
+    expect(levels['ops.dock']).toBe('HIDDEN');
+    expect(levels['ops.tools']).toBe('READ');
+  });
+
+  it('catalogue des fonctions et liste des rôles du personnel et des livreurs', async () => {
+    const catalogue = await call<{ levels: string[]; features: { key: string }[] }>(
+      api,
+      'GET',
+      '/admin/permissions',
+      { token: superAdmin.token },
+    );
+    expect(catalogue.body.levels).toEqual(['HIDDEN', 'READ', 'WRITE', 'APPROVE']);
+    expect(catalogue.body.features.map((f) => f.key)).toContain('access');
+
+    const roles = await call<{ code: string | null; audience: string }[]>(
+      api,
+      'GET',
+      '/admin/roles',
+      {
+        token: superAdmin.token,
+      },
+    );
+    const codes = roles.body.map((r) => r.code);
+    expect(codes).toEqual(expect.arrayContaining(['SUPER_ADMIN', 'LIVREUR']));
+    expect(codes).not.toContain('PRO_GERANT');
+  });
+});

@@ -91,6 +91,8 @@ Seule la matrice Ops est transcrite : les rôles hors Opérations et Super Admin
 
 Autre compte : `pnpm --filter @droppex/api user:create --email … --name … --role <CODE> --scope GLOBAL|BRANCH [--branch SOUSSE] [--mfa role|on|off]` (mot de passe saisi sur l'entrée standard). Double authentification : selon le rôle par défaut, ou activée / désactivée pour ce compte (décision n° 49).
 
+Ensuite, comptes, rôles et droits se gèrent par l'API `/api/v1/admin` (décision n° 50, fonction `access`) : voir `/docs` et [apps/api/src/modules/identity/CLAUDE.md](apps/api/src/modules/identity/CLAUDE.md).
+
 ## Connexion à l'API
 
 ```bash

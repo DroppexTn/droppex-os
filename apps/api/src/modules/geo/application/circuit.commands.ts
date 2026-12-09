@@ -11,11 +11,8 @@ import type {
   UpdateCircuitBody,
 } from '../api/geo.schemas.js';
 import { normalizeWeekdays } from '../domain/geo.js';
-import {
-  GeoRepository,
-  isUniqueViolation,
-  toCircuitDto,
-} from '../infrastructure/geo.repository.js';
+import { isUniqueViolation } from '../../../core/database/prisma-errors.js';
+import { GeoRepository, toCircuitDto } from '../infrastructure/geo.repository.js';
 import { GeoCache } from './geo-cache.js';
 
 const codeTaken = () =>

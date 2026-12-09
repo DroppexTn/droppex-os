@@ -10,6 +10,8 @@ import { MAIL_TRANSPORT, type MailMessage } from '../src/core/mail/mail-sender.j
 import { setupRealtime } from '../src/core/realtime/setup-realtime.js';
 import { RedisService } from '../src/core/redis/redis.service.js';
 import { SettingsService } from '../src/core/settings/settings.service.js';
+import { FEATURE_KEYS } from '../src/modules/identity/public/permissions.js';
+import { SYSTEM_ROLES } from '../src/modules/identity/public/system-roles.js';
 
 export const PASSWORD = 'Une phrase de passe solide 2026';
 
@@ -80,6 +82,8 @@ export async function resetData(api: TestApi): Promise<void> {
     'TRUNCATE identity.sessions, identity.user_scopes, identity.user_roles, identity.users, ' +
       'platform.audit_log, platform.settings',
   );
+  // Rôles personnalisés créés par les tests (décision n° 50) ; les rôles livrés restent
+  await api.prisma.$executeRawUnsafe('DELETE FROM identity.roles WHERE is_system = false');
   // Pas de TRUNCATE CASCADE ici : il viderait aussi les délégations, qui pointent vers circuits et agences
   await api.prisma.$executeRawUnsafe(
     'UPDATE geo.delegations SET branch_id = NULL, default_circuit_id = NULL, version = 1',
@@ -118,7 +122,7 @@ export interface TestUserOptions {
   mfaPolicy?: 'ROLE' | 'ENABLED' | 'DISABLED';
 }
 
-/** Crée un compte directement en base (l'administration des accès attend AV-39). */
+/** Crée un compte directement en base (plus rapide que `POST /admin/users`, testé à part). */
 export async function createUser(
   api: TestApi,
   options: TestUserOptions,
@@ -197,4 +201,25 @@ export async function login(api: TestApi, email: string): Promise<string> {
   });
   if (response.status !== 200) throw new Error(`connexion refusée : ${response.status}`);
   return response.body.accessToken;
+}
+
+/**
+ * Remet les rôles livrés comme le seed les crée (nom, double authentification, droits) : un test qui
+ * les modifie par `/admin/roles` ne doit pas changer la matrice des autres fichiers (décision n° 50).
+ */
+export async function restoreSystemRoles(api: TestApi): Promise<void> {
+  for (const role of SYSTEM_ROLES) {
+    const saved = await api.prisma.role.update({
+      where: { code: role.code },
+      data: { name: role.name, mfaRequired: role.mfaRequired },
+    });
+    await api.prisma.rolePermission.deleteMany({ where: { roleId: saved.id } });
+    await api.prisma.rolePermission.createMany({
+      data: FEATURE_KEYS.map((featureKey) => ({
+        roleId: saved.id,
+        featureKey,
+        level: role.permissions[featureKey] ?? 'HIDDEN',
+      })),
+    });
+  }
 }

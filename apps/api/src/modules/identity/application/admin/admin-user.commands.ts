@@ -1,0 +1,373 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { AuditService } from '../../../../core/audit/audit.service.js';
+import type { Principal } from '../../../../core/auth/principal.js';
+import { CLOCK, type Clock } from '../../../../core/clock/clock.js';
+import { isUniqueViolation } from '../../../../core/database/prisma-errors.js';
+import { Transactional } from '../../../../core/database/transactions.js';
+import type {
+  AdminUserDto,
+  CreateUserBody,
+  ResetPasswordBody,
+  SetMfaPolicyBody,
+  SetUserRolesBody,
+  SetUserScopesBody,
+  UpdateUserBody,
+} from '../../api/admin.schemas.js';
+import { canDisableMfa } from '../../domain/access-guards.js';
+import { isMfaRequired } from '../../domain/mfa-policy.js';
+import {
+  AccessAdminRepository,
+  type AdminUserRow,
+} from '../../infrastructure/access-admin.repository.js';
+import { IdentityRepository } from '../../infrastructure/identity.repository.js';
+import { PasswordHasher } from '../../infrastructure/password-hasher.js';
+import { AccessErrors } from './access-errors.js';
+import { AccessAdminSupport, isActiveSuperAdmin, toAdminUserDto } from './access-admin.support.js';
+
+const roleRefs = (user: AdminUserRow) =>
+  user.roles.map((ur) => ({ id: ur.role.id, code: ur.role.code }));
+const scopeRefs = (user: AdminUserRow) =>
+  user.scopes.map((s) => ({ scopeType: s.scopeType, scopeId: s.scopeId }));
+const mfaOf = (user: AdminUserRow) => ({
+  mfa: user.mfaPolicy,
+  mfaRequired: isMfaRequired(
+    user.mfaPolicy,
+    user.roles.some((ur) => ur.role.mfaRequired),
+  ),
+});
+
+/**
+ * Comptes du personnel et des livreurs (décision n° 50, DAT §8, §10) : création, profil, rôles,
+ * périmètres, double authentification, mot de passe, statut, sessions. Une action = une transaction ;
+ * cache des droits invalidé et jetons coupés après le commit.
+ */
+@Injectable()
+export class AdminUserCommands {
+  constructor(
+    @Inject(AccessAdminRepository) private readonly repository: AccessAdminRepository,
+    @Inject(IdentityRepository) private readonly identity: IdentityRepository,
+    @Inject(AccessAdminSupport) private readonly support: AccessAdminSupport,
+    @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
+    @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  async create(actor: Principal, body: CreateUserBody): Promise<AdminUserDto> {
+    if (body.mfaPolicy === 'DISABLED' && !canDisableMfa(actor.permissions))
+      throw AccessErrors.mfaDisableNeedsApproval();
+    const email = body.email ?? null;
+    const phone = body.phone ?? null;
+    await this.support.checkPassword(body.password, [email, phone]);
+    const passwordHash = await this.hasher.hash(body.password);
+    return this.createInTransaction(actor, body, { email, phone, passwordHash });
+  }
+
+  @Transactional()
+  private async createInTransaction(
+    actor: Principal,
+    body: CreateUserBody,
+    {
+      email,
+      phone,
+      passwordHash,
+    }: { email: string | null; phone: string | null; passwordHash: string },
+  ): Promise<AdminUserDto> {
+    const roles = await this.support.rolesToGrant(actor, body.audience, body.roleIds);
+    const scopes = await this.support.scopesToGrant(actor, body.scopes);
+    this.support.assertMfaReachable(email, body.mfaPolicy, roles);
+    if (await this.repository.identifierTaken({ email, phone }))
+      throw AccessErrors.identifierTaken();
+    const user = await this.repository
+      .createUser({
+        audience: body.audience,
+        email,
+        phone,
+        displayName: body.displayName,
+        passwordHash,
+        locale: body.locale,
+        mfaPolicy: body.mfaPolicy,
+        createdBy: actor.userId,
+        roleIds: roles.map((r) => r.id),
+        scopes,
+      })
+      .catch((error: unknown) => {
+        throw isUniqueViolation(error) ? AccessErrors.identifierTaken() : error;
+      });
+    // Ni adresse, ni téléphone, ni mot de passe dans l'audit (DAT §11)
+    await this.audit.record({
+      action: 'identity.user.created',
+      targetType: 'user',
+      targetId: user.id,
+      after: {
+        audience: user.audience,
+        roles: roleRefs(user),
+        scopes: scopeRefs(user),
+        ...mfaOf(user),
+        hasEmail: email !== null,
+        hasPhone: phone !== null,
+      },
+    });
+    return toAdminUserDto(user);
+  }
+
+  @Transactional()
+  async update(actor: Principal, userId: string, body: UpdateUserBody): Promise<AdminUserDto> {
+    const user = await this.support.manageableUser(actor, userId);
+    const email = body.email === undefined ? user.email : body.email;
+    const phone = body.phone === undefined ? user.phone : body.phone;
+    if (!email && !phone) throw AccessErrors.identifierRequired();
+    this.support.assertMfaReachable(
+      email,
+      user.mfaPolicy,
+      user.roles.map((ur) => ur.role),
+    );
+    if (await this.repository.identifierTaken({ email, phone }, userId))
+      throw AccessErrors.identifierTaken();
+    const changes = {
+      ...(body.displayName !== undefined ? { displayName: body.displayName } : {}),
+      ...(body.email !== undefined ? { email: body.email } : {}),
+      ...(body.phone !== undefined ? { phone: body.phone } : {}),
+      ...(body.locale !== undefined ? { locale: body.locale } : {}),
+    };
+    await this.repository.updateUser(userId, body.version, changes).catch((error: unknown) => {
+      throw isUniqueViolation(error) ? AccessErrors.identifierTaken() : error;
+    });
+    await this.audit.record({
+      action: 'identity.user.updated',
+      targetType: 'user',
+      targetId: userId,
+      before: { hasEmail: user.email !== null, hasPhone: user.phone !== null },
+      after: {
+        fields: Object.keys(changes).sort(),
+        hasEmail: email !== null,
+        hasPhone: phone !== null,
+      },
+    });
+    return this.reload(userId);
+  }
+
+  async setRoles(actor: Principal, userId: string, body: SetUserRolesBody): Promise<AdminUserDto> {
+    const user = await this.setRolesInTransaction(actor, userId, body);
+    await this.support.afterCommit([userId]);
+    return user;
+  }
+
+  @Transactional()
+  private async setRolesInTransaction(
+    actor: Principal,
+    userId: string,
+    body: SetUserRolesBody,
+  ): Promise<AdminUserDto> {
+    const user = await this.support.manageableUser(actor, userId);
+    const roles = await this.support.rolesToGrant(
+      actor,
+      user.audience as 'STAFF' | 'DRIVER',
+      body.roleIds,
+    );
+    this.support.assertMfaReachable(user.email, user.mfaPolicy, roles);
+    await this.repository.updateUser(userId, body.version, {}, { cutRights: true });
+    await this.repository.replaceRoles(
+      userId,
+      roles.map((r) => r.id),
+    );
+    if (isActiveSuperAdmin(user)) await this.support.assertSuperAdminKept();
+    const updated = await this.reload(userId);
+    await this.audit.record({
+      action: 'identity.user.roles_changed',
+      targetType: 'user',
+      targetId: userId,
+      before: { roles: roleRefs(user) },
+      after: { roles: updated.roles.map((r) => ({ id: r.id, code: r.code })) },
+    });
+    return updated;
+  }
+
+  async setScopes(
+    actor: Principal,
+    userId: string,
+    body: SetUserScopesBody,
+  ): Promise<AdminUserDto> {
+    const user = await this.setScopesInTransaction(actor, userId, body);
+    await this.support.afterCommit([userId]);
+    return user;
+  }
+
+  @Transactional()
+  private async setScopesInTransaction(
+    actor: Principal,
+    userId: string,
+    body: SetUserScopesBody,
+  ): Promise<AdminUserDto> {
+    const user = await this.support.manageableUser(actor, userId);
+    const scopes = await this.support.scopesToGrant(actor, body.scopes);
+    await this.repository.updateUser(userId, body.version, {}, { cutRights: true });
+    await this.repository.replaceScopes(userId, scopes);
+    if (isActiveSuperAdmin(user)) await this.support.assertSuperAdminKept();
+    await this.audit.record({
+      action: 'identity.user.scopes_changed',
+      targetType: 'user',
+      targetId: userId,
+      before: { scopes: scopeRefs(user) },
+      after: { scopes: scopes.map((s) => ({ scopeType: s.scopeType, scopeId: s.scopeId })) },
+    });
+    return this.reload(userId);
+  }
+
+  /**
+   * Décision n° 49 et 50 : réglage de la double authentification ; DISABLED demande Validation. Quand
+   * elle devient exigée, les sessions sont coupées : la prochaine connexion demande le code.
+   */
+  async setMfaPolicy(
+    actor: Principal,
+    userId: string,
+    body: SetMfaPolicyBody,
+  ): Promise<AdminUserDto> {
+    if (body.mfaPolicy === 'DISABLED' && !canDisableMfa(actor.permissions))
+      throw AccessErrors.mfaDisableNeedsApproval();
+    const { user, families } = await this.setMfaPolicyInTransaction(actor, userId, body);
+    await this.support.afterCommit([userId], families);
+    return user;
+  }
+
+  @Transactional()
+  private async setMfaPolicyInTransaction(
+    actor: Principal,
+    userId: string,
+    body: SetMfaPolicyBody,
+  ): Promise<{ user: AdminUserDto; families: string[] }> {
+    const user = await this.support.manageableUser(actor, userId);
+    const roles = user.roles.map((ur) => ur.role);
+    this.support.assertMfaReachable(user.email, body.mfaPolicy, roles);
+    const before = mfaOf(user);
+    await this.repository.updateUser(
+      userId,
+      body.version,
+      { mfaPolicy: body.mfaPolicy },
+      { cutRights: true },
+    );
+    const updated = await this.reload(userId);
+    const families =
+      !before.mfaRequired && updated.mfaRequired ? await this.revokeSessions(userId) : [];
+    await this.audit.record({
+      action: 'identity.user.mfa_policy_changed',
+      targetType: 'user',
+      targetId: userId,
+      before,
+      after: { mfa: updated.mfaPolicy, mfaRequired: updated.mfaRequired },
+    });
+    return { user: updated, families };
+  }
+
+  /** Nouveau mot de passe donné par l'administrateur (politique appliquée) ; sessions coupées. */
+  async resetPassword(
+    actor: Principal,
+    userId: string,
+    body: ResetPasswordBody,
+  ): Promise<AdminUserDto> {
+    const passwordHash = await this.hasher.hash(body.password);
+    const { user, families } = await this.resetPasswordInTransaction(
+      actor,
+      userId,
+      body,
+      passwordHash,
+    );
+    await this.support.afterCommit([userId], families);
+    return user;
+  }
+
+  @Transactional()
+  private async resetPasswordInTransaction(
+    actor: Principal,
+    userId: string,
+    body: ResetPasswordBody,
+    passwordHash: string,
+  ): Promise<{ user: AdminUserDto; families: string[] }> {
+    const user = await this.support.manageableUser(actor, userId);
+    await this.support.checkPassword(body.password, [user.email, user.phone]);
+    await this.repository.updateUser(
+      userId,
+      body.version,
+      { passwordHash, passwordChangedAt: this.clock.now() },
+      { cutRights: true },
+    );
+    const families = await this.revokeSessions(userId);
+    // Jamais le mot de passe ni son empreinte dans l'audit (DAT §11)
+    await this.audit.record({
+      action: 'identity.user.password_reset',
+      targetType: 'user',
+      targetId: userId,
+    });
+    return { user: await this.reload(userId), families };
+  }
+
+  /** Coupe le compte et toutes ses sessions (DAT §10). */
+  async disable(actor: Principal, userId: string, version: number): Promise<AdminUserDto> {
+    const { user, families } = await this.setStatusInTransaction(
+      actor,
+      userId,
+      version,
+      'DISABLED',
+    );
+    await this.support.afterCommit([userId], families);
+    return user;
+  }
+
+  async enable(actor: Principal, userId: string, version: number): Promise<AdminUserDto> {
+    const { user } = await this.setStatusInTransaction(actor, userId, version, 'ACTIVE');
+    await this.support.afterCommit([userId]);
+    return user;
+  }
+
+  @Transactional()
+  private async setStatusInTransaction(
+    actor: Principal,
+    userId: string,
+    version: number,
+    status: 'ACTIVE' | 'DISABLED',
+  ): Promise<{ user: AdminUserDto; families: string[] }> {
+    const user = await this.support.manageableUser(actor, userId);
+    await this.repository.updateUser(userId, version, { status }, { cutRights: true });
+    const families = status === 'DISABLED' ? await this.revokeSessions(userId) : [];
+    if (status === 'DISABLED' && isActiveSuperAdmin(user))
+      await this.support.assertSuperAdminKept();
+    await this.audit.record({
+      action: status === 'DISABLED' ? 'identity.user.disabled' : 'identity.user.enabled',
+      targetType: 'user',
+      targetId: userId,
+      before: { status: user.status },
+      after: { status },
+    });
+    return { user: await this.reload(userId), families };
+  }
+
+  /** Déconnecte le compte de tous ses appareils, sans changer ses droits. */
+  async revokeAllSessions(actor: Principal, userId: string): Promise<void> {
+    const families = await this.revokeAllInTransaction(actor, userId);
+    await this.support.afterCommit([userId], families);
+  }
+
+  @Transactional()
+  private async revokeAllInTransaction(actor: Principal, userId: string): Promise<string[]> {
+    await this.support.manageableUser(actor, userId);
+    const families = await this.revokeSessions(userId);
+    await this.audit.record({
+      action: 'identity.user.sessions_revoked',
+      targetType: 'user',
+      targetId: userId,
+      after: { sessions: families.length },
+    });
+    return families;
+  }
+
+  /** Révoque les jetons de renouvellement ; les familles servent à refuser aussi les jetons d'accès. */
+  private async revokeSessions(userId: string): Promise<string[]> {
+    const families = await this.identity.activeFamilies(userId);
+    await this.identity.revokeAllSessions(userId, this.clock.now());
+    return families;
+  }
+
+  private async reload(userId: string): Promise<AdminUserDto> {
+    const user = await this.repository.findUser(userId);
+    return toAdminUserDto(user!);
+  }
+}

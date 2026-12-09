@@ -1,6 +1,13 @@
 import { Module } from '@nestjs/common';
 import { PRINCIPAL_RESOLVER } from '../../core/auth/principal.js';
+import { GeoModule } from '../geo/public/geo-public.module.js';
+import { AdminRolesController } from './api/admin-roles.controller.js';
+import { AdminUsersController } from './api/admin-users.controller.js';
 import { AuthController } from './api/auth.controller.js';
+import { AccessAdminSupport } from './application/admin/access-admin.support.js';
+import { AdminRoleCommands } from './application/admin/admin-role.commands.js';
+import { AdminUserCommands } from './application/admin/admin-user.commands.js';
+import { AdminQueries } from './application/admin/admin.queries.js';
 import { LoginCommand } from './application/login.command.js';
 import { LoginThrottle } from './application/login-throttle.js';
 import { ChangePasswordCommand } from './application/change-password.command.js';
@@ -14,6 +21,7 @@ import { PrincipalResolverService } from './application/principal-resolver.servi
 import { IdentityRealtimeAuthenticator } from './application/realtime-authenticator.service.js';
 import { SessionCommand } from './application/session.command.js';
 import { SessionIssuer } from './application/session-issuer.js';
+import { AccessAdminRepository } from './infrastructure/access-admin.repository.js';
 import { IdentityRepository } from './infrastructure/identity.repository.js';
 import { PasswordHasher } from './infrastructure/password-hasher.js';
 import { IdentityFacade } from './public/identity.facade.js';
@@ -23,7 +31,9 @@ import { IdentityFacade } from './public/identity.facade.js';
  * `PRINCIPAL_RESOLVER` (garde HTTP) et l'authentificateur temps réel.
  */
 @Module({
-  controllers: [AuthController],
+  // Agences des périmètres vérifiées par la façade de `geo` (couche basse, sans dépendance en retour)
+  imports: [GeoModule],
+  controllers: [AuthController, AdminUsersController, AdminRolesController],
   providers: [
     IdentityRepository,
     PasswordHasher,
@@ -43,6 +53,12 @@ import { IdentityFacade } from './public/identity.facade.js';
     UpdateLocaleCommand,
     ChangePasswordCommand,
     IdentityFacade,
+    // Administration des accès (décision n° 50)
+    AccessAdminRepository,
+    AccessAdminSupport,
+    AdminQueries,
+    AdminUserCommands,
+    AdminRoleCommands,
   ],
   exports: [PRINCIPAL_RESOLVER, IdentityRealtimeAuthenticator, IdentityFacade, PasswordHasher],
 })
