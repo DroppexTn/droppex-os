@@ -73,7 +73,7 @@ export class AdminRolesController {
   @Permission('access', 'APPROVE')
   @ApiOperation({
     summary:
-      'Nom, double authentification et droits d’un rôle (livré ou personnalisé ; droits du Super Admin verrouillés)',
+      'Nom, 2FA et droits d’un rôle (livré ou personnalisé ; droits du Super Admin verrouillés)',
   })
   @ApiOkResponse({ schema: zodToOpenApi(RoleSchema) })
   update(

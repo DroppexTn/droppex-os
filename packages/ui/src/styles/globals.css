@@ -3,8 +3,8 @@
  *
  * Source : guide UI/UX (docs/ui-ux/README.md §3 et §4) et décisions 6 à 9 de
  * docs/open-questions.md : orange de marque #EA580C partout (décision n° 54) :
- * bouton principal #EA580C, texte blanc en clair (3,56:1), texte sombre en
- * sombre (5,36:1) ; survol brand-700 #C2410C ; polices Inter et JetBrains
+ * bouton principal #EA580C, texte blanc en clair comme en sombre (3,56:1) ;
+ * survol brand-700 #C2410C, appui brand-800 dans les deux modes ; polices Inter et JetBrains
  * Mono auto-hébergées. Les composants n'utilisent que ces variables, jamais de
  * couleur en dur : changer la charte = modifier ce fichier seulement.
  */
@@ -102,10 +102,10 @@
   --card-foreground: #f1f5f9;
   --popover: #151c2a;
   --popover-foreground: #f1f5f9;
-  --primary: #ea580c; /* orange officiel + texte sombre : 5,36:1 */
-  --primary-foreground: #0b0f17;
-  --primary-hover: #fb923c; /* brand-400 : s'éclaircit au survol (8,47:1) */
-  --primary-active: #fdba74; /* brand-300 */
+  --primary: #ea580c; /* orange officiel, texte blanc comme en clair : 3,56:1 */
+  --primary-foreground: #ffffff;
+  --primary-hover: #c2410c; /* brand-700 : fonce au survol, le texte blanc reste lisible (5,18:1) */
+  --primary-active: #9a3412; /* brand-800 */
   --secondary: #1e293b;
   --secondary-foreground: #f1f5f9;
   --muted: #1e293b;

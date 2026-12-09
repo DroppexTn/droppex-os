@@ -114,7 +114,7 @@ export class AdminUsersController {
   @Put(':id/mfa-policy')
   @Permission('access', 'WRITE')
   @ApiOperation({
-    summary: 'Double authentification : selon le rôle, activée, désactivée (Validation exigée)',
+    summary: '2FA : selon le rôle, activée, désactivée (Validation exigée)',
   })
   @ApiOkResponse({ schema: zodToOpenApi(AdminUserSchema) })
   setMfaPolicy(

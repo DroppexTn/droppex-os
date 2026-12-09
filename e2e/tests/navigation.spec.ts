@@ -122,7 +122,7 @@ test('guide UI/UX §5.1 : thème et langue depuis le pied du menu latéral (≥ 
 }, testInfo) => {
   test.skip(
     testInfo.project.name === 'mobile',
-    'sous 768 px, thème et langue sont dans le menu utilisateur',
+    'sous 768 px, la pilule est en bas du tiroir (test « menu utilisateur » plus bas)',
   );
   // Compte partagé entre les tailles : la langue n'est pas enregistrée sur son profil ici
   // (couvert par « Mon compte » et les tests unitaires).
@@ -185,11 +185,27 @@ test('cloche de notifications : panneau vide et état du temps réel, fermeture 
   await expect(page.getByText('Aucune notification')).toBeHidden();
 });
 
-test('thème sombre par le menu utilisateur', async ({ page }, testInfo) => {
+test('menu utilisateur : compte et déconnexion seulement, thème sombre par la pilule', async ({
+  page,
+}, testInfo) => {
   await signIn(page, ACCOUNTS.admin);
   await page.getByRole('button', { name: `Menu de ${ACCOUNTS.admin.name}` }).click();
-  await page.getByRole('menuitemradio', { name: 'Sombre' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Mon compte' })).toBeVisible();
+  await expect(page.getByRole('menuitemradio')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // Sous 768 px, la pilule langue et thème est en bas du tiroir
+  const narrow = isNarrow(page);
+  if (narrow) await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+  const container = narrow ? page.getByRole('dialog') : page.locator('#app-sidebar');
+  const toDark = container.getByRole('button', { name: 'Passer au thème sombre' });
+  if (narrow) await expect(toDark).toHaveCSS('height', '44px');
+  await toDark.click();
   await expect(page.locator('html')).toHaveClass(/dark/);
+  if (narrow) {
+    await container.getByRole('button', { name: 'Fermer' }).click();
+    await expect(container).toBeHidden();
+  }
   await navigate(page, 'Comptes');
   await expectScreen(page, 'Comptes');
   await capture(page, testInfo, '18-comptes-sombre');

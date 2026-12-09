@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { StatusPill } from './status-pill';
 
 /**
- * Double authentification effective et son origine (décision n° 49) : imposée par le rôle,
- * activée ou désactivée pour le compte.
+ * 2FA effective et son origine (décision n° 49). La politique par défaut (selon les rôles)
+ * n'est pas rappelée : seule une exception posée sur le compte (forcée ou désactivée) l'est.
  */
 export function MfaStatus({ required, policy }: { required: boolean; policy: MfaPolicy }) {
   const { t } = useTranslation('access');
@@ -17,7 +17,9 @@ export function MfaStatus({ required, policy }: { required: boolean; policy: Mfa
       >
         {required ? t('mfa.on') : t('mfa.off')}
       </StatusPill>
-      <span className="text-xs text-muted-foreground">{t(`mfa.policySource.${policy}`)}</span>
+      {policy !== 'ROLE' && (
+        <span className="text-xs text-muted-foreground">{t(`mfa.policySource.${policy}`)}</span>
+      )}
     </span>
   );
 }

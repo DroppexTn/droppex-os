@@ -70,11 +70,11 @@
     "aboveOwnLevel": "Above your own level: you cannot grant it"
   },
   "mfa": {
-    "title": "Two-step verification",
+    "title": "2FA",
     "description": "A code is sent by email at each sign-in.",
     "on": "On",
     "off": "Off",
-    "policyLabel": "Two-step verification policy",
+    "policyLabel": "2FA policy",
     "policies": {
       "ROLE": {
         "label": "Follow roles",
@@ -96,7 +96,7 @@
     },
     "disableLocked": "Requires Approve level",
     "disableWarning": {
-      "title": "A role of this account requires two-step verification",
+      "title": "A role of this account requires 2FA",
       "description": "This account will no longer receive a code at sign-in. Keep this for justified cases."
     }
   },
@@ -147,13 +147,13 @@
       "name": "Name",
       "kind": "Type",
       "audience": "Accounts",
-      "mfa": "Two-step verification",
+      "mfa": "2FA",
       "rights": "Permissions",
       "holders": "Holders"
     },
     "mfaRequired": "Required",
     "mfaOptional": "Optional",
-    "mfaRequiredShort": "Two-step verification required",
+    "mfaRequiredShort": "2FA required",
     "holdersLink_one": "See the account holding role {{name}}",
     "holdersLink_other": "See the {{count}} accounts holding role {{name}}",
     "summary_one": "Permissions granted: {{rights}} · {{count}} holder",
@@ -169,7 +169,7 @@
     "backToList": "Back to roles",
     "superAdmin": {
       "title": "Super Admin role",
-      "description": "Its permissions are complete and cannot be changed. The name and two-step verification can still be edited.",
+      "description": "Its permissions are complete and cannot be changed. The name and 2FA can still be edited.",
       "short": "Complete permissions, not editable."
     },
     "beyondMe": {
@@ -193,7 +193,7 @@
       "description": "Role “{{name}}” will be permanently deleted."
     },
     "mfaConfirm": {
-      "title": "Require two-step verification?",
+      "title": "Require 2FA?",
       "description_one": "The holder of role “{{name}}” will be signed out and will enter a code at the next sign-in.",
       "description_other": "The {{count}} holders of role “{{name}}” will be signed out and will enter a code at their next sign-in."
     },
@@ -208,7 +208,7 @@
         "STAFF": "Head office, branches and depot stations",
         "DRIVER": "Driver app"
       },
-      "mfaRequired": "Require two-step verification",
+      "mfaRequired": "Require 2FA",
       "mfaRequiredHelp": "Holders receive a code by email at each sign-in.",
       "mfaEnableImpact_one": "{{count}} holder will be signed out",
       "mfaEnableImpact_other": "{{count}} holders will be signed out",
@@ -234,7 +234,7 @@
     "approveRequired": "Roles and scope: changes require the Approve level.",
     "rolesSaved": "Roles saved",
     "scopeSaved": "Scope saved",
-    "mfaSaved": "Two-step verification saved",
+    "mfaSaved": "2FA saved",
     "passwordReset": "Password of {{name}} reset",
     "effectiveRights": "Effective permissions",
     "effectiveRightsHelp": "The highest level of each feature across the account’s roles.",
@@ -243,7 +243,7 @@
       "audience": "Type",
       "roles": "Roles",
       "scope": "Scope",
-      "mfa": "Two-step verification",
+      "mfa": "2FA",
       "status": "Status",
       "lastLogin": "Last sign-in"
     },

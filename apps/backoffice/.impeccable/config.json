@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-09T15:08:22.665Z",
+        "reason": "project design system: Inter is the official Droppex UI font (root CLAUDE.md theme 'Inter / JetBrains Mono', packages/ui globals.css, UI/UX guide decisions 6-9)"
+      }
+    ]
+  }
+}

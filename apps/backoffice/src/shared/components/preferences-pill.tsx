@@ -22,7 +22,7 @@ type Side = 'top' | 'right' | 'bottom' | 'left';
 
 /** Bouton de 32 px d'une pilule : discret, fond `card` au survol et quand son menu est ouvert. */
 const PILL_BUTTON =
-  'h-8 rounded-lg text-muted-foreground hover:bg-card hover:text-foreground data-[state=open]:bg-card data-[state=open]:text-foreground';
+  'h-8 rounded-lg text-muted-foreground max-md:h-11 hover:bg-card hover:text-foreground data-[state=open]:bg-card data-[state=open]:text-foreground';
 
 /**
  * Cadre commun des pilules (bordure, fond doux, 4 px de marge intérieure) ; `vertical` les
@@ -127,7 +127,7 @@ export function PreferencesPill({
           <Button
             variant="ghost"
             size="icon"
-            className={cn(PILL_BUTTON, 'relative size-8 overflow-hidden')}
+            className={cn(PILL_BUTTON, 'relative size-8 overflow-hidden max-md:size-11')}
             aria-label={themeLabel}
             onClick={theme.toggle}
           >

@@ -28,14 +28,14 @@ export const AccessErrors = {
     new DomainError(
       'MFA_DISABLE_REQUIRES_APPROVAL',
       403,
-      'Désactiver la double authentification demande le niveau Validation',
+      'Désactiver la 2FA demande le niveau Validation',
     ),
   /** Décision n° 48 : le code de connexion part par e-mail */
   mfaEmailRequired: () =>
     new DomainError(
       'MFA_EMAIL_REQUIRED',
       422,
-      'Une adresse e-mail est obligatoire quand la double authentification s’applique',
+      'Une adresse e-mail est obligatoire quand la 2FA s’applique',
     ),
   roleLocked: () =>
     new DomainError('ROLE_LOCKED', 409, 'Les droits du Super Admin ne sont pas modifiables'),

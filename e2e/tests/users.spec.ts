@@ -63,12 +63,12 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await expectScreen(page, renamed);
   await capture(page, testInfo, '23-compte-acces');
 
-  // Sécurité : double authentification forcée, sessions, désactivation puis réactivation
+  // Sécurité : 2FA forcée, sessions, désactivation puis réactivation
   await page.getByRole('tab', { name: 'Sécurité' }).click();
   await expect(page).toHaveURL(/tab=security/);
   await page.getByRole('radio', { name: /^Toujours activée/ }).check();
   await page.getByRole('button', { name: 'Enregistrer' }).first().click();
-  await expectToast(page, 'Double authentification enregistrée');
+  await expectToast(page, '2FA enregistrée');
 
   await page.getByRole('textbox', { name: 'Nouveau mot de passe' }).fill(`${E2E_PASSWORD}x`);
   await page.getByRole('button', { name: 'Réinitialiser' }).click();

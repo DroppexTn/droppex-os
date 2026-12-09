@@ -23,7 +23,7 @@ export function Brand({ compact = false, className }: { compact?: boolean; class
       )}
     >
       {compact ? (
-        <DroppexMark title={null} className="size-8" />
+        <DroppexMark title={null} className="size-9" />
       ) : (
         <DroppexLogo title={null} className="h-6" />
       )}

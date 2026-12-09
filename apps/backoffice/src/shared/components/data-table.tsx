@@ -122,7 +122,7 @@ export function DataTable<T extends RowData>({
                   <TableHead
                     key={header.id}
                     scope="col"
-                    // Les en-têtes longs (« Double authentification ») passent à la ligne : le tableau
+                    // Les en-têtes longs passent à la ligne : le tableau
                     // tient dans son cadre dès 1024 px
                     className={cn('whitespace-normal', classOf(header.column.id))}
                   >

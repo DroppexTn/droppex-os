@@ -1,10 +1,11 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { routes } from '@/app/router';
 import { sessionState } from '@/shared/auth/session-store';
 import { API_URL } from '@/shared/config';
+import { changeLanguage } from '@/shared/i18n';
 import { makeMe } from '@/test/fixtures';
 import { renderRoutes } from '@/test/render';
 import { api, problem, server } from '@/test/server';
@@ -40,6 +41,31 @@ async function signIn(identifier: string, password: string) {
 }
 
 describe('Connexion au back-office (DAT §10, décision n° 48)', () => {
+  it('guide UI/UX §6.2 : pas d’erreur avant l’envoi, message qui suit la langue, effacé à la saisie', async () => {
+    const user = userEvent.setup();
+    renderRoutes(routes, { at: '/login' });
+    const identifier = await screen.findByLabelText(/^E-mail ou téléphone/);
+    expect(identifier).toHaveFocus();
+
+    // Quitter le champ (vers la pilule langue et thème) ne signale encore rien
+    await user.tab();
+    expect(screen.queryByText('Champ obligatoire')).not.toBeInTheDocument();
+    expect(identifier).toHaveAttribute('aria-invalid', 'false');
+
+    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(await screen.findAllByText('Champ obligatoire')).toHaveLength(2);
+
+    try {
+      await act(() => changeLanguage('en'));
+      expect(await screen.findAllByText('Required field')).toHaveLength(2);
+    } finally {
+      await act(() => changeLanguage('fr'));
+    }
+
+    await user.type(screen.getByLabelText(/^E-mail ou téléphone/), 'amira@droppex.com');
+    await waitFor(() => expect(screen.getAllByText('Champ obligatoire')).toHaveLength(1));
+  });
+
   it('identifiants refusés : message traduit depuis le code du serveur, mot de passe vidé', async () => {
     server.use(http.post(api('/auth/login'), () => problem(401, 'AUTH_INVALID_CREDENTIALS')));
     await signIn('amira@droppex.com', 'mauvais');

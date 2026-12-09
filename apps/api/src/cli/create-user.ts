@@ -4,7 +4,7 @@
 //   pnpm --filter @droppex/api user:create --email a@b.tn --name "Nom" --role SUPER_ADMIN --scope GLOBAL
 //   pnpm --filter @droppex/api user:create --email c@d.tn --name "Nom" --role CHEF_DEPOT --scope BRANCH --branch SOUSSE
 //
-// Double authentification (décision n° 49) : --mfa role (par défaut, selon le rôle), on ou off.
+// 2FA (décision n° 49) : --mfa role (par défaut, selon le rôle), on ou off.
 // Le choix on / off est gardé même si le rôle change ensuite.
 //
 // Le mot de passe est lu sur l'entrée standard (jamais en argument : il resterait dans l'historique).
@@ -46,14 +46,14 @@ const phone = values.phone ? normalizePhone(values.phone) : null;
 if (!email && !phone) fail('--email ou --phone obligatoire (téléphone tunisien à 8 chiffres)');
 const mfaPolicy = MFA_OPTIONS[values.mfa] ?? fail('--mfa : role, on ou off');
 const mfaRequired = isMfaRequired(mfaPolicy, role.mfaRequired);
-// Le code de la double authentification part par e-mail (décision n° 48)
+// Le code de la 2FA part par e-mail (décision n° 48)
 if (mfaRequired && !email)
   fail(
-    `--email obligatoire : double authentification ${mfaPolicy === 'ENABLED' ? 'activée' : `exigée par le rôle ${role.code}`} (code envoyé par e-mail)`,
+    `--email obligatoire : 2FA ${mfaPolicy === 'ENABLED' ? 'activée' : `exigée par le rôle ${role.code}`} (code envoyé par e-mail)`,
   );
 if (mfaPolicy === 'DISABLED' && role.mfaRequired)
   console.error(
-    `Attention : double authentification désactivée pour le rôle ${role.code}, qui l’exige par défaut. Choix tracé dans l’audit.`,
+    `Attention : 2FA désactivée pour le rôle ${role.code}, qui l’exige par défaut. Choix tracé dans l’audit.`,
   );
 const scope = values.scope ?? 'GLOBAL';
 if (scope !== 'GLOBAL' && scope !== 'BRANCH')
@@ -130,7 +130,7 @@ try {
     return created;
   });
   console.log(
-    `Compte créé (${user.id}), rôle ${role.code} : double authentification ${mfaRequired ? 'active (code envoyé par e-mail à chaque connexion)' : 'inactive'}${mfaPolicy === 'ROLE' ? ', selon le rôle' : ', choisie à la création'}`,
+    `Compte créé (${user.id}), rôle ${role.code} : 2FA ${mfaRequired ? 'active (code envoyé par e-mail à chaque connexion)' : 'inactive'}${mfaPolicy === 'ROLE' ? ', selon le rôle' : ', choisie à la création'}`,
   );
 } finally {
   await prisma.$disconnect();

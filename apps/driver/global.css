@@ -63,9 +63,9 @@
       --color-card-foreground: #f1f5f9;
       --color-popover: #151c2a;
       --color-popover-foreground: #f1f5f9;
-      --color-primary: #ea580c; /* orange officiel + texte sombre : 5,36:1 */
-      --color-primary-foreground: #0b0f17;
-      --color-primary-active: #fb923c; /* appui : le bouton s'éclaircit */
+      --color-primary: #ea580c; /* orange officiel, texte blanc comme en clair : 3,56:1 */
+      --color-primary-foreground: #ffffff;
+      --color-primary-active: #c2410c; /* appui : le bouton fonce, comme en clair */
       --color-secondary: #1e293b;
       --color-secondary-foreground: #f1f5f9;
       --color-muted: #1e293b;

@@ -16,6 +16,7 @@ import { setSession, useSession } from '@/shared/auth/session-store';
 import { Field } from '@/shared/components/field';
 import { PasswordInput } from '@/shared/components/password-input';
 import { SubmitButton } from '@/shared/components/submit-button';
+import { useLocalizedErrors } from '@/shared/forms/use-localized-errors';
 import { problemCode, problemMessage } from '@/shared/errors';
 import { formatDuration, useCountdown } from '@/shared/hooks/use-countdown';
 import { deadlineIn } from '@/shared/hooks/use-now';
@@ -40,9 +41,14 @@ export function LoginPage() {
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(AuthSignInBody),
-    mode: 'onTouched',
+    // Pas d'erreur avant le premier envoi (le champ a le focus à l'ouverture : quitter le champ
+    // pour changer de langue ou de thème ne doit pas afficher « Champ obligatoire ») ; ensuite,
+    // l'erreur disparaît dès la saisie.
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
     defaultValues: { identifier: '', password: '' },
   });
+  useLocalizedErrors(form);
   const { errors, isSubmitting } = form.formState;
 
   const submit = form.handleSubmit(async (values) => {
@@ -107,6 +113,8 @@ export function LoginPage() {
               {...control}
               {...form.register('identifier')}
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
               inputMode="email"
               autoFocus
               spellCheck={false}

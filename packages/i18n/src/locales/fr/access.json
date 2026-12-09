@@ -70,11 +70,11 @@
     "aboveOwnLevel": "Niveau supérieur au vôtre : impossible de l’accorder"
   },
   "mfa": {
-    "title": "Double authentification",
+    "title": "2FA",
     "description": "Un code est envoyé par e-mail à chaque connexion.",
     "on": "Activée",
     "off": "Désactivée",
-    "policyLabel": "Politique de double authentification",
+    "policyLabel": "Politique de 2FA",
     "policies": {
       "ROLE": {
         "label": "Selon les rôles",
@@ -96,7 +96,7 @@
     },
     "disableLocked": "Demande le niveau Validation",
     "disableWarning": {
-      "title": "Un rôle de ce compte exige la double authentification",
+      "title": "Un rôle de ce compte exige la 2FA",
       "description": "Ce compte ne recevra plus de code à la connexion. À réserver aux cas justifiés."
     }
   },
@@ -147,13 +147,13 @@
       "name": "Nom",
       "kind": "Type",
       "audience": "Comptes",
-      "mfa": "Double authentification",
+      "mfa": "2FA",
       "rights": "Droits",
       "holders": "Titulaires"
     },
     "mfaRequired": "Exigée",
     "mfaOptional": "Facultative",
-    "mfaRequiredShort": "Double authentification exigée",
+    "mfaRequiredShort": "2FA exigée",
     "holdersLink_one": "Voir le compte titulaire du rôle {{name}}",
     "holdersLink_other": "Voir les {{count}} comptes titulaires du rôle {{name}}",
     "summary_one": "Droits accordés : {{rights}} · {{count}} titulaire",
@@ -169,7 +169,7 @@
     "backToList": "Retour aux rôles",
     "superAdmin": {
       "title": "Rôle Super Admin",
-      "description": "Ses droits sont complets et ne se modifient pas. Le nom et la double authentification restent modifiables.",
+      "description": "Ses droits sont complets et ne se modifient pas. Le nom et la 2FA restent modifiables.",
       "short": "Droits complets, non modifiables."
     },
     "beyondMe": {
@@ -193,7 +193,7 @@
       "description": "Le rôle « {{name}} » sera supprimé définitivement."
     },
     "mfaConfirm": {
-      "title": "Exiger la double authentification ?",
+      "title": "Exiger la 2FA ?",
       "description_one": "Le titulaire du rôle « {{name}} » sera déconnecté et saisira un code à sa prochaine connexion.",
       "description_other": "Les {{count}} titulaires du rôle « {{name}} » seront déconnectés et saisiront un code à leur prochaine connexion."
     },
@@ -208,7 +208,7 @@
         "STAFF": "Siège, agences et postes du dépôt",
         "DRIVER": "Application Livreur"
       },
-      "mfaRequired": "Exiger la double authentification",
+      "mfaRequired": "Exiger la 2FA",
       "mfaRequiredHelp": "Les titulaires reçoivent un code par e-mail à chaque connexion.",
       "mfaEnableImpact_one": "{{count}} titulaire sera déconnecté",
       "mfaEnableImpact_other": "{{count}} titulaires seront déconnectés",
@@ -234,7 +234,7 @@
     "approveRequired": "Rôles et périmètre : la modification demande le niveau Validation.",
     "rolesSaved": "Rôles enregistrés",
     "scopeSaved": "Périmètre enregistré",
-    "mfaSaved": "Double authentification enregistrée",
+    "mfaSaved": "2FA enregistrée",
     "passwordReset": "Mot de passe de {{name}} réinitialisé",
     "effectiveRights": "Droits effectifs",
     "effectiveRightsHelp": "Le niveau le plus fort de chaque fonction parmi les rôles du compte.",
@@ -243,7 +243,7 @@
       "audience": "Type",
       "roles": "Rôles",
       "scope": "Périmètre",
-      "mfa": "Double authentification",
+      "mfa": "2FA",
       "status": "Statut",
       "lastLogin": "Dernière connexion"
     },

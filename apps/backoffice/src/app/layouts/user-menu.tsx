@@ -1,49 +1,27 @@
-import { APP_LANGUAGES, type Language } from '@droppex/i18n';
 import { Button } from '@droppex/ui/components/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@droppex/ui/components/dropdown-menu';
-import {
-  ChevronDownIcon,
-  LogOutIcon,
-  MonitorIcon,
-  MoonIcon,
-  SunIcon,
-  UserRoundIcon,
-} from 'lucide-react';
+import { ChevronDownIcon, LogOutIcon, UserRoundIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { signOut } from '@/shared/auth/session';
 import { useMe } from '@/shared/auth/use-me';
-import { Flag } from '@/shared/components/language-flag';
 import { initials } from '@/shared/format';
-import { useLanguageChange } from '@/shared/hooks/use-language';
-import { APP_NAME } from '@/shared/i18n';
-import { usePreferences, type ThemePreference } from '@/shared/stores/preferences';
-
-const THEMES: { value: ThemePreference; Icon: typeof SunIcon }[] = [
-  { value: 'system', Icon: MonitorIcon },
-  { value: 'light', Icon: SunIcon },
-  { value: 'dark', Icon: MoonIcon },
-];
 
 /**
- * Menu de l'utilisateur (guide UI/UX §5.1) : avatar, nom et rôle, puis compte, thème et
- * langue en accès direct (pas de sous-menu : plus sûr au tactile) et déconnexion.
+ * Menu de l'utilisateur (guide UI/UX §5.1) : avatar, nom et rôle, puis compte et déconnexion.
+ * Langue et thème vivent dans la pilule de préférences (pied du menu latéral, bas du tiroir
+ * sous 768 px), plus dans ce menu.
  */
 export function UserMenu() {
-  const { t, i18n } = useTranslation('nav');
+  const { t } = useTranslation('nav');
   const me = useMe();
-  const theme = usePreferences((state) => state.theme);
-  const setTheme = usePreferences((state) => state.setTheme);
-  const changeLanguage = useLanguageChange();
   const roleNames = me.roles.map((role) => role.name).join(', ');
 
   return (
@@ -83,36 +61,6 @@ export function UserMenu() {
             {t('account')}
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="pb-1 text-xs font-medium text-muted-foreground">
-          {t('theme.label')}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={theme}
-          onValueChange={(value) => setTheme(value as ThemePreference)}
-        >
-          {THEMES.map(({ value, Icon }) => (
-            <DropdownMenuRadioItem key={value} value={value}>
-              <Icon aria-hidden className="size-4 text-muted-foreground" />
-              {t(`theme.${value}`)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="pb-1 text-xs font-medium text-muted-foreground">
-          {t('common:language')}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={i18n.language}
-          onValueChange={(value) => void changeLanguage(value as Language)}
-        >
-          {APP_LANGUAGES[APP_NAME].map((language) => (
-            <DropdownMenuRadioItem key={language} value={language} lang={language}>
-              <Flag language={language} className="size-4" />
-              {t(`common:languages.${language}`)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut()}>
           <LogOutIcon aria-hidden />

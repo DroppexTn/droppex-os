@@ -86,7 +86,7 @@ Une seule échelle `brand`, reprise de la maquette A (ses tons 50 à 900 sont ce
 | `brand-800` | `#9A3412` | Bouton principal enfoncé, texte sur `brand-50/100` (6,38:1) |
 | `brand-900` | `#7C2D12` | Texte très foncé sur fond de marque |
 
-> **Bouton principal en orange officiel** (décision n° 54, remplace Q. 7) : texte blanc sur `#EA580C` = **3,56:1** en mode clair (suffisant pour le grand texte et les éléments d'interface, sous les 4,5:1 du texte courant : écart accepté) ; texte sombre `#0B0F17` en mode sombre (5,36:1). Les liens et petits textes restent en `brand-700`.
+> **Bouton principal en orange officiel** (décision n° 54, remplace Q. 7) : texte blanc sur `#EA580C` = **3,56:1** en mode clair comme en sombre (suffisant pour le grand texte et les éléments d'interface, sous les 4,5:1 du texte courant : écart accepté) ; survol `brand-700` et appui `brand-800` dans les deux modes. Les liens et petits textes restent en `brand-700`.
 
 ### 3.2 Neutres et couleurs sémantiques
 
@@ -299,8 +299,8 @@ Prévu par le DAT (§13) et DS-03 (commutateur dans la barre latérale). Classe 
   --card-foreground: #f1f5f9;
   --popover: #151c2a;
   --popover-foreground: #f1f5f9;
-  --primary: #ea580c;            /* orange officiel + texte sombre : 5,36:1 */
-  --primary-foreground: #0b0f17;
+  --primary: #ea580c;            /* orange officiel, texte blanc comme en clair : 3,56:1 */
+  --primary-foreground: #ffffff;
   --secondary: #1e293b;
   --secondary-foreground: #f1f5f9;
   --muted: #1e293b;

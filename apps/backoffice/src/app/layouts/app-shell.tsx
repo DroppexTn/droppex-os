@@ -11,6 +11,7 @@ import { MenuIcon } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
+import { PreferencesPill } from '@/shared/components/preferences-pill';
 import { DetailSkeleton } from '@/shared/components/states';
 import { usePreferences } from '@/shared/stores/preferences';
 import { Brand } from './brand';
@@ -60,7 +61,21 @@ export function AppShell() {
       </aside>
 
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <SheetContent side="start" className="w-72 gap-0 p-0" closeLabel={t('common:close')}>
+        <SheetContent
+          side="start"
+          className="w-72 gap-0 p-0"
+          closeLabel={t('common:close')}
+          // Focus sur l'entrée active (sinon la pilule du bas, dont l'infobulle capterait Échap)
+          onOpenAutoFocus={(event) => {
+            const current = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+              '[aria-current="page"]',
+            );
+            if (current) {
+              event.preventDefault();
+              current.focus();
+            }
+          }}
+        >
           <SheetHeader className="h-16 justify-center border-b px-5 py-0">
             <SheetTitle asChild>
               <div>
@@ -70,6 +85,10 @@ export function AppShell() {
             <SheetDescription className="sr-only">{t('main')}</SheetDescription>
           </SheetHeader>
           <SidebarNav onNavigate={() => setDrawerOpen(false)} />
+          {/* Sous 768 px, langue et thème ne vivent qu'ici (le menu utilisateur ne les porte plus) */}
+          <div className="shrink-0 border-t p-3">
+            <PreferencesPill side="top" align="start" />
+          </div>
         </SheetContent>
       </Sheet>
 

@@ -15,7 +15,7 @@ export function AuthCard({
   return (
     <section className="space-y-6">
       <div className="space-y-3">
-        <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 dark:border-brand-800/60 dark:bg-brand-900/30 dark:text-brand-300">
+        <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 dark:border-brand-500/25 dark:bg-brand-500/10 dark:text-brand-300">
           <span className="size-1.5 rounded-full bg-brand-500" aria-hidden />
           {t('badge')}
         </span>

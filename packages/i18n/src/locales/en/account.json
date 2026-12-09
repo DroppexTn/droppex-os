@@ -9,7 +9,7 @@
     "phone": "Phone",
     "roles": "Roles",
     "scope": "Scope",
-    "mfa": "Two-step verification"
+    "mfa": "2FA"
   },
   "language": {
     "title": "Language",
