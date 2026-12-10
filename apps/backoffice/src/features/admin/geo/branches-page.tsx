@@ -115,6 +115,7 @@ export function BranchesPage() {
         columns={columns}
         data={branches.data}
         rowKey={(branch) => branch.id}
+        rowHref={(branch) => `/geo/branches/${branch.id}`}
         isLoading={branches.isPending}
         error={branches.error}
         onRetry={() => void branches.refetch()}

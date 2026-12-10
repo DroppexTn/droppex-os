@@ -10,7 +10,8 @@ import {
 } from '@droppex/ui/components/table';
 import { cn } from '@droppex/ui/lib/utils';
 import { createColumnHelper, tableFeatures, useTable, type RowData } from '@tanstack/react-table';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { ErrorState } from './states';
 
 /** Colonne d'affichage : le tri, le filtre et la pagination sont faits par le serveur (DAT §13). */
@@ -51,8 +52,19 @@ interface DataTableProps<T extends RowData> {
    * où la barre latérale laisse moins de 770 px au tableau)
    */
   mobileCard?: (row: T) => ReactNode;
+  /** Fiche ouverte par un clic n'importe où sur la ligne */
+  rowHref?: (row: T) => string;
+  /**
+   * Nom accessible de la ligne (ex. « Ouvrir le compte de Amine ») : la ligne devient alors le seul
+   * accès à la fiche, focalisable au clavier (Tab, puis Entrée ou Espace). Sans lui, le clavier
+   * passe par un lien placé dans la ligne.
+   */
+  rowLabel?: (row: T) => string;
   footer?: ReactNode;
 }
+
+/** Éléments de la ligne qui gardent leur propre clic (liens, boutons, infobulles focalisables…) */
+const OWN_CLICK = 'a, button, input, select, textarea, label, [role="button"], [tabindex]';
 
 /**
  * Tableau du guide UI/UX §6.5 : en-tête collant, légende, squelette de 5 lignes, états vide et
@@ -69,8 +81,28 @@ export function DataTable<T extends RowData>({
   empty,
   muted,
   mobileCard,
+  rowHref,
+  rowLabel,
   footer,
 }: DataTableProps<T>) {
+  const navigate = useNavigate();
+  const openRow = (event: MouseEvent<HTMLTableRowElement>, href: string) => {
+    const own = (event.target as HTMLElement).closest(OWN_CLICK);
+    if (own && own !== event.currentTarget) return;
+    // Pas de navigation quand on sélectionne du texte (copier un e-mail)
+    if (window.getSelection()?.toString()) return;
+    if (event.ctrlKey || event.metaKey || event.button === 1) {
+      window.open(href, '_blank', 'noopener');
+      return;
+    }
+    if (event.button === 0) void navigate(href);
+  };
+  const openRowByKey = (event: KeyboardEvent<HTMLTableRowElement>, href: string) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    void navigate(href);
+  };
   const tableColumns = useMemo(() => {
     const helper = createColumnHelper<typeof features, T>();
     return columns.map((column) =>
@@ -145,7 +177,25 @@ export function DataTable<T extends RowData>({
               : table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
-                    className={cn(muted?.(row.original) && 'text-muted-foreground')}
+                    className={cn(
+                      muted?.(row.original) && 'text-muted-foreground',
+                      // Ligne cliquable : surlignée en orange très clair au survol (plus net que le gris des autres)
+                      rowHref &&
+                        'group/row cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-500/10',
+                      rowLabel &&
+                        'focus-visible:bg-brand-50 focus-visible:outline-2 dark:focus-visible:bg-brand-500/10 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                    )}
+                    {...(rowHref && {
+                      onClick: (event) => openRow(event, rowHref(row.original)),
+                      onAuxClick: (event) => openRow(event, rowHref(row.original)),
+                    })}
+                    {...(rowHref &&
+                      rowLabel && {
+                        tabIndex: 0,
+                        'aria-label': rowLabel(row.original),
+                        onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>) =>
+                          openRowByKey(event, rowHref(row.original)),
+                      })}
                   >
                     {row.getAllCells().map((cell) => (
                       <TableCell key={cell.id} className={classOf(cell.column.id)}>

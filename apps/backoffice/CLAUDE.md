@@ -78,7 +78,7 @@ Chaque écran fonctionne à 1440, 768 et 375 px (règle du `CLAUDE.md` racine, g
 | 768–1023 px (tablette) | Barre latérale fixe de 256 px, réductible à 72 px | Cartes empilées : il reste moins de 770 px au tableau |
 | ≥ 1024 px (ordinateur) | Barre latérale fixe, réductible à 72 px | Tableau, en-tête non collant (il défile avec la page) ; colonnes secondaires `hideBelow: 'xl'` (affichées dès 1280 px) |
 
-- Toute liste passe par `DataTable` **avec** `mobileCard`. Un bouton d'action d'une carte porte le nom de son objet (`aria-label={t('circuits.edit.action', { code })}`).
+- Toute liste passe par `DataTable` **avec** `mobileCard`. Une liste qui mène à une fiche passe `rowHref` : toute la ligne s’ouvre au clic et se surligne en orange très clair au survol (`brand-50`, `brand-500/10` en sombre ; pas de soulignement du nom) (Ctrl / ⌘ ou clic du milieu : nouvel onglet ; pas de navigation pendant une sélection de texte ni sur les liens, boutons et éléments focalisables de la ligne) ; avec `rowLabel`, la ligne est le seul accès à la fiche : focalisable (Tab, puis Entrée ou Espace), nommée par `rowLabel`, contour de focus visible, sans lien dans la ligne et avec un chevron décoratif en fin de ligne (Comptes) ; sans `rowLabel`, le clavier passe par le lien de la ligne (Rôles, Agences). Un bouton d'action d'une carte porte le nom de son objet (`aria-label={t('circuits.edit.action', { code })}`).
 - Filtres en `flex-wrap` / `w-full sm:w-auto` ; boutons d'en-tête de page qui passent sous le titre sur mobile (`PageHeader`) ; fenêtres pleine largeur sur mobile.
 - Jamais de largeur fixe en pixels qui dépasse 343 px (375 px moins les marges).
 

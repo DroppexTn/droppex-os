@@ -42,13 +42,11 @@ export function UserIdentity({
   email,
   phone,
   audience,
-  underlineOnHover = false,
 }: {
   name: string;
   email?: string | null;
   phone?: string | null;
   audience: Audience;
-  underlineOnHover?: boolean;
 }) {
   const { t } = useTranslation('access');
   const label = t(`audience.${audience}`);
@@ -65,14 +63,7 @@ export function UserIdentity({
         >
           <title>{label}</title>
         </Icon>
-        <span
-          className={cn(
-            'min-w-0 truncate font-semibold text-foreground',
-            underlineOnHover && 'group-hover:underline',
-          )}
-        >
-          {name}
-        </span>
+        <span className="min-w-0 truncate font-semibold text-foreground">{name}</span>
         <span className="sr-only">({label})</span>
       </span>
       <span className="block truncate ps-5.5 text-xs text-muted-foreground">

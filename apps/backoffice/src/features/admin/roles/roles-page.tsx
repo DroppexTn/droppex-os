@@ -130,6 +130,7 @@ export function RolesPage() {
         columns={columns}
         data={roles.data ?? []}
         rowKey={(role) => role.id}
+        rowHref={(role) => `/admin/roles/${role.id}`}
         isLoading={roles.isPending}
         error={roles.error}
         onRetry={() => void roles.refetch()}

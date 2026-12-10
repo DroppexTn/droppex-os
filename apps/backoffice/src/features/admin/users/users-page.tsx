@@ -77,18 +77,12 @@ export function UsersPage() {
         id: 'name',
         header: t('users.columns.name'),
         cell: (user) => (
-          <Link
-            to={`/admin/users/${user.id}`}
-            className="group block min-w-0 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <UserIdentity
-              name={user.displayName}
-              email={user.email}
-              phone={user.phone}
-              audience={user.audience}
-              underlineOnHover
-            />
-          </Link>
+          <UserIdentity
+            name={user.displayName}
+            email={user.email}
+            phone={user.phone}
+            audience={user.audience}
+          />
         ),
       },
       {
@@ -122,15 +116,12 @@ export function UsersPage() {
         id: 'open',
         header: <span className="sr-only">{t('ui:actions.open')}</span>,
         className: 'w-12 text-end',
-        cell: (user) => (
-          <Button asChild variant="ghost" size="icon-sm">
-            <Link
-              to={`/admin/users/${user.id}`}
-              aria-label={t('users.open', { name: user.displayName })}
-            >
-              <ChevronRightIcon className="rtl:rotate-180" aria-hidden />
-            </Link>
-          </Button>
+        // Repère visuel seulement : la ligne entière ouvre la fiche
+        cell: () => (
+          <ChevronRightIcon
+            aria-hidden
+            className="ms-auto size-4 text-muted-foreground transition-transform group-hover/row:translate-x-0.5 group-hover/row:text-foreground rtl:rotate-180 rtl:group-hover/row:-translate-x-0.5"
+          />
         ),
       },
     ],
@@ -233,6 +224,8 @@ export function UsersPage() {
         columns={columns}
         data={rows}
         rowKey={(user) => user.id}
+        rowHref={(user) => `/admin/users/${user.id}`}
+        rowLabel={(user) => t('users.open', { name: user.displayName })}
         isLoading={users.isPending}
         error={users.error}
         onRetry={() => void users.refetch()}
