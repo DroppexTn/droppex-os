@@ -114,7 +114,7 @@
   },
   "roles": {
     "title": "Roles and permissions",
-    "description": "Built-in and custom roles, with their permissions by feature.",
+    "description": "System and custom roles, with their permissions per function.",
     "caption": "Role list",
     "create": "New role",
     "createAction": "Create role",
@@ -122,8 +122,10 @@
     "saved": "Role “{{name}}” saved",
     "new": "New role",
     "newDescription": "A role groups permissions and is then assigned to accounts.",
-    "system": "Built-in",
-    "custom": "Custom",
+    "system": "System role",
+    "custom": "Custom role",
+    "systemHint": "Provided with the platform: it cannot be deleted.",
+    "customHint": "Created by your team: can be deleted while no account holds it.",
     "open": "Open role {{name}}",
     "columns": {
       "name": "Name",

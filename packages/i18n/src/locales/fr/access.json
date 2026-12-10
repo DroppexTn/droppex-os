@@ -114,7 +114,7 @@
   },
   "roles": {
     "title": "Rôles et droits",
-    "description": "Rôles livrés et personnalisés, avec leurs droits par fonction.",
+    "description": "Rôles système et personnalisés, avec leurs droits par fonction.",
     "caption": "Liste des rôles",
     "create": "Nouveau rôle",
     "createAction": "Créer le rôle",
@@ -122,8 +122,10 @@
     "saved": "Rôle « {{name}} » enregistré",
     "new": "Nouveau rôle",
     "newDescription": "Un rôle regroupe des droits, puis s’attribue aux comptes.",
-    "system": "Livré",
-    "custom": "Personnalisé",
+    "system": "Rôle système",
+    "custom": "Rôle personnalisé",
+    "systemHint": "Fourni avec la plateforme : il ne peut pas être supprimé.",
+    "customHint": "Créé par votre équipe : supprimable tant qu’aucun compte ne le porte.",
     "open": "Ouvrir le rôle {{name}}",
     "columns": {
       "name": "Nom",

@@ -50,6 +50,7 @@ import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { exceedsOwnRights } from '../users/access-rules';
 import { AudiencePill } from '../users/user-pills';
+import { RoleKindPill } from './role-kind-pill';
 import { PermissionMatrix } from './permission-matrix';
 import { permissionDiff, SUPER_ADMIN_CODE } from './role-diff';
 
@@ -274,13 +275,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
         badges={
           role && (
             <>
-              {role.isSystem ? (
-                <StatusPill tone="neutral" icon={<LockIcon aria-hidden />}>
-                  {t('roles.system')}
-                </StatusPill>
-              ) : (
-                <StatusPill tone="brand">{t('roles.custom')}</StatusPill>
-              )}
+              <RoleKindPill system={role.isSystem} withHint />
               <AudiencePill audience={role.audience} />
               {role.mfaRequired && (
                 <StatusPill tone="success" icon={<ShieldCheckIcon aria-hidden />}>

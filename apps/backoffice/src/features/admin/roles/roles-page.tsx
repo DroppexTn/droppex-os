@@ -1,6 +1,6 @@
 import { useAdminRolesList, type Role } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
-import { LockIcon, PlusIcon, ShieldCheckIcon, ShieldIcon } from 'lucide-react';
+import { PlusIcon, ShieldCheckIcon, ShieldIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -12,6 +12,7 @@ import { StatusPill } from '@/shared/components/status-pill';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { AudiencePill } from '../users/user-pills';
+import { RoleKindPill } from './role-kind-pill';
 import { grantedCount } from './role-diff';
 
 /** Rôles livrés et personnalisés (`GET /admin/roles`, décision n° 50). */
@@ -37,14 +38,7 @@ export function RolesPage() {
       {
         id: 'kind',
         header: t('roles.columns.kind'),
-        cell: (role) =>
-          role.isSystem ? (
-            <StatusPill tone="neutral" icon={<LockIcon aria-hidden />}>
-              {t('roles.system')}
-            </StatusPill>
-          ) : (
-            <StatusPill tone="brand">{t('roles.custom')}</StatusPill>
-          ),
+        cell: (role) => <RoleKindPill system={role.isSystem} />,
         hideBelow: 'md',
       },
       {
@@ -127,11 +121,7 @@ export function RolesPage() {
           >
             <span className="flex items-start justify-between gap-2">
               <span className="min-w-0 truncate font-semibold">{role.name}</span>
-              {role.isSystem && (
-                <StatusPill tone="neutral" icon={<LockIcon aria-hidden />}>
-                  {t('roles.system')}
-                </StatusPill>
-              )}
+              <RoleKindPill system={role.isSystem} />
             </span>
             <span className="block text-sm text-muted-foreground">
               {t('roles.summary', { rights: grantedCount(role.permissions), count: role.holders })}
