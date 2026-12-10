@@ -118,19 +118,7 @@ function ZoneSearch({ governorates }: { governorates: Governorate[] }) {
       {
         id: 'name',
         header: t('zones.columns.name'),
-        cell: (zone) => {
-          const governorate = governorateById.get(zone.governorateId);
-          return governorate ? (
-            <Link
-              to={`/geo/governorates/${governorate.code}?zone=${zone.id}`}
-              className="font-semibold hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              {zone.name}
-            </Link>
-          ) : (
-            <span className="font-semibold">{zone.name}</span>
-          );
-        },
+        cell: (zone) => <span className="font-semibold">{zone.name}</span>,
       },
       {
         id: 'governorate',
@@ -208,6 +196,11 @@ function ZoneSearch({ governorates }: { governorates: Governorate[] }) {
           columns={columns}
           data={zones.data}
           rowKey={(zone) => zone.id}
+          rowHref={(zone) => {
+            const governorate = governorateById.get(zone.governorateId);
+            return governorate && `/geo/governorates/${governorate.code}?zone=${zone.id}`;
+          }}
+          rowLabel={(zone) => t('zones.open', { name: zone.name })}
           isLoading={zones.isPending}
           error={zones.error}
           onRetry={() => void zones.refetch()}

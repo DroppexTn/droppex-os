@@ -59,7 +59,7 @@ test('créer un rôle personnalisé, modifier sa matrice puis le supprimer', asy
   await confirm.getByRole('button', { name: 'Supprimer le rôle' }).click();
   await expectScreen(page, 'Rôles et droits');
   await expectToast(page, `Rôle « ${roleName} » supprimé`);
-  await expect(page.getByRole('link', { name: new RegExp(roleName) })).toHaveCount(0);
+  await expect(rowLink(page, roleName)).toHaveCount(0);
 });
 
 test('Super Admin : droits complets et verrouillés', async ({ page }, testInfo) => {

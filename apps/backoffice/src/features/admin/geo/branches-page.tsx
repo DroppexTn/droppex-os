@@ -1,6 +1,6 @@
 import type { Branch } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
-import { Building2Icon, ChevronRightIcon, PencilIcon, PlusIcon } from 'lucide-react';
+import { Building2Icon, PencilIcon, PlusIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -32,14 +32,7 @@ export function BranchesPage() {
       {
         id: 'name',
         header: t('branches.columns.name'),
-        cell: (branch) => (
-          <Link
-            to={`/geo/branches/${branch.id}`}
-            className="font-semibold hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            {branch.name}
-          </Link>
-        ),
+        cell: (branch) => <span className="font-semibold">{branch.name}</span>,
       },
       {
         id: 'kind',
@@ -66,29 +59,19 @@ export function BranchesPage() {
       {
         id: 'actions',
         header: <span className="sr-only">{t('ui:actions.actions')}</span>,
-        className: 'w-24 text-end',
-        cell: (branch) => (
-          <span className="inline-flex gap-1">
-            {canEdit && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => setDialog({ branch })}
-                aria-label={t('branches.edit.action', { name: branch.name })}
-              >
-                <PencilIcon aria-hidden />
-              </Button>
-            )}
-            <Button asChild variant="ghost" size="icon-sm">
-              <Link
-                to={`/geo/branches/${branch.id}`}
-                aria-label={t('branches.open', { name: branch.name })}
-              >
-                <ChevronRightIcon className="rtl:rotate-180" aria-hidden />
-              </Link>
+        className: 'w-12 text-end',
+        // Modifier sur place : le bouton garde son propre clic, la ligne ouvre la fiche
+        cell: (branch) =>
+          canEdit && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setDialog({ branch })}
+              aria-label={t('branches.edit.action', { name: branch.name })}
+            >
+              <PencilIcon aria-hidden />
             </Button>
-          </span>
-        ),
+          ),
       },
     ],
     [t, canEdit],
@@ -116,6 +99,7 @@ export function BranchesPage() {
         data={branches.data}
         rowKey={(branch) => branch.id}
         rowHref={(branch) => `/geo/branches/${branch.id}`}
+        rowLabel={(branch) => t('branches.open', { name: branch.name })}
         isLoading={branches.isPending}
         error={branches.error}
         onRetry={() => void branches.refetch()}

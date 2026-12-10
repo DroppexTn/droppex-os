@@ -52,7 +52,8 @@ export function UserIdentity({
     <span className="flex min-w-0 items-center gap-3">
       <UserAvatar name={name} driver={audience === 'DRIVER'} />
       <span className="min-w-0">
-        <span className="block truncate leading-tight font-semibold text-foreground">
+        {/* `relative` : le texte `sr-only` reste dans le bloc tronqué (sinon il déborde la page) */}
+        <span className="relative block truncate leading-tight font-semibold text-foreground">
           {name}
           <span className="sr-only"> ({t(`audience.${audience}`)})</span>
         </span>
@@ -89,7 +90,7 @@ export function UserRolesSummary({
   const more = hidden.length > 0 && (
     <Badge
       variant="secondary"
-      className="tabular-nums"
+      className="relative tabular-nums"
       {...(interactive && { tabIndex: 0, role: 'note' })}
     >
       <span aria-hidden>{t('users.moreRoles', { count: hidden.length })}</span>

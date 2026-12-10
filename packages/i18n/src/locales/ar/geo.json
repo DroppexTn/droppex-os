@@ -63,7 +63,8 @@
       "otherBranch": "وكالة أخرى",
       "unlistedCircuit": "مسار مؤرشف أو خارج النطاق",
       "center": "مركز المنطقة"
-    }
+    },
+    "open": "فتح المنطقة {{name}}"
   },
   "branches": {
     "title": "الوكالات",

@@ -116,14 +116,18 @@ export async function capture(page: Page, testInfo: TestInfo, name: string): Pro
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Lien d'une ligne de liste : « Ouvrir … » du tableau (≥ 1024 px) ou carte entière (en dessous),
- * seulement parmi les éléments visibles
+ * Accès à la fiche d'une ligne de liste, seulement parmi les éléments visibles : ligne de tableau
+ * nommée (`rowLabel` de `DataTable`, ex. « Ouvrir le compte de … », ≥ 1024 px), lien « Ouvrir … »
+ * du tableau, ou carte entière (en dessous)
  */
-export const rowLink = (page: Page, name: string): Locator =>
-  page
-    .getByRole('link', { name: new RegExp(escapeRegExp(name)) })
+export const rowLink = (page: Page, name: string): Locator => {
+  const pattern = new RegExp(escapeRegExp(name));
+  return page
+    .getByRole('link', { name: pattern })
+    .or(page.getByRole('row', { name: pattern }).and(page.locator('tr[aria-label]')))
     .filter({ visible: true })
     .first();
+};
 
 /** Texte visible (le tableau et les cartes portent le même texte, un seul est affiché) */
 export const visibleText = (page: Page, text: string): Locator =>

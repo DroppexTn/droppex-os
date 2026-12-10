@@ -65,7 +65,7 @@ function UserDetail({ user }: { user: AdminUser }) {
         title={
           <span className="flex items-center gap-3">
             <UserAvatar name={user.displayName} driver={user.audience === 'DRIVER'} size="md" />
-            <span>
+            <span className="relative">
               {user.displayName}
               {/* Type montré par la pastille camion de l'avatar ; dit ici aux lecteurs d'écran */}
               <span className="sr-only"> ({t(`audience.${user.audience}`)})</span>

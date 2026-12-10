@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from '@droppex/ui/components/select';
 import { Spinner } from '@droppex/ui/components/spinner';
-import { ChevronRightIcon, PlusIcon, SearchIcon, UsersIcon, XIcon } from 'lucide-react';
+import { PlusIcon, SearchIcon, UsersIcon, XIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -111,18 +111,6 @@ export function UsersPage() {
             <span className="text-muted-foreground">{t('users.neverLoggedIn')}</span>
           ),
         hideBelow: 'md',
-      },
-      {
-        id: 'open',
-        header: <span className="sr-only">{t('ui:actions.open')}</span>,
-        className: 'w-12 text-end',
-        // Repère visuel seulement : la ligne entière ouvre la fiche
-        cell: () => (
-          <ChevronRightIcon
-            aria-hidden
-            className="ms-auto size-4 text-muted-foreground transition-transform group-hover/row:translate-x-0.5 group-hover/row:text-foreground rtl:rotate-180 rtl:group-hover/row:-translate-x-0.5"
-          />
-        ),
       },
     ],
     [t],

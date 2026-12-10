@@ -1,6 +1,6 @@
 import { useAdminRolesList, type Role } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
-import { ChevronRightIcon, LockIcon, PlusIcon, ShieldCheckIcon, ShieldIcon } from 'lucide-react';
+import { LockIcon, PlusIcon, ShieldCheckIcon, ShieldIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -26,15 +26,12 @@ export function RolesPage() {
         id: 'name',
         header: t('roles.columns.name'),
         cell: (role) => (
-          <Link
-            to={`/admin/roles/${role.id}`}
-            className="group block min-w-0 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <span className="block truncate font-semibold group-hover:underline">{role.name}</span>
+          <span className="block min-w-0">
+            <span className="block truncate font-semibold">{role.name}</span>
             {role.code && (
               <CodeText className="text-xs text-muted-foreground">{role.code}</CodeText>
             )}
-          </Link>
+          </span>
         ),
       },
       {
@@ -91,18 +88,6 @@ export function RolesPage() {
             <span className="text-muted-foreground">0</span>
           ),
       },
-      {
-        id: 'open',
-        header: <span className="sr-only">{t('ui:actions.open')}</span>,
-        className: 'w-12 text-end',
-        cell: (role) => (
-          <Button asChild variant="ghost" size="icon-sm">
-            <Link to={`/admin/roles/${role.id}`} aria-label={t('roles.open', { name: role.name })}>
-              <ChevronRightIcon className="rtl:rotate-180" aria-hidden />
-            </Link>
-          </Button>
-        ),
-      },
     ],
     [t],
   );
@@ -131,6 +116,7 @@ export function RolesPage() {
         data={roles.data ?? []}
         rowKey={(role) => role.id}
         rowHref={(role) => `/admin/roles/${role.id}`}
+        rowLabel={(role) => t('roles.open', { name: role.name })}
         isLoading={roles.isPending}
         error={roles.error}
         onRetry={() => void roles.refetch()}

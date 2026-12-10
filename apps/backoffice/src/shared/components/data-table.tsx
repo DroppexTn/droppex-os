@@ -12,6 +12,7 @@ import { cn } from '@droppex/ui/lib/utils';
 import { createColumnHelper, tableFeatures, useTable, type RowData } from '@tanstack/react-table';
 import { useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { ChevronRightIcon } from 'lucide-react';
 import { ErrorState } from './states';
 
 /** Colonne d'affichage : le tri, le filtre et la pagination sont faits par le serveur (DAT §13). */
@@ -52,12 +53,14 @@ interface DataTableProps<T extends RowData> {
    * où la barre latérale laisse moins de 770 px au tableau)
    */
   mobileCard?: (row: T) => ReactNode;
-  /** Fiche ouverte par un clic n'importe où sur la ligne */
-  rowHref?: (row: T) => string;
   /**
-   * Nom accessible de la ligne (ex. « Ouvrir le compte de Amine ») : la ligne devient alors le seul
-   * accès à la fiche, focalisable au clavier (Tab, puis Entrée ou Espace). Sans lui, le clavier
-   * passe par un lien placé dans la ligne.
+   * Fiche ouverte par un simple clic n'importe où sur la ligne (`undefined` : ligne sans fiche).
+   * La ligne est alors le seul accès à la fiche : pas de lien dans ses cellules.
+   */
+  rowHref?: (row: T) => string | undefined;
+  /**
+   * Nom accessible de la ligne cliquable (ex. « Ouvrir le compte de Amine ») : la ligne est
+   * focalisable au clavier (Tab, puis Entrée ou Espace) et se termine par un chevron décoratif.
    */
   rowLabel?: (row: T) => string;
   footer?: ReactNode;
@@ -115,6 +118,8 @@ export function DataTable<T extends RowData>({
   }, [columns]);
   const rows = useMemo(() => data ?? [], [data]);
   const table = useTable({ features, columns: tableColumns, data: rows, getRowId: rowKey });
+  // Colonne finale du chevron, ajoutée à toute ligne cliquable nommée
+  const chevron = Boolean(rowHref && rowLabel);
   const byId = useMemo(() => new Map(columns.map((c) => [c.id, c])), [columns]);
   const classOf = (id: string) => {
     const column = byId.get(id);
@@ -160,6 +165,7 @@ export function DataTable<T extends RowData>({
                     {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                   </TableHead>
                 ))}
+                {chevron && <TableHead aria-hidden className="w-10" />}
               </TableRow>
             ))}
           </TableHeader>
@@ -172,38 +178,49 @@ export function DataTable<T extends RowData>({
                         <Skeleton className="h-4 w-full max-w-40" />
                       </TableCell>
                     ))}
+                    {chevron && <TableCell aria-hidden />}
                   </TableRow>
                 ))
-              : table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    className={cn(
-                      muted?.(row.original) && 'text-muted-foreground',
-                      // Ligne cliquable : surlignée en orange très clair au survol (plus net que le gris des autres)
-                      rowHref &&
-                        'group/row cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-500/10',
-                      rowLabel &&
-                        'focus-visible:bg-brand-50 focus-visible:outline-2 dark:focus-visible:bg-brand-500/10 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                    )}
-                    {...(rowHref && {
-                      onClick: (event) => openRow(event, rowHref(row.original)),
-                      onAuxClick: (event) => openRow(event, rowHref(row.original)),
-                    })}
-                    {...(rowHref &&
-                      rowLabel && {
-                        tabIndex: 0,
-                        'aria-label': rowLabel(row.original),
-                        onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>) =>
-                          openRowByKey(event, rowHref(row.original)),
+              : table.getRowModel().rows.map((row) => {
+                  const href = rowHref?.(row.original);
+                  const named = Boolean(href && rowLabel);
+                  return (
+                    <TableRow
+                      key={row.id}
+                      className={cn(
+                        muted?.(row.original) && 'text-muted-foreground',
+                        // Ligne cliquable : surlignée en orange très clair au survol et au focus
+                        href &&
+                          'group/row cursor-pointer hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:hover:bg-brand-500/10 dark:focus-visible:bg-brand-500/10',
+                      )}
+                      {...(href && {
+                        onClick: (event: MouseEvent<HTMLTableRowElement>) => openRow(event, href),
+                        onAuxClick: (event: MouseEvent<HTMLTableRowElement>) =>
+                          openRow(event, href),
                       })}
-                  >
-                    {row.getAllCells().map((cell) => (
-                      <TableCell key={cell.id} className={classOf(cell.column.id)}>
-                        <table.FlexRender cell={cell} />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
+                      {...(href &&
+                        rowLabel && {
+                          tabIndex: 0,
+                          'aria-label': rowLabel(row.original),
+                          onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>) =>
+                            openRowByKey(event, href),
+                        })}
+                    >
+                      {row.getAllCells().map((cell) => (
+                        <TableCell key={cell.id} className={classOf(cell.column.id)}>
+                          <table.FlexRender cell={cell} />
+                        </TableCell>
+                      ))}
+                      {chevron && (
+                        <TableCell aria-hidden className="w-10 text-end">
+                          {named && (
+                            <ChevronRightIcon className="ms-auto size-4 text-muted-foreground transition-transform duration-150 group-hover/row:translate-x-0.5 group-hover/row:text-foreground rtl:rotate-180 rtl:group-hover/row:-translate-x-0.5" />
+                          )}
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })}
           </TableBody>
         </Table>
       </div>

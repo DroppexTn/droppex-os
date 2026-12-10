@@ -63,7 +63,8 @@
       "otherBranch": "Other branch",
       "unlistedCircuit": "Archived or out-of-scope circuit",
       "center": "Zone center"
-    }
+    },
+    "open": "Open zone {{name}}"
   },
   "branches": {
     "title": "Branches",

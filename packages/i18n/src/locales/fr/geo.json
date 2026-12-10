@@ -63,7 +63,8 @@
       "otherBranch": "Autre agence",
       "unlistedCircuit": "Circuit archivé ou hors périmètre",
       "center": "Centre de la zone"
-    }
+    },
+    "open": "Ouvrir la zone {{name}}"
   },
   "branches": {
     "title": "Agences",
