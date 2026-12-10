@@ -9,7 +9,7 @@ import { useMe } from '@/shared/auth/use-me';
 import { PageHeader } from '@/shared/components/page-header';
 import { DetailSkeleton, EmptyState, ErrorState } from '@/shared/components/states';
 import { problemCode } from '@/shared/errors';
-import { initials } from '@/shared/format';
+import { UserAvatar } from '@/shared/components/user-avatar';
 import { useUrlState } from '@/shared/hooks/use-url-state';
 import { isSelf } from './access-rules';
 import { UserAccessTab } from './user-access-tab';
@@ -64,12 +64,7 @@ function UserDetail({ user }: { user: AdminUser }) {
       <PageHeader
         title={
           <span className="flex items-center gap-3">
-            <span
-              aria-hidden
-              className="flex size-10 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-800 dark:bg-brand-500/20 dark:text-brand-300"
-            >
-              {initials(user.displayName)}
-            </span>
+            <UserAvatar name={user.displayName} driver={user.audience === 'DRIVER'} size="md" />
             {user.displayName}
           </span>
         }

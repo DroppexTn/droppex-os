@@ -1,8 +1,15 @@
-/** Initiales d'un nom affiché (avatar) */
+/**
+ * Initiales d'un nom affiché (avatar) : première lettre du premier et du dernier mot, en ignorant
+ * ce qui n'est pas un mot et les annotations (« Chef Sousse (dev) » → « CS », « Ali - Ben » → « AB »).
+ */
 export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const first = parts[0]?.[0] ?? '';
-  const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '';
+  // Les annotations entre parenthèses ou crochets ne font pas partie du nom : « (dev) », « [test] »
+  const wordsOf = (text: string) => text.match(/\p{L}[\p{L}\p{M}'’-]*/gu) ?? [];
+  const stripped = wordsOf(name.replace(/\([^)]*\)|\[[^\]]*\]/g, ' '));
+  // Nom fait d'une seule annotation : on garde ses mots plutôt qu'un avatar vide
+  const words = stripped.length > 0 ? stripped : wordsOf(name);
+  const first = words[0]?.[0] ?? '';
+  const last = words.length > 1 ? (words.at(-1)?.[0] ?? '') : '';
   return (first + last).toUpperCase();
 }
 

@@ -3,8 +3,8 @@ import { Badge } from '@droppex/ui/components/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@droppex/ui/components/tooltip';
 import { CircleCheckIcon, CircleSlashIcon, TruckIcon, UserRoundIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@droppex/ui/lib/utils';
 import { StatusPill } from '@/shared/components/status-pill';
+import { UserAvatar } from '@/shared/components/user-avatar';
 import { formatPhone } from '@/shared/format';
 
 export function UserStatusPill({ status }: { status: UserStatus }) {
@@ -33,9 +33,8 @@ export function AudiencePill({ audience }: { audience: Audience }) {
 }
 
 /**
- * Nom d'un compte précédé d'une icône simple de son type (personne : personnel, camion : livreur),
- * puis l'e-mail (ou le téléphone) aligné sous le nom. Le type est lu par les lecteurs d'écran après
- * le nom et s'affiche au survol de l'icône.
+ * Identité d'un compte dans une liste : avatar aux initiales (pastille camion pour un livreur), nom,
+ * puis e-mail ou téléphone. Le type est lu par les lecteurs d'écran après le nom.
  */
 export function UserIdentity({
   name,
@@ -49,25 +48,17 @@ export function UserIdentity({
   audience: Audience;
 }) {
   const { t } = useTranslation('access');
-  const label = t(`audience.${audience}`);
-  const Icon = audience === 'DRIVER' ? TruckIcon : UserRoundIcon;
   return (
-    <span className="block min-w-0">
-      <span className="flex min-w-0 items-center gap-1.5">
-        <Icon
-          aria-hidden
-          className={cn(
-            'size-4 shrink-0',
-            audience === 'DRIVER' ? 'text-info' : 'text-muted-foreground',
-          )}
-        >
-          <title>{label}</title>
-        </Icon>
-        <span className="min-w-0 truncate font-semibold text-foreground">{name}</span>
-        <span className="sr-only">({label})</span>
-      </span>
-      <span className="block truncate ps-5.5 text-xs text-muted-foreground">
-        {email ?? <bdi dir="ltr">{formatPhone(phone)}</bdi>}
+    <span className="flex min-w-0 items-center gap-3">
+      <UserAvatar name={name} driver={audience === 'DRIVER'} />
+      <span className="min-w-0">
+        <span className="block truncate leading-tight font-semibold text-foreground">
+          {name}
+          <span className="sr-only"> ({t(`audience.${audience}`)})</span>
+        </span>
+        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+          {email ?? <bdi dir="ltr">{formatPhone(phone)}</bdi>}
+        </span>
       </span>
     </span>
   );

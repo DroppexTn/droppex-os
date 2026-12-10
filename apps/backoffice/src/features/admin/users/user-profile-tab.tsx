@@ -1,18 +1,10 @@
 import { adminUsersUpdate, type AdminUser } from '@droppex/api-client';
 import { AdminUsersUpdateBody } from '@droppex/api-client/zod';
-import { APP_LANGUAGES, type Language } from '@droppex/i18n';
 import { Input } from '@droppex/ui/components/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@droppex/ui/components/select';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { SaveIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -26,12 +18,10 @@ import { useCan } from '@/shared/permissions/use-can';
 import { PhoneInput } from './phone-input';
 import { useUserCache } from './use-user-cache';
 
-const LANGUAGES: Record<AdminUser['audience'], readonly Language[]> = {
-  STAFF: APP_LANGUAGES.backoffice,
-  DRIVER: APP_LANGUAGES.driver,
-};
-
-/** Profil du compte (`PATCH /admin/users/{id}`, niveau Édition). */
+/**
+ * Profil du compte (`PATCH /admin/users/{id}`, niveau Édition). La langue n'y figure pas : chaque
+ * personne la choisit elle-même (pilule de préférences, Mon compte).
+ */
 export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean }) {
   const { t } = useTranslation('access');
   const canWrite = useCan(FEATURES.access, 'WRITE');
@@ -46,7 +36,6 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
           displayName: AdminUsersUpdateBody.shape.displayName.unwrap(),
           email: z.union([z.literal(''), z.email()]),
           phone: z.union([z.literal(''), z.string().regex(/^\d{8}$/)]),
-          locale: z.enum(['fr', 'en', 'ar']),
         })
         .refine((values) => values.email || values.phone, {
           path: ['email'],
@@ -59,7 +48,6 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
     displayName: source.displayName,
     email: source.email ?? '',
     phone: source.phone?.replace(/^\+216/, '') ?? '',
-    locale: source.locale,
   });
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -82,7 +70,6 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
         ...(dirtyFields.displayName && { displayName: values.displayName }),
         ...(dirtyFields.email && { email: values.email || null }),
         ...(dirtyFields.phone && { phone: values.phone ? `+216${values.phone}` : null }),
-        ...(dirtyFields.locale && { locale: values.locale }),
       });
       cache.store(updated);
       form.reset(defaults(updated));
@@ -136,28 +123,6 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
               {(control) => <PhoneInput {...control} {...form.register('phone')} />}
             </Field>
           </div>
-          <Field label={t('users.form.locale')}>
-            {(control) => (
-              <Controller
-                control={form.control}
-                name="locale"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange} disabled={readOnly}>
-                    <SelectTrigger id={control.id} className="w-full md:w-64">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {LANGUAGES[user.audience].map((language) => (
-                        <SelectItem key={language} value={language} lang={language}>
-                          {t(`common:languages.${language}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            )}
-          </Field>
         </fieldset>
         {!readOnly && (
           <div className="flex justify-end border-t pt-4">
