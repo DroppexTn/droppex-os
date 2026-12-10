@@ -1,4 +1,15 @@
-import { Controller, Get, HttpCode, Inject, Param, Patch, Post, Put } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiNoContentResponse,
@@ -19,6 +30,8 @@ import {
   AdminUserWithWarningsSchema,
   CreateUserBodySchema,
   IdParamSchema,
+  IssueCredentialsBodySchema,
+  IssuedCredentialsSchema,
   ResetPasswordBodySchema,
   SetMfaBodySchema,
   SetWeakPasswordBodySchema,
@@ -28,7 +41,9 @@ import {
   UserListQuerySchema,
   UserPageSchema,
   VersionBodySchema,
+  VersionQuerySchema,
   type CreateUserBody,
+  type IssueCredentialsBody,
   type ResetPasswordBody,
   type SetMfaBody,
   type SetWeakPasswordBody,
@@ -190,5 +205,40 @@ export class AdminUsersController {
   @ApiNoContentResponse({ description: 'Sessions révoquées' })
   async revokeSessions(@UserIdParam() id: string, @CurrentUser() user: Principal): Promise<void> {
     await this.users.revokeAllSessions(user, id);
+  }
+
+  @Post(':id/credentials')
+  @HttpCode(200)
+  @Permission('access', 'WRITE')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Nouveaux accès (décision n° 61)',
+    description:
+      'Mot de passe provisoire généré par le serveur, sessions coupées. EMAIL : envoyé à l’adresse du compte (rien ne change si l’envoi échoue, 503 CREDENTIALS_EMAIL_FAILED). COPY : renvoyé une seule fois.',
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(IssuedCredentialsSchema) })
+  issueCredentials(
+    @UserIdParam() id: string,
+    @ZodBody(IssueCredentialsBodySchema) body: IssueCredentialsBody,
+    @CurrentUser() user: Principal,
+  ) {
+    return this.users.issueCredentials(user, id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @Permission('access', 'WRITE')
+  @ApiOperation({
+    summary: 'Supprimer le compte (suppression douce, décision n° 61)',
+    description:
+      'Compte coupé avec toutes ses sessions, e-mail et téléphone libérés ; absent des listes ensuite (404).',
+  })
+  @ApiNoContentResponse({ description: 'Compte supprimé' })
+  async delete(
+    @UserIdParam() id: string,
+    @ZodQuery(VersionQuerySchema) query: z.infer<typeof VersionQuerySchema>,
+    @CurrentUser() user: Principal,
+  ): Promise<void> {
+    await this.users.delete(user, id, query.version);
   }
 }

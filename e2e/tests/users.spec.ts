@@ -96,15 +96,41 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await revoke.getByRole('button', { name: 'Déconnecter toutes les sessions' }).click();
   await expectToast(page, 'Sessions fermées');
 
-  await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Désactiver' }).click();
+  await capture(page, testInfo, '25-compte-securite');
+
+  // Décision n° 61 : menu Actions de la fiche (désactiver, réactiver, accès, suppression)
+  const actions = page.getByRole('button', { name: `Actions sur le compte ${renamed}` });
+  await actions.click();
+  await capture(page, testInfo, '25a-compte-menu-actions');
+  await page.getByRole('menuitem', { name: 'Désactiver le compte' }).click();
+  const disable = page.getByRole('alertdialog');
+  await expect(disable).toContainText('toutes ses sessions ouvertes seront fermées');
+  await disable.getByRole('button', { name: 'Désactiver' }).click();
   await expectToast(page, 'Compte désactivé');
   await expect(page.getByText('Désactivé', { exact: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Réactiver', exact: true }).click();
+  await actions.click();
+  await page.getByRole('menuitem', { name: 'Réactiver le compte' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Réactiver' }).click();
   await expectToast(page, 'Compte réactivé');
+
+  await actions.click();
+  await page.getByRole('menuitem', { name: /Envoyer les accès par e-mail/ }).click();
+  await expect(page.getByRole('alertdialog')).toContainText(email);
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Envoyer les accès' }).click();
+  await expectToast(page, `Accès envoyés à ${email}`);
+
+  await actions.click();
+  await page.getByRole('menuitem', { name: /Copier les accès/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Générer les accès' }).click();
+  const share = page.getByRole('dialog', { name: `Accès de ${renamed}` });
+  await expect(share.getByRole('textbox', { name: 'Message à envoyer' })).toHaveValue(
+    new RegExp(`Identifiant : ${email}[\\s\\S]*Mot de passe provisoire : \\S{16,}`),
+  );
+  await expect(share.getByRole('link', { name: 'Ouvrir WhatsApp' })).toBeVisible();
+  await capture(page, testInfo, '25b-compte-acces-a-copier');
+  await share.getByRole('button', { name: 'Terminé' }).click();
+  await expect(share).toBeHidden();
   await expectScreen(page, renamed);
-  await capture(page, testInfo, '25-compte-securite');
 
   // Retour à la liste : recherche par nom
   await navigate(page, 'Comptes');
@@ -113,6 +139,23 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await expect(rowLink(page, renamed)).toBeVisible();
   await expect(rowLink(page, ACCOUNTS.admin.name)).toBeHidden();
   await capture(page, testInfo, '26-comptes-recherche');
+
+  // Suppression douce, confirmée par le code affiché : le compte disparaît de la liste
+  await rowLink(page, renamed).click();
+  await expectScreen(page, renamed);
+  await actions.click();
+  await page.getByRole('menuitem', { name: 'Supprimer le compte' }).click();
+  const remove = page.getByRole('alertdialog', { name: 'Supprimer ce compte ?' });
+  const confirmDelete = remove.getByRole('button', { name: 'Supprimer le compte' });
+  await expect(confirmDelete).toBeDisabled();
+  const code = (await remove.getByTestId('delete-code').textContent())!.trim();
+  await remove.getByRole('textbox', { name: 'Code de confirmation' }).fill(code);
+  await capture(page, testInfo, '26a-compte-suppression');
+  await confirmDelete.click();
+  await expectToast(page, `Compte ${renamed} supprimé`);
+  await expectScreen(page, 'Comptes');
+  await page.getByRole('searchbox', { name: 'Rechercher un compte' }).fill(suffix);
+  await expect(rowLink(page, renamed)).toBeHidden();
 });
 
 test('décision n° 50 garde-fou 2 : son propre compte est en lecture seule', async ({
@@ -124,5 +167,7 @@ test('décision n° 50 garde-fou 2 : son propre compte est en lecture seule', as
   await expectScreen(page, ACCOUNTS.admin.name);
   await expect(page.getByText('Votre propre compte').first()).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Nom affiché' })).toBeDisabled();
+  // Décision n° 61 : pas de menu Actions sur son propre compte
+  await expect(page.getByRole('button', { name: /^Actions sur le compte/ })).toHaveCount(0);
   await capture(page, testInfo, '27-compte-soi-meme');
 });

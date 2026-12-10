@@ -21,6 +21,7 @@ x-server: &server
     S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
     S3_BUCKET: ${S3_BUCKET}
     WEB_ORIGINS: https://${PORTAL_DOMAIN},https://${BACKOFFICE_DOMAIN}
+    BACKOFFICE_URL: https://${BACKOFFICE_DOMAIN}
     # Clés du serveur (DAT §10, §11), générées par `pnpm staging:env`
     JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
     JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}

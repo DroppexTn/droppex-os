@@ -82,6 +82,7 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 - Catalogue des fonctions de droits et rôles livrés dans `apps/api/src/modules/identity/public/` et non dans `packages/contracts/permissions` (DAT §10) ; colonnes ajoutées au DAT §7 (`users.auth_version`, `users.mfa_enabled`, `users.display_name`, `roles.code`, `roles.mfa_required`). 2FA réglée sur le compte seulement, proposée à la création selon la sensibilité des rôles (`roles.mfa_required`, décision n° 55), réglable sur le rôle (Standard ou Sensible, Super Admin toujours sensible ; décision n° 56).
 - Périmètre `SELF` (« soi-même ») retiré du type `ScopeType`, de l'API et du back-office (décision n° 57, écart au DAT §1, §7, §10).
 - Colonne `roles.scope_kind` : chaque rôle impose le type de périmètre de ses comptes (Global, plusieurs agences, une seule agence ; le plus large s'applique ; décision n° 59, écart au DAT §7, §10).
+- Colonne `users.deleted_at` : suppression douce d’un compte (e-mail et téléphone libérés) ; accès envoyés par e-mail ou copiés depuis la fiche (mot de passe provisoire généré par le serveur, e-mail direct par SMTP ; décision n° 61, écart au DAT §7, §9).
 - Connexion par matricule absente (question n° 31). Comptes, rôles et droits gérés par l'API `/admin` (décision n° 50, fonction `access`, écrans du back-office sous `/admin`) ; comptes de départ créés par le seed (`admin@droppex.com` et un compte par rôle du personnel, mot de passe `Admin123??`, décision n° 41) ou par `user:create`.
 
 ## Commandes

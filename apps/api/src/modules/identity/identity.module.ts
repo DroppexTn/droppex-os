@@ -8,6 +8,7 @@ import { AccessAdminSupport } from './application/admin/access-admin.support.js'
 import { AdminRoleCommands } from './application/admin/admin-role.commands.js';
 import { AdminUserCommands } from './application/admin/admin-user.commands.js';
 import { AdminQueries } from './application/admin/admin.queries.js';
+import { CredentialsMailer } from './application/admin/credentials-mailer.js';
 import { LoginCommand } from './application/login.command.js';
 import { LoginThrottle } from './application/login-throttle.js';
 import { ChangePasswordCommand } from './application/change-password.command.js';
@@ -58,6 +59,7 @@ import { IdentityFacade } from './public/identity.facade.js';
     AccessAdminSupport,
     AdminQueries,
     AdminUserCommands,
+    CredentialsMailer,
     AdminRoleCommands,
   ],
   exports: [PRINCIPAL_RESOLVER, IdentityRealtimeAuthenticator, IdentityFacade, PasswordHasher],

@@ -250,3 +250,21 @@ export const SetWeakPasswordBodySchema = z.strictObject({
 });
 export type SetWeakPasswordBody = z.infer<typeof SetWeakPasswordBodySchema>;
 export type ResetPasswordBody = z.infer<typeof ResetPasswordBodySchema>;
+
+/**
+ * Décision n° 61 : nouveaux accès du compte (mot de passe provisoire généré par le serveur, sessions
+ * coupées). `EMAIL` les envoie à l'adresse du compte ; `COPY` renvoie le mot de passe une seule fois,
+ * pour le transmettre par une autre voie (WhatsApp…).
+ */
+export const IssueCredentialsBodySchema = z.strictObject({
+  version,
+  delivery: z.enum(['EMAIL', 'COPY']),
+});
+export type IssueCredentialsBody = z.infer<typeof IssueCredentialsBodySchema>;
+
+export const IssuedCredentialsSchema = z.object({
+  user: AdminUserSchema,
+  /** Mot de passe provisoire : renvoyé seulement pour `COPY`, jamais relisible ensuite */
+  password: z.string().nullable(),
+});
+export type IssuedCredentialsDto = z.infer<typeof IssuedCredentialsSchema>;

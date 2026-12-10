@@ -1,6 +1,4 @@
 import {
-  adminUsersDisable,
-  adminUsersEnable,
   adminUsersResetPassword,
   adminUsersRevokeSessions,
   adminUsersSetMfa,
@@ -12,14 +10,7 @@ import { formatDateTime, type Language } from '@droppex/i18n';
 import { Button } from '@droppex/ui/components/button';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AdminUsersResetPasswordBody } from '@droppex/api-client/zod';
-import {
-  CircleCheckIcon,
-  CircleSlashIcon,
-  KeyRoundIcon,
-  LogOutIcon,
-  SaveIcon,
-  TriangleAlertIcon,
-} from 'lucide-react';
+import { KeyRoundIcon, LogOutIcon, SaveIcon, TriangleAlertIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -80,7 +71,7 @@ export function UserSecurityTab({ user, self }: { user: AdminUser; self: boolean
       <MfaSection key={`mfa-${user.version}`} user={user} lockedReason={lockedReason} />
       <WeakPasswordSection key={`weak-${user.version}`} user={user} lockedReason={lockedReason} />
       <PasswordSection key={`pwd-${user.version}`} user={user} lockedReason={lockedReason} />
-      <SessionsAndStatus user={user} lockedReason={lockedReason} />
+      <SessionsSection user={user} lockedReason={lockedReason} />
     </div>
   );
 }
@@ -315,17 +306,9 @@ function PasswordSection({ user, lockedReason }: { user: AdminUser; lockedReason
   );
 }
 
-function SessionsAndStatus({
-  user,
-  lockedReason,
-}: {
-  user: AdminUser;
-  lockedReason: string | null;
-}) {
+function SessionsSection({ user, lockedReason }: { user: AdminUser; lockedReason: string | null }) {
   const { t } = useTranslation('access');
-  const cache = useUserCache();
-  const [confirm, setConfirm] = useState<'sessions' | 'status' | null>(null);
-  const active = user.status === 'ACTIVE';
+  const [confirm, setConfirm] = useState(false);
 
   return (
     <FormSection
@@ -340,34 +323,16 @@ function SessionsAndStatus({
         <LockableButton
           variant="outline"
           lockedReason={lockedReason}
-          onClick={() => setConfirm('sessions')}
+          onClick={() => setConfirm(true)}
         >
           <LogOutIcon aria-hidden />
           {t('users.security.revokeSessions')}
         </LockableButton>
       </div>
-      <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-0.5">
-          <p className="text-sm font-medium">
-            {active ? t('users.security.disable') : t('users.security.enable')}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {active ? t('users.security.disableHelp') : t('users.security.enableHelp')}
-          </p>
-        </div>
-        <LockableButton
-          variant={active ? 'destructive' : 'default'}
-          lockedReason={lockedReason}
-          onClick={() => setConfirm('status')}
-        >
-          {active ? <CircleSlashIcon aria-hidden /> : <CircleCheckIcon aria-hidden />}
-          {active ? t('users.security.disableAction') : t('users.security.enableAction')}
-        </LockableButton>
-      </div>
 
       <ConfirmDialog
-        open={confirm === 'sessions'}
-        onOpenChange={(open) => !open && setConfirm(null)}
+        open={confirm}
+        onOpenChange={setConfirm}
         icon={LogOutIcon}
         title={t('users.security.revokeTitle')}
         description={t('users.security.revokeDescription', { name: user.displayName })}
@@ -376,28 +341,6 @@ function SessionsAndStatus({
         onConfirm={async () => {
           await adminUsersRevokeSessions(user.id);
           toast.success(t('users.security.revoked'));
-        }}
-      />
-      <ConfirmDialog
-        open={confirm === 'status'}
-        onOpenChange={(open) => !open && setConfirm(null)}
-        destructive={active}
-        icon={active ? CircleSlashIcon : CircleCheckIcon}
-        title={active ? t('users.security.disableTitle') : t('users.security.enableTitle')}
-        description={
-          active
-            ? t('users.security.disableDescription', { name: user.displayName })
-            : t('users.security.enableDescription', { name: user.displayName })
-        }
-        confirmLabel={active ? t('users.security.disableAction') : t('users.security.enableAction')}
-        pendingLabel={active ? t('users.security.disabling') : t('users.security.enabling')}
-        onReload={() => void cache.reload(user.id)}
-        onConfirm={async () => {
-          const updated = active
-            ? await adminUsersDisable(user.id, { version: user.version })
-            : await adminUsersEnable(user.id, { version: user.version });
-          cache.store(updated);
-          toast.success(active ? t('users.security.disabled') : t('users.security.enabled'));
         }}
       />
     </FormSection>

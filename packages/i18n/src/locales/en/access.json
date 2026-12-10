@@ -314,7 +314,7 @@
       "disableHelp": "The account can no longer sign in; its sessions are closed.",
       "disableAction": "Disable",
       "disableTitle": "Disable this account?",
-      "disableDescription": "{{name}} will no longer be able to sign in. The account can be re-enabled.",
+      "disableDescription": "{{name}} will no longer be able to sign in and every open session will be closed. The account can be reactivated.",
       "disabling": "Disabling…",
       "disabled": "Account disabled",
       "enable": "Re-enable account",
@@ -347,6 +347,55 @@
     "weakPassword": {
       "label": "Allow weak passwords",
       "lessSecure": "Less secure"
+    },
+    "actions": {
+      "trigger": "Actions",
+      "menuLabel": "Actions on account {{name}}",
+      "sendEmail": "Send access details by e-mail",
+      "noEmail": "No e-mail on this account",
+      "copy": "Copy access details",
+      "copyHint": "For WhatsApp or another channel",
+      "disable": "Disable account",
+      "enable": "Reactivate account",
+      "deleteItem": "Delete account",
+      "credentialsNote": "A new temporary password replaces the current one and every open session of the account is closed.",
+      "email": {
+        "title": "Send access details by e-mail?",
+        "description": "{{name}} will receive at {{email}} their identifier, a new temporary password and the sign-in link.",
+        "confirm": "Send access details",
+        "pending": "Sending…",
+        "sent": "Access details sent to {{email}}",
+        "copyInstead": "Copy access details instead"
+      },
+      "generate": {
+        "title": "Generate access details to copy?",
+        "description": "You will get a sign-in message for {{name}}, to send by WhatsApp or another channel.",
+        "confirm": "Generate access details",
+        "pending": "Generating…"
+      },
+      "share": {
+        "title": "Access details for {{name}}",
+        "description": "Copy this message and send it to the person.",
+        "once": "This password will not be shown again once this window is closed.",
+        "messageLabel": "Message to send",
+        "copy": "Copy message",
+        "copied": "Message copied",
+        "copyFailed": "Could not copy: select the text and copy it by hand.",
+        "whatsapp": "Open WhatsApp",
+        "done": "Done",
+        "message": "Hello {{name}},\n\nHere are your Droppex OS access details:\nIdentifier: {{identifier}}\nTemporary password: {{password}}\nSign in: {{url}}\n\nChange this password the first time you sign in, from “My account”."
+      },
+      "deleteDialog": {
+        "title": "Delete this account?",
+        "description": "{{name}} will no longer be able to sign in and every open session will be closed. The account disappears from lists; its e-mail and phone can be used for a new account.",
+        "irreversible": "This action cannot be undone.",
+        "codeLabel": "To confirm, type this code",
+        "codeInput": "Confirmation code",
+        "codeMismatch": "The code does not match.",
+        "confirm": "Delete account",
+        "pending": "Deleting…",
+        "deleted": "Account {{name}} deleted"
+      }
     }
   },
   "scopeKind": {

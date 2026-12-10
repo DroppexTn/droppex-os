@@ -350,6 +350,155 @@ describe('décision n° 50 : comptes', () => {
     expect(relogin.body).toMatchObject({ status: 'AUTHENTICATED' });
   });
 
+  describe('Décision n° 61 : accès envoyés ou copiés, suppression douce', () => {
+    it('copier les accès : nouveau mot de passe renvoyé une fois, ancien refusé, sessions coupées', async () => {
+      const target = await createUser(api, {
+        roles: ['MAGASINIER'],
+        scope: { branchIds: [branchA] },
+      });
+      const token = await login(api, target.email);
+      const response = await call<{ user: AdminUser; password: string | null }>(
+        api,
+        'POST',
+        `/admin/users/${target.id}/credentials`,
+        { token: superAdmin.token, body: { version: 1, delivery: 'COPY' } },
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.body.password).toMatch(/^.{16,}$/);
+      expect(response.body.user.version).toBe(2);
+      expect((await call(api, 'GET', '/me', { token })).status).toBe(401);
+      await expect(login(api, target.email)).rejects.toThrow();
+      const relogin = await call(api, 'POST', '/auth/login', {
+        body: { identifier: target.email, password: response.body.password },
+      });
+      expect(relogin.body).toMatchObject({ status: 'AUTHENTICATED' });
+      expect(api.mailbox.messages).toHaveLength(0);
+      const audit = await api.prisma.auditLog.findFirstOrThrow({
+        where: { action: 'identity.user.credentials_issued', targetId: target.id },
+      });
+      expect(JSON.stringify(audit)).not.toContain(response.body.password!);
+    });
+
+    it('envoyer les accès par e-mail : mot de passe dans l’e-mail, jamais dans la réponse', async () => {
+      const target = await createUser(api, {
+        roles: ['MAGASINIER'],
+        scope: { branchIds: [branchA] },
+      });
+      const response = await call<{ user: AdminUser; password: string | null }>(
+        api,
+        'POST',
+        `/admin/users/${target.id}/credentials`,
+        { token: superAdmin.token, body: { version: 1, delivery: 'EMAIL' } },
+      );
+      expect(response.status).toBe(200);
+      expect(response.body.password).toBeNull();
+      const message = api.mailbox.messages.findLast((m) => m.to === target.email);
+      const password = message?.text.match(/^Mot de passe provisoire : (\S+)$/m)?.[1];
+      expect(message?.text).toContain('/login');
+      expect(password).toBeDefined();
+      const relogin = await call(api, 'POST', '/auth/login', {
+        body: { identifier: target.email, password },
+      });
+      expect(relogin.body).toMatchObject({ status: 'AUTHENTICATED' });
+    });
+
+    it('e-mail impossible : compte sans adresse refusé ; serveur en panne, rien ne change', async () => {
+      const phoneOnly = await createUser(api, {
+        roles: ['MAGASINIER'],
+        scope: { branchIds: [branchA] },
+        phoneOnly: true,
+      });
+      const missing = await call(api, 'POST', `/admin/users/${phoneOnly.id}/credentials`, {
+        token: superAdmin.token,
+        body: { version: 1, delivery: 'EMAIL' },
+      });
+      expect(missing.status).toBe(422);
+      expect(missing.body).toMatchObject({ code: 'CREDENTIALS_EMAIL_MISSING' });
+
+      const target = await createUser(api, {
+        roles: ['MAGASINIER'],
+        scope: { branchIds: [branchA] },
+      });
+      const token = await login(api, target.email);
+      api.mailbox.failing = true;
+      const failed = await call(api, 'POST', `/admin/users/${target.id}/credentials`, {
+        token: superAdmin.token,
+        body: { version: 1, delivery: 'EMAIL' },
+      });
+      api.mailbox.failing = false;
+      expect(failed.status).toBe(503);
+      expect(failed.body).toMatchObject({ code: 'CREDENTIALS_EMAIL_FAILED' });
+      // Transaction annulée : ancien mot de passe valable, session ouverte, version inchangée
+      expect((await call(api, 'GET', '/me', { token })).status).toBe(200);
+      expect(await login(api, target.email)).toBeTypeOf('string');
+      expect((await adminUser(target.id)).version).toBe(1);
+    });
+
+    it('supprimer : compte introuvable ensuite, sessions coupées, identifiants réutilisables', async () => {
+      const target = await createUser(api, {
+        roles: ['MAGASINIER'],
+        scope: { branchIds: [branchA] },
+      });
+      const token = await login(api, target.email);
+      const stale = await call(api, 'DELETE', `/admin/users/${target.id}?version=9`, {
+        token: superAdmin.token,
+      });
+      expect(stale.status).toBe(409);
+      const deleted = await call(api, 'DELETE', `/admin/users/${target.id}?version=1`, {
+        token: superAdmin.token,
+      });
+      expect(deleted.status).toBe(204);
+      expect((await call(api, 'GET', '/me', { token })).status).toBe(401);
+      await expect(login(api, target.email)).rejects.toThrow();
+      expect(
+        (await call(api, 'GET', `/admin/users/${target.id}`, { token: superAdmin.token })).status,
+      ).toBe(404);
+      const list = await call<{ items: AdminUser[] }>(api, 'GET', '/admin/users?limit=100', {
+        token: superAdmin.token,
+      });
+      expect(list.body.items.map((u) => u.id)).not.toContain(target.id);
+      const row = await api.prisma.user.findUniqueOrThrow({ where: { id: target.id } });
+      expect(row).toMatchObject({ status: 'DISABLED', email: null, phone: null });
+      expect(row.deletedAt).toBeInstanceOf(Date);
+      const recreated = await createViaApi({
+        audience: 'STAFF',
+        displayName: 'Même adresse',
+        email: target.email,
+        password: 'Une phrase de passe 2026',
+        roleIds: [await roleId('MAGASINIER')],
+        scopes: [{ scopeType: 'BRANCH', scopeId: branchA }],
+      });
+      expect(recreated.status).toBe(201);
+      const audit = await api.prisma.auditLog.findFirstOrThrow({
+        where: { action: 'identity.user.deleted', targetId: target.id },
+      });
+      expect(audit.before).toMatchObject({ status: 'ACTIVE', hasEmail: true });
+    });
+
+    it('supprimer : jamais son propre compte, ni le dernier Super Admin', async () => {
+      const self = await call(api, 'DELETE', `/admin/users/${superAdmin.id}?version=1`, {
+        token: superAdmin.token,
+      });
+      expect(self.body).toMatchObject({ code: 'ACCESS_SELF_FORBIDDEN' });
+
+      await api.prisma.userRole.deleteMany({ where: { userId: superAdmin.id } });
+      const all = Object.fromEntries(
+        (
+          await api.prisma.rolePermission.findMany({ where: { role: { code: 'SUPER_ADMIN' } } })
+        ).map((p) => [p.featureKey, p.level]),
+      );
+      const actor = await actorWith(all, { global: true });
+      const target = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+      const last = await call(api, 'DELETE', `/admin/users/${target.id}?version=1`, {
+        token: actor.token,
+      });
+      expect(last.status).toBe(409);
+      expect(last.body).toMatchObject({ code: 'LAST_SUPER_ADMIN' });
+      expect((await adminUser(target.id, actor.token)).status).toBe('ACTIVE');
+    });
+  });
+
   it('pagination par curseur, les plus récents d’abord', async () => {
     const created: string[] = [];
     for (let i = 0; i < 3; i++)

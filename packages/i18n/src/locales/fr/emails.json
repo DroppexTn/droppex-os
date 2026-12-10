@@ -6,5 +6,16 @@
     "validity": "Ce code est valable {{minutes}} minutes et ne sert qu’une seule fois.",
     "warning": "Si vous n’êtes pas à l’origine de cette connexion, ne communiquez ce code à personne et prévenez votre responsable : quelqu’un connaît votre mot de passe.",
     "signature": "Droppex OS"
+  },
+  "accessCredentials": {
+    "subject": "Vos accès à Droppex OS",
+    "greeting": "Bonjour {{name}},",
+    "intro": "Voici vos accès à Droppex OS :",
+    "identifier": "Identifiant",
+    "password": "Mot de passe provisoire",
+    "link": "Se connecter",
+    "change": "Changez ce mot de passe dès votre première connexion, depuis « Mon compte ». Vos anciennes sessions ont été fermées.",
+    "warning": "Ne communiquez ce mot de passe à personne. Si vous n’attendiez pas ce message, prévenez votre responsable.",
+    "signature": "Droppex OS"
   }
 }

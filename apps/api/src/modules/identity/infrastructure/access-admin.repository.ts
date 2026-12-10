@@ -87,6 +87,8 @@ export class AccessAdminRepository {
       where: {
         AND: [
           visibleTo(scope),
+          // Décision n° 61 : un compte supprimé n’apparaît plus
+          { deletedAt: null },
           { audience: filter.audience ?? { in: [...MANAGED_AUDIENCES] } },
           filter.status ? { status: filter.status } : {},
           filter.roleId ? { roles: { some: { roleId: filter.roleId } } } : {},
@@ -113,7 +115,7 @@ export class AccessAdminRepository {
 
   findUser(id: string): Promise<AdminUserRow | null> {
     return this.db.user.findFirst({
-      where: { id, audience: { in: [...MANAGED_AUDIENCES] } },
+      where: { id, audience: { in: [...MANAGED_AUDIENCES] }, deletedAt: null },
       include: withRights,
     });
   }
@@ -204,6 +206,7 @@ export class AccessAdminRepository {
     return this.db.user.count({
       where: {
         status: 'ACTIVE',
+        deletedAt: null,
         roles: { some: { role: { code: SUPER_ADMIN_ROLE } } },
         scopes: { some: { scopeType: 'GLOBAL' } },
       },

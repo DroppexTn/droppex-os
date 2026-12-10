@@ -29,6 +29,10 @@ interface ConfirmDialogProps {
   /** Action ; une erreur reste affichée dans la fenêtre */
   onConfirm: () => Promise<unknown>;
   onReload?: () => void;
+  /** Bouton de confirmation bloqué tant qu'une condition n'est pas remplie (code recopié…) */
+  confirmDisabled?: boolean;
+  /** Issue proposée sous l'erreur (autre manière de faire l'action) */
+  errorAction?: (error: unknown) => ReactNode;
   children?: ReactNode;
 }
 
@@ -47,6 +51,8 @@ export function ConfirmDialog({
   icon: Icon = AlertTriangleIcon,
   onConfirm,
   onReload,
+  confirmDisabled,
+  errorAction,
   children,
 }: ConfirmDialogProps) {
   const { t } = useTranslation();
@@ -89,11 +95,12 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         {children}
         {error !== null && <ProblemAlert error={error} onReload={onReload} />}
+        {error !== null && errorAction?.(error)}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t('ui:actions.cancel')}</AlertDialogCancel>
           <Button
             variant={destructive ? 'destructive' : 'default'}
-            disabled={pending}
+            disabled={pending || confirmDisabled}
             aria-busy={pending || undefined}
             onClick={() => void confirm()}
           >

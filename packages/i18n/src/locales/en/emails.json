@@ -6,5 +6,16 @@
     "validity": "This code is valid for {{minutes}} minutes and can only be used once.",
     "warning": "If you did not try to sign in, do not share this code with anyone and tell your manager: someone knows your password.",
     "signature": "Droppex OS"
+  },
+  "accessCredentials": {
+    "subject": "Your Droppex OS access details",
+    "greeting": "Hello {{name}},",
+    "intro": "Here are your access details for Droppex OS:",
+    "identifier": "Identifier",
+    "password": "Temporary password",
+    "link": "Sign in",
+    "change": "Change this password the first time you sign in, from “My account”. Your previous sessions have been closed.",
+    "warning": "Do not share this password with anyone. If you were not expecting this message, tell your manager.",
+    "signature": "Droppex OS"
   }
 }

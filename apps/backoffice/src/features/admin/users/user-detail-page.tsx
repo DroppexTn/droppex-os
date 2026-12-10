@@ -13,6 +13,7 @@ import { UserAvatar } from '@/shared/components/user-avatar';
 import { useUrlState } from '@/shared/hooks/use-url-state';
 import { isSelf } from './access-rules';
 import { UserAccessTab } from './user-access-tab';
+import { UserActionsMenu } from './user-actions-menu';
 import { UserStatusPill } from './user-pills';
 import { UserProfileTab } from './user-profile-tab';
 import { UserSecurityTab } from './user-security-tab';
@@ -74,6 +75,7 @@ function UserDetail({ user }: { user: AdminUser }) {
         }
         documentTitle={user.displayName}
         badges={<UserStatusPill status={user.status} />}
+        actions={self ? undefined : <UserActionsMenu user={user} />}
         breadcrumbs={[
           { label: t('nav:groups.access') },
           { label: t('users.title'), to: '/admin/users' },

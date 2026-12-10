@@ -281,6 +281,25 @@ const ROUTES: RouteCase[] = [
     route: 'admin/users/:id/sessions/revoke',
     request: async (c) => ({ path: `/admin/users/${(await c.freshUser()).id}/sessions/revoke` }),
   },
+  {
+    method: 'POST',
+    route: 'admin/users/:id/credentials',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}/credentials`,
+        body: { version: user.version, delivery: 'COPY' },
+      };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'admin/users/:id',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return { path: `/admin/users/${user.id}?version=${user.version}` };
+    },
+  },
 ];
 
 let api: TestApi;

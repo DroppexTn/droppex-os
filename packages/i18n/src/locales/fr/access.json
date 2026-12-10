@@ -314,7 +314,7 @@
       "disableHelp": "Le compte ne peut plus se connecter ; ses sessions sont fermées.",
       "disableAction": "Désactiver",
       "disableTitle": "Désactiver ce compte ?",
-      "disableDescription": "{{name}} ne pourra plus se connecter. Le compte pourra être réactivé.",
+      "disableDescription": "{{name}} ne pourra plus se connecter et toutes ses sessions ouvertes seront fermées. Le compte pourra être réactivé.",
       "disabling": "Désactivation…",
       "disabled": "Compte désactivé",
       "enable": "Réactiver le compte",
@@ -347,6 +347,55 @@
     "weakPassword": {
       "label": "Autoriser les mots de passe faibles",
       "lessSecure": "Moins sûr"
+    },
+    "actions": {
+      "trigger": "Actions",
+      "menuLabel": "Actions sur le compte {{name}}",
+      "sendEmail": "Envoyer les accès par e-mail",
+      "noEmail": "Aucun e-mail sur ce compte",
+      "copy": "Copier les accès",
+      "copyHint": "Pour WhatsApp ou un autre canal",
+      "disable": "Désactiver le compte",
+      "enable": "Réactiver le compte",
+      "deleteItem": "Supprimer le compte",
+      "credentialsNote": "Un nouveau mot de passe provisoire remplace l’actuel et toutes les sessions ouvertes du compte sont fermées.",
+      "email": {
+        "title": "Envoyer les accès par e-mail ?",
+        "description": "{{name}} recevra à {{email}} son identifiant, un nouveau mot de passe provisoire et le lien de connexion.",
+        "confirm": "Envoyer les accès",
+        "pending": "Envoi…",
+        "sent": "Accès envoyés à {{email}}",
+        "copyInstead": "Copier les accès à la place"
+      },
+      "generate": {
+        "title": "Générer des accès à copier ?",
+        "description": "Vous obtiendrez un message de connexion pour {{name}}, à envoyer par WhatsApp ou un autre canal.",
+        "confirm": "Générer les accès",
+        "pending": "Génération…"
+      },
+      "share": {
+        "title": "Accès de {{name}}",
+        "description": "Copiez ce message et envoyez-le à la personne.",
+        "once": "Ce mot de passe ne sera plus affiché après la fermeture de cette fenêtre.",
+        "messageLabel": "Message à envoyer",
+        "copy": "Copier le message",
+        "copied": "Message copié",
+        "copyFailed": "Copie impossible : sélectionnez le texte et copiez-le à la main.",
+        "whatsapp": "Ouvrir WhatsApp",
+        "done": "Terminé",
+        "message": "Bonjour {{name}},\n\nVoici vos accès à Droppex OS :\nIdentifiant : {{identifier}}\nMot de passe provisoire : {{password}}\nConnexion : {{url}}\n\nChangez ce mot de passe dès votre première connexion, depuis « Mon compte »."
+      },
+      "deleteDialog": {
+        "title": "Supprimer ce compte ?",
+        "description": "{{name}} ne pourra plus se connecter et toutes ses sessions ouvertes seront fermées. Le compte disparaît des listes ; son e-mail et son téléphone pourront servir à un nouveau compte.",
+        "irreversible": "Cette action ne peut pas être annulée.",
+        "codeLabel": "Pour confirmer, recopiez ce code",
+        "codeInput": "Code de confirmation",
+        "codeMismatch": "Le code ne correspond pas.",
+        "confirm": "Supprimer le compte",
+        "pending": "Suppression…",
+        "deleted": "Compte {{name}} supprimé"
+      }
     }
   },
   "scopeKind": {

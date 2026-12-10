@@ -76,6 +76,12 @@ export const AccessErrors = {
   branchNotFound: () => new DomainError('BRANCH_NOT_FOUND', 422, 'Agence inconnue ou archivée'),
   identifierTaken: () =>
     new DomainError('USER_IDENTIFIER_TAKEN', 409, 'E-mail ou téléphone déjà utilisé'),
+  /** Décision n° 61 : les accès partent à l'adresse e-mail du compte */
+  credentialsEmailMissing: () =>
+    new DomainError('CREDENTIALS_EMAIL_MISSING', 422, 'Compte sans adresse e-mail'),
+  /** Décision n° 61 : e-mail non parti, transaction annulée (le mot de passe ne change pas) */
+  credentialsEmailFailed: () =>
+    new DomainError('CREDENTIALS_EMAIL_FAILED', 503, 'L’e-mail des accès n’a pas pu être envoyé'),
   identifierRequired: () =>
     new DomainError('USER_IDENTIFIER_REQUIRED', 422, 'E-mail ou téléphone obligatoire'),
 } as const;

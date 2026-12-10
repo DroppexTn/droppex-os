@@ -7,6 +7,8 @@ import { Transactional } from '../../../../core/database/transactions.js';
 import type {
   AdminUserDto,
   CreateUserBody,
+  IssueCredentialsBody,
+  IssuedCredentialsDto,
   ResetPasswordBody,
   SetMfaBody,
   SetWeakPasswordBody,
@@ -16,6 +18,7 @@ import type {
 } from '../../api/admin.schemas.js';
 import { canDisableMfa, type ManagedAudience } from '../../domain/access-guards.js';
 import type { PasswordWarning } from '../../domain/password-policy.js';
+import { GENERATED_PASSWORD_LENGTH, generatePassword } from '../../domain/generate-password.js';
 import { defaultMfaFor } from '../../domain/mfa-default.js';
 import {
   AccessAdminRepository,
@@ -24,6 +27,7 @@ import {
 import { IdentityRepository } from '../../infrastructure/identity.repository.js';
 import { PasswordHasher } from '../../infrastructure/password-hasher.js';
 import { AccessErrors } from './access-errors.js';
+import { CredentialsMailer } from './credentials-mailer.js';
 import { AccessAdminSupport, isActiveSuperAdmin, toAdminUserDto } from './access-admin.support.js';
 
 const roleRefs = (user: AdminUserRow) =>
@@ -45,6 +49,7 @@ export class AdminUserCommands {
     @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(CredentialsMailer) private readonly credentialsMailer: CredentialsMailer,
   ) {}
 
   async create(
@@ -331,6 +336,75 @@ export class AdminUserCommands {
   }
 
   /**
+   * Décision n° 61 : nouveaux accès du compte. Le mot de passe actuel n'est connu de personne (haché) :
+   * le serveur en génère un provisoire, le met en place et coupe les sessions. `EMAIL` l'envoie à
+   * l'adresse du compte avant le commit (si l'envoi échoue, rien ne change) ; `COPY` le renvoie une
+   * seule fois à l'administrateur.
+   */
+  async issueCredentials(
+    actor: Principal,
+    userId: string,
+    body: IssueCredentialsBody,
+  ): Promise<IssuedCredentialsDto> {
+    const { minLength } = await this.support.passwordPolicy();
+    const password = generatePassword(Math.max(GENERATED_PASSWORD_LENGTH, minLength));
+    const passwordHash = await this.hasher.hash(password);
+    const { user, families } = await this.issueCredentialsInTransaction(
+      actor,
+      userId,
+      body,
+      password,
+      passwordHash,
+    );
+    await this.support.afterCommit([userId], families);
+    return { user, password: body.delivery === 'COPY' ? password : null };
+  }
+
+  @Transactional()
+  private async issueCredentialsInTransaction(
+    actor: Principal,
+    userId: string,
+    body: IssueCredentialsBody,
+    password: string,
+    passwordHash: string,
+  ): Promise<{ user: AdminUserDto; families: string[] }> {
+    const user = await this.support.manageableUser(actor, userId);
+    if (body.delivery === 'EMAIL' && !user.email) throw AccessErrors.credentialsEmailMissing();
+    await this.support.checkPassword(password, [user.email, user.phone], user.weakPasswordAllowed);
+    await this.repository.updateUser(
+      userId,
+      body.version,
+      { passwordHash, passwordChangedAt: this.clock.now() },
+      { cutRights: true },
+    );
+    const families = await this.revokeSessions(userId);
+    // Jamais le mot de passe ni son empreinte dans l'audit (DAT §11)
+    await this.audit.record({
+      action: 'identity.user.credentials_issued',
+      targetType: 'user',
+      targetId: userId,
+      after: { delivery: body.delivery },
+    });
+    if (body.delivery === 'EMAIL') {
+      // Dernière étape de la transaction : un e-mail non parti annule tout
+      await this.credentialsMailer
+        .send(
+          {
+            email: user.email!,
+            identifier: user.email!,
+            displayName: user.displayName,
+            locale: user.locale,
+          },
+          password,
+        )
+        .catch(() => {
+          throw AccessErrors.credentialsEmailFailed();
+        });
+    }
+    return { user: await this.reload(userId), families };
+  }
+
+  /**
    * Décision n° 60 : mots de passe faibles autorisés sur le compte (`access:APPROVE`). Le mot de passe
    * actuel ne change pas : le réglage vaut pour les prochains, donnés par l'administrateur ou choisis
    * par la personne.
@@ -393,6 +467,41 @@ export class AdminUserCommands {
       after: { status },
     });
     return { user: await this.reload(userId), families };
+  }
+
+  /**
+   * Décision n° 61 : suppression douce. Le compte est coupé avec toutes ses sessions, son e-mail et son
+   * téléphone sont libérés (réutilisables), il disparaît des listes et des fiches ; la ligne reste pour
+   * l'historique (audit). Mêmes garde-fous que la désactivation.
+   */
+  async delete(actor: Principal, userId: string, version: number): Promise<void> {
+    const families = await this.deleteInTransaction(actor, userId, version);
+    await this.support.afterCommit([userId], families);
+  }
+
+  @Transactional()
+  private async deleteInTransaction(
+    actor: Principal,
+    userId: string,
+    version: number,
+  ): Promise<string[]> {
+    const user = await this.support.manageableUser(actor, userId);
+    await this.repository.updateUser(
+      userId,
+      version,
+      { status: 'DISABLED', deletedAt: this.clock.now(), email: null, phone: null },
+      { cutRights: true },
+    );
+    const families = await this.revokeSessions(userId);
+    if (isActiveSuperAdmin(user)) await this.support.assertSuperAdminKept();
+    await this.audit.record({
+      action: 'identity.user.deleted',
+      targetType: 'user',
+      targetId: userId,
+      before: { status: user.status, hasEmail: user.email !== null, hasPhone: user.phone !== null },
+      after: { status: 'DISABLED', hasEmail: false, hasPhone: false },
+    });
+    return families;
   }
 
   /** Déconnecte le compte de tous ses appareils, sans changer ses droits. */

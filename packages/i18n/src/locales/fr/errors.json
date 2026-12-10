@@ -50,7 +50,9 @@
     "DRIVER_SCOPE_SINGLE_BRANCH": "Un livreur est rattaché à une seule agence",
     "USER_IDENTIFIER_TAKEN": "E-mail ou téléphone déjà utilisé par un autre compte",
     "USER_IDENTIFIER_REQUIRED": "E-mail ou téléphone obligatoire",
-    "SCOPE_NOT_ALLOWED_BY_ROLES": "Périmètre différent de celui imposé par les rôles"
+    "SCOPE_NOT_ALLOWED_BY_ROLES": "Périmètre différent de celui imposé par les rôles",
+    "CREDENTIALS_EMAIL_MISSING": "Ce compte n’a pas d’adresse e-mail : copier les accès à la place",
+    "CREDENTIALS_EMAIL_FAILED": "L’e-mail n’a pas pu être envoyé, rien n’a changé : réessayer ou copier les accès"
   },
   "password": {
     "TOO_SHORT": "Mot de passe trop court",
