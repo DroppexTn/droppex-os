@@ -147,8 +147,9 @@ export function UsersPage() {
         actions={createButton}
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative lg:w-80">
+      {/* Une seule rangée qui passe à la ligne : recherche, filtres, puis « Effacer » à leur suite */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-64 lg:w-72">
           <SearchIcon
             className="pointer-events-none absolute start-3 top-3 size-4 text-muted-foreground"
             aria-hidden
@@ -163,7 +164,7 @@ export function UsersPage() {
             maxLength={100}
           />
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <div className="grid w-full grid-cols-2 gap-2 sm:contents">
           <FilterSelect
             label={t('users.filters.status')}
             value={filters.status || ANY}
@@ -207,6 +208,7 @@ export function UsersPage() {
           {hasFilters && (
             <Button
               variant="ghost"
+              className="col-span-2 text-muted-foreground hover:text-foreground sm:col-auto"
               onClick={() => {
                 setSearch('');
                 setFilters({ q: null, status: null, audience: null, roleId: null, branchId: null });
