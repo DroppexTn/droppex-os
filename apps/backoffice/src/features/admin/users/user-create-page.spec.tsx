@@ -39,6 +39,9 @@ function serveLists() {
   server.use(
     http.get(api('/admin/roles'), () => HttpResponse.json([DISPATCH, FINANCE, COMMERCIAL, DRIVER])),
     http.get(api('/branches'), () => HttpResponse.json([])),
+    http.get(api('/admin/password-policy'), () =>
+      HttpResponse.json({ minLength: 12, weakMinLength: 6 }),
+    ),
   );
 }
 
@@ -186,6 +189,92 @@ describe('Décision n° 59 : périmètre imposé par les rôles', () => {
     expect(
       screen.getByText('Ce périmètre est global : seul un administrateur global peut l’attribuer.'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Décision n° 60 : mots de passe faibles autorisés sur le compte', () => {
+  const fillAccount = async (user: ReturnType<typeof userEvent.setup>, password: string) => {
+    await user.type(await screen.findByLabelText(/^Nom affiché/), 'Sami Kefi');
+    await user.type(screen.getByLabelText(/^E-mail/), 'sami@droppex.com');
+    await user.type(screen.getByLabelText(/^Mot de passe provisoire/), password);
+    await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
+  };
+  const OPTION = { name: 'Autoriser les mots de passe faibles' };
+
+  it('la case n’apparaît, en ligne, qu’une fois un mot de passe faible tapé', async () => {
+    serveLists();
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+    const field = await screen.findByLabelText(/^Mot de passe provisoire/);
+    expect(screen.queryByRole('checkbox', OPTION)).not.toBeInTheDocument();
+
+    await user.type(field, 'Plume-Orange-Quai-42');
+    expect(screen.queryByRole('checkbox', OPTION)).not.toBeInTheDocument();
+
+    await user.clear(field);
+    await user.type(field, '123456');
+    expect(await screen.findByRole('checkbox', OPTION)).not.toBeChecked();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Mot de passe faible : moins de 12 caractères, trop simple. Refusé tant que l’option n’est pas cochée.',
+    );
+  });
+
+  it('refus du serveur sans la case : un seul message, dans la carte, focus sur la case', async () => {
+    serveLists();
+    server.use(
+      http.post(api('/admin/users'), () =>
+        problem(422, 'PASSWORD_POLICY_VIOLATED', {
+          errors: [{ path: 'password', code: 'TOO_SHORT', message: 'TOO_SHORT' }],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+    await fillAccount(user, '123456');
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Refusé : moins de 12 caractères, trop simple. Cochez l’option pour l’accepter.',
+    );
+    // Pas de doublon sous le champ
+    expect(screen.queryByText(/^Mot de passe trop court/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Mot de passe provisoire/)).not.toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    const option = screen.getByRole('checkbox', OPTION);
+    expect(option).toHaveFocus();
+
+    await user.click(option);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Accepté pour ce compte');
+  });
+
+  it('avec la case : « 123456 » averti en direct, sans blocage, réglage envoyé', async () => {
+    serveLists();
+    let sent: Record<string, unknown> | undefined;
+    server.use(
+      http.post(api('/admin/users'), async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return problem(409, 'USER_IDENTIFIER_TAKEN');
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+    await fillAccount(user, '123456');
+    expect(await screen.findByText(/12 caractères minimum\.$/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', OPTION));
+    expect(screen.getByText(/6 caractères minimum\.$/)).toBeInTheDocument();
+    expect(screen.getByText('Moins sûr')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Mot de passe faible : moins de 12 caractères, trop simple. Accepté pour ce compte, mais facile à deviner.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    await screen.findByText('E-mail ou téléphone déjà utilisé par un autre compte');
+    expect(sent).toMatchObject({ password: '123456', weakPasswordAllowed: true });
   });
 });
 

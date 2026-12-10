@@ -63,6 +63,17 @@ export const PermissionCatalogSchema = z.object({
   features: z.array(z.object({ key: z.string(), description: z.string() })),
 });
 
+/** Longueurs minimales des mots de passe (DAT §10, décision n° 60) */
+export const PasswordPolicySchema = z.object({
+  minLength: z.number().int(),
+  weakMinLength: z.number().int(),
+});
+
+/** Avertissements d'un mot de passe accepté malgré sa faiblesse (décision n° 60) */
+export const PasswordWarningsSchema = z.array(
+  z.enum(['TOO_SHORT', 'TOO_COMMON', 'CONTAINS_IDENTIFIER']),
+);
+
 // Rôles
 
 /**
@@ -151,6 +162,8 @@ export const AdminUserSchema = z.object({
   locale: LocaleSchema,
   /** 2FA du compte : code envoyé par e-mail à chaque connexion (décisions n° 48 et 55) */
   mfaEnabled: z.boolean(),
+  /** Décision n° 60 : mots de passe faibles autorisés (6 caractères minimum, le reste en avertissement) */
+  weakPasswordAllowed: z.boolean(),
   roles: z.array(z.object({ id: z.uuid(), code: z.string().nullable(), name: z.string() })),
   scopes: z.array(z.object({ scopeType: ScopeTypeSchema, scopeId: z.uuid().nullable() })),
   /** Droits effectifs : niveau le plus fort de tous ses rôles (DAT §10) */
@@ -160,6 +173,11 @@ export const AdminUserSchema = z.object({
   version: z.number().int(),
 });
 export type AdminUserDto = z.infer<typeof AdminUserSchema>;
+
+/** Compte créé ou mot de passe réinitialisé : avertissements d'un mot de passe faible accepté (décision n° 60) */
+export const AdminUserWithWarningsSchema = AdminUserSchema.extend({
+  passwordWarnings: PasswordWarningsSchema,
+});
 
 export const UserPageSchema = z.object({
   items: z.array(AdminUserSchema),
@@ -175,6 +193,11 @@ export const CreateUserBodySchema = z
     phone: PhoneSchema.optional(),
     /** Mot de passe initial (politique appliquée, DAT §10) */
     password: PasswordSchema,
+    /**
+     * Décision n° 60 : le compte autorise les mots de passe faibles (seule règle :
+     * `identity.weak_password_min_length`, le reste en avertissement), aussi pour ses changements
+     */
+    weakPasswordAllowed: z.boolean().default(false),
     locale: LocaleSchema.default('fr'),
     roleIds: z.array(z.uuid()).min(1).max(20),
     scopes: ScopesInputSchema,
@@ -219,4 +242,11 @@ export const SetMfaBodySchema = z.strictObject({ version, mfaEnabled: z.boolean(
 export type SetMfaBody = z.infer<typeof SetMfaBodySchema>;
 
 export const ResetPasswordBodySchema = z.strictObject({ version, password: PasswordSchema });
+
+/** Décision n° 60 : mots de passe faibles autorisés sur le compte (`access:APPROVE`) */
+export const SetWeakPasswordBodySchema = z.strictObject({
+  version,
+  weakPasswordAllowed: z.boolean(),
+});
+export type SetWeakPasswordBody = z.infer<typeof SetWeakPasswordBodySchema>;
 export type ResetPasswordBody = z.infer<typeof ResetPasswordBodySchema>;

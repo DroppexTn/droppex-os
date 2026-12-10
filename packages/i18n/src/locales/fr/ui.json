@@ -76,5 +76,17 @@
   "notifications": {
     "label": "Notifications",
     "close": "Fermer la notification"
+  },
+  "weakPassword": {
+    "title": "Mot de passe faible :",
+    "detail": "{{reasons}}. Accepté pour ce compte, mais facile à deviner.",
+    "detailRefused": "{{reasons}}. Refusé tant que l’option n’est pas cochée.",
+    "refused": "Refusé : {{reasons}}. Cochez l’option pour l’accepter.",
+    "accepted": "Mot de passe enregistré, mais faible : {{reasons}}.",
+    "reasons": {
+      "TOO_SHORT": "moins de {{count}} caractères",
+      "TOO_COMMON": "trop simple",
+      "CONTAINS_IDENTIFIER": "contient l’identifiant"
+    }
   }
 }

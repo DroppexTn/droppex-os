@@ -18,6 +18,11 @@ export const ChangePasswordBodySchema = z.strictObject({
   newPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 });
 
+/** Mot de passe changé ; avertissements s'il est faible mais permis (décision n° 60) */
+export const ChangePasswordResponseSchema = z.object({
+  passwordWarnings: z.array(z.enum(['TOO_SHORT', 'TOO_COMMON', 'CONTAINS_IDENTIFIER'])),
+});
+
 /** Nouveau code pour le même défi (décision n° 48) */
 export const MfaResendBodySchema = z.strictObject({ challengeToken: z.string().min(1).max(2_000) });
 export const MfaVerifyBodySchema = z.strictObject({
@@ -73,6 +78,15 @@ export const MeSchema = z.object({
   phone: z.string().nullable(),
   /** 2FA du compte : code envoyé par e-mail à chaque connexion (décisions n° 48 et 55) */
   mfaRequired: z.boolean(),
+  /**
+   * Règle de ses mots de passe (décision n° 60) : longueur minimale effective, longueur conseillée,
+   * mots de passe faibles autorisés (avertissement sans blocage)
+   */
+  passwordPolicy: z.object({
+    minLength: z.number().int(),
+    recommendedLength: z.number().int(),
+    weakAllowed: z.boolean(),
+  }),
   /** Langue choisie ; chaque application ne propose que les siennes (portail : fr, en, ar ; autres : fr, en) */
   locale: LocaleSchema,
   roles: z.array(z.object({ code: z.string().nullable(), name: z.string() })),

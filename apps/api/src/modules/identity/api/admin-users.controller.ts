@@ -16,10 +16,12 @@ import { AdminUserCommands } from '../application/admin/admin-user.commands.js';
 import { AdminQueries } from '../application/admin/admin.queries.js';
 import {
   AdminUserSchema,
+  AdminUserWithWarningsSchema,
   CreateUserBodySchema,
   IdParamSchema,
   ResetPasswordBodySchema,
   SetMfaBodySchema,
+  SetWeakPasswordBodySchema,
   SetUserRolesBodySchema,
   SetUserScopesBodySchema,
   UpdateUserBodySchema,
@@ -29,6 +31,7 @@ import {
   type CreateUserBody,
   type ResetPasswordBody,
   type SetMfaBody,
+  type SetWeakPasswordBody,
   type SetUserRolesBody,
   type SetUserScopesBody,
   type UpdateUserBody,
@@ -70,7 +73,7 @@ export class AdminUsersController {
   @Post()
   @Permission('access', 'APPROVE')
   @ApiOperation({ summary: 'Créer un compte avec ses rôles et périmètres' })
-  @ApiOkResponse({ schema: zodToOpenApi(AdminUserSchema) })
+  @ApiOkResponse({ schema: zodToOpenApi(AdminUserWithWarningsSchema) })
   create(@ZodBody(CreateUserBodySchema) body: CreateUserBody, @CurrentUser() user: Principal) {
     return this.users.create(user, body);
   }
@@ -125,11 +128,25 @@ export class AdminUsersController {
     return this.users.setMfa(user, id, body);
   }
 
+  @Put(':id/weak-password')
+  @Permission('access', 'APPROVE')
+  @ApiOperation({
+    summary: 'Mots de passe faibles autorisés sur le compte (décision n° 60)',
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(AdminUserSchema) })
+  setWeakPassword(
+    @UserIdParam() id: string,
+    @ZodBody(SetWeakPasswordBodySchema) body: SetWeakPasswordBody,
+    @CurrentUser() user: Principal,
+  ) {
+    return this.users.setWeakPassword(user, id, body);
+  }
+
   @Post(':id/password')
   @HttpCode(200)
   @Permission('access', 'WRITE')
   @ApiOperation({ summary: 'Nouveau mot de passe ; coupe toutes ses sessions' })
-  @ApiOkResponse({ schema: zodToOpenApi(AdminUserSchema) })
+  @ApiOkResponse({ schema: zodToOpenApi(AdminUserWithWarningsSchema) })
   resetPassword(
     @UserIdParam() id: string,
     @ZodBody(ResetPasswordBodySchema) body: ResetPasswordBody,

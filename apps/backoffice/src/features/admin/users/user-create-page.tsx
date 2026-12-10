@@ -23,6 +23,7 @@ import { SubmitButton } from '@/shared/components/submit-button';
 import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
 import { useMe } from '@/shared/auth/use-me';
+import { passwordHints, passwordReasons } from '@/shared/forms/password-hints';
 import { fitScopeToKind, scopeMatchesKind } from '@/shared/scope-kind';
 import {
   canGrantGlobal,
@@ -34,6 +35,8 @@ import {
 import { MfaSwitch } from './mfa-switch';
 import { PhoneInput } from './phone-input';
 import { RolePicker } from './role-picker';
+import { isWeakPasswordRefusal, usePasswordPolicy } from './weak-password';
+import { WeakPasswordCard } from './weak-password-option';
 import { ScopeEditor } from './scope-editor';
 
 const AUDIENCES: { value: Audience; icon: typeof UserRoundIcon }[] = [
@@ -64,6 +67,7 @@ export function UserCreatePage() {
   const audienceId = useId();
   const me = useMe();
   const roles = useAdminRolesList({ query: { staleTime: 60_000 } });
+  const policy = usePasswordPolicy();
   const [error, setError] = useState<unknown>(null);
 
   const schema = useMemo(
@@ -75,6 +79,8 @@ export function UserCreatePage() {
           email: z.union([z.literal(''), z.email()]),
           phone: z.union([z.literal(''), z.string().regex(/^\d{8}$/)]),
           password: AdminUsersCreateBody.shape.password,
+          /** Décision n° 60 : mots de passe faibles autorisés sur le compte */
+          weakPasswordAllowed: z.boolean(),
           locale: z.enum(['fr', 'en', 'ar']),
           roleIds: AdminUsersCreateBody.shape.roleIds,
           scope: z.object({
@@ -127,6 +133,7 @@ export function UserCreatePage() {
       email: '',
       phone: '',
       password: '',
+      weakPasswordAllowed: false,
       // Langue non demandée à la création : français par défaut (décision n° 45), changée ensuite par la personne
       locale: 'fr',
       roleIds: [],
@@ -137,6 +144,8 @@ export function UserCreatePage() {
   const { errors, isSubmitting, isDirty } = form.formState;
   // Fiche du compte créé : la navigation attend que le garde de saisie soit levé
   const [createdId, setCreatedId] = useState<string | null>(null);
+  // Décision n° 60 : refus du serveur porté par la carte « mot de passe faible » (un seul message)
+  const [weakRefused, setWeakRefused] = useState(false);
 
   useEffect(() => {
     if (createdId) void navigate(`/admin/users/${createdId}`, { replace: true });
@@ -149,6 +158,17 @@ export function UserCreatePage() {
   const mfaProposed = audienceRoles.some((r) => roleIds.includes(r.id) && r.mfaRequired);
   const mfaChoice = useWatch({ control: form.control, name: 'mfaEnabled' });
   const mfaEnabled = mfaChoice ?? mfaProposed;
+  const weakPasswordAllowed = useWatch({ control: form.control, name: 'weakPasswordAllowed' });
+  const passwordMin = weakPasswordAllowed ? policy?.weakMinLength : policy?.minLength;
+  const [password, email, phone] = useWatch({
+    control: form.control,
+    name: ['password', 'email', 'phone'],
+  });
+  // Décision n° 60 : un mot de passe faible tapé fait apparaître l'avertissement et la case, en ligne
+  const hints = policy
+    ? passwordHints(password, { recommendedLength: policy.minLength, identifiers: [email, phone] })
+    : [];
+  const showWeakOption = policy !== undefined && (hints.length > 0 || weakPasswordAllowed);
 
   const submit = form.handleSubmit(async (values) => {
     setError(null);
@@ -159,6 +179,7 @@ export function UserCreatePage() {
         ...(values.email && { email: values.email }),
         ...(values.phone && { phone: `+216${values.phone}` }),
         password: values.password,
+        weakPasswordAllowed: values.weakPasswordAllowed,
         locale: values.locale,
         roleIds: values.roleIds,
         scopes: toScopes(values.scope as ScopeValue),
@@ -166,6 +187,13 @@ export function UserCreatePage() {
       });
       await invalidatePaths(queryClient, API_PATHS.users, API_PATHS.roles);
       toast.success(t('users.created', { name: user.displayName }));
+      if (user.passwordWarnings.length > 0 && policy) {
+        toast.warning(
+          t('ui:weakPassword.accepted', {
+            reasons: passwordReasons(t, user.passwordWarnings, policy.minLength),
+          }),
+        );
+      }
       setCreatedId(user.id);
     } catch (caught) {
       const field = CODE_TO_FIELD[problemCode(caught)];
@@ -176,6 +204,19 @@ export function UserCreatePage() {
       }
       if (!applyServerFieldErrors(t, caught, form.setError, FORM_FIELDS, { scopes: 'scope' })) {
         setError(caught);
+        return;
+      }
+      // Décision n° 60 : mot de passe faible refusé ? La carte porte le seul message et propose la case
+      if (isWeakPasswordRefusal(caught) && !values.weakPasswordAllowed && policy) {
+        if (showWeakOption) {
+          form.clearErrors('password');
+          setWeakRefused(true);
+        } else {
+          form.setError('password', {
+            type: 'server',
+            message: t('users.form.passwordTooShort', { min: policy.minLength }),
+          });
+        }
       }
     }
   });
@@ -322,23 +363,53 @@ export function UserCreatePage() {
 
         <FormSection title={t('users.form.signIn')} description={t('users.form.signInHelp')}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field
-              label={t('users.form.password')}
-              required
-              error={errors.password?.message}
-              help={t('users.form.passwordHelp')}
-            >
-              {(control) => (
-                <PasswordInput
-                  {...control}
-                  {...form.register('password')}
-                  autoComplete="new-password"
-                  onGenerate={(password) =>
-                    form.setValue('password', password, { shouldDirty: true, shouldValidate: true })
-                  }
+            <div className="space-y-2">
+              <Field
+                label={t('users.form.password')}
+                required
+                error={errors.password?.message}
+                help={
+                  passwordMin === undefined
+                    ? t('users.form.passwordHelp')
+                    : `${t('users.form.passwordHelp')} ${t('users.form.passwordMin', { min: passwordMin })}`
+                }
+              >
+                {(control) => (
+                  <PasswordInput
+                    {...control}
+                    {...form.register('password', { onChange: () => setWeakRefused(false) })}
+                    autoComplete="new-password"
+                    onGenerate={(generated) => {
+                      setWeakRefused(false);
+                      form.setValue('password', generated, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                    }}
+                  />
+                )}
+              </Field>
+              {policy && showWeakOption && (
+                <Controller
+                  control={form.control}
+                  name="weakPasswordAllowed"
+                  render={({ field }) => (
+                    <WeakPasswordCard
+                      hints={hints}
+                      recommendedLength={policy.minLength}
+                      checked={field.value}
+                      refused={weakRefused}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                        setWeakRefused(false);
+                        // L'erreur « trop court » ne vaut plus si la règle change
+                        if (errors.password?.type === 'server') form.clearErrors('password');
+                      }}
+                    />
+                  )}
                 />
               )}
-            </Field>
+            </div>
           </div>
           <div className="border-t pt-4">
             <Controller

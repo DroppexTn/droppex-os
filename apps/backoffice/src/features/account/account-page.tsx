@@ -20,8 +20,9 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { KeyRoundIcon } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { z } from 'zod';
 import { endSession } from '@/shared/auth/session';
 import { useMe } from '@/shared/auth/use-me';
@@ -31,6 +32,8 @@ import { PasswordInput } from '@/shared/components/password-input';
 import { ScopeSummary } from '@/shared/components/scope-summary';
 import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
+import { WeakPasswordWarning } from '@/shared/components/weak-password-warning';
+import { passwordHints, passwordReasons } from '@/shared/forms/password-hints';
 import { MfaStatus } from '@/shared/components/mfa-status';
 import { applyServerFieldErrors, problemCode } from '@/shared/errors';
 import { formatPhone } from '@/shared/format';
@@ -148,6 +151,8 @@ const PASSWORD_FIELDS = ['currentPassword', 'newPassword', 'confirmPassword'] as
 /** Changement de mot de passe : toutes les sessions sont fermées ensuite (décision n° 50). */
 function PasswordCard() {
   const { t } = useTranslation('account');
+  // Décision n° 60 : règle de ses mots de passe (faibles permis : avertissement sans blocage)
+  const { passwordPolicy: policy, email, phone } = useMe();
   const [error, setError] = useState<unknown>(null);
   const form = useForm<PasswordFormValues>({
     resolver: zodResolver(PasswordFormSchema),
@@ -155,11 +160,25 @@ function PasswordCard() {
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
   });
   const { errors, isSubmitting } = form.formState;
+  const newPassword = useWatch({ control: form.control, name: 'newPassword' });
+  const hints = policy.weakAllowed
+    ? passwordHints(newPassword, {
+        recommendedLength: policy.recommendedLength,
+        identifiers: [email, phone],
+      })
+    : [];
 
   const submit = form.handleSubmit(async ({ currentPassword, newPassword }) => {
     setError(null);
     try {
-      await authPassword({ currentPassword, newPassword });
+      const { passwordWarnings } = await authPassword({ currentPassword, newPassword });
+      if (passwordWarnings.length > 0) {
+        toast.warning(
+          t('ui:weakPassword.accepted', {
+            reasons: passwordReasons(t, passwordWarnings, policy.recommendedLength),
+          }),
+        );
+      }
       await endSession('PASSWORD_CHANGED');
     } catch (caught) {
       if (problemCode(caught) === 'AUTH_INVALID_CREDENTIALS') {
@@ -197,20 +216,27 @@ function PasswordCard() {
             )}
           </Field>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field
-              label={t('password.new')}
-              required
-              error={errors.newPassword?.message}
-              help={t('password.help')}
-            >
-              {(control) => (
-                <PasswordInput
-                  {...control}
-                  {...form.register('newPassword')}
-                  autoComplete="new-password"
-                />
-              )}
-            </Field>
+            <div className="space-y-2">
+              <Field
+                label={t('password.new')}
+                required
+                error={errors.newPassword?.message}
+                help={
+                  policy.weakAllowed
+                    ? t('password.weakAllowed', { min: policy.minLength })
+                    : `${t('password.help')} ${t('password.min', { min: policy.minLength })}`
+                }
+              >
+                {(control) => (
+                  <PasswordInput
+                    {...control}
+                    {...form.register('newPassword')}
+                    autoComplete="new-password"
+                  />
+                )}
+              </Field>
+              <WeakPasswordWarning hints={hints} recommendedLength={policy.recommendedLength} />
+            </div>
             <Field label={t('password.confirm')} required error={confirmError}>
               {(control) => (
                 <PasswordInput

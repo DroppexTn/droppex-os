@@ -846,3 +846,121 @@ describe('décision n° 59 : périmètre imposé par les rôles', () => {
     }
   });
 });
+
+describe('décision n° 60 : mots de passe faibles autorisés sur le compte', () => {
+  it('création : « 123456 » accepté avec le réglage, avertissements renvoyés', async () => {
+    expect((await createViaApi({ password: '123456' })).body).toMatchObject({
+      code: 'PASSWORD_POLICY_VIOLATED',
+    });
+    const created = await createViaApi({ password: '123456', weakPasswordAllowed: true });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({
+      weakPasswordAllowed: true,
+      passwordWarnings: ['TOO_SHORT', 'TOO_COMMON'],
+    });
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'identity.user.created', targetId: created.body.id },
+    });
+    expect(audit.after).toMatchObject({ weakPasswordAllowed: true, weakPassword: true });
+    expect(JSON.stringify(audit)).not.toContain('123456');
+    // Seule règle bloquante : 6 caractères
+    expect(
+      (await createViaApi({ password: '12345', weakPasswordAllowed: true })).body,
+    ).toMatchObject({ code: 'PASSWORD_POLICY_VIOLATED', errors: [{ code: 'TOO_SHORT' }] });
+  });
+
+  it('réinitialisation : suit le réglage du compte', async () => {
+    const target = await createUser(api, {
+      roles: ['MAGASINIER'],
+      scope: { branchIds: [branchA] },
+    });
+    const reset = (version: number) =>
+      call<AdminUser & { passwordWarnings: string[] }>(
+        api,
+        'POST',
+        `/admin/users/${target.id}/password`,
+        { token: superAdmin.token, body: { version, password: '123456' } },
+      );
+    expect((await reset(1)).status).toBe(422);
+
+    const toggled = await call<AdminUser>(api, 'PUT', `/admin/users/${target.id}/weak-password`, {
+      token: superAdmin.token,
+      body: { version: 1, weakPasswordAllowed: true },
+    });
+    expect(toggled.body).toMatchObject({ weakPasswordAllowed: true, version: 2 });
+    const accepted = await reset(2);
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.passwordWarnings).toEqual(['TOO_SHORT', 'TOO_COMMON']);
+    const relogin = await call(api, 'POST', '/auth/login', {
+      body: { identifier: target.email, password: '123456' },
+    });
+    expect(relogin.body).toMatchObject({ status: 'AUTHENTICATED' });
+    const audits = await api.prisma.auditLog.findMany({
+      where: { targetId: target.id, action: { startsWith: 'identity.user.' } },
+    });
+    expect(audits.map((a) => a.action)).toEqual(
+      expect.arrayContaining([
+        'identity.user.weak_password_changed',
+        'identity.user.password_reset',
+      ]),
+    );
+  });
+
+  it('interrupteur : niveau Validation, jamais sur son propre compte', async () => {
+    const target = await createUser(api, {
+      roles: ['MAGASINIER'],
+      scope: { branchIds: [branchA] },
+    });
+    const writer = await actorWith({ access: 'WRITE' }, { global: true });
+    const refused = await call(api, 'PUT', `/admin/users/${target.id}/weak-password`, {
+      token: writer.token,
+      body: { version: 1, weakPasswordAllowed: true },
+    });
+    expect(refused.status).toBe(403);
+    const self = await call(api, 'PUT', `/admin/users/${superAdmin.id}/weak-password`, {
+      token: superAdmin.token,
+      body: { version: 1, weakPasswordAllowed: true },
+    });
+    expect(self.body).toMatchObject({ code: 'ACCESS_SELF_FORBIDDEN' });
+  });
+
+  it('changement par la personne : avertissement sans blocage si le compte le permet', async () => {
+    const strict = await createUser(api, {
+      roles: ['MAGASINIER'],
+      scope: { branchIds: [branchA] },
+    });
+    const refused = await call(api, 'POST', '/auth/password', {
+      token: await login(api, strict.email),
+      body: { currentPassword: PASSWORD, newPassword: '123456' },
+    });
+    expect(refused.status).toBe(422);
+
+    const weak = await createUser(api, {
+      roles: ['MAGASINIER'],
+      scope: { branchIds: [branchA] },
+      weakPasswordAllowed: true,
+    });
+    const token = await login(api, weak.email);
+    const me = await call<{ passwordPolicy: unknown }>(api, 'GET', '/me', { token });
+    expect(me.body.passwordPolicy).toEqual({
+      minLength: 6,
+      recommendedLength: 12,
+      weakAllowed: true,
+    });
+    const changed = await call(api, 'POST', '/auth/password', {
+      token,
+      body: { currentPassword: PASSWORD, newPassword: '123456' },
+    });
+    expect(changed.status).toBe(200);
+    expect(changed.body).toEqual({ passwordWarnings: ['TOO_SHORT', 'TOO_COMMON'] });
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'identity.user.password_changed', targetId: weak.id },
+    });
+    expect(audit.after).toMatchObject({ weakPassword: true });
+  });
+
+  it('longueurs en vigueur lues par l’interface', async () => {
+    const response = await call(api, 'GET', '/admin/password-policy', { token: superAdmin.token });
+    expect(response.body).toEqual({ minLength: 12, weakMinLength: 6 });
+  });
+});

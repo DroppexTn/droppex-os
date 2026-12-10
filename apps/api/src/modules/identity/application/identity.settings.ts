@@ -24,6 +24,13 @@ export const IdentitySettings = {
     defaultValue: 12,
     source: 'DAT §10 « longueur minimale », OWASP ASVS niveau 2 (DAT §11)',
   }),
+  weakPasswordMinLength: defineSetting({
+    key: 'identity.weak_password_min_length',
+    schema: z.number().int().min(6).max(64),
+    defaultValue: 6,
+    source:
+      'Décision n° 60 : seule règle bloquante d’un compte qui autorise les mots de passe faibles (6 caractères au moins)',
+  }),
   loginMaxFailures: defineSetting({
     key: 'identity.login_max_failures',
     schema: z.number().int().min(3).max(50),

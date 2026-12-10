@@ -24,6 +24,11 @@ export class AdminQueries {
     };
   }
 
+  /** Longueurs minimales des mots de passe (décision n° 60) */
+  passwordPolicy() {
+    return this.support.passwordPolicy();
+  }
+
   async listRoles(): Promise<RoleDto[]> {
     return (await this.repository.listRoles()).map(toRoleDto);
   }

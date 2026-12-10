@@ -23,6 +23,7 @@ import { SessionCommand } from '../application/session.command.js';
 import type { ClientInfo, IssuedTokens } from '../application/session-issuer.js';
 import {
   ChangePasswordBodySchema,
+  ChangePasswordResponseSchema,
   UpdateLocaleBodySchema,
   type UpdateLocaleBody,
   LoginBodySchema,
@@ -165,19 +166,26 @@ export class AuthController {
   }
 
   @Post('auth/password')
-  @HttpCode(204)
+  @HttpCode(200)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Changer son mot de passe ; coupe toutes ses sessions' })
-  @ApiNoContentResponse({ description: 'Mot de passe changé, se reconnecter' })
+  @ApiOperation({
+    summary: 'Changer son mot de passe ; coupe toutes ses sessions (se reconnecter)',
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(ChangePasswordResponseSchema) })
   async password(
     @CurrentUser() user: Principal,
     @ZodBody(ChangePasswordBodySchema)
     body: z.infer<typeof ChangePasswordBodySchema>,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<void> {
-    await this.changePassword.execute(user.userId, body.currentPassword, body.newPassword);
+  ): Promise<z.infer<typeof ChangePasswordResponseSchema>> {
+    const result = await this.changePassword.execute(
+      user.userId,
+      body.currentPassword,
+      body.newPassword,
+    );
     clearRefreshCookie(request, response);
+    return result;
   }
 
   @Get('me')

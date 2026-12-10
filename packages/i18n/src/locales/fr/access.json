@@ -290,7 +290,9 @@
       "rolesLiveHelp": "Le changement s’applique sans déconnexion.",
       "signIn": "Connexion",
       "signInHelp": "Mot de passe provisoire et 2FA du compte.",
-      "accessTitle": "Rôles et périmètre"
+      "accessTitle": "Rôles et périmètre",
+      "passwordMin": "{{min}} caractères minimum.",
+      "passwordTooShort": "Mot de passe trop court : {{min}} caractères minimum, ou cochez « Autoriser les mots de passe faibles »."
     },
     "security": {
       "activity": "Activité",
@@ -321,13 +323,27 @@
       "enableTitle": "Réactiver ce compte ?",
       "enableDescription": "{{name}} pourra de nouveau se connecter.",
       "enabling": "Réactivation…",
-      "enabled": "Compte réactivé"
+      "enabled": "Compte réactivé",
+      "weakPassword": {
+        "title": "Mots de passe faibles",
+        "description": "Seule règle pour ce compte : {{weak}} caractères minimum. Vaut pour la réinitialisation ci-dessous et quand la personne change son mot de passe.",
+        "descriptionNoValues": "Seule règle pour ce compte : une longueur minimale réduite. Vaut pour la réinitialisation et quand la personne change son mot de passe.",
+        "switchLabel": "Mots de passe faibles autorisés",
+        "impact": "Le mot de passe actuel ne change pas : le réglage vaut pour les prochains.",
+        "locked": "Modifiable au niveau Validation",
+        "saved": "Réglage des mots de passe enregistré",
+        "resetWeak": "Mot de passe de {{name}} réinitialisé, mais faible : {{reasons}}."
+      }
     },
     "scopeMismatch": {
       "title": "Périmètre à mettre en conformité",
       "description": "Ce compte ne respecte plus le périmètre imposé par ses rôles ({{kind}}). Corrigez-le ci-dessous."
     },
-    "accessSaved": "Rôles et périmètre enregistrés"
+    "accessSaved": "Rôles et périmètre enregistrés",
+    "weakPassword": {
+      "label": "Autoriser les mots de passe faibles",
+      "lessSecure": "Moins sûr"
+    }
   },
   "scopeKind": {
     "GLOBAL": {

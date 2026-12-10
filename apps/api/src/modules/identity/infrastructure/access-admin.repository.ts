@@ -142,6 +142,7 @@ export class AccessAdminRepository {
     passwordHash: string;
     locale: Locale;
     mfaEnabled: boolean;
+    weakPasswordAllowed: boolean;
     createdBy: string;
     roleIds: readonly string[];
     scopes: readonly UserScopeRow[];

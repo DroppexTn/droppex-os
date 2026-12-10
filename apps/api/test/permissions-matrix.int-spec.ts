@@ -131,6 +131,11 @@ const ROUTES: RouteCase[] = [
     route: 'admin/permissions',
     request: async () => ({ path: '/admin/permissions' }),
   },
+  {
+    method: 'GET',
+    route: 'admin/password-policy',
+    request: async () => ({ path: '/admin/password-policy' }),
+  },
   { method: 'GET', route: 'admin/roles', request: async () => ({ path: '/admin/roles' }) },
   {
     method: 'GET',
@@ -230,6 +235,17 @@ const ROUTES: RouteCase[] = [
       return {
         path: `/admin/users/${user.id}/mfa`,
         body: { version: user.version, mfaEnabled: true },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'admin/users/:id/weak-password',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}/weak-password`,
+        body: { version: user.version, weakPasswordAllowed: true },
       };
     },
   },

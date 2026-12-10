@@ -15,7 +15,7 @@ import {
   SUPER_ADMIN_ROLE,
 } from '../../domain/access-guards.js';
 import { mergePermissions, type UserScopeRow } from '../../domain/effective-rights.js';
-import { checkPassword } from '../../domain/password-policy.js';
+import { evaluatePassword, type PasswordWarning } from '../../domain/password-policy.js';
 import {
   requiredScopeKind,
   type RoleScopeKind,
@@ -45,6 +45,7 @@ export function toAdminUserDto(user: AdminUserRow): AdminUserDto {
     status: user.status,
     locale: user.locale,
     mfaEnabled: user.mfaEnabled,
+    weakPasswordAllowed: user.weakPasswordAllowed,
     roles: roles.map((r) => ({ id: r.id, code: r.code, name: r.name })),
     scopes: user.scopes.map((s) => ({ scopeType: s.scopeType, scopeId: s.scopeId })),
     permissions: { ...rightsOfRoles(roles) },
@@ -165,10 +166,21 @@ export class AccessAdminSupport {
     if (beyond.length > 0) throw AccessErrors.beyondRights(beyond);
   }
 
-  /** Politique de mot de passe (DAT §10), comme `ChangePasswordCommand`. */
-  async checkPassword(password: string, identifiers: (string | null)[]): Promise<void> {
-    const minLength = await this.settings.get(IdentitySettings.passwordMinLength);
-    const violations = checkPassword(password, minLength, identifiers);
+  /**
+   * Politique de mot de passe (DAT §10), comme `ChangePasswordCommand`, selon le réglage du compte
+   * (décision n° 60) : refus pour les violations, avertissements renvoyés sinon.
+   */
+  async checkPassword(
+    password: string,
+    identifiers: (string | null)[],
+    weakAllowed: boolean,
+  ): Promise<PasswordWarning[]> {
+    const { violations, warnings } = evaluatePassword(password, {
+      weakAllowed,
+      minLength: await this.settings.get(IdentitySettings.passwordMinLength),
+      weakMinLength: await this.settings.get(IdentitySettings.weakPasswordMinLength),
+      identifiers,
+    });
     if (violations.length > 0) {
       throw new DomainError(
         'PASSWORD_POLICY_VIOLATED',
@@ -177,6 +189,15 @@ export class AccessAdminSupport {
         violations.map((violation) => ({ path: 'password', code: violation, message: violation })),
       );
     }
+    return warnings;
+  }
+
+  /** Longueurs minimales en vigueur (décision n° 60), pour l'aide de l'interface */
+  async passwordPolicy(): Promise<{ minLength: number; weakMinLength: number }> {
+    return {
+      minLength: await this.settings.get(IdentitySettings.passwordMinLength),
+      weakMinLength: await this.settings.get(IdentitySettings.weakPasswordMinLength),
+    };
   }
 
   /**

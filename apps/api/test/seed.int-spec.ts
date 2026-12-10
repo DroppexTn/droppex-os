@@ -223,7 +223,7 @@ describe('décision n° 41 : comptes par défaut', () => {
       token: chef.body.accessToken,
       body: { currentPassword: DEFAULT_PASSWORD, newPassword },
     });
-    expect(changed.status).toBe(204);
+    expect(changed.status).toBe(200);
 
     expect(await seedDefaultUsers(api.prisma, DEFAULT_PASSWORD)).toEqual([
       '0 comptes par défaut créés',

@@ -25,6 +25,8 @@
     "mismatch": "The passwords do not match",
     "wrongCurrent": "Current password is incorrect",
     "submit": "Change password",
-    "submitting": "Changing…"
+    "submitting": "Changing…",
+    "min": "At least {{min}} characters.",
+    "weakAllowed": "Your account accepts simple passwords: at least {{min}} characters. A longer password is still safer."
   }
 }

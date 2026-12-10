@@ -77,6 +77,9 @@ model User {
   /// Écart au DAT §7 : 2FA du compte, choisie à la création (proposée selon la sensibilité des rôles) puis
   /// réglable sur le compte ; un changement de rôle ne la modifie pas (décision n° 55)
   mfaEnabled        Boolean      @default(false) @map("mfa_enabled")
+  /// Écart au DAT §10 : mots de passe faibles autorisés (6 caractères minimum, le reste en avertissement),
+  /// réglé par l’administrateur (décision n° 60)
+  weakPasswordAllowed Boolean    @default(false) @map("weak_password_allowed")
   /// Écart au DAT §7 : version d'autorisation, incrémentée quand un rôle, un périmètre, le mot de passe
   /// ou le statut change ; portée par le jeton d'accès, elle le rend invalide immédiatement (DAT §10)
   authVersion       Int          @default(1) @map("auth_version")

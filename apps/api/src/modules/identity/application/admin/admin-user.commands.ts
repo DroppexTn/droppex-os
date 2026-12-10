@@ -9,11 +9,13 @@ import type {
   CreateUserBody,
   ResetPasswordBody,
   SetMfaBody,
+  SetWeakPasswordBody,
   SetUserRolesBody,
   SetUserScopesBody,
   UpdateUserBody,
 } from '../../api/admin.schemas.js';
 import { canDisableMfa, type ManagedAudience } from '../../domain/access-guards.js';
+import type { PasswordWarning } from '../../domain/password-policy.js';
 import { defaultMfaFor } from '../../domain/mfa-default.js';
 import {
   AccessAdminRepository,
@@ -45,12 +47,26 @@ export class AdminUserCommands {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async create(actor: Principal, body: CreateUserBody): Promise<AdminUserDto> {
+  async create(
+    actor: Principal,
+    body: CreateUserBody,
+  ): Promise<AdminUserDto & { passwordWarnings: PasswordWarning[] }> {
     const email = body.email ?? null;
     const phone = body.phone ?? null;
-    await this.support.checkPassword(body.password, [email, phone]);
+    // Décision n° 60 : réglage du compte choisi à la création (`access:APPROVE`)
+    const passwordWarnings = await this.support.checkPassword(
+      body.password,
+      [email, phone],
+      body.weakPasswordAllowed,
+    );
     const passwordHash = await this.hasher.hash(body.password);
-    return this.createInTransaction(actor, body, { email, phone, passwordHash });
+    const user = await this.createInTransaction(actor, body, {
+      email,
+      phone,
+      passwordHash,
+      weakPassword: passwordWarnings.length > 0,
+    });
+    return { ...user, passwordWarnings };
   }
 
   @Transactional()
@@ -61,7 +77,8 @@ export class AdminUserCommands {
       email,
       phone,
       passwordHash,
-    }: { email: string | null; phone: string | null; passwordHash: string },
+      weakPassword,
+    }: { email: string | null; phone: string | null; passwordHash: string; weakPassword: boolean },
   ): Promise<AdminUserDto> {
     const roles = await this.support.rolesToGrant(actor, body.audience, body.roleIds);
     const scopes = await this.support.scopesToGrant(actor, body.audience, body.scopes, roles);
@@ -79,6 +96,7 @@ export class AdminUserCommands {
         passwordHash,
         locale: body.locale,
         mfaEnabled,
+        weakPasswordAllowed: body.weakPasswordAllowed,
         createdBy: actor.userId,
         roleIds: roles.map((r) => r.id),
         scopes,
@@ -99,6 +117,8 @@ export class AdminUserCommands {
         mfaProposed: defaultMfaFor(roles),
         hasEmail: email !== null,
         hasPhone: phone !== null,
+        weakPasswordAllowed: user.weakPasswordAllowed,
+        ...(weakPassword && { weakPassword: true }),
       },
     });
     return toAdminUserDto(user);
@@ -264,7 +284,7 @@ export class AdminUserCommands {
     actor: Principal,
     userId: string,
     body: ResetPasswordBody,
-  ): Promise<AdminUserDto> {
+  ): Promise<AdminUserDto & { passwordWarnings: PasswordWarning[] }> {
     const passwordHash = await this.hasher.hash(body.password);
     const { user, families } = await this.resetPasswordInTransaction(
       actor,
@@ -282,9 +302,17 @@ export class AdminUserCommands {
     userId: string,
     body: ResetPasswordBody,
     passwordHash: string,
-  ): Promise<{ user: AdminUserDto; families: string[] }> {
+  ): Promise<{
+    user: AdminUserDto & { passwordWarnings: PasswordWarning[] };
+    families: string[];
+  }> {
     const user = await this.support.manageableUser(actor, userId);
-    await this.support.checkPassword(body.password, [user.email, user.phone]);
+    // Décision n° 60 : la réinitialisation suit le réglage du compte
+    const passwordWarnings = await this.support.checkPassword(
+      body.password,
+      [user.email, user.phone],
+      user.weakPasswordAllowed,
+    );
     await this.repository.updateUser(
       userId,
       body.version,
@@ -297,8 +325,34 @@ export class AdminUserCommands {
       action: 'identity.user.password_reset',
       targetType: 'user',
       targetId: userId,
+      ...(passwordWarnings.length > 0 && { after: { weakPassword: true } }),
     });
-    return { user: await this.reload(userId), families };
+    return { user: { ...(await this.reload(userId)), passwordWarnings }, families };
+  }
+
+  /**
+   * Décision n° 60 : mots de passe faibles autorisés sur le compte (`access:APPROVE`). Le mot de passe
+   * actuel ne change pas : le réglage vaut pour les prochains, donnés par l'administrateur ou choisis
+   * par la personne.
+   */
+  @Transactional()
+  async setWeakPassword(
+    actor: Principal,
+    userId: string,
+    body: SetWeakPasswordBody,
+  ): Promise<AdminUserDto> {
+    const user = await this.support.manageableUser(actor, userId);
+    await this.repository.updateUser(userId, body.version, {
+      weakPasswordAllowed: body.weakPasswordAllowed,
+    });
+    await this.audit.record({
+      action: 'identity.user.weak_password_changed',
+      targetType: 'user',
+      targetId: userId,
+      before: { weakPasswordAllowed: user.weakPasswordAllowed },
+      after: { weakPasswordAllowed: body.weakPasswordAllowed },
+    });
+    return this.reload(userId);
   }
 
   /** Coupe le compte et toutes ses sessions (DAT §10). */

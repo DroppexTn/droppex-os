@@ -107,3 +107,35 @@ export function checkPassword(
   }
   return violations;
 }
+
+/** Violations qui ne font qu’avertir quand le compte autorise les mots de passe faibles */
+export type PasswordWarning = Exclude<PasswordViolation, 'TOO_LONG' | 'SAME_AS_CURRENT'>;
+
+/**
+ * Décision n° 60 : évaluation selon le réglage du compte. Règle normale : toute violation bloque.
+ * Mots de passe faibles autorisés : seuls bloquent la longueur sous `weakMinLength` et la longueur
+ * maximale ; les autres violations de la règle normale deviennent des avertissements.
+ */
+export function evaluatePassword(
+  password: string,
+  {
+    weakAllowed,
+    minLength,
+    weakMinLength,
+    identifiers = [],
+  }: {
+    weakAllowed: boolean;
+    minLength: number;
+    weakMinLength: number;
+    identifiers?: readonly (string | null | undefined)[];
+  },
+): { violations: PasswordViolation[]; warnings: PasswordWarning[] } {
+  const normal = checkPassword(password, minLength, identifiers);
+  if (!weakAllowed) return { violations: normal, warnings: [] };
+  const violations: PasswordViolation[] = [];
+  if ([...password].length < weakMinLength) violations.push('TOO_SHORT');
+  if (normal.includes('TOO_LONG')) violations.push('TOO_LONG');
+  const warnings =
+    violations.length > 0 ? [] : normal.filter((v): v is PasswordWarning => v !== 'TOO_LONG');
+  return { violations, warnings };
+}

@@ -34,7 +34,14 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
 
   await page.getByRole('textbox', { name: 'Nom affiché' }).fill(name);
   await page.getByRole('textbox', { name: 'E-mail' }).fill(email);
-  await page.getByRole('textbox', { name: 'Mot de passe provisoire' }).fill(E2E_PASSWORD);
+  // Décision n° 60 : mots de passe faibles autorisés sur le compte, « 123456 » averti sans blocage
+  await page.getByRole('textbox', { name: 'Mot de passe provisoire' }).fill('123456');
+  await expect(page.getByRole('status').filter({ hasText: 'Refusé tant que' })).toBeVisible();
+  await capture(page, testInfo, '21a-compte-mot-de-passe-faible-propose');
+  await page.getByRole('checkbox', { name: 'Autoriser les mots de passe faibles' }).check();
+  await expect(page.getByText('Moins sûr')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Mot de passe faible' })).toBeVisible();
+  await capture(page, testInfo, '21b-compte-mot-de-passe-faible');
   await page.getByRole('checkbox', { name: /^Chef Dépôt/ }).check();
   // Décision n° 55 : rôle non sensible, 2FA non proposée
   await expect(page.getByRole('switch', { name: '2FA activée' })).not.toBeChecked();
@@ -68,6 +75,7 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   // Sécurité : 2FA activée sur le compte, sessions, désactivation puis réactivation
   await page.getByRole('tab', { name: 'Sécurité' }).click();
   await expect(page).toHaveURL(/tab=security/);
+  await expect(page.getByRole('switch', { name: 'Mots de passe faibles autorisés' })).toBeChecked();
   await page.getByRole('switch', { name: '2FA activée' }).click();
   await expect(page.getByText('Le compte sera déconnecté', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Enregistrer' }).first().click();

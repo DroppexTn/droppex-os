@@ -12,6 +12,7 @@ export function makeMe(overrides: Partial<Me> & { permissions?: PermissionMap } 
     phone: null,
     locale: 'fr',
     mfaRequired: false,
+    passwordPolicy: { minLength: 12, recommendedLength: 12, weakAllowed: false },
     roles: [{ id: 'r-admin', name: 'Administrateur', code: 'ADMIN' }],
     permissions: {},
     scope: {
@@ -59,6 +60,7 @@ export function makeUser(overrides: Partial<AdminUser> = {}): AdminUser {
     locale: 'fr',
     status: 'ACTIVE',
     mfaEnabled: false,
+    weakPasswordAllowed: false,
     roles: [],
     scopes: [{ scopeType: 'GLOBAL', scopeId: null }],
     permissions: {},

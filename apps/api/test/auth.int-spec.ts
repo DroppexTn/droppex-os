@@ -604,7 +604,8 @@ describe('DAT §10 changement de mot de passe', () => {
       token,
       body: { currentPassword: PASSWORD, newPassword },
     });
-    expect(changed.status).toBe(204);
+    expect(changed.status).toBe(200);
+    expect(changed.body).toEqual({ passwordWarnings: [] });
     expect((await call(api, 'GET', '/me', { token })).status).toBe(401);
     expect(
       (

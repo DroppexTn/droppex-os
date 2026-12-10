@@ -76,5 +76,17 @@
   "notifications": {
     "label": "Notifications",
     "close": "Close notification"
+  },
+  "weakPassword": {
+    "title": "Weak password:",
+    "detail": "{{reasons}}. Allowed for this account, but easy to guess.",
+    "detailRefused": "{{reasons}}. Refused until the option is checked.",
+    "refused": "Refused: {{reasons}}. Check the option to accept it.",
+    "accepted": "Password saved, but weak: {{reasons}}.",
+    "reasons": {
+      "TOO_SHORT": "fewer than {{count}} characters",
+      "TOO_COMMON": "too simple",
+      "CONTAINS_IDENTIFIER": "contains the identifier"
+    }
   }
 }

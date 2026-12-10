@@ -17,6 +17,7 @@ import { AdminQueries } from '../application/admin/admin.queries.js';
 import {
   CreateRoleBodySchema,
   IdParamSchema,
+  PasswordPolicySchema,
   PermissionCatalogSchema,
   RoleSchema,
   UpdateRoleBodySchema,
@@ -44,6 +45,14 @@ export class AdminRolesController {
   @ApiOkResponse({ schema: zodToOpenApi(PermissionCatalogSchema) })
   catalogue() {
     return this.queries.catalogue();
+  }
+
+  @Get('password-policy')
+  @Permission('access', 'READ')
+  @ApiOperation({ summary: 'Longueurs minimales des mots de passe (DAT §10, décision n° 60)' })
+  @ApiOkResponse({ schema: zodToOpenApi(PasswordPolicySchema) })
+  passwordPolicy() {
+    return this.queries.passwordPolicy();
   }
 
   @Get('roles')

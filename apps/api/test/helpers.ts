@@ -122,6 +122,8 @@ export interface TestUserOptions {
   mfaEnabled?: boolean;
   /** Public du compte ; `STAFF` par défaut */
   audience?: 'STAFF' | 'DRIVER' | 'MERCHANT' | 'OFFICE';
+  /** Mots de passe faibles autorisés (décision n° 60) */
+  weakPasswordAllowed?: boolean;
 }
 
 /** Crée un compte directement en base (plus rapide que `POST /admin/users`, testé à part). */
@@ -153,6 +155,7 @@ export async function createUser(
       passwordHash: await passwordHash,
       status: options.status ?? 'ACTIVE',
       mfaEnabled: options.mfaEnabled ?? roles.some((r) => r.mfaRequired),
+      weakPasswordAllowed: options.weakPasswordAllowed ?? false,
       roles: { create: roles.map((r) => ({ roleId: r.id })) },
       scopes: { create: scopes },
     },

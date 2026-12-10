@@ -290,7 +290,9 @@
       "rolesLiveHelp": "The change applies without signing out.",
       "signIn": "Sign-in",
       "signInHelp": "Temporary password and 2FA of the account.",
-      "accessTitle": "Roles and scope"
+      "accessTitle": "Roles and scope",
+      "passwordMin": "At least {{min}} characters.",
+      "passwordTooShort": "Password too short: at least {{min}} characters, or tick “Allow weak passwords”."
     },
     "security": {
       "activity": "Activity",
@@ -321,13 +323,27 @@
       "enableTitle": "Re-enable this account?",
       "enableDescription": "{{name}} will be able to sign in again.",
       "enabling": "Re-enabling…",
-      "enabled": "Account re-enabled"
+      "enabled": "Account re-enabled",
+      "weakPassword": {
+        "title": "Weak passwords",
+        "description": "Only rule for this account: at least {{weak}} characters. Applies to the reset below and when the person changes their password.",
+        "descriptionNoValues": "Only rule for this account: a lower minimum length. Applies to the reset and when the person changes their password.",
+        "switchLabel": "Weak passwords allowed",
+        "impact": "The current password does not change: the setting applies to the next ones.",
+        "locked": "Editable with the Approve level",
+        "saved": "Password setting saved",
+        "resetWeak": "Password of {{name}} reset, but weak: {{reasons}}."
+      }
     },
     "scopeMismatch": {
       "title": "Scope to bring into line",
       "description": "This account no longer matches the scope required by its roles ({{kind}}). Fix it below."
     },
-    "accessSaved": "Roles and scope saved"
+    "accessSaved": "Roles and scope saved",
+    "weakPassword": {
+      "label": "Allow weak passwords",
+      "lessSecure": "Less secure"
+    }
   },
   "scopeKind": {
     "GLOBAL": {

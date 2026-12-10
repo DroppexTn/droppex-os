@@ -76,5 +76,17 @@
   "notifications": {
     "label": "الإشعارات",
     "close": "إغلاق الإشعار"
+  },
+  "weakPassword": {
+    "title": "كلمة مرور ضعيفة:",
+    "detail": "{{reasons}}. مقبولة لهذا الحساب، لكن يسهل تخمينها.",
+    "detailRefused": "{{reasons}}. مرفوضة ما لم يتم تحديد الخيار.",
+    "refused": "مرفوضة: {{reasons}}. حدّد الخيار لقبولها.",
+    "accepted": "تم حفظ كلمة المرور، لكنها ضعيفة: {{reasons}}.",
+    "reasons": {
+      "TOO_SHORT": "أقل من {{count}} حرفًا",
+      "TOO_COMMON": "بسيطة جدًا",
+      "CONTAINS_IDENTIFIER": "تحتوي على المعرّف"
+    }
   }
 }

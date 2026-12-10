@@ -5,7 +5,7 @@ import { CryptoService } from '../../../core/crypto/crypto.service.js';
 import { Transactional } from '../../../core/database/transactions.js';
 import { DomainError, Errors } from '../../../core/errors/domain-error.js';
 import { SettingsService } from '../../../core/settings/settings.service.js';
-import { checkPassword } from '../domain/password-policy.js';
+import { evaluatePassword, type PasswordWarning } from '../domain/password-policy.js';
 import { IdentityRepository } from '../infrastructure/identity.repository.js';
 import { PasswordHasher } from '../infrastructure/password-hasher.js';
 import { IdentitySettings } from './identity.settings.js';
@@ -16,6 +16,8 @@ import { PrincipalCache } from './principal-cache.js';
 /**
  * Changement de son propre mot de passe (DAT §10) : vérifie l'actuel, applique la politique, et
  * « coupe les sessions concernées » (toutes les sessions et jetons d'accès de l'utilisateur).
+ * Décision n° 60 : un compte qui autorise les mots de passe faibles n'est bloqué que sous la longueur
+ * `identity.weak_password_min_length` ; les autres violations sont renvoyées en avertissements.
  */
 @Injectable()
 export class ChangePasswordCommand {
@@ -30,7 +32,11 @@ export class ChangePasswordCommand {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async execute(userId: string, currentPassword: string, newPassword: string): Promise<void> {
+  async execute(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ passwordWarnings: PasswordWarning[] }> {
     const user = await this.repository.findWithRights(userId);
     if (!user || user.status !== 'ACTIVE') throw Errors.unauthenticated();
 
@@ -43,8 +49,12 @@ export class ChangePasswordCommand {
     }
     await this.throttle.reset(throttleKey);
 
-    const minLength = await this.settings.get(IdentitySettings.passwordMinLength);
-    const violations = checkPassword(newPassword, minLength, [user.email, user.phone]);
+    const { violations, warnings } = evaluatePassword(newPassword, {
+      weakAllowed: user.weakPasswordAllowed,
+      minLength: await this.settings.get(IdentitySettings.passwordMinLength),
+      weakMinLength: await this.settings.get(IdentitySettings.weakPasswordMinLength),
+      identifiers: [user.email, user.phone],
+    });
     if (newPassword === currentPassword) violations.push('SAME_AS_CURRENT');
     if (violations.length > 0) {
       throw new DomainError(
@@ -59,13 +69,22 @@ export class ChangePasswordCommand {
       );
     }
 
-    const families = await this.apply(userId, await this.hasher.hash(newPassword));
+    const families = await this.apply(
+      userId,
+      await this.hasher.hash(newPassword),
+      warnings.length > 0,
+    );
     await this.cache.invalidate(userId);
     await this.cache.markFamiliesRevoked(families);
+    return { passwordWarnings: warnings };
   }
 
   @Transactional()
-  private async apply(userId: string, passwordHash: string): Promise<string[]> {
+  private async apply(
+    userId: string,
+    passwordHash: string,
+    weakPassword: boolean,
+  ): Promise<string[]> {
     const now = this.clock.now();
     const families = await this.repository.activeFamilies(userId);
     await this.repository.updatePassword(userId, passwordHash, now);
@@ -75,6 +94,7 @@ export class ChangePasswordCommand {
       action: 'identity.user.password_changed',
       targetType: 'user',
       targetId: userId,
+      ...(weakPassword && { after: { weakPassword: true } }),
     });
     return families;
   }

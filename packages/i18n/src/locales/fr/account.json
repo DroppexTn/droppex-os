@@ -25,6 +25,8 @@
     "mismatch": "Les deux mots de passe ne correspondent pas",
     "wrongCurrent": "Mot de passe actuel incorrect",
     "submit": "Changer le mot de passe",
-    "submitting": "Changement…"
+    "submitting": "Changement…",
+    "min": "{{min}} caractères minimum.",
+    "weakAllowed": "Votre compte accepte les mots de passe simples : {{min}} caractères minimum. Un mot de passe plus long reste plus sûr."
   }
 }

@@ -17,6 +17,50 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/api/v1/admin/password-policy": {
+      "get": {
+        "operationId": "adminRolesPasswordPolicy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "minLength": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "weakMinLength": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "minLength",
+                    "weakMinLength"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Longueurs minimales des mots de passe (DAT §10, décision n° 60)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/permissions": {
       "get": {
         "operationId": "adminRolesCatalogue",
@@ -848,6 +892,9 @@
                             "maximum": 9007199254740991,
                             "minimum": -9007199254740991,
                             "type": "integer"
+                          },
+                          "weakPasswordAllowed": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -859,6 +906,7 @@
                           "status",
                           "locale",
                           "mfaEnabled",
+                          "weakPasswordAllowed",
                           "roles",
                           "scopes",
                           "permissions",
@@ -982,6 +1030,10 @@
                     },
                     "maxItems": 50,
                     "type": "array"
+                  },
+                  "weakPasswordAllowed": {
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1044,6 +1096,17 @@
                     },
                     "mfaEnabled": {
                       "type": "boolean"
+                    },
+                    "passwordWarnings": {
+                      "items": {
+                        "enum": [
+                          "TOO_SHORT",
+                          "TOO_COMMON",
+                          "CONTAINS_IDENTIFIER"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
                     },
                     "permissions": {
                       "additionalProperties": {
@@ -1128,6 +1191,9 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "weakPasswordAllowed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1139,12 +1205,14 @@
                     "status",
                     "locale",
                     "mfaEnabled",
+                    "weakPasswordAllowed",
                     "roles",
                     "scopes",
                     "permissions",
                     "lastLoginAt",
                     "createdAt",
-                    "version"
+                    "version",
+                    "passwordWarnings"
                   ],
                   "type": "object"
                 }
@@ -1308,6 +1376,9 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "weakPasswordAllowed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1319,6 +1390,7 @@
                     "status",
                     "locale",
                     "mfaEnabled",
+                    "weakPasswordAllowed",
                     "roles",
                     "scopes",
                     "permissions",
@@ -1531,6 +1603,9 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "weakPasswordAllowed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1542,6 +1617,7 @@
                     "status",
                     "locale",
                     "mfaEnabled",
+                    "weakPasswordAllowed",
                     "roles",
                     "scopes",
                     "permissions",
@@ -1734,6 +1810,9 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "weakPasswordAllowed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1745,6 +1824,7 @@
                     "status",
                     "locale",
                     "mfaEnabled",
+                    "weakPasswordAllowed",
                     "roles",
                     "scopes",
                     "permissions",
@@ -1937,6 +2017,9 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "weakPasswordAllowed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1948,6 +2031,7 @@
                     "status",
                     "locale",
                     "mfaEnabled",
+                    "weakPasswordAllowed",
                     "roles",
                     "scopes",
                     "permissions",
@@ -2144,6 +2228,9 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "weakPasswordAllowed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -2155,6 +2242,7 @@
                     "status",
                     "locale",
                     "mfaEnabled",
+                    "weakPasswordAllowed",
                     "roles",
                     "scopes",
                     "permissions",
@@ -2270,6 +2358,17 @@
                     "mfaEnabled": {
                       "type": "boolean"
                     },
+                    "passwordWarnings": {
+                      "items": {
+                        "enum": [
+                          "TOO_SHORT",
+                          "TOO_COMMON",
+                          "CONTAINS_IDENTIFIER"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "permissions": {
                       "additionalProperties": {
                         "enum": [
@@ -2353,6 +2452,9 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "weakPasswordAllowed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -2364,12 +2466,14 @@
                     "status",
                     "locale",
                     "mfaEnabled",
+                    "weakPasswordAllowed",
                     "roles",
                     "scopes",
                     "permissions",
                     "lastLoginAt",
                     "createdAt",
-                    "version"
+                    "version",
+                    "passwordWarnings"
                   ],
                   "type": "object"
                 }
@@ -2595,6 +2699,9 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "weakPasswordAllowed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -2606,6 +2713,7 @@
                     "status",
                     "locale",
                     "mfaEnabled",
+                    "weakPasswordAllowed",
                     "roles",
                     "scopes",
                     "permissions",
@@ -2828,6 +2936,9 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "weakPasswordAllowed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -2839,6 +2950,7 @@
                     "status",
                     "locale",
                     "mfaEnabled",
+                    "weakPasswordAllowed",
                     "roles",
                     "scopes",
                     "permissions",
@@ -2888,6 +3000,217 @@
           }
         ],
         "summary": "Déconnecter le compte de tous ses appareils",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/weak-password": {
+      "put": {
+        "operationId": "adminUsersSetWeakPassword",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "description": "version lue (409 si modifié entre-temps)",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "weakPasswordAllowed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "version",
+                  "weakPasswordAllowed"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "audience": {
+                      "enum": [
+                        "STAFF",
+                        "DRIVER"
+                      ],
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "lastLoginAt": {
+                      "format": "date-time",
+                      "nullable": true,
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "locale": {
+                      "enum": [
+                        "fr",
+                        "en",
+                        "ar"
+                      ],
+                      "type": "string"
+                    },
+                    "mfaEnabled": {
+                      "type": "boolean"
+                    },
+                    "permissions": {
+                      "additionalProperties": {
+                        "enum": [
+                          "HIDDEN",
+                          "READ",
+                          "WRITE",
+                          "APPROVE"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "roles": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "code",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "scopes": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "scopeId": {
+                            "format": "uuid",
+                            "nullable": true,
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "scopeType": {
+                            "enum": [
+                              "GLOBAL",
+                              "BRANCH",
+                              "ACCOUNT",
+                              "SUB_ACCOUNT",
+                              "WAREHOUSE",
+                              "OFFICE"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "scopeType",
+                          "scopeId"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "status": {
+                      "enum": [
+                        "ACTIVE",
+                        "DISABLED"
+                      ],
+                      "type": "string"
+                    },
+                    "version": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "weakPasswordAllowed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "audience",
+                    "displayName",
+                    "email",
+                    "phone",
+                    "status",
+                    "locale",
+                    "mfaEnabled",
+                    "weakPasswordAllowed",
+                    "roles",
+                    "scopes",
+                    "permissions",
+                    "lastLoginAt",
+                    "createdAt",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mots de passe faibles autorisés sur le compte (décision n° 60)",
         "tags": [
           "admin"
         ]
@@ -3194,8 +3517,32 @@
           "required": true
         },
         "responses": {
-          "204": {
-            "description": "Mot de passe changé, se reconnecter"
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "passwordWarnings": {
+                      "items": {
+                        "enum": [
+                          "TOO_SHORT",
+                          "TOO_COMMON",
+                          "CONTAINS_IDENTIFIER"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "passwordWarnings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "security": [
@@ -3203,7 +3550,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changer son mot de passe ; coupe toutes ses sessions",
+        "summary": "Changer son mot de passe ; coupe toutes ses sessions (se reconnecter)",
         "tags": [
           "identity"
         ]
@@ -4977,6 +5324,30 @@
                     "mfaRequired": {
                       "type": "boolean"
                     },
+                    "passwordPolicy": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "minLength": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "recommendedLength": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "weakAllowed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "minLength",
+                        "recommendedLength",
+                        "weakAllowed"
+                      ],
+                      "type": "object"
+                    },
                     "permissions": {
                       "additionalProperties": {
                         "enum": [
@@ -5078,6 +5449,7 @@
                     "email",
                     "phone",
                     "mfaRequired",
+                    "passwordPolicy",
                     "locale",
                     "roles",
                     "permissions",
