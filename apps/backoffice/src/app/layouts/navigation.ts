@@ -1,7 +1,7 @@
 import type { Me, PermissionLevel } from '@droppex/api-client';
 import {
   Building2Icon,
-  HomeIcon,
+  LayoutDashboardIcon,
   MapIcon,
   RouteIcon,
   ShieldCheckIcon,
@@ -28,7 +28,7 @@ export interface NavGroup {
 
 /** Menu du back-office ; il grandira module par module (DAT §13, §18). */
 export const NAVIGATION: NavGroup[] = [
-  { items: [{ to: '/', label: 'home', icon: HomeIcon, end: true }] },
+  { items: [{ to: '/', label: 'home', icon: LayoutDashboardIcon, end: true }] },
   {
     label: 'groups.access',
     items: [

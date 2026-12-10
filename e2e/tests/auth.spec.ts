@@ -36,12 +36,12 @@ test.describe('Connexion', () => {
 
     const code = await lastMfaCode(account.identifier, since);
     await page.getByLabel('Code reçu').pressSequentially(code);
-    await expectScreen(page, /^Bonjour/);
+    await expectScreen(page, 'Tableau de bord');
     await capture(page, testInfo, '04-accueil');
 
     // Jeton d'accès en mémoire : le rechargement reprend la session par le cookie
     await page.reload();
-    await expectScreen(page, /^Bonjour/);
+    await expectScreen(page, 'Tableau de bord');
   });
 
   test('une page protégée renvoie à la connexion puis revient à la page demandée', async ({

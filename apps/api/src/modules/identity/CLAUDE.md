@@ -37,7 +37,7 @@ Comptes **STAFF** et **DRIVER** et leurs rôles seulement (marchands et Offices 
 | `POST /admin/users`, `PUT /admin/users/{id}/roles`, `PUT /admin/users/{id}/scopes` | `access:APPROVE` |
 | `PATCH /admin/users/{id}` (nom, e-mail, téléphone, langue), `PUT …/mfa`, `POST …/password`, `POST …/disable`, `POST …/enable`, `POST …/sessions/revoke` | `access:WRITE` (`mfaEnabled: false` : `APPROVE`) |
 
-Toute modification porte la `version` lue (409 `VERSION_CONFLICT`). Périmètres attribuables : `GLOBAL`, `BRANCH` (agence active, vérifiée par `GeoFacade`) ; les autres : `422 SCOPE_TYPE_NOT_SUPPORTED`. `SELF` n'existe plus (décision n° 57) : `400 VALIDATION_FAILED`.
+Toute modification porte la `version` lue (409 `VERSION_CONFLICT`). Périmètres attribuables : `GLOBAL`, `BRANCH` (agence active, vérifiée par `GeoFacade`) ; les autres : `422 SCOPE_TYPE_NOT_SUPPORTED`. `SELF` n'existe plus (décision n° 57) : `400 VALIDATION_FAILED`. Un livreur (DRIVER) a exactement une agence, ni global ni plusieurs (décision n° 58) : `422 DRIVER_SCOPE_SINGLE_BRANCH`.
 
 ## Règles (avec leurs sources)
 

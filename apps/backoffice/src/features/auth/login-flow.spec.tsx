@@ -97,7 +97,7 @@ describe('Connexion au back-office (DAT §10, décision n° 48)', () => {
     ).toBeInTheDocument();
     await user.type(screen.getByLabelText('Code reçu'), '123456');
 
-    expect(await screen.findByRole('heading', { name: /Bonjour Amira/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Tableau de bord' })).toBeInTheDocument();
     expect(verifiedWith).toEqual({ challengeToken: 'challenge-1', code: '123456' });
     expect(sessionState()).toMatchObject({ status: 'authenticated', accessToken: 'access-1' });
   });

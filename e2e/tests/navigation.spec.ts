@@ -21,7 +21,7 @@ const SCREENS = [
   },
   { menu: 'Agences', title: 'Agences', url: /\/geo\/branches$/, shot: '13-agences' },
   { menu: 'Circuits', title: 'Circuits', url: /\/circuits/, shot: '14-circuits' },
-  { menu: 'Accueil', title: /^Bonjour/, url: /\/$/, shot: '15-accueil' },
+  { menu: 'Tableau de bord', title: 'Tableau de bord', url: /\/$/, shot: '15-tableau-de-bord' },
 ];
 
 test('chaque écran s’ouvre par le menu, sans débordement', async ({ page }, testInfo) => {
@@ -61,7 +61,7 @@ test('décision n° 6 : logo officiel sur la connexion, dans la coquille et en i
     page.getByRole('link', { name: 'Droppex Back-office' }).locator('visible=true'),
   ).toHaveCount(1);
   await page.getByRole('link', { name: 'Droppex Back-office' }).locator('visible=true').click();
-  await expectScreen(page, /^Bonjour/);
+  await expectScreen(page, 'Tableau de bord');
 });
 
 test('le tiroir de navigation se ferme par Échap (mobile)', async ({ page }, testInfo) => {
@@ -154,7 +154,7 @@ test('guide UI/UX §5.1 : thème et langue depuis le pied du menu latéral (≥ 
   await sidebar.getByRole('button', { name: 'Passer au thème clair' }).click();
   await expect(page.locator('html')).not.toHaveClass(/dark/);
   await capture(page, testInfo, '22-pied-menu-reduit');
-  await expectScreen(page, /^Bonjour/);
+  await expectScreen(page, 'Tableau de bord');
 });
 
 test('adresse inconnue : page introuvable avec retour à l’accueil', async ({ page }, testInfo) => {
@@ -163,7 +163,7 @@ test('adresse inconnue : page introuvable avec retour à l’accueil', async ({ 
   await expect(page.getByRole('heading', { name: 'Page introuvable' })).toBeVisible();
   await capture(page, testInfo, '17-introuvable');
   await page.getByRole('link', { name: 'Retour à l’accueil' }).click();
-  await expectScreen(page, /^Bonjour/);
+  await expectScreen(page, 'Tableau de bord');
 });
 
 test('recherche globale : la palette ouvre l’écran choisi', async ({ page }) => {

@@ -39,10 +39,10 @@ export async function submitLogin(page: Page, account: Account): Promise<void> {
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }
 
-/** Connexion d'un compte sans double authentification, jusqu'à l'accueil */
+/** Connexion d'un compte sans double authentification, jusqu'au tableau de bord */
 export async function signIn(page: Page, account: Account): Promise<void> {
   await submitLogin(page, account);
-  await expect(page.getByRole('heading', { level: 1, name: /^Bonjour/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tableau de bord' })).toBeVisible();
 }
 
 /** Ouvre un écran par le menu : barre latérale, ou tiroir sous 768 px (fermé après navigation) */
