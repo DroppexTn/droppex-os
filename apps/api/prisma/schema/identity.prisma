@@ -46,7 +46,6 @@ enum ScopeType {
   SUB_ACCOUNT
   WAREHOUSE
   OFFICE
-  SELF
 
   @@schema("identity")
 }
@@ -138,7 +137,7 @@ model UserScope {
   id        String    @id @default(uuid(7)) @db.Uuid
   userId    String    @map("user_id") @db.Uuid
   scopeType ScopeType @map("scope_type")
-  /// Agence, compte, Office… selon le type ; absent pour GLOBAL et SELF. Pas de clé étrangère
+  /// Agence, compte, Office… selon le type ; absent pour GLOBAL. Pas de clé étrangère
   /// entre schémas : l'existence est vérifiée par la façade du module concerné (frontières, DAT §5)
   scopeId   String?   @map("scope_id") @db.Uuid
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

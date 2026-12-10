@@ -67,7 +67,7 @@ test('Super Admin : droits complets et verrouillés', async ({ page }, testInfo)
   await navigate(page, 'Rôles et droits');
   await rowLink(page, 'Super Admin / Direction').click();
   await expectScreen(page, 'Super Admin / Direction');
-  await expect(page.getByText('Rôle Super Admin')).toBeVisible();
+  await expect(page.getByText('Rôle Super Admin', { exact: true })).toBeVisible();
   await expect(page.getByRole('radiogroup', { name: DOCK })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Supprimer le rôle' })).toHaveCount(0);
   // Décision n° 56 : le Super Admin reste toujours sensible

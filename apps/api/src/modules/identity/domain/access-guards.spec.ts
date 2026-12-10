@@ -32,7 +32,6 @@ describe('DAT §10, décision n° 50 : périmètres attribués et comptes géré
 
   it('un auteur d’agence ne donne ni GLOBAL ni une autre agence', () => {
     expect(scopesWithin(branchActor, [{ scopeType: 'BRANCH', scopeId: 'b1' }])).toBe(true);
-    expect(scopesWithin(branchActor, [{ scopeType: 'SELF', scopeId: null }])).toBe(true);
     expect(scopesWithin(branchActor, [{ scopeType: 'GLOBAL', scopeId: null }])).toBe(false);
     expect(scopesWithin(branchActor, [{ scopeType: 'BRANCH', scopeId: 'b3' }])).toBe(false);
   });
@@ -42,17 +41,10 @@ describe('DAT §10, décision n° 50 : périmètres attribués et comptes géré
     expect(
       canManageUser(branchActor, [
         { scopeType: 'BRANCH', scopeId: 'b1' },
-        { scopeType: 'SELF', scopeId: null },
-      ]),
-    ).toBe(true);
-    expect(
-      canManageUser(branchActor, [
-        { scopeType: 'BRANCH', scopeId: 'b1' },
         { scopeType: 'BRANCH', scopeId: 'b3' },
       ]),
     ).toBe(false);
     expect(canManageUser(branchActor, [{ scopeType: 'GLOBAL', scopeId: null }])).toBe(false);
-    expect(canManageUser(branchActor, [{ scopeType: 'SELF', scopeId: null }])).toBe(false);
     expect(canManageUser(branchActor, [])).toBe(false);
   });
 });

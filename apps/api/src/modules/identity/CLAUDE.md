@@ -37,7 +37,7 @@ Comptes **STAFF** et **DRIVER** et leurs rôles seulement (marchands et Offices 
 | `POST /admin/users`, `PUT /admin/users/{id}/roles`, `PUT /admin/users/{id}/scopes` | `access:APPROVE` |
 | `PATCH /admin/users/{id}` (nom, e-mail, téléphone, langue), `PUT …/mfa`, `POST …/password`, `POST …/disable`, `POST …/enable`, `POST …/sessions/revoke` | `access:WRITE` (`mfaEnabled: false` : `APPROVE`) |
 
-Toute modification porte la `version` lue (409 `VERSION_CONFLICT`). Périmètres attribuables : `GLOBAL`, `BRANCH` (agence active, vérifiée par `GeoFacade`), `SELF` ; les autres : `422 SCOPE_TYPE_NOT_SUPPORTED`.
+Toute modification porte la `version` lue (409 `VERSION_CONFLICT`). Périmètres attribuables : `GLOBAL`, `BRANCH` (agence active, vérifiée par `GeoFacade`) ; les autres : `422 SCOPE_TYPE_NOT_SUPPORTED`. `SELF` n'existe plus (décision n° 57) : `400 VALIDATION_FAILED`.
 
 ## Règles (avec leurs sources)
 
@@ -59,7 +59,7 @@ Toute modification porte la `version` lue (409 `VERSION_CONFLICT`). Périmètres
 
 ## Comptes par défaut
 
-`src/cli/seed-reference.ts` `seedDefaultUsers` (appelé par `pnpm db:seed`, tous environnements, décision n° 41) : `admin@droppex.com` et un compte par rôle STAFF et DRIVER (`<code-du-rôle>@droppex.com`), hub SOUSSE pour les périmètres d'agence ; les livreurs (DRIVER) sont rattachés à SOUSSE, le livreur gardant aussi SELF. Mot de passe `Admin123??` ou `SEED_DEFAULT_PASSWORD`, sans contrôle de la politique (exception voulue). 2FA activée pour les rôles sensibles (`defaultMfaFor`). Un compte existant n'est jamais modifié.
+`src/cli/seed-reference.ts` `seedDefaultUsers` (appelé par `pnpm db:seed`, tous environnements, décision n° 41) : `admin@droppex.com` et un compte par rôle STAFF et DRIVER (`<code-du-rôle>@droppex.com`), hub SOUSSE pour les périmètres d'agence ; les livreurs (DRIVER) sont rattachés à SOUSSE. Mot de passe `Admin123??` ou `SEED_DEFAULT_PASSWORD`, sans contrôle de la politique (exception voulue). 2FA activée pour les rôles sensibles (`defaultMfaFor`). Un compte existant n'est jamais modifié.
 
 ## Outils
 

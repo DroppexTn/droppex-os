@@ -16,7 +16,6 @@ export function makeMe(overrides: Partial<Me> & { permissions?: PermissionMap } 
     permissions: {},
     scope: {
       global: true,
-      self: false,
       branchIds: [],
       accountIds: [],
       subAccountIds: [],

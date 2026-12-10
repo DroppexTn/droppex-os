@@ -1,7 +1,6 @@
-import type { Audience } from '@droppex/api-client';
 import { RadioGroup, RadioGroupItem } from '@droppex/ui/components/radio-group';
 import { cn } from '@droppex/ui/lib/utils';
-import { Building2Icon, GlobeIcon, LockIcon, UserRoundIcon, type LucideIcon } from 'lucide-react';
+import { Building2Icon, GlobeIcon, LockIcon, type LucideIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/shared/auth/use-me';
@@ -12,23 +11,20 @@ import { canGrantGlobal, type ScopeMode, type ScopeValue } from './access-rules'
 const MODES: { mode: ScopeMode; icon: LucideIcon }[] = [
   { mode: 'GLOBAL', icon: GlobeIcon },
   { mode: 'BRANCH', icon: Building2Icon },
-  { mode: 'SELF', icon: UserRoundIcon },
 ];
 
 /**
- * Périmètre d'un compte (DAT §10) : global, une ou plusieurs agences, ou soi-même. Jamais plus
- * large que le sien (décision n° 50, `SCOPE_EXCEEDS_OWN_SCOPE`).
+ * Périmètre d'un compte (DAT §10) : global ou une ou plusieurs agences. Jamais plus large
+ * que le sien (décision n° 50, `SCOPE_EXCEEDS_OWN_SCOPE`).
  */
 export function ScopeEditor({
   value,
   onChange,
-  audience,
   disabled,
   error,
 }: {
   value: ScopeValue;
   onChange: (value: ScopeValue) => void;
-  audience: Audience;
   disabled?: boolean;
   error?: string;
 }) {
@@ -37,18 +33,17 @@ export function ScopeEditor({
   const baseId = useId();
   const branches = useBranches();
   const grantable = scopeBranches(me, branches.data);
-  const modes = audience === 'DRIVER' ? MODES : MODES.filter((m) => m.mode !== 'SELF');
 
   return (
     <div className="space-y-3">
       <RadioGroup
         value={value.mode}
         onValueChange={(mode) => onChange({ ...value, mode: mode as ScopeMode })}
-        className="grid gap-2 sm:grid-cols-3"
+        className="grid gap-2 sm:grid-cols-2"
         disabled={disabled}
         aria-label={t('scope.label')}
       >
-        {modes.map(({ mode, icon: Icon }) => {
+        {MODES.map(({ mode, icon: Icon }) => {
           const locked = mode === 'GLOBAL' && !canGrantGlobal(me);
           const id = `${baseId}-${mode}`;
           return (

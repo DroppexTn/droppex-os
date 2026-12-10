@@ -89,7 +89,6 @@
     "description": "Branches whose data the account can see and handle.",
     "label": "Scope",
     "global": "All branches",
-    "self": "Own data only",
     "none": "No scope",
     "branchesCount_one": "{{count}} branch",
     "branchesCount_other": "{{count}} branches",
@@ -107,10 +106,6 @@
       "BRANCH": {
         "label": "Branches",
         "help": "Only the chosen branches."
-      },
-      "SELF": {
-        "label": "Self",
-        "help": "Own data only (drivers)."
       }
     }
   },

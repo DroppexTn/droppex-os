@@ -1,9 +1,9 @@
-import { GlobeIcon, UserRoundIcon } from 'lucide-react';
+import { GlobeIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useBranchLookup } from '../hooks/use-branches';
 import type { ScopeShape } from '../scope-shape';
 
-/** Périmètre lisible : « Global », liste d'agences ou « Soi-même » (DAT §10). */
+/** Périmètre lisible : « Global », ou liste d'agences (DAT §10). */
 export function ScopeSummary({ scope, compact }: { scope: ScopeShape; compact?: boolean }) {
   const { t } = useTranslation('access');
   const branchOf = useBranchLookup();
@@ -21,14 +21,6 @@ export function ScopeSummary({ scope, compact }: { scope: ScopeShape; compact?: 
       return <span>{t('scope.branchesCount', { count: names.length })}</span>;
     }
     return <span>{names.join(', ')}</span>;
-  }
-  if (scope.self) {
-    return (
-      <span className="inline-flex items-center gap-1.5">
-        <UserRoundIcon className="size-4 text-muted-foreground" aria-hidden />
-        {t('scope.self')}
-      </span>
-    );
   }
   return <span className="text-muted-foreground">{t('scope.none')}</span>;
 }

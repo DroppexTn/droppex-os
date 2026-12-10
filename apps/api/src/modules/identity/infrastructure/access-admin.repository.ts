@@ -46,7 +46,7 @@ const managedRoles = {
 
 /**
  * Comptes visibles d'un auteur (décision n° 50, même règle que `canManageUser`) : tous s'il est global,
- * sinon ceux rattachés à au moins une de ses agences et à aucun autre périmètre que ses agences et SELF.
+ * sinon ceux rattachés à au moins une de ses agences et à aucun autre périmètre que ses agences.
  */
 function visibleTo(scope: ScopeContext): Prisma.UserWhereInput {
   if (scope.global) return {};
@@ -58,7 +58,7 @@ function visibleTo(scope: ScopeContext): Prisma.UserWhereInput {
         scopes: {
           none: {
             OR: [
-              { scopeType: { notIn: ['BRANCH', 'SELF'] } },
+              { scopeType: { not: 'BRANCH' } },
               { scopeType: 'BRANCH', scopeId: { notIn: branchIds } },
             ],
           },

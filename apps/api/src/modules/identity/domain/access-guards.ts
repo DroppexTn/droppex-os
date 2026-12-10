@@ -16,7 +16,7 @@ export const MANAGED_AUDIENCES = ['STAFF', 'DRIVER'] as const;
 export type ManagedAudience = (typeof MANAGED_AUDIENCES)[number];
 
 /** Périmètres attribuables aujourd'hui ; ACCOUNT, OFFICE… viendront avec leurs modules. */
-export const MANAGED_SCOPE_TYPES = ['GLOBAL', 'BRANCH', 'SELF'] as const satisfies ScopeType[];
+export const MANAGED_SCOPE_TYPES = ['GLOBAL', 'BRANCH'] as const satisfies ScopeType[];
 export type ManagedScopeType = (typeof MANAGED_SCOPE_TYPES)[number];
 
 /** Code du rôle livré dont il doit toujours rester un titulaire actif à périmètre global. */
@@ -38,14 +38,11 @@ export function grantsBeyond(
 
 /**
  * (1) Périmètres attribués : un auteur sans GLOBAL ne donne ni GLOBAL ni une agence hors des siennes.
- * SELF (ses propres objets) ne donne aucune donnée d'autrui : toujours permis.
  */
 export function scopesWithin(actor: ScopeContext, scopes: readonly UserScopeRow[]): boolean {
   if (actor.global) return true;
   return scopes.every(
-    (s) =>
-      s.scopeType === 'SELF' ||
-      (s.scopeType === 'BRANCH' && s.scopeId !== null && actor.branchIds.includes(s.scopeId)),
+    (s) => s.scopeType === 'BRANCH' && s.scopeId !== null && actor.branchIds.includes(s.scopeId),
   );
 }
 

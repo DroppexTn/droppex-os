@@ -22,7 +22,6 @@ const ScopeTypeSchema = z.enum([
   'SUB_ACCOUNT',
   'WAREHOUSE',
   'OFFICE',
-  'SELF',
 ]);
 
 const EmailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
@@ -42,11 +41,11 @@ const PhoneSchema = z
 const DisplayNameSchema = z.string().trim().min(2).max(120);
 const PasswordSchema = z.string().min(1).max(PASSWORD_MAX_LENGTH);
 
-/** Périmètre (DAT §10) : `scopeId` = agence pour BRANCH, absent pour GLOBAL et SELF. */
+/** Périmètre (DAT §10) : `scopeId` = agence pour BRANCH, absent pour GLOBAL. */
 const ScopeInputSchema = z
   .strictObject({ scopeType: ScopeTypeSchema, scopeId: z.uuid().optional() })
-  .refine((s) => (s.scopeType === 'GLOBAL' || s.scopeType === 'SELF') === !s.scopeId, {
-    message: 'scopeId obligatoire sauf pour GLOBAL et SELF, où il est interdit',
+  .refine((s) => (s.scopeType === 'GLOBAL') === !s.scopeId, {
+    message: 'scopeId obligatoire sauf pour GLOBAL, où il est interdit',
     path: ['scopeId'],
   });
 const ScopesInputSchema = z.array(ScopeInputSchema).max(50);

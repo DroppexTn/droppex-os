@@ -89,7 +89,6 @@
     "description": "Agences dont le compte voit et traite les données.",
     "label": "Périmètre",
     "global": "Toutes les agences",
-    "self": "Ses propres données",
     "none": "Aucun périmètre",
     "branchesCount_one": "{{count}} agence",
     "branchesCount_other": "{{count}} agences",
@@ -107,10 +106,6 @@
       "BRANCH": {
         "label": "Agences",
         "help": "Seulement les agences choisies."
-      },
-      "SELF": {
-        "label": "Soi-même",
-        "help": "Seulement ses propres données (livreurs)."
       }
     }
   },

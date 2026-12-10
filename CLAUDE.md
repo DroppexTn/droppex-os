@@ -44,7 +44,7 @@ Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 3. **Une action métier = une transaction PostgreSQL.**
 4. **Les réactions (SMS, alertes, écrans) passent par des événements** enregistrés dans la même transaction (outbox), donc jamais perdus.
 5. **Le livreur travaille sans réseau** grâce à une file d'actions chiffrée, revérifiée par le serveur.
-6. **Les droits sont vérifiés par le serveur** : fonction × niveau (Masqué, Lecture, Édition, Validation) × périmètre (agence, compte, Office, soi-même).
+6. **Les droits sont vérifiés par le serveur** : fonction × niveau (Masqué, Lecture, Édition, Validation) × périmètre (agence, compte, Office ; « soi-même » retiré, décision n° 57).
 7. **Toutes les valeurs « ex. » des cahiers sont des paramètres** modifiables, jamais écrites en dur.
 8. **Les formats de données sont écrits une seule fois** (Zod) et partagés entre serveur, web et mobile.
 
@@ -80,6 +80,7 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 - Les autres paquets partagés (`contracts`, `domain`, `config`), `.claude/rules`, `agents`, hooks, les skills propres au projet et Maestro (tests mobiles de `e2e/`, DAT §17) n'existent pas encore ; `infra/` n'a pas encore le Compose de production.
 - Le client d'API est généré depuis l'export OpenAPI de l'API (`packages/api-client/openapi.json`) et non depuis `packages/contracts`, qui n'existe pas encore.
 - Catalogue des fonctions de droits et rôles livrés dans `apps/api/src/modules/identity/public/` et non dans `packages/contracts/permissions` (DAT §10) ; colonnes ajoutées au DAT §7 (`users.auth_version`, `users.mfa_enabled`, `users.display_name`, `roles.code`, `roles.mfa_required`). 2FA réglée sur le compte seulement, proposée à la création selon la sensibilité des rôles (`roles.mfa_required`, décision n° 55), réglable sur le rôle (Standard ou Sensible, Super Admin toujours sensible ; décision n° 56).
+- Périmètre `SELF` (« soi-même ») retiré du type `ScopeType`, de l'API et du back-office (décision n° 57, écart au DAT §1, §7, §10).
 - Connexion par matricule absente (question n° 31). Comptes, rôles et droits gérés par l'API `/admin` (décision n° 50, fonction `access`, écrans du back-office sous `/admin`) ; comptes de départ créés par le seed (`admin@droppex.com` et un compte par rôle du personnel, mot de passe `Admin123??`, décision n° 41) ou par `user:create`.
 
 ## Commandes

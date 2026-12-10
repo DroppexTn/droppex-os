@@ -215,11 +215,9 @@ export async function seedDefaultUsers(prisma: PrismaClient, password: string): 
     const scopes =
       role.defaultScope === 'GLOBAL'
         ? [{ scopeType: 'GLOBAL' as const }]
-        : role.defaultScope === 'SELF'
-          ? // Livreur : ses propres données, et rattaché à son agence
-            [{ scopeType: 'SELF' as const }, branchScope]
-          : // BRANCH ; PORTEFEUILLE (accounts) et NAVETTES (Linehaul) en attendant leurs modules
-            [branchScope];
+        : // BRANCH (livreurs compris) ; PORTEFEUILLE (accounts) et NAVETTES (Linehaul) en attendant
+          // leurs modules
+          [branchScope];
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {

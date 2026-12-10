@@ -19,15 +19,14 @@ describe('DAT §10 droits effectifs', () => {
   });
 
   it('calcule le périmètre ; sans ligne, aucune donnée', () => {
-    expect(effectiveScope([])).toMatchObject({ global: false, branchIds: [], self: false });
+    expect(effectiveScope([])).toMatchObject({ global: false, branchIds: [] });
     expect(
       effectiveScope([
         { scopeType: 'BRANCH', scopeId: 'b2' },
         { scopeType: 'BRANCH', scopeId: 'b1' },
         { scopeType: 'BRANCH', scopeId: 'b1' },
-        { scopeType: 'SELF', scopeId: null },
       ]),
-    ).toMatchObject({ global: false, branchIds: ['b1', 'b2'], self: true });
+    ).toMatchObject({ global: false, branchIds: ['b1', 'b2'] });
     expect(effectiveScope([{ scopeType: 'GLOBAL', scopeId: null }]).global).toBe(true);
   });
 });

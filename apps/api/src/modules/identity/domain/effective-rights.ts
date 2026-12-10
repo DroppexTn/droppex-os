@@ -24,8 +24,7 @@ export function mergePermissions(grants: readonly GrantedPermission[]): Permissi
   return merged;
 }
 
-export type ScopeType =
-  'GLOBAL' | 'BRANCH' | 'ACCOUNT' | 'SUB_ACCOUNT' | 'WAREHOUSE' | 'OFFICE' | 'SELF';
+export type ScopeType = 'GLOBAL' | 'BRANCH' | 'ACCOUNT' | 'SUB_ACCOUNT' | 'WAREHOUSE' | 'OFFICE';
 
 export interface UserScopeRow {
   scopeType: ScopeType;
@@ -45,6 +44,5 @@ export function effectiveScope(rows: readonly UserScopeRow[]): ScopeContext {
     subAccountIds: ids('SUB_ACCOUNT'),
     warehouseIds: ids('WAREHOUSE'),
     officeIds: ids('OFFICE'),
-    self: rows.some((r) => r.scopeType === 'SELF'),
   };
 }

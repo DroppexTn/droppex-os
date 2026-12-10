@@ -85,7 +85,6 @@ export const MeSchema = z.object({
     subAccountIds: z.array(z.uuid()),
     warehouseIds: z.array(z.uuid()),
     officeIds: z.array(z.uuid()),
-    self: z.boolean(),
   }),
 });
 export type MeDto = z.infer<typeof MeSchema>;

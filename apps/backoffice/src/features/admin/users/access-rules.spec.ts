@@ -12,7 +12,7 @@ describe('Décision n° 50 garde-fou 1 : jamais au-delà de ses propres droits',
 });
 
 describe('DAT §10 : périmètre d’un compte', () => {
-  it('global, agences ou soi-même, aller-retour avec la forme de l’API', () => {
+  it('global ou agences, aller-retour avec la forme de l’API', () => {
     expect(scopeValueOf([{ scopeType: 'GLOBAL', scopeId: null }])).toEqual({
       mode: 'GLOBAL',
       branchIds: [],
@@ -23,6 +23,6 @@ describe('DAT §10 : périmètre d’un compte', () => {
     ] as const;
     expect(scopeValueOf([...branches])).toEqual({ mode: 'BRANCH', branchIds: ['a', 'b'] });
     expect(toScopes({ mode: 'BRANCH', branchIds: ['a', 'b'] })).toEqual(branches);
-    expect(toScopes({ mode: 'SELF', branchIds: [] })).toEqual([{ scopeType: 'SELF' }]);
+    expect(toScopes({ mode: 'GLOBAL', branchIds: [] })).toEqual([{ scopeType: 'GLOBAL' }]);
   });
 });

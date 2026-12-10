@@ -101,7 +101,7 @@ export class AdminUsersController {
 
   @Put(':id/scopes')
   @Permission('access', 'APPROVE')
-  @ApiOperation({ summary: 'Remplacer les périmètres : GLOBAL, BRANCH (agence), SELF' })
+  @ApiOperation({ summary: 'Remplacer les périmètres : GLOBAL, BRANCH (agence)' })
   @ApiOkResponse({ schema: zodToOpenApi(AdminUserSchema) })
   setScopes(
     @UserIdParam() id: string,

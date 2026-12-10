@@ -192,7 +192,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     name: 'Livreur (Contractuel, Sous-Traitant, Extra)',
     audience: 'DRIVER',
     mfaRequired: false,
-    defaultScope: 'SELF',
+    defaultScope: 'BRANCH',
     permissions: {},
   },
   {

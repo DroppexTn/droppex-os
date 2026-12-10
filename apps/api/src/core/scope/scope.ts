@@ -2,7 +2,7 @@ import { Errors } from '../errors/domain-error.js';
 
 /**
  * Périmètre de données d'un utilisateur (DAT §10) : GLOBAL, BRANCH (une ou plusieurs agences),
- * ACCOUNT, SUB_ACCOUNT ou WAREHOUSE, OFFICE, SELF.
+ * ACCOUNT, SUB_ACCOUNT ou WAREHOUSE, OFFICE.
  */
 export interface ScopeContext {
   global: boolean;
@@ -11,8 +11,6 @@ export interface ScopeContext {
   subAccountIds: readonly string[];
   warehouseIds: readonly string[];
   officeIds: readonly string[];
-  /** SELF : seulement ses propres objets (le livreur, sa tournée…) */
-  self: boolean;
 }
 
 export const EMPTY_SCOPE: ScopeContext = {
@@ -22,7 +20,6 @@ export const EMPTY_SCOPE: ScopeContext = {
   subAccountIds: [],
   warehouseIds: [],
   officeIds: [],
-  self: false,
 };
 
 /** L'utilisateur voit-il cette agence ? */

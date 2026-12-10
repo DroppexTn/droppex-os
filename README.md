@@ -78,7 +78,7 @@ Les identifiants sont dans `infra/docker/.env` (local, ignoré par git). Ils son
   | `directeur-commercial@droppex.com` | Directeur Commercial | Hub Sousse |
   | `rh@droppex.com` | RH / DRH | Global |
   | `chauffeur-linehaul@droppex.com` | Chauffeur Linehaul | Hub Sousse |
-  | `livreur@droppex.com` | Livreur | Hub Sousse (soi-même) |
+  | `livreur@droppex.com` | Livreur | Hub Sousse |
 
 Seule la matrice Ops est transcrite : les rôles hors Opérations et Super Admin se connectent, mais n'ont encore aucun droit. Les comptes marchands et Office viendront avec leurs modules.
 

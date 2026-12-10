@@ -67,7 +67,7 @@ export function UserCreatePage() {
           locale: z.enum(['fr', 'en', 'ar']),
           roleIds: AdminUsersCreateBody.shape.roleIds,
           scope: z.object({
-            mode: z.enum(['GLOBAL', 'BRANCH', 'SELF']),
+            mode: z.enum(['GLOBAL', 'BRANCH']),
             branchIds: z.array(z.string()),
           }),
           /** Décision n° 55 : null tant que l'interrupteur n'a pas été touché (suit la proposition) */
@@ -179,9 +179,6 @@ export function UserCreatePage() {
                     field.onChange(value);
                     // Les rôles dépendent du type de compte (ROLE_AUDIENCE_MISMATCH)
                     form.setValue('roleIds', []);
-                    if (value === 'STAFF' && form.getValues('scope.mode') === 'SELF') {
-                      form.setValue('scope', { mode: 'BRANCH', branchIds: [] });
-                    }
                   }}
                   className="grid gap-2 sm:grid-cols-2"
                 >
@@ -251,7 +248,6 @@ export function UserCreatePage() {
                 <ScopeEditor
                   value={field.value as ScopeValue}
                   onChange={field.onChange}
-                  audience={audience}
                   error={errors.scope?.message ?? errors.scope?.branchIds?.message}
                 />
               )}

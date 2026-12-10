@@ -16,8 +16,8 @@ export function rolesForAudience(roles: Role[] | undefined, audience: Audience):
   return (roles ?? []).filter((role) => role.audience === audience);
 }
 
-/** Mode de périmètre du formulaire ; seuls GLOBAL, BRANCH et SELF sont attribuables aujourd'hui */
-export type ScopeMode = Extract<ScopeType, 'GLOBAL' | 'BRANCH' | 'SELF'>;
+/** Mode de périmètre du formulaire ; seuls GLOBAL et BRANCH sont attribuables aujourd'hui */
+export type ScopeMode = Extract<ScopeType, 'GLOBAL' | 'BRANCH'>;
 
 export interface ScopeValue {
   mode: ScopeMode;
@@ -29,9 +29,7 @@ export function scopeValueOf(scopes: UserScope[]): ScopeValue {
   const branchIds = scopes
     .filter((s) => s.scopeType === 'BRANCH' && s.scopeId)
     .map((s) => s.scopeId as string);
-  if (branchIds.length > 0) return { mode: 'BRANCH', branchIds };
-  if (scopes.some((s) => s.scopeType === 'SELF')) return { mode: 'SELF', branchIds: [] };
-  return { mode: 'BRANCH', branchIds: [] };
+  return { mode: 'BRANCH', branchIds };
 }
 
 /** Périmètre envoyé à l'API (`scopes[]`) */

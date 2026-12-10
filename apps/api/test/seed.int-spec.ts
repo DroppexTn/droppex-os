@@ -199,9 +199,9 @@ describe('décision n° 41 : comptes par défaut', () => {
     expect(me.body.scope.branchIds).toEqual([sousse.id]);
     expect(me.body.permissions['ops.circuits']).toBe('APPROVE');
 
-    // Livreur : soi-même ; Finance : global et double authentification
+    // Livreur : agence ; Finance : global et double authentification
     const livreur = await signIn('livreur@droppex.com');
-    const livreurMe = await call<{ scope: { self: boolean; branchIds: string[] } }>(
+    const livreurMe = await call<{ scope: { global: boolean; branchIds: string[] } }>(
       api,
       'GET',
       '/me',
@@ -209,8 +209,8 @@ describe('décision n° 41 : comptes par défaut', () => {
         token: livreur.body.accessToken,
       },
     );
-    // Livreur : soi-même, rattaché au hub de Sousse
-    expect(livreurMe.body.scope).toMatchObject({ self: true, branchIds: [sousse.id] });
+    // Livreur : rattaché au hub de Sousse
+    expect(livreurMe.body.scope).toMatchObject({ global: false, branchIds: [sousse.id] });
     expect((await signIn('finance@droppex.com')).body.status).toBe('MFA_REQUIRED');
   });
 
