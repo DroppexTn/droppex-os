@@ -54,7 +54,7 @@ export function RolePicker({
             <label
               htmlFor={id}
               className={cn(
-                'flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border bg-card p-3 transition-colors duration-150 hover:bg-muted/50',
+                'flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 transition-colors duration-150 hover:bg-muted/50',
                 checked && 'border-primary ring-2 ring-primary/20',
                 invalid && !checked && 'border-destructive/60',
                 (disabled || locked) && 'cursor-not-allowed opacity-60 hover:bg-card',
@@ -67,7 +67,6 @@ export function RolePicker({
                 onCheckedChange={(next) =>
                   onChange(next ? [...value, role.id] : value.filter((v) => v !== role.id))
                 }
-                className="mt-0.5"
               />
               <span className="min-w-0 flex-1 space-y-1">
                 <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">

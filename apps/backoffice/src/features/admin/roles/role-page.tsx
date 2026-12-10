@@ -21,13 +21,14 @@ import {
   InfoIcon,
   LockIcon,
   SaveIcon,
-  ShieldOffIcon,
   ShieldCheckIcon,
+  ShieldIcon,
+  ShieldOffIcon,
   Trash2Icon,
   TruckIcon,
   UserRoundIcon,
 } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -59,7 +60,63 @@ const AUDIENCES = [
   { value: 'DRIVER', icon: TruckIcon },
 ] as const satisfies readonly { value: Audience; icon: unknown }[];
 
+/** Sensibilité du rôle : 2FA proposée à la création des comptes (décisions n° 55 et 56) */
+const SENSITIVITIES = [
+  { value: 'STANDARD', icon: ShieldIcon },
+  { value: 'SENSITIVE', icon: ShieldCheckIcon },
+] as const;
+
 const NameSchema = AdminRolesCreateBody.shape.name;
+
+/** Choix exclusif présenté en cartes (type de comptes, sensibilité) */
+function RadioCards<T extends string>({
+  id,
+  value,
+  onChange,
+  options,
+  disabled,
+}: {
+  id: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly {
+    value: T;
+    icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+    label: string;
+    help: string;
+  }[];
+  disabled?: boolean;
+}) {
+  return (
+    <RadioGroup
+      value={value}
+      onValueChange={(next) => onChange(next as T)}
+      disabled={disabled}
+      className="grid gap-2 sm:grid-cols-2"
+    >
+      {options.map(({ value: option, icon: Icon, label, help }) => (
+        <label
+          key={option}
+          htmlFor={`${id}-${option}`}
+          className={cn(
+            'flex min-h-11 items-start gap-3 rounded-xl border bg-card p-3 transition-colors duration-150',
+            disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer hover:bg-muted/50',
+            value === option && 'border-primary ring-2 ring-primary/20',
+          )}
+        >
+          <RadioGroupItem id={`${id}-${option}`} value={option} className="mt-0.5" />
+          <span className="space-y-0.5">
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              <Icon className="size-4 text-muted-foreground" aria-hidden />
+              {label}
+            </span>
+            <span className="block text-xs text-muted-foreground">{help}</span>
+          </span>
+        </label>
+      ))}
+    </RadioGroup>
+  );
+}
 
 /** Nouveau rôle personnalisé (`POST /admin/roles`, niveau Validation). */
 export function RoleCreatePage() {
@@ -70,7 +127,7 @@ export function RoleCreatePage() {
   return <RoleEditor catalogue={catalogue.data.features} />;
 }
 
-/** Rôle existant : nom, matrice des droits, suppression ; sensibilité en lecture seule (décision n° 55). */
+/** Rôle existant : nom, sensibilité (décision n° 56), matrice des droits, suppression. */
 export function RoleEditPage() {
   const { t } = useTranslation('access');
   const { id = '' } = useParams();
@@ -112,11 +169,13 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
   const queryClient = useQueryClient();
   const canApprove = useCan(FEATURES.access, 'APPROVE');
   const audienceId = useId();
+  const sensitivityId = useId();
 
   const initialPermissions: PermissionMap = role?.permissions ?? {};
   const [name, setName] = useState(role?.name ?? '');
   const [nameError, setNameError] = useState<string>();
   const [audience, setAudience] = useState<Audience>(role?.audience ?? 'STAFF');
+  const [mfaRequired, setMfaRequired] = useState(role?.mfaRequired ?? false);
   const [draft, setDraft] = useState<PermissionMap>(initialPermissions);
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
@@ -134,7 +193,8 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
   const changed = new Set(Object.keys(diff));
   const trimmedName = name.trim();
   const nameChanged = trimmedName !== (role?.name ?? '');
-  const changeCount = changed.size + (nameChanged ? 1 : 0);
+  const sensitivityChanged = mfaRequired !== (role?.mfaRequired ?? false);
+  const changeCount = changed.size + (nameChanged ? 1 : 0) + (sensitivityChanged ? 1 : 0);
   const dirty = changeCount > 0 && leaveTo === null;
 
   useEffect(() => {
@@ -147,6 +207,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
   const reset = () => {
     setName(role?.name ?? '');
     setNameError(undefined);
+    setMfaRequired(role?.mfaRequired ?? false);
     setDraft(initialPermissions);
     setError(null);
   };
@@ -169,6 +230,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
         const created = await adminRolesCreate({
           name: trimmedName,
           audience,
+          mfaRequired,
           permissions: granted,
         });
         await invalidatePaths(queryClient, API_PATHS.roles);
@@ -179,6 +241,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
       const updated = await adminRolesUpdate(role.id, {
         version: role.version,
         ...(nameChanged ? { name: trimmedName } : {}),
+        ...(sensitivityChanged ? { mfaRequired } : {}),
         ...(changed.size > 0 ? { permissions: diff } : {}),
       });
       queryClient.setQueryData(getAdminRolesGetQueryKey(role.id), updated);
@@ -325,50 +388,45 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
                   *
                 </span>
               </legend>
-              <RadioGroup
+              <RadioCards
+                id={audienceId}
                 value={audience}
-                onValueChange={(value) => setAudience(value as Audience)}
-                className="grid gap-2 sm:grid-cols-2"
-              >
-                {AUDIENCES.map(({ value, icon: Icon }) => (
-                  <label
-                    key={value}
-                    htmlFor={`${audienceId}-${value}`}
-                    className={cn(
-                      'flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-3 transition-colors duration-150 hover:bg-muted/50',
-                      audience === value && 'border-primary ring-2 ring-primary/20',
-                    )}
-                  >
-                    <RadioGroupItem
-                      id={`${audienceId}-${value}`}
-                      value={value}
-                      className="mt-0.5"
-                    />
-                    <span className="space-y-0.5">
-                      <span className="flex items-center gap-1.5 text-sm font-medium">
-                        <Icon className="size-4 text-muted-foreground" aria-hidden />
-                        {t(`audience.${value}`)}
-                      </span>
-                      <span className="block text-xs text-muted-foreground">
-                        {t(`roles.form.audienceHelp.${value}`)}
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </RadioGroup>
+                onChange={setAudience}
+                options={AUDIENCES.map(({ value, icon }) => ({
+                  value,
+                  icon,
+                  label: t(`audience.${value}`),
+                  help: t(`roles.form.audienceHelp.${value}`),
+                }))}
+              />
               <p className="text-xs text-muted-foreground">{t('roles.form.audienceFixed')}</p>
             </fieldset>
           )}
-          {role?.mfaRequired && (
-            // Décision n° 55 : sensibilité en lecture seule ; la 2FA se règle sur chaque compte
-            <div className="flex items-start gap-3 rounded-xl border bg-muted/40 p-4">
-              <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-              <div className="space-y-1">
-                <p className="text-sm font-medium">{t('roles.sensitiveBadge')}</p>
-                <p className="text-xs text-muted-foreground">{t('roles.sensitiveHelp')}</p>
-              </div>
-            </div>
-          )}
+          <fieldset className="space-y-2" aria-describedby={`${sensitivityId}-help`}>
+            <legend className="text-xs font-semibold">{t('roles.form.sensitivity')}</legend>
+            <p id={`${sensitivityId}-help`} className="text-xs text-muted-foreground">
+              {t(isSuperAdmin ? 'roles.form.sensitivityLocked' : 'roles.form.sensitivityHelp')}
+            </p>
+            <RadioCards
+              id={sensitivityId}
+              value={mfaRequired ? 'SENSITIVE' : 'STANDARD'}
+              onChange={(value) => setMfaRequired(value === 'SENSITIVE')}
+              disabled={readOnly || isSuperAdmin}
+              options={SENSITIVITIES.map(({ value, icon }) => ({
+                value,
+                icon,
+                label: t(`roles.form.sensitivityOptions.${value}.label`),
+                help: t(`roles.form.sensitivityOptions.${value}.help`),
+              }))}
+            />
+            {role && sensitivityChanged && role.holders > 0 && (
+              // Décision n° 55 : la 2FA des comptes existants ne suit pas la sensibilité du rôle
+              <p className="flex items-start gap-1.5 text-xs text-muted-foreground" role="status">
+                <InfoIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+                {t('roles.form.sensitivityExisting', { count: role.holders })}
+              </p>
+            )}
+          </fieldset>
         </FormSection>
 
         <FormSection

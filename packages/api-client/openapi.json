@@ -188,6 +188,10 @@
                     ],
                     "type": "string"
                   },
+                  "mfaRequired": {
+                    "default": false,
+                    "type": "boolean"
+                  },
                   "name": {
                     "maxLength": 120,
                     "minLength": 2,
@@ -452,6 +456,9 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "mfaRequired": {
+                    "type": "boolean"
+                  },
                   "name": {
                     "maxLength": 120,
                     "minLength": 2,

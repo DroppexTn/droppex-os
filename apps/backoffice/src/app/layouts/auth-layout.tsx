@@ -4,6 +4,9 @@ import { PreferencesPill } from '@/shared/components/preferences-pill';
 import { AuthPanel } from './auth-panel';
 import { Brand } from './brand';
 
+/** Année de la mention de copyright, lue une fois au chargement (pas de date pendant le rendu). */
+const COPYRIGHT_YEAR = new Date().getFullYear();
+
 /**
  * Écrans de connexion en deux volets : formulaire à gauche, panneau de marque à droite
  * (≥ 1024 px seulement) ; en en-tête, la pilule langue et thème du menu latéral.
@@ -26,7 +29,7 @@ export function AuthLayout() {
           </div>
         </main>
         <footer className="px-4 pb-6 text-center text-xs text-muted-foreground">
-          {t('footer')}
+          <small className="text-xs">{t('footer', { year: COPYRIGHT_YEAR })}</small>
         </footer>
       </div>
       <AuthPanel className="hidden lg:block lg:w-1/2" />

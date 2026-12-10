@@ -77,7 +77,6 @@
     "switchLabel": "2FA activée",
     "switchHelp": "Un code à 6 chiffres est envoyé par e-mail à chaque connexion.",
     "proposed": "Proposée : un des rôles choisis est sensible.",
-    "notProposed": "Aucun rôle sensible choisi : non proposée par défaut.",
     "enableImpact": "Le compte sera déconnecté et saisira un code à sa prochaine connexion.",
     "disableLocked": "Demande le niveau Validation",
     "disableWarning": {
@@ -103,7 +102,7 @@
     "modes": {
       "GLOBAL": {
         "label": "Global",
-        "help": "Toutes les agences, présentes et futures."
+        "help": "Toutes les agences."
       },
       "BRANCH": {
         "label": "Agences",
@@ -137,8 +136,6 @@
       "holders": "Titulaires"
     },
     "sensitive": "Sensible",
-    "sensitiveBadge": "Rôle sensible",
-    "sensitiveHelp": "La 2FA est proposée par défaut à la création des comptes qui reçoivent ce rôle. Elle se règle ensuite sur chaque compte.",
     "holdersLink_one": "Voir le compte titulaire du rôle {{name}}",
     "holdersLink_other": "Voir les {{count}} comptes titulaires du rôle {{name}}",
     "summary_one": "Droits accordés : {{rights}} · {{count}} titulaire",
@@ -189,7 +186,22 @@
         "DRIVER": "Application Livreur"
       },
       "permissions": "Droits",
-      "permissionsHelp": "Niveau de chaque fonction : Masqué, Lecture, Édition ou Validation."
+      "permissionsHelp": "Niveau de chaque fonction : Masqué, Lecture, Édition ou Validation.",
+      "sensitivity": "Sensibilité",
+      "sensitivityHelp": "Proposer la 2FA à la création des comptes qui reçoivent ce rôle.",
+      "sensitivityOptions": {
+        "STANDARD": {
+          "label": "Standard",
+          "help": "2FA non proposée à la création des comptes."
+        },
+        "SENSITIVE": {
+          "label": "Sensible",
+          "help": "2FA proposée par défaut à la création des comptes."
+        }
+      },
+      "sensitivityExisting_one": "Le compte titulaire garde sa 2FA actuelle : elle se règle sur chaque compte.",
+      "sensitivityExisting_other": "Les {{count}} comptes titulaires gardent leur 2FA actuelle : elle se règle sur chaque compte.",
+      "sensitivityLocked": "Le rôle Super Admin reste toujours sensible."
     }
   },
   "users": {
@@ -205,6 +217,10 @@
     "search": "Rechercher un compte",
     "searchPlaceholder": "Nom, e-mail ou téléphone",
     "neverLoggedIn": "Jamais connecté",
+    "noRoles": "Aucun rôle",
+    "moreRoles": "+{{count}}",
+    "moreRolesLabel_one": "{{count}} autre rôle : {{names}}",
+    "moreRolesLabel_other": "{{count}} autres rôles : {{names}}",
     "backToList": "Retour aux comptes",
     "readOnly": "Lecture seule : la modification demande le niveau Édition.",
     "approveRequired": "Rôles et périmètre : la modification demande le niveau Validation.",
@@ -216,10 +232,8 @@
     "effectiveRightsHelp": "Le niveau le plus fort de chaque fonction parmi les rôles du compte.",
     "columns": {
       "name": "Nom",
-      "audience": "Type",
       "roles": "Rôles",
       "scope": "Périmètre",
-      "mfa": "2FA",
       "status": "Statut",
       "lastLogin": "Dernière connexion"
     },
@@ -276,7 +290,7 @@
       "rolesHelp": "Les rôles proposés dépendent du type de compte.",
       "rolesLiveHelp": "Le changement s’applique sans déconnexion.",
       "signIn": "Connexion",
-      "signInHelp": "Mot de passe, langue et 2FA du compte."
+      "signInHelp": "Mot de passe provisoire et 2FA du compte."
     },
     "security": {
       "activity": "Activité",

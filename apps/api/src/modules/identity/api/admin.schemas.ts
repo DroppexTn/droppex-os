@@ -75,8 +75,8 @@ export const RoleSchema = z.object({
   /** Rôle livré : jamais supprimé (décision n° 50) */
   isSystem: z.boolean(),
   /**
-   * Rôle sensible : 2FA proposée par défaut à la création d'un compte (décision n° 55). Lecture seule,
-   * fixée par le catalogue des rôles livrés ; un rôle personnalisé n'est pas sensible.
+   * Rôle sensible : 2FA proposée par défaut à la création d'un compte (décision n° 55). Réglable à la
+   * création et à la modification du rôle (décision n° 56) ; le Super Admin reste toujours sensible.
    */
   mfaRequired: z.boolean(),
   /** Nombre de comptes qui portent ce rôle */
@@ -90,6 +90,8 @@ export type RoleDto = z.infer<typeof RoleSchema>;
 export const CreateRoleBodySchema = z.strictObject({
   name: DisplayNameSchema,
   audience: AudienceSchema,
+  /** Rôle sensible (décision n° 56) ; par défaut non */
+  mfaRequired: z.boolean().default(false),
   permissions: PermissionsInputSchema.default({}),
 });
 export type CreateRoleBody = z.infer<typeof CreateRoleBodySchema>;
@@ -97,6 +99,11 @@ export type CreateRoleBody = z.infer<typeof CreateRoleBodySchema>;
 export const UpdateRoleBodySchema = z.strictObject({
   version,
   name: DisplayNameSchema.optional(),
+  /**
+   * Rôle sensible (décision n° 56) : change seulement la 2FA proposée aux prochains comptes, jamais
+   * celle des comptes existants (décision n° 55). Refusé pour le Super Admin (`ROLE_LOCKED`).
+   */
+  mfaRequired: z.boolean().optional(),
   /** Seulement les fonctions à changer */
   permissions: PermissionsInputSchema.optional(),
 });

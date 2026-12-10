@@ -106,8 +106,45 @@ describe('Décision n° 50 : matrice des droits d’un rôle', () => {
     });
 
     expect(await screen.findByText('Rôle Super Admin')).toBeInTheDocument();
-    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    // Seuls restent les deux choix de sensibilité, verrouillés (décision n° 56)
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(2);
+    radios.forEach((radio) => expect(radio).toBeDisabled());
+    expect(screen.getByText('Le rôle Super Admin reste toujours sensible.')).toBeInTheDocument();
     // Rôle livré : jamais supprimé
     expect(screen.queryByRole('button', { name: /Supprimer le rôle/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('Décision n° 56 : sensibilité réglée sur le rôle', () => {
+  it('passer en Sensible : avertit que les titulaires gardent leur 2FA, envoie seulement la sensibilité', async () => {
+    const role = makeRole({ holders: 2 });
+    serveRole(role);
+    let sent: unknown;
+    server.use(
+      http.patch(api(`/admin/roles/${role.id}`), async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ ...role, mfaRequired: true, version: 4 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<RoleEditPage />, {
+      me: ADMIN,
+      path: '/admin/roles/:id',
+      at: `/admin/roles/${role.id}`,
+    });
+
+    const standard = await screen.findByRole('radio', { name: /^Standard/ });
+    expect(standard).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: /^Sensible/ }));
+    expect(
+      screen.getByText(
+        'Les 2 comptes titulaires gardent leur 2FA actuelle : elle se règle sur chaque compte.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 modification')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(sent).toEqual({ version: 3, mfaRequired: true }));
   });
 });

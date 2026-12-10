@@ -63,7 +63,10 @@
   "password": {
     "capsLock": "Majuscules verrouillées",
     "show": "Afficher le mot de passe",
-    "hide": "Masquer le mot de passe"
+    "hide": "Masquer le mot de passe",
+    "generate": "Générer un mot de passe",
+    "generated": "Mot de passe généré : le copier pour le transmettre",
+    "generatedCopied": "Mot de passe généré et copié"
   },
   "unsaved": {
     "title": "Quitter sans enregistrer ?",

@@ -52,6 +52,7 @@ export class AdminRoleCommands {
       after: {
         name: role.name,
         audience: role.audience,
+        mfaRequired: role.mfaRequired,
         permissions: { ...rightsOfRoles([role]) },
       },
     });
@@ -59,9 +60,9 @@ export class AdminRoleCommands {
   }
 
   /**
-   * Nom et droits. Les titulaires reçoivent les nouveaux droits au prochain appel (`auth_version`,
-   * DAT §10). La sensibilité du rôle (`mfaRequired`) ne se modifie pas ici : la 2FA se règle sur le
-   * compte (décision n° 55).
+   * Nom, sensibilité et droits. Les titulaires reçoivent les nouveaux droits au prochain appel
+   * (`auth_version`, DAT §10). La sensibilité (`mfaRequired`, décision n° 56) ne fait que proposer la
+   * 2FA aux comptes créés ensuite : la 2FA des titulaires ne change pas (décision n° 55).
    */
   async update(actor: Principal, roleId: string, body: UpdateRoleBody): Promise<RoleDto> {
     const { role, holders } = await this.updateInTransaction(actor, roleId, body);
@@ -80,10 +81,18 @@ export class AdminRoleCommands {
       if (role.code === SUPER_ADMIN_ROLE) throw AccessErrors.roleLocked();
       this.support.checkPermissions(actor, body.permissions, FEATURE_KEYS);
     }
+    // Le Super Admin reste toujours sensible, comme ses droits restent complets (décision n° 56)
+    if (
+      body.mfaRequired !== undefined &&
+      body.mfaRequired !== role.mfaRequired &&
+      role.code === SUPER_ADMIN_ROLE
+    )
+      throw AccessErrors.roleLocked();
     if (body.name !== undefined && (await this.repository.roleNameTaken(body.name, roleId)))
       throw AccessErrors.roleNameTaken();
     await this.repository.updateRole(roleId, body.version, {
       ...(body.name !== undefined ? { name: body.name } : {}),
+      ...(body.mfaRequired !== undefined ? { mfaRequired: body.mfaRequired } : {}),
     });
     if (body.permissions) await this.repository.setRolePermissions(roleId, body.permissions);
 
@@ -93,9 +102,14 @@ export class AdminRoleCommands {
       action: 'identity.role.updated',
       targetType: 'role',
       targetId: roleId,
-      before: { name: role.name, permissions: { ...rightsOfRoles([role]) } },
+      before: {
+        name: role.name,
+        mfaRequired: role.mfaRequired,
+        permissions: { ...rightsOfRoles([role]) },
+      },
       after: {
         name: updated.name,
+        mfaRequired: updated.mfaRequired,
         permissions: { ...rightsOfRoles([updated]) },
         holdersAffected: holders.length,
       },

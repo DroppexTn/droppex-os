@@ -77,7 +77,6 @@
     "switchLabel": "2FA on",
     "switchHelp": "A 6-digit code is sent by email at each sign-in.",
     "proposed": "Suggested: one of the chosen roles is sensitive.",
-    "notProposed": "No sensitive role chosen: not suggested by default.",
     "enableImpact": "The account will be signed out and will enter a code at its next sign-in.",
     "disableLocked": "Requires Approve level",
     "disableWarning": {
@@ -103,7 +102,7 @@
     "modes": {
       "GLOBAL": {
         "label": "Global",
-        "help": "All branches, current and future."
+        "help": "All branches."
       },
       "BRANCH": {
         "label": "Branches",
@@ -137,8 +136,6 @@
       "holders": "Holders"
     },
     "sensitive": "Sensitive",
-    "sensitiveBadge": "Sensitive role",
-    "sensitiveHelp": "2FA is suggested by default when creating accounts that get this role. It is then set on each account.",
     "holdersLink_one": "See the account holding role {{name}}",
     "holdersLink_other": "See the {{count}} accounts holding role {{name}}",
     "summary_one": "Permissions granted: {{rights}} · {{count}} holder",
@@ -189,7 +186,22 @@
         "DRIVER": "Driver app"
       },
       "permissions": "Permissions",
-      "permissionsHelp": "Level of each feature: Hidden, Read, Edit or Approve."
+      "permissionsHelp": "Level of each feature: Hidden, Read, Edit or Approve.",
+      "sensitivity": "Sensitivity",
+      "sensitivityHelp": "Suggest 2FA when creating accounts that receive this role.",
+      "sensitivityOptions": {
+        "STANDARD": {
+          "label": "Standard",
+          "help": "2FA not suggested when creating accounts."
+        },
+        "SENSITIVE": {
+          "label": "Sensitive",
+          "help": "2FA suggested by default when creating accounts."
+        }
+      },
+      "sensitivityExisting_one": "The account holding this role keeps its current 2FA: it is set on each account.",
+      "sensitivityExisting_other": "The {{count}} accounts holding this role keep their current 2FA: it is set on each account.",
+      "sensitivityLocked": "The Super Admin role is always sensitive."
     }
   },
   "users": {
@@ -205,6 +217,10 @@
     "search": "Search an account",
     "searchPlaceholder": "Name, email or phone",
     "neverLoggedIn": "Never signed in",
+    "noRoles": "No role",
+    "moreRoles": "+{{count}}",
+    "moreRolesLabel_one": "{{count}} more role: {{names}}",
+    "moreRolesLabel_other": "{{count}} more roles: {{names}}",
     "backToList": "Back to accounts",
     "readOnly": "Read only: editing requires the Edit level.",
     "approveRequired": "Roles and scope: changes require the Approve level.",
@@ -216,10 +232,8 @@
     "effectiveRightsHelp": "The highest level of each feature across the account’s roles.",
     "columns": {
       "name": "Name",
-      "audience": "Type",
       "roles": "Roles",
       "scope": "Scope",
-      "mfa": "2FA",
       "status": "Status",
       "lastLogin": "Last sign-in"
     },
@@ -276,7 +290,7 @@
       "rolesHelp": "The roles offered depend on the account type.",
       "rolesLiveHelp": "The change applies without signing out.",
       "signIn": "Sign-in",
-      "signInHelp": "Account password, language and 2FA."
+      "signInHelp": "Temporary password and 2FA of the account."
     },
     "security": {
       "activity": "Activity",

@@ -242,6 +242,7 @@ export class AccessAdminRepository {
   createRole(data: {
     name: string;
     audience: ManagedAudience;
+    mfaRequired: boolean;
     permissions: Readonly<Record<string, PermissionLevel>>;
   }): Promise<AdminRoleRow> {
     const { permissions, ...role } = data;
@@ -257,7 +258,11 @@ export class AccessAdminRepository {
     });
   }
 
-  async updateRole(id: string, version: number, data: { name?: string }): Promise<void> {
+  async updateRole(
+    id: string,
+    version: number,
+    data: { name?: string; mfaRequired?: boolean },
+  ): Promise<void> {
     const { count } = await this.db.role.updateMany({
       where: { id, version },
       data: { ...data, version: { increment: 1 } },

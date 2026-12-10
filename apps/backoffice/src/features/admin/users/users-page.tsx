@@ -15,19 +15,17 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useMe } from '@/shared/auth/use-me';
 import { DataTable, type DataColumn } from '@/shared/components/data-table';
-import { MfaStatus } from '@/shared/components/mfa-status';
 import { PageHeader } from '@/shared/components/page-header';
 import { RelativeTime } from '@/shared/components/relative-time';
 import { ScopeSummary } from '@/shared/components/scope-summary';
 import { EmptyState } from '@/shared/components/states';
-import { formatPhone } from '@/shared/format';
 import { toScopeShape } from '@/shared/scope-shape';
 import { useActiveBranch } from '@/shared/hooks/use-branches';
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value';
 import { useUrlState } from '@/shared/hooks/use-url-state';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
-import { AudiencePill, UserStatusPill } from './user-pills';
+import { UserIdentity, UserRolesSummary, UserStatusPill } from './user-pills';
 
 const ANY = 'all';
 const FILTERS = ['q', 'status', 'audience', 'roleId', 'branchId'] as const;
@@ -83,38 +81,25 @@ export function UsersPage() {
             to={`/admin/users/${user.id}`}
             className="group block min-w-0 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <span className="block truncate font-semibold text-foreground group-hover:underline">
-              {user.displayName}
-            </span>
-            <span className="block truncate text-xs text-muted-foreground">
-              {user.email ?? <bdi dir="ltr">{formatPhone(user.phone)}</bdi>}
-            </span>
+            <UserIdentity
+              name={user.displayName}
+              email={user.email}
+              phone={user.phone}
+              audience={user.audience}
+              underlineOnHover
+            />
           </Link>
         ),
       },
       {
-        id: 'audience',
-        header: t('users.columns.audience'),
-        cell: (user) => <AudiencePill audience={user.audience} />,
-        hideBelow: 'xl',
-      },
-      {
         id: 'roles',
         header: t('users.columns.roles'),
-        cell: (user) => (
-          <span className="line-clamp-2 text-sm">{user.roles.map((r) => r.name).join(', ')}</span>
-        ),
+        cell: (user) => <UserRolesSummary roles={user.roles} interactive />,
       },
       {
         id: 'scope',
         header: t('users.columns.scope'),
         cell: (user) => <ScopeSummary scope={toScopeShape(user.scopes)} compact />,
-        hideBelow: 'xl',
-      },
-      {
-        id: 'mfa',
-        header: t('users.columns.mfa'),
-        cell: (user) => <MfaStatus enabled={user.mfaEnabled} />,
         hideBelow: 'xl',
       },
       {
@@ -258,17 +243,15 @@ export function UsersPage() {
             className="block space-y-2 rounded-2xl border bg-card p-4 shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <span className="flex items-start justify-between gap-2">
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">{user.displayName}</span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {user.email ?? formatPhone(user.phone)}
-                </span>
-              </span>
+              <UserIdentity
+                name={user.displayName}
+                email={user.email}
+                phone={user.phone}
+                audience={user.audience}
+              />
               <UserStatusPill status={user.status} />
             </span>
-            <span className="block text-sm text-muted-foreground">
-              {user.roles.map((r) => r.name).join(', ')}
-            </span>
+            <UserRolesSummary roles={user.roles} />
           </Link>
         )}
         empty={

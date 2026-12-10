@@ -530,31 +530,58 @@ describe('décision n° 50 : rôles', () => {
     expect(locked.body).toMatchObject({ code: 'ROLE_LOCKED' });
   });
 
-  it('décision n° 55 : la sensibilité d’un rôle (2FA proposée) ne se règle pas par l’API', async () => {
-    const created = await call<{ mfaRequired?: boolean; code?: string }>(
+  it('décision n° 56 : la sensibilité se règle sur le rôle, sans toucher la 2FA des titulaires', async () => {
+    const created = await call<{ id: string; mfaRequired: boolean; version: number }>(
       api,
       'POST',
       '/admin/roles',
       {
         token: superAdmin.token,
-        body: { name: 'Rôle sensible ?', audience: 'STAFF', mfaRequired: true },
+        body: { name: 'Rôle sensible créé', audience: 'STAFF', mfaRequired: true },
       },
     );
-    expect(created.status).toBe(400);
-    expect(created.body).toMatchObject({ code: 'VALIDATION_FAILED' });
+    expect(created.status).toBe(201);
+    expect(created.body.mfaRequired).toBe(true);
+
+    const standard = await call<{ mfaRequired: boolean }>(api, 'POST', '/admin/roles', {
+      token: superAdmin.token,
+      body: { name: 'Rôle standard créé', audience: 'STAFF' },
+    });
+    expect(standard.body.mfaRequired).toBe(false);
+
+    // Rôles livrés sensibles du catalogue
+    const sensitive = await api.prisma.role.findMany({
+      where: { code: { in: ['CAISSIER_GENERAL', 'DIRECTEUR_COMMERCIAL'] } },
+    });
+    expect(sensitive.map((role) => role.mfaRequired)).toEqual([true, true]);
 
     const finance = await api.prisma.role.findUniqueOrThrow({ where: { code: 'FINANCE' } });
-    const updated = await call(api, 'PATCH', `/admin/roles/${finance.id}`, {
-      token: superAdmin.token,
-      body: { version: finance.version, mfaRequired: false },
+    const holder = await createUser(api, { roles: ['FINANCE'], mfaEnabled: true });
+    const updated = await call<{ mfaRequired: boolean }>(
+      api,
+      'PATCH',
+      `/admin/roles/${finance.id}`,
+      { token: superAdmin.token, body: { version: finance.version, mfaRequired: false } },
+    );
+    expect(updated.status).toBe(200);
+    expect(updated.body.mfaRequired).toBe(false);
+    // Décision n° 55 : la 2FA des comptes existants ne suit pas la sensibilité
+    const account = await api.prisma.user.findUniqueOrThrow({ where: { id: holder.id } });
+    expect(account.mfaEnabled).toBe(true);
+    const audit = await api.prisma.auditLog.findFirst({
+      where: { action: 'identity.role.updated', targetId: finance.id },
+      orderBy: { at: 'desc' },
     });
-    expect(updated.status).toBe(400);
-    expect(updated.body).toMatchObject({ code: 'VALIDATION_FAILED' });
+    expect(audit).toMatchObject({ before: { mfaRequired: true }, after: { mfaRequired: false } });
 
-    const read = await call<{ mfaRequired: boolean }>(api, 'GET', `/admin/roles/${finance.id}`, {
-      token: superAdmin.token,
+    const superAdminRole = await api.prisma.role.findUniqueOrThrow({
+      where: { code: 'SUPER_ADMIN' },
     });
-    expect(read.body.mfaRequired).toBe(true);
+    const locked = await call(api, 'PATCH', `/admin/roles/${superAdminRole.id}`, {
+      token: superAdmin.token,
+      body: { version: superAdminRole.version, mfaRequired: false },
+    });
+    expect(locked.body).toMatchObject({ code: 'ROLE_LOCKED' });
   });
 
   it('un rôle livré n’est jamais supprimé ; un rôle sans titulaire l’est', async () => {

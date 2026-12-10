@@ -164,6 +164,9 @@ function PasswordSection({ user, lockedReason }: { user: AdminUser; lockedReason
               {...control}
               {...form.register('password')}
               autoComplete="new-password"
+              onGenerate={(password) =>
+                form.setValue('password', password, { shouldDirty: true, shouldValidate: true })
+              }
               disabled={Boolean(lockedReason)}
             />
           )}

@@ -1,16 +1,8 @@
 import { adminUsersCreate, useAdminRolesList, type Audience } from '@droppex/api-client';
 import { AdminUsersCreateBody } from '@droppex/api-client/zod';
-import { APP_LANGUAGES, type Language } from '@droppex/i18n';
 import { Button } from '@droppex/ui/components/button';
 import { Input } from '@droppex/ui/components/input';
 import { RadioGroup, RadioGroupItem } from '@droppex/ui/components/radio-group';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@droppex/ui/components/select';
 import { cn } from '@droppex/ui/lib/utils';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
@@ -40,14 +32,6 @@ const AUDIENCES: { value: Audience; icon: typeof UserRoundIcon }[] = [
   { value: 'STAFF', icon: UserRoundIcon },
   { value: 'DRIVER', icon: TruckIcon },
 ];
-
-/** Langues proposées pour le compte : celles de son application (décision n° 45) */
-const LANGUAGES_OF: Record<Audience, readonly Language[]> = {
-  STAFF: APP_LANGUAGES.backoffice,
-  DRIVER: APP_LANGUAGES.driver,
-  MERCHANT: APP_LANGUAGES.portal,
-  OFFICE: APP_LANGUAGES.portal,
-};
 
 /** Codes d'erreur du serveur qui concernent un champ précis */
 const CODE_TO_FIELD: Record<string, 'email' | 'roleIds' | 'scope'> = {
@@ -115,6 +99,7 @@ export function UserCreatePage() {
       email: '',
       phone: '',
       password: '',
+      // Langue non demandée à la création : français par défaut (décision n° 45), changée ensuite par la personne
       locale: 'fr',
       roleIds: [],
       scope: { mode: 'BRANCH', branchIds: [] },
@@ -308,33 +293,14 @@ export function UserCreatePage() {
                   {...control}
                   {...form.register('password')}
                   autoComplete="new-password"
-                />
-              )}
-            </Field>
-            <Field label={t('users.form.locale')} required>
-              {(control) => (
-                <Controller
-                  control={form.control}
-                  name="locale"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id={control.id} className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {LANGUAGES_OF[audience].map((language) => (
-                          <SelectItem key={language} value={language} lang={language}>
-                            {t(`common:languages.${language}`)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
+                  onGenerate={(password) =>
+                    form.setValue('password', password, { shouldDirty: true, shouldValidate: true })
+                  }
                 />
               )}
             </Field>
           </div>
-          <FormSubsection title={t('mfa.title')} description={t('mfa.description')}>
+          <div className="border-t pt-4">
             <Controller
               control={form.control}
               name="mfaEnabled"
@@ -346,7 +312,7 @@ export function UserCreatePage() {
                 />
               )}
             />
-          </FormSubsection>
+          </div>
         </FormSection>
 
         <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">

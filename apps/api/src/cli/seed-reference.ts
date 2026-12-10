@@ -194,7 +194,8 @@ export function defaultEmail(roleCode: string): string {
  * Comptes par défaut (décision n° 41, risque accepté) : un Super Admin et un compte par rôle du
  * personnel, rattachés au hub de Sousse quand le rôle travaille sur une agence. Un compte existant
  * n'est **jamais** modifié : un mot de passe changé reste changé. La 2FA est activée pour les rôles
- * sensibles (Super Admin, Finance, RH, Gestionnaire Parc ; code envoyé par e-mail, décisions n° 48 et 55).
+ * sensibles (Super Admin, Caissier général, Finance, Gestionnaire Parc, Directeur Commercial, RH ;
+ * code envoyé par e-mail, décisions n° 48, 55 et 56).
  */
 export async function seedDefaultUsers(prisma: PrismaClient, password: string): Promise<string[]> {
   const hub = await prisma.branch.findUniqueOrThrow({ where: { code: DEFAULT_BRANCH_CODE } });

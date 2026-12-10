@@ -40,9 +40,7 @@ export function MfaSwitch({
             {t('mfa.switchLabel')}
           </Label>
           <p className="text-xs text-muted-foreground">{t('mfa.switchHelp')}</p>
-          <p className="text-xs text-muted-foreground">
-            {t(proposed ? 'mfa.proposed' : 'mfa.notProposed')}
-          </p>
+          {proposed && <p className="text-xs text-muted-foreground">{t('mfa.proposed')}</p>}
           {locked && !disabled && (
             <p className="flex items-center gap-1 text-xs text-muted-foreground">
               <LockIcon className="size-3" aria-hidden />

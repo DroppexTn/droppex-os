@@ -63,7 +63,10 @@
   "password": {
     "capsLock": "Caps Lock is on",
     "show": "Show password",
-    "hide": "Hide password"
+    "hide": "Hide password",
+    "generate": "Generate a password",
+    "generated": "Password generated: copy it to pass it on",
+    "generatedCopied": "Password generated and copied"
   },
   "unsaved": {
     "title": "Leave without saving?",

@@ -115,3 +115,19 @@ describe('Décision n° 55 : 2FA choisie à la création, proposée selon la sen
     expect(sent).toMatchObject({ roleIds: [FINANCE.id], mfaEnabled: true });
   });
 });
+
+describe('Mot de passe provisoire généré', () => {
+  it('« Générer un mot de passe » remplit le champ, l’affiche et le copie dans le presse-papiers', async () => {
+    serveLists();
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+
+    const field = await screen.findByLabelText(/^Mot de passe provisoire/);
+    await user.click(screen.getByRole('button', { name: 'Générer un mot de passe' }));
+
+    const password = (field as HTMLInputElement).value;
+    expect(password).toHaveLength(16);
+    expect(field).toHaveAttribute('type', 'text');
+    expect(await navigator.clipboard.readText()).toBe(password);
+  });
+});
