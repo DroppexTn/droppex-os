@@ -33,7 +33,11 @@ describe('Décision n° 60 : mots de passe faibles autorisés sur le compte', ()
     });
 
     const toggle = await screen.findByRole('switch', { name: 'Mots de passe faibles autorisés' });
+    expect(screen.getByText('Règle standard')).toBeInTheDocument();
+    expect(screen.queryByText('Sécurité réduite')).not.toBeInTheDocument();
     await user.click(toggle);
+    // Alerte de sécurité tant que l'option est activée
+    expect(screen.getByText('Sécurité réduite')).toBeInTheDocument();
     expect(
       screen.getByText(
         'Le mot de passe actuel ne change pas : le réglage vaut pour les prochains.',

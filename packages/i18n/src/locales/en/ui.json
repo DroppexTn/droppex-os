@@ -80,8 +80,8 @@
   "weakPassword": {
     "title": "Weak password:",
     "detail": "{{reasons}}. Allowed for this account, but easy to guess.",
-    "detailRefused": "{{reasons}}. Refused until the option is checked.",
-    "refused": "Refused: {{reasons}}. Check the option to accept it.",
+    "detailRefused": "{{reasons}}. Prefer a longer password with letters, numbers and symbols.",
+    "refused": "Refused: {{reasons}}. Choose a stronger password: letters, numbers and symbols.",
     "accepted": "Password saved, but weak: {{reasons}}.",
     "reasons": {
       "TOO_SHORT": "fewer than {{count}} characters",

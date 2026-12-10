@@ -187,13 +187,6 @@ export function UserCreatePage() {
       });
       await invalidatePaths(queryClient, API_PATHS.users, API_PATHS.roles);
       toast.success(t('users.created', { name: user.displayName }));
-      if (user.passwordWarnings.length > 0 && policy) {
-        toast.warning(
-          t('ui:weakPassword.accepted', {
-            reasons: passwordReasons(t, user.passwordWarnings, policy.minLength),
-          }),
-        );
-      }
       setCreatedId(user.id);
     } catch (caught) {
       const field = CODE_TO_FIELD[problemCode(caught)];

@@ -326,13 +326,17 @@
       "enabled": "Compte réactivé",
       "weakPassword": {
         "title": "Mots de passe faibles",
-        "description": "Seule règle pour ce compte : {{weak}} caractères minimum. Vaut pour la réinitialisation ci-dessous et quand la personne change son mot de passe.",
-        "descriptionNoValues": "Seule règle pour ce compte : une longueur minimale réduite. Vaut pour la réinitialisation et quand la personne change son mot de passe.",
+        "description": "Accepte des mots de passe simples pour ce compte, sans le blocage habituel.",
         "switchLabel": "Mots de passe faibles autorisés",
         "impact": "Le mot de passe actuel ne change pas : le réglage vaut pour les prochains.",
         "locked": "Modifiable au niveau Validation",
         "saved": "Réglage des mots de passe enregistré",
-        "resetWeak": "Mot de passe de {{name}} réinitialisé, mais faible : {{reasons}}."
+        "resetWeak": "Mot de passe de {{name}} réinitialisé, mais faible : {{reasons}}.",
+        "help": "Seule règle : {{weak}} caractères minimum. Vaut pour la réinitialisation ci-dessous et quand la personne change son mot de passe.",
+        "helpNoValues": "Seule règle : une longueur minimale réduite. Vaut pour la réinitialisation et quand la personne change son mot de passe.",
+        "statusOff": "Règle standard",
+        "alertTitle": "Sécurité réduite",
+        "alertDescription": "Des mots de passe comme « 123456 » seront acceptés : ils se devinent en quelques secondes. Réservez cette option aux comptes qui en ont vraiment besoin."
       }
     },
     "scopeMismatch": {

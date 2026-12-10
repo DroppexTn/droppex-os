@@ -36,7 +36,9 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await page.getByRole('textbox', { name: 'E-mail' }).fill(email);
   // Décision n° 60 : mots de passe faibles autorisés sur le compte, « 123456 » averti sans blocage
   await page.getByRole('textbox', { name: 'Mot de passe provisoire' }).fill('123456');
-  await expect(page.getByRole('status').filter({ hasText: 'Refusé tant que' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Préférez un mot de passe plus long' }),
+  ).toBeVisible();
   await capture(page, testInfo, '21a-compte-mot-de-passe-faible-propose');
   await page.getByRole('checkbox', { name: 'Autoriser les mots de passe faibles' }).check();
   await expect(page.getByText('Moins sûr')).toBeVisible();
@@ -76,6 +78,8 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await page.getByRole('tab', { name: 'Sécurité' }).click();
   await expect(page).toHaveURL(/tab=security/);
   await expect(page.getByRole('switch', { name: 'Mots de passe faibles autorisés' })).toBeChecked();
+  await expect(page.getByText('Sécurité réduite')).toBeVisible();
+  await capture(page, testInfo, '23b-compte-securite-mots-de-passe-faibles');
   await page.getByRole('switch', { name: '2FA activée' }).click();
   await expect(page.getByText('Le compte sera déconnecté', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Enregistrer' }).first().click();

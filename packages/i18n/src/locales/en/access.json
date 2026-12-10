@@ -326,13 +326,17 @@
       "enabled": "Account re-enabled",
       "weakPassword": {
         "title": "Weak passwords",
-        "description": "Only rule for this account: at least {{weak}} characters. Applies to the reset below and when the person changes their password.",
-        "descriptionNoValues": "Only rule for this account: a lower minimum length. Applies to the reset and when the person changes their password.",
+        "description": "Accepts simple passwords for this account, without the usual blocking.",
         "switchLabel": "Weak passwords allowed",
         "impact": "The current password does not change: the setting applies to the next ones.",
         "locked": "Editable with the Approve level",
         "saved": "Password setting saved",
-        "resetWeak": "Password of {{name}} reset, but weak: {{reasons}}."
+        "resetWeak": "Password of {{name}} reset, but weak: {{reasons}}.",
+        "help": "Only rule: at least {{weak}} characters. Applies to the reset below and when the person changes their password.",
+        "helpNoValues": "Only rule: a lower minimum length. Applies to the reset and when the person changes their password.",
+        "statusOff": "Standard rule",
+        "alertTitle": "Reduced security",
+        "alertDescription": "Passwords such as “123456” will be accepted: they can be guessed in seconds. Keep this option for accounts that truly need it."
       }
     },
     "scopeMismatch": {

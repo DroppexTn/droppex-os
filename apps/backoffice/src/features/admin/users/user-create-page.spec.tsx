@@ -215,7 +215,7 @@ describe('Décision n° 60 : mots de passe faibles autorisés sur le compte', ()
     await user.type(field, '123456');
     expect(await screen.findByRole('checkbox', OPTION)).not.toBeChecked();
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Mot de passe faible : moins de 12 caractères, trop simple. Refusé tant que l’option n’est pas cochée.',
+      'Mot de passe faible : moins de 12 caractères, trop simple. Préférez un mot de passe plus long, avec lettres, chiffres et symboles.',
     );
   });
 
@@ -235,7 +235,7 @@ describe('Décision n° 60 : mots de passe faibles autorisés sur le compte', ()
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      'Refusé : moins de 12 caractères, trop simple. Cochez l’option pour l’accepter.',
+      'Refusé : moins de 12 caractères, trop simple. Choisissez un mot de passe plus complexe : lettres, chiffres et symboles.',
     );
     // Pas de doublon sous le champ
     expect(screen.queryByText(/^Mot de passe trop court/)).not.toBeInTheDocument();

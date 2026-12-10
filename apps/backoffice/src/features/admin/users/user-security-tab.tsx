@@ -10,21 +10,17 @@ import {
 } from '@droppex/api-client';
 import { formatDateTime, type Language } from '@droppex/i18n';
 import { Button } from '@droppex/ui/components/button';
-import { Label } from '@droppex/ui/components/label';
-import { Switch } from '@droppex/ui/components/switch';
-import { cn } from '@droppex/ui/lib/utils';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AdminUsersResetPasswordBody } from '@droppex/api-client/zod';
 import {
   CircleCheckIcon,
   CircleSlashIcon,
   KeyRoundIcon,
-  LockIcon,
   LogOutIcon,
   SaveIcon,
   TriangleAlertIcon,
 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -43,6 +39,7 @@ import { applyServerFieldErrors } from '@/shared/errors';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { LockableButton } from '@/shared/permissions/guards';
 import { useCan } from '@/shared/permissions/use-can';
+import { WeakPasswordSwitch } from './weak-password-switch';
 import { MfaSwitch } from './mfa-switch';
 import { usePasswordPolicy } from './weak-password';
 import { useUserCache } from './use-user-cache';
@@ -156,7 +153,6 @@ function WeakPasswordSection({
   const canApprove = useCan(FEATURES.access, 'APPROVE');
   const policy = usePasswordPolicy();
   const cache = useUserCache();
-  const id = useId();
   const [value, setValue] = useState(user.weakPasswordAllowed);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -183,51 +179,27 @@ function WeakPasswordSection({
   return (
     <FormSection
       title={t('users.security.weakPassword.title')}
-      description={
-        policy
-          ? t('users.security.weakPassword.description', { weak: policy.weakMinLength })
-          : t('users.security.weakPassword.descriptionNoValues')
-      }
+      description={t('users.security.weakPassword.description')}
       aside={
-        user.weakPasswordAllowed && (
+        user.weakPasswordAllowed ? (
           <StatusPill tone="warning" icon={<TriangleAlertIcon aria-hidden />}>
             {t('users.weakPassword.lessSecure')}
+          </StatusPill>
+        ) : (
+          <StatusPill tone="neutral" icon={<KeyRoundIcon aria-hidden />}>
+            {t('users.security.weakPassword.statusOff')}
           </StatusPill>
         )
       }
     >
       {error !== null && <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />}
-      <div
-        className={cn(
-          'flex items-start justify-between gap-4 rounded-xl border p-4 transition-colors duration-150',
-          value && 'border-warning/50 bg-warning/5',
-        )}
-      >
-        <div className="space-y-1">
-          <Label htmlFor={id} className="text-sm font-medium">
-            {t('users.security.weakPassword.switchLabel')}
-          </Label>
-          {locked ? (
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              <LockIcon className="size-3" aria-hidden />
-              {locked}
-            </p>
-          ) : (
-            value !== user.weakPasswordAllowed && (
-              <p className="text-xs text-muted-foreground" role="status">
-                {t('users.security.weakPassword.impact')}
-              </p>
-            )
-          )}
-        </div>
-        <Switch
-          id={id}
-          checked={value}
-          onCheckedChange={setValue}
-          disabled={Boolean(locked)}
-          className="mt-0.5"
-        />
-      </div>
+      <WeakPasswordSwitch
+        checked={value}
+        onCheckedChange={setValue}
+        weakMinLength={policy?.weakMinLength}
+        locked={locked}
+        changed={value !== user.weakPasswordAllowed}
+      />
       {!locked && (
         <div className="flex justify-end border-t pt-4">
           <Button
