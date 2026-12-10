@@ -1,5 +1,11 @@
 import type { Audience, Me, PermissionMap, Role, ScopeType, UserScope } from '@droppex/api-client';
 import { compareLevels, levelOf } from '@/shared/permissions/permissions';
+import {
+  mixedScopeKinds,
+  requiredScopeKind,
+  type RoleScopeKind,
+  type ScopeValue,
+} from '@/shared/scope-kind';
 
 /**
  * Garde-fou n° 1 de la décision n° 50 : personne ne donne plus que ses propres droits. Sert
@@ -16,13 +22,10 @@ export function rolesForAudience(roles: Role[] | undefined, audience: Audience):
   return (roles ?? []).filter((role) => role.audience === audience);
 }
 
-/** Mode de périmètre du formulaire ; seuls GLOBAL et BRANCH sont attribuables aujourd'hui */
-export type ScopeMode = Extract<ScopeType, 'GLOBAL' | 'BRANCH'>;
+export type { ScopeValue } from '@/shared/scope-kind';
 
-export interface ScopeValue {
-  mode: ScopeMode;
-  branchIds: string[];
-}
+/** Mode de périmètre du formulaire ; seuls GLOBAL et BRANCH sont attribuables aujourd'hui */
+export type ScopeMode = ScopeValue['mode'];
 
 export function scopeValueOf(scopes: UserScope[]): ScopeValue {
   if (scopes.some((s) => s.scopeType === 'GLOBAL')) return { mode: 'GLOBAL', branchIds: [] };
@@ -48,4 +51,18 @@ export function canGrantGlobal(me: Me): boolean {
 /** Vrai si l'utilisateur administre son propre compte (garde-fou n° 2 : interdit par `/admin`) */
 export function isSelf(me: Me, userId: string): boolean {
   return me.id === userId;
+}
+
+/** Règle de périmètre des rôles choisis (décision n° 59) : type exigé, rôles qui l'imposent, mélange */
+export function scopeRuleOf(
+  roles: readonly Role[],
+  roleIds: readonly string[],
+): { kind: RoleScopeKind | null; imposedBy: string[]; mixed: boolean } {
+  const chosen = roles.filter((role) => roleIds.includes(role.id));
+  const kind = requiredScopeKind(chosen);
+  return {
+    kind,
+    imposedBy: chosen.filter((role) => role.scopeKind === kind).map((role) => role.name),
+    mixed: mixedScopeKinds(chosen),
+  };
 }

@@ -45,9 +45,11 @@ import { StatusPill } from '@/shared/components/status-pill';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes';
 import { problemCode, problemMessage } from '@/shared/errors';
+import { SCOPE_KIND_ICONS, ScopeKindPill } from '@/shared/components/scope-kind-pill';
 import { LockableButton } from '@/shared/permissions/guards';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
+import { ROLE_SCOPE_KINDS, type RoleScopeKind } from '@/shared/scope-kind';
 import { exceedsOwnRights } from '../users/access-rules';
 import { AudiencePill } from '../users/user-pills';
 import { RoleKindPill } from './role-kind-pill';
@@ -76,6 +78,7 @@ function RadioCards<T extends string>({
   onChange,
   options,
   disabled,
+  className,
 }: {
   id: string;
   value: T;
@@ -87,13 +90,15 @@ function RadioCards<T extends string>({
     help: string;
   }[];
   disabled?: boolean;
+  /** Colonnes de la grille (deux dès 640 px par défaut) */
+  className?: string;
 }) {
   return (
     <RadioGroup
       value={value}
       onValueChange={(next) => onChange(next as T)}
       disabled={disabled}
-      className="grid gap-2 sm:grid-cols-2"
+      className={cn('grid gap-2', className ?? 'sm:grid-cols-2')}
     >
       {options.map(({ value: option, icon: Icon, label, help }) => (
         <label
@@ -171,12 +176,15 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
   const canApprove = useCan(FEATURES.access, 'APPROVE');
   const audienceId = useId();
   const sensitivityId = useId();
+  const scopeKindId = useId();
 
   const initialPermissions: PermissionMap = role?.permissions ?? {};
   const [name, setName] = useState(role?.name ?? '');
   const [nameError, setNameError] = useState<string>();
   const [audience, setAudience] = useState<Audience>(role?.audience ?? 'STAFF');
   const [mfaRequired, setMfaRequired] = useState(role?.mfaRequired ?? false);
+  const initialScopeKind: RoleScopeKind = role?.scopeKind ?? 'SINGLE_BRANCH';
+  const [scopeKind, setScopeKind] = useState<RoleScopeKind>(initialScopeKind);
   const [draft, setDraft] = useState<PermissionMap>(initialPermissions);
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
@@ -189,13 +197,20 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
   const beyondMe = role ? exceedsOwnRights(role.permissions, me.permissions) : false;
   const readOnly = !canApprove || beyondMe;
   const matrixLocked = readOnly || isSuperAdmin;
+  // Décision n° 59 : Super Admin toujours global, livreur toujours une seule agence (décision n° 58)
+  const scopeKindLocked = isSuperAdmin || audience === 'DRIVER';
 
   const diff = permissionDiff(initialPermissions, draft);
   const changed = new Set(Object.keys(diff));
   const trimmedName = name.trim();
   const nameChanged = trimmedName !== (role?.name ?? '');
   const sensitivityChanged = mfaRequired !== (role?.mfaRequired ?? false);
-  const changeCount = changed.size + (nameChanged ? 1 : 0) + (sensitivityChanged ? 1 : 0);
+  const scopeKindChanged = Boolean(role) && scopeKind !== initialScopeKind;
+  const changeCount =
+    changed.size +
+    (nameChanged ? 1 : 0) +
+    (sensitivityChanged ? 1 : 0) +
+    (scopeKindChanged ? 1 : 0);
   const dirty = changeCount > 0 && leaveTo === null;
 
   useEffect(() => {
@@ -209,6 +224,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
     setName(role?.name ?? '');
     setNameError(undefined);
     setMfaRequired(role?.mfaRequired ?? false);
+    setScopeKind(initialScopeKind);
     setDraft(initialPermissions);
     setError(null);
   };
@@ -232,6 +248,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
           name: trimmedName,
           audience,
           mfaRequired,
+          scopeKind: audience === 'DRIVER' ? 'SINGLE_BRANCH' : scopeKind,
           permissions: granted,
         });
         await invalidatePaths(queryClient, API_PATHS.roles);
@@ -243,6 +260,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
         version: role.version,
         ...(nameChanged ? { name: trimmedName } : {}),
         ...(sensitivityChanged ? { mfaRequired } : {}),
+        ...(scopeKindChanged ? { scopeKind } : {}),
         ...(changed.size > 0 ? { permissions: diff } : {}),
       });
       queryClient.setQueryData(getAdminRolesGetQueryKey(role.id), updated);
@@ -277,6 +295,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
             <>
               <RoleKindPill system={role.isSystem} withHint />
               <AudiencePill audience={role.audience} />
+              {role.scopeKind && <ScopeKindPill kind={role.scopeKind} />}
               {role.mfaRequired && (
                 <StatusPill tone="success" icon={<ShieldCheckIcon aria-hidden />}>
                   {t('roles.sensitive')}
@@ -386,7 +405,10 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
               <RadioCards
                 id={audienceId}
                 value={audience}
-                onChange={setAudience}
+                onChange={(value) => {
+                  setAudience(value);
+                  if (value === 'DRIVER') setScopeKind('SINGLE_BRANCH');
+                }}
                 options={AUDIENCES.map(({ value, icon }) => ({
                   value,
                   icon,
@@ -419,6 +441,38 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
               <p className="flex items-start gap-1.5 text-xs text-muted-foreground" role="status">
                 <InfoIcon className="mt-px size-3.5 shrink-0" aria-hidden />
                 {t('roles.form.sensitivityExisting', { count: role.holders })}
+              </p>
+            )}
+          </fieldset>
+          <fieldset className="space-y-2" aria-describedby={`${scopeKindId}-help`}>
+            <legend className="text-xs font-semibold">{t('roles.form.scopeKind')}</legend>
+            <p id={`${scopeKindId}-help`} className="text-xs text-muted-foreground">
+              {t(
+                isSuperAdmin
+                  ? 'roles.form.scopeKindSuperAdmin'
+                  : audience === 'DRIVER'
+                    ? 'roles.form.scopeKindDriver'
+                    : 'roles.form.scopeKindHelp',
+              )}
+            </p>
+            <RadioCards
+              id={scopeKindId}
+              value={scopeKind}
+              onChange={setScopeKind}
+              disabled={readOnly || scopeKindLocked}
+              className="lg:grid-cols-3"
+              options={ROLE_SCOPE_KINDS.map((value) => ({
+                value,
+                icon: SCOPE_KIND_ICONS[value],
+                label: t(`scopeKind.${value}.label`),
+                help: t(`scopeKind.${value}.help`),
+              }))}
+            />
+            {role && scopeKindChanged && role.holders > 0 && (
+              // Décision n° 59 : changer le type d'un rôle ne modifie aucun compte
+              <p className="flex items-start gap-1.5 text-xs text-muted-foreground" role="status">
+                <InfoIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+                {t('roles.form.scopeKindExisting', { count: role.holders })}
               </p>
             )}
           </fieldset>

@@ -5,7 +5,7 @@ Couche basse (DAT §5). Sources : DAT §7 « identity », §8, §9, §10, §11 ;
 ## Tables (schéma PostgreSQL `identity`, `ownership.json`)
 
 `users`, `roles`, `role_permissions`, `user_roles`, `user_scopes`, `sessions`.
-Écarts au DAT §7 : pas de `users.mfa_secret_enc` (codes de connexion dans Redis, décision n° 48), `users.mfa_enabled` (2FA du compte, décision n° 55), `users.auth_version` (version d'autorisation portée par le jeton), `users.display_name`, `roles.code` (seed idempotent), `roles.mfa_required` (rôle sensible, lecture seule, décision n° 55). Pas de clé étrangère vers `geo` : `user_scopes.scope_id` est vérifié par la façade du module concerné.
+Écarts au DAT §7 : pas de `users.mfa_secret_enc` (codes de connexion dans Redis, décision n° 48), `users.mfa_enabled` (2FA du compte, décision n° 55), `users.auth_version` (version d'autorisation portée par le jeton), `users.display_name`, `roles.code` (seed idempotent), `roles.mfa_required` (rôle sensible, décision n° 55), `roles.scope_kind` (type de périmètre imposé aux comptes, décision n° 59). Pas de clé étrangère vers `geo` : `user_scopes.scope_id` est vérifié par la façade du module concerné.
 Plus tard : `pin_*` et `elevations` (étape 1, AV-06, OP-19), `devices` (App Livreur), `otp_challenges` (étape 5, AV-23), `api_keys` (`integrations`).
 
 ## Ce que le module fournit au socle
@@ -38,6 +38,8 @@ Comptes **STAFF** et **DRIVER** et leurs rôles seulement (marchands et Offices 
 | `PATCH /admin/users/{id}` (nom, e-mail, téléphone, langue), `PUT …/mfa`, `POST …/password`, `POST …/disable`, `POST …/enable`, `POST …/sessions/revoke` | `access:WRITE` (`mfaEnabled: false` : `APPROVE`) |
 
 Toute modification porte la `version` lue (409 `VERSION_CONFLICT`). Périmètres attribuables : `GLOBAL`, `BRANCH` (agence active, vérifiée par `GeoFacade`) ; les autres : `422 SCOPE_TYPE_NOT_SUPPORTED`. `SELF` n'existe plus (décision n° 57) : `400 VALIDATION_FAILED`. Un livreur (DRIVER) a exactement une agence, ni global ni plusieurs (décision n° 58) : `422 DRIVER_SCOPE_SINGLE_BRANCH`.
+
+**Périmètre imposé par les rôles (décision n° 59)** : `roles.scope_kind` = `GLOBAL` | `MULTI_BRANCH` | `SINGLE_BRANCH` (`null` pour MERCHANT et OFFICE) ; le périmètre d'un compte suit le plus large de ses rôles (`requiredScopeKind`, `scopeMatchesKind` de `domain/role-scope.ts`), vérifié dans `scopesToGrant` avant `SCOPE_EXCEEDS_OWN_SCOPE` : `422 SCOPE_NOT_ALLOWED_BY_ROLES` (`errors[0].code` = type attendu). `PUT /admin/users/{id}/roles` accepte `scopes` en option (rôles et périmètre dans la même transaction, audit `roles_changed` avec les périmètres). `scopeKind` de `POST /admin/roles` (défaut `SINGLE_BRANCH`) et `PATCH /admin/roles/{id}` : rôle DRIVER toujours `SINGLE_BRANCH` (`DRIVER_SCOPE_SINGLE_BRANCH`), Super Admin toujours `GLOBAL` (`ROLE_LOCKED`) ; changer le type d'un rôle ne modifie aucun compte. Catalogue des rôles livrés dans `public/system-roles.ts` (`scopeKind`).
 
 ## Règles (avec leurs sources)
 

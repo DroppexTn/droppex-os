@@ -213,7 +213,7 @@ export async function restoreSystemRoles(api: TestApi): Promise<void> {
   for (const role of SYSTEM_ROLES) {
     const saved = await api.prisma.role.update({
       where: { code: role.code },
-      data: { name: role.name, mfaRequired: role.mfaRequired },
+      data: { name: role.name, mfaRequired: role.mfaRequired, scopeKind: role.scopeKind },
     });
     await api.prisma.rolePermission.deleteMany({ where: { roleId: saved.id } });
     await api.prisma.rolePermission.createMany({

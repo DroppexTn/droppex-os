@@ -7,6 +7,7 @@ import { Link } from 'react-router';
 import { CodeText } from '@/shared/components/code-text';
 import { DataTable, type DataColumn } from '@/shared/components/data-table';
 import { PageHeader } from '@/shared/components/page-header';
+import { ScopeKindPill } from '@/shared/components/scope-kind-pill';
 import { EmptyState } from '@/shared/components/states';
 import { StatusPill } from '@/shared/components/status-pill';
 import { FEATURES } from '@/shared/permissions/permissions';
@@ -40,6 +41,12 @@ export function RolesPage() {
         header: t('roles.columns.kind'),
         cell: (role) => <RoleKindPill system={role.isSystem} />,
         hideBelow: 'md',
+      },
+      {
+        id: 'scopeKind',
+        header: t('roles.columns.scopeKind'),
+        cell: (role) => (role.scopeKind ? <ScopeKindPill kind={role.scopeKind} /> : null),
+        hideBelow: 'xl',
       },
       {
         id: 'audience',
@@ -123,8 +130,14 @@ export function RolesPage() {
               <span className="min-w-0 truncate font-semibold">{role.name}</span>
               <RoleKindPill system={role.isSystem} />
             </span>
-            <span className="block text-sm text-muted-foreground">
-              {t('roles.summary', { rights: grantedCount(role.permissions), count: role.holders })}
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              {role.scopeKind && <ScopeKindPill kind={role.scopeKind} />}
+              <span className="text-sm text-muted-foreground">
+                {t('roles.summary', {
+                  rights: grantedCount(role.permissions),
+                  count: role.holders,
+                })}
+              </span>
             </span>
           </Link>
         )}

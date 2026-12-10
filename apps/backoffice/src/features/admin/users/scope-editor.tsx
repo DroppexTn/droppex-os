@@ -1,52 +1,89 @@
-import type { Audience } from '@droppex/api-client';
-import { RadioGroup, RadioGroupItem } from '@droppex/ui/components/radio-group';
-import { cn } from '@droppex/ui/lib/utils';
-import { Building2Icon, GlobeIcon, LockIcon, type LucideIcon } from 'lucide-react';
-import { useId } from 'react';
+import { InfoIcon, LockIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/shared/auth/use-me';
 import { Combobox, MultiCombobox } from '@/shared/components/combobox';
+import { SCOPE_KIND_ICONS } from '@/shared/components/scope-kind-pill';
 import { scopeBranches, useBranches } from '@/shared/hooks/use-branches';
-import { canGrantGlobal, type ScopeMode, type ScopeValue } from './access-rules';
-
-const MODES: { mode: ScopeMode; icon: LucideIcon }[] = [
-  { mode: 'GLOBAL', icon: GlobeIcon },
-  { mode: 'BRANCH', icon: Building2Icon },
-];
+import type { RoleScopeKind } from '@/shared/scope-kind';
+import { canGrantGlobal, type ScopeValue } from './access-rules';
 
 /**
- * Périmètre d'un compte (DAT §10) : global ou une ou plusieurs agences. Jamais plus large
- * que le sien (décision n° 50, `SCOPE_EXCEEDS_OWN_SCOPE`). Un livreur a une seule agence, ni global ni
- * plusieurs (décision n° 58, `DRIVER_SCOPE_SINGLE_BRANCH`).
+ * Périmètre d'un compte, imposé par ses rôles (décision n° 59, le plus large s'applique) : Global
+ * (rien à choisir), une ou plusieurs agences, ou exactement une agence. Un livreur a toujours une seule
+ * agence (décision n° 58). Jamais plus large que celui de l'administrateur (décision n° 50,
+ * `SCOPE_EXCEEDS_OWN_SCOPE`). Le serveur reste seul juge.
  */
 export function ScopeEditor({
   value,
   onChange,
-  audience,
+  kind,
+  imposedBy,
+  mixed = false,
   disabled,
   error,
 }: {
   value: ScopeValue;
   onChange: (value: ScopeValue) => void;
-  audience: Audience;
+  /** Type exigé par les rôles choisis ; null tant qu'aucun rôle n'est choisi */
+  kind: RoleScopeKind | null;
+  /** Rôles qui imposent ce type (pour l'expliquer) */
+  imposedBy: string[];
+  /** Les rôles choisis n'ont pas tous le même type */
+  mixed?: boolean;
   disabled?: boolean;
   error?: string;
 }) {
   const { t } = useTranslation('access');
   const me = useMe();
-  const baseId = useId();
   const branches = useBranches();
-  const grantable = scopeBranches(me, branches.data);
-  const options = grantable.map((branch) => ({
+  const options = scopeBranches(me, branches.data).map((branch) => ({
     value: branch.id,
     label: branch.name,
     hint: branch.code,
     keywords: [branch.code],
   }));
 
-  if (audience === 'DRIVER') {
+  if (!kind) {
     return (
-      <div className="space-y-1.5">
+      <p className="flex items-start gap-2 rounded-xl border border-dashed bg-muted/30 p-3 text-sm text-muted-foreground">
+        <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+        {t('scope.chooseRoleFirst')}
+      </p>
+    );
+  }
+
+  const Icon = SCOPE_KIND_ICONS[kind];
+  const kindLabel = t(`scopeKind.${kind}.label`);
+  const globalLocked = kind === 'GLOBAL' && !canGrantGlobal(me);
+
+  return (
+    <div className="space-y-3">
+      {/* Ce que les rôles imposent, en une ligne */}
+      <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <span className="min-w-0 space-y-0.5">
+          <span className="block text-sm font-medium">{kindLabel}</span>
+          <span className="block text-xs text-muted-foreground">
+            {mixed
+              ? t('scope.mixed', { kind: kindLabel })
+              : t('scope.imposed', {
+                  roles: imposedBy.join(', '),
+                  kind: t(`scopeKind.${kind}.help`),
+                })}
+          </span>
+        </span>
+      </div>
+
+      {kind === 'GLOBAL' ? (
+        globalLocked && (
+          <p className="flex items-center gap-1.5 text-xs text-destructive" role="alert">
+            <LockIcon className="size-3.5 shrink-0" aria-hidden />
+            {t('scope.globalNotAllowed')}
+          </p>
+        )
+      ) : kind === 'SINGLE_BRANCH' ? (
         <Combobox
           value={value.branchIds[0] ?? null}
           onChange={(branchId) =>
@@ -59,59 +96,10 @@ export function ScopeEditor({
           disabled={disabled}
           control={{ 'aria-invalid': Boolean(error), 'aria-label': t('scope.chooseBranch') }}
         />
-        <p className="text-xs text-muted-foreground">{t('scope.driverHelp')}</p>
-        {error && <p className="text-xs text-destructive">{error}</p>}
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      <RadioGroup
-        value={value.mode}
-        onValueChange={(mode) => onChange({ ...value, mode: mode as ScopeMode })}
-        className="grid gap-2 sm:grid-cols-2"
-        disabled={disabled}
-        aria-label={t('scope.label')}
-      >
-        {MODES.map(({ mode, icon: Icon }) => {
-          const locked = mode === 'GLOBAL' && !canGrantGlobal(me);
-          const id = `${baseId}-${mode}`;
-          return (
-            <label
-              key={mode}
-              htmlFor={id}
-              className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-3 transition-colors duration-150 hover:bg-muted/50',
-                value.mode === mode && 'border-primary ring-2 ring-primary/20',
-                (disabled || locked) && 'cursor-not-allowed opacity-60 hover:bg-card',
-              )}
-            >
-              <RadioGroupItem id={id} value={mode} disabled={locked} className="mt-0.5" />
-              <span className="space-y-0.5">
-                <span className="flex items-center gap-1.5 text-sm font-medium">
-                  <Icon className="size-4 text-muted-foreground" aria-hidden />
-                  {t(`scope.modes.${mode}.label`)}
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  {locked ? (
-                    <span className="inline-flex items-center gap-1">
-                      <LockIcon className="size-3" aria-hidden />
-                      {t('scope.globalLocked')}
-                    </span>
-                  ) : (
-                    t(`scope.modes.${mode}.help`)
-                  )}
-                </span>
-              </span>
-            </label>
-          );
-        })}
-      </RadioGroup>
-      {value.mode === 'BRANCH' && (
+      ) : (
         <MultiCombobox
           values={value.branchIds}
-          onChange={(branchIds) => onChange({ ...value, branchIds })}
+          onChange={(branchIds) => onChange({ mode: 'BRANCH', branchIds })}
           options={options}
           placeholder={t('scope.chooseBranches')}
           searchPlaceholder={t('scope.searchBranch')}
@@ -120,7 +108,11 @@ export function ScopeEditor({
           control={{ 'aria-invalid': Boolean(error), 'aria-label': t('scope.chooseBranches') }}
         />
       )}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && (
+        <p className="text-xs text-destructive" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

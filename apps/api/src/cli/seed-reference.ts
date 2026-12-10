@@ -158,6 +158,7 @@ export async function seedReference(
           audience: role.audience,
           isSystem: true,
           mfaRequired: role.mfaRequired,
+          scopeKind: role.scopeKind,
         },
       });
       rolesCreated++;
@@ -212,12 +213,9 @@ export async function seedDefaultUsers(prisma: PrismaClient, password: string): 
     if (await prisma.user.findUnique({ where: { email } })) continue;
     const savedRole = await prisma.role.findUniqueOrThrow({ where: { code: role.code } });
     const branchScope = { scopeType: 'BRANCH' as const, scopeId: hub.id };
-    const scopes =
-      role.defaultScope === 'GLOBAL'
-        ? [{ scopeType: 'GLOBAL' as const }]
-        : // BRANCH (livreurs compris) ; PORTEFEUILLE (accounts) et NAVETTES (Linehaul) en attendant
-          // leurs modules
-          [branchScope];
+    // Périmètre imposé par le rôle (décision n° 59) : Global, ou le hub de Sousse pour une ou
+    // plusieurs agences (livreurs compris)
+    const scopes = role.scopeKind === 'GLOBAL' ? [{ scopeType: 'GLOBAL' as const }] : [branchScope];
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {

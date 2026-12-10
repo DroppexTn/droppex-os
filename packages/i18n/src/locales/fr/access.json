@@ -87,7 +87,6 @@
   "scope": {
     "title": "Périmètre",
     "description": "Agences dont le compte voit et traite les données.",
-    "label": "Périmètre",
     "global": "Toutes les agences",
     "none": "Aucun périmètre",
     "branchesCount_one": "{{count}} agence",
@@ -97,20 +96,14 @@
     "chooseBranch": "Choisir l’agence",
     "searchBranch": "Rechercher une agence",
     "noBranch": "Aucune agence",
-    "globalLocked": "Réservé aux comptes à périmètre global",
     "branchRequired": "Choisir au moins une agence",
     "driverRequired": "Choisir l’agence du livreur",
     "driverHelp": "Un livreur est rattaché à une seule agence.",
-    "modes": {
-      "GLOBAL": {
-        "label": "Global",
-        "help": "Toutes les agences."
-      },
-      "BRANCH": {
-        "label": "Agences",
-        "help": "Seulement les agences choisies."
-      }
-    }
+    "chooseRoleFirst": "Choisissez d’abord un rôle : il fixe le périmètre du compte.",
+    "imposed": "Imposé par {{roles}}. {{kind}}",
+    "mixed": "Les rôles choisis n’ont pas le même périmètre : le plus large s’applique ({{kind}}).",
+    "globalNotAllowed": "Ce périmètre est global : seul un administrateur global peut l’attribuer.",
+    "singleRequired": "Choisir une agence"
   },
   "roles": {
     "title": "Rôles et droits",
@@ -133,7 +126,8 @@
       "audience": "Comptes",
       "mfa": "Sensible",
       "rights": "Droits",
-      "holders": "Titulaires"
+      "holders": "Titulaires",
+      "scopeKind": "Périmètre"
     },
     "sensitive": "Sensible",
     "holdersLink_one": "Voir le compte titulaire du rôle {{name}}",
@@ -201,7 +195,13 @@
       },
       "sensitivityExisting_one": "Le compte titulaire garde sa 2FA actuelle : elle se règle sur chaque compte.",
       "sensitivityExisting_other": "Les {{count}} comptes titulaires gardent leur 2FA actuelle : elle se règle sur chaque compte.",
-      "sensitivityLocked": "Le rôle Super Admin reste toujours sensible."
+      "sensitivityLocked": "Le rôle Super Admin reste toujours sensible.",
+      "scopeKind": "Périmètre des comptes",
+      "scopeKindHelp": "Imposé aux comptes qui reçoivent ce rôle. Si un compte a plusieurs rôles, le plus large s’applique.",
+      "scopeKindSuperAdmin": "Le Super Admin est toujours global.",
+      "scopeKindDriver": "Un livreur est rattaché à une seule agence.",
+      "scopeKindExisting_one": "Le compte titulaire garde son périmètre actuel ; il devra correspondre au prochain changement de ses rôles ou de son périmètre.",
+      "scopeKindExisting_other": "Les {{count}} comptes titulaires gardent leur périmètre actuel ; chacun devra correspondre au prochain changement de ses rôles ou de son périmètre."
     }
   },
   "users": {
@@ -280,16 +280,17 @@
       "phoneHelp": "Numéro tunisien, sert aussi d’identifiant.",
       "identifierRequired": "Renseigner un e-mail ou un téléphone",
       "identity": "Identité",
-      "identityHelp": "Type de compte, nom, identifiants et périmètre.",
+      "identityHelp": "Type de compte, nom et identifiants.",
       "password": "Mot de passe provisoire",
       "passwordHelp": "À transmettre à la personne ; elle le changera depuis « Mon compte ».",
       "newPassword": "Nouveau mot de passe",
       "profileHelp": "Nom et identifiants du compte.",
       "roles": "Rôles",
-      "rolesHelp": "Les rôles proposés dépendent du type de compte.",
+      "rolesHelp": "Les rôles proposés dépendent du type de compte ; ils fixent le périmètre.",
       "rolesLiveHelp": "Le changement s’applique sans déconnexion.",
       "signIn": "Connexion",
-      "signInHelp": "Mot de passe provisoire et 2FA du compte."
+      "signInHelp": "Mot de passe provisoire et 2FA du compte.",
+      "accessTitle": "Rôles et périmètre"
     },
     "security": {
       "activity": "Activité",
@@ -321,6 +322,25 @@
       "enableDescription": "{{name}} pourra de nouveau se connecter.",
       "enabling": "Réactivation…",
       "enabled": "Compte réactivé"
+    },
+    "scopeMismatch": {
+      "title": "Périmètre à mettre en conformité",
+      "description": "Ce compte ne respecte plus le périmètre imposé par ses rôles ({{kind}}). Corrigez-le ci-dessous."
+    },
+    "accessSaved": "Rôles et périmètre enregistrés"
+  },
+  "scopeKind": {
+    "GLOBAL": {
+      "label": "Global",
+      "help": "Toutes les agences du réseau."
+    },
+    "MULTI_BRANCH": {
+      "label": "Plusieurs agences",
+      "help": "Une ou plusieurs agences, choisies pour chaque compte."
+    },
+    "SINGLE_BRANCH": {
+      "label": "Une seule agence",
+      "help": "Exactement une agence, choisie pour chaque compte."
     }
   }
 }

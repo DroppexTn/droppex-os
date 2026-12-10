@@ -64,7 +64,7 @@ export class AdminUserCommands {
     }: { email: string | null; phone: string | null; passwordHash: string },
   ): Promise<AdminUserDto> {
     const roles = await this.support.rolesToGrant(actor, body.audience, body.roleIds);
-    const scopes = await this.support.scopesToGrant(actor, body.audience, body.scopes);
+    const scopes = await this.support.scopesToGrant(actor, body.audience, body.scopes, roles);
     // Décision n° 55 : choisie à la création, proposée selon la sensibilité des rôles
     const mfaEnabled = body.mfaEnabled ?? defaultMfaFor(roles);
     this.support.assertMfaReachable(email, mfaEnabled);
@@ -154,20 +154,34 @@ export class AdminUserCommands {
       user.audience as 'STAFF' | 'DRIVER',
       body.roleIds,
     );
+    // Décision n° 59 : le périmètre (nouveau, ou celui du compte) doit être celui des nouveaux rôles
+    const scopes = await this.support.scopesToGrant(
+      actor,
+      user.audience as ManagedAudience,
+      body.scopes ??
+        user.scopes.map((sc) => ({ scopeType: sc.scopeType, scopeId: sc.scopeId ?? undefined })),
+      roles,
+    );
     // La 2FA reste celle du compte : un changement de rôle ne la modifie pas (décision n° 55)
     await this.repository.updateUser(userId, body.version, {}, { cutRights: true });
     await this.repository.replaceRoles(
       userId,
       roles.map((r) => r.id),
     );
+    if (body.scopes) await this.repository.replaceScopes(userId, scopes);
     if (isActiveSuperAdmin(user)) await this.support.assertSuperAdminKept();
     const updated = await this.reload(userId);
     await this.audit.record({
       action: 'identity.user.roles_changed',
       targetType: 'user',
       targetId: userId,
-      before: { roles: roleRefs(user) },
-      after: { roles: updated.roles.map((r) => ({ id: r.id, code: r.code })) },
+      before: { roles: roleRefs(user), ...(body.scopes ? { scopes: scopeRefs(user) } : {}) },
+      after: {
+        roles: updated.roles.map((r) => ({ id: r.id, code: r.code })),
+        ...(body.scopes
+          ? { scopes: scopes.map((s) => ({ scopeType: s.scopeType, scopeId: s.scopeId })) }
+          : {}),
+      },
     });
     return updated;
   }
@@ -193,6 +207,7 @@ export class AdminUserCommands {
       actor,
       user.audience as ManagedAudience,
       body.scopes,
+      user.roles.map((ur) => ur.role),
     );
     await this.repository.updateUser(userId, body.version, {}, { cutRights: true });
     await this.repository.replaceScopes(userId, scopes);

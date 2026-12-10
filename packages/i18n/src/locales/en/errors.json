@@ -49,7 +49,8 @@
     "SCOPE_TYPE_NOT_SUPPORTED": "Scope type not available yet",
     "DRIVER_SCOPE_SINGLE_BRANCH": "A driver belongs to exactly one branch",
     "USER_IDENTIFIER_TAKEN": "E-mail or phone already used by another account",
-    "USER_IDENTIFIER_REQUIRED": "E-mail or phone required"
+    "USER_IDENTIFIER_REQUIRED": "E-mail or phone required",
+    "SCOPE_NOT_ALLOWED_BY_ROLES": "Scope differs from the one required by the roles"
   },
   "password": {
     "TOO_SHORT": "Password too short",

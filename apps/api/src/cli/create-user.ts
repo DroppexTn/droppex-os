@@ -15,6 +15,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { normalizeEmail, normalizePhone } from '../modules/identity/domain/identifiers.js';
 import { defaultMfaFor } from '../modules/identity/domain/mfa-default.js';
+import { scopeMatchesKind } from '../modules/identity/domain/role-scope.js';
 import { checkPassword } from '../modules/identity/domain/password-policy.js';
 import { SYSTEM_ROLES } from '../modules/identity/public/system-roles.js';
 import { IdentitySettings } from '../modules/identity/application/identity.settings.js';
@@ -94,6 +95,16 @@ try {
   // Décision n° 58 : un livreur est rattaché à une seule agence
   if (role.audience === 'DRIVER' && (scope !== 'BRANCH' || branches.length !== 1))
     fail('Livreur : --scope BRANCH avec une seule --branch');
+  // Décision n° 59 : périmètre imposé par le rôle enregistré
+  const kind = savedRole.scopeKind;
+  const rows =
+    scope === 'GLOBAL'
+      ? [{ scopeType: 'GLOBAL' as const, scopeId: null }]
+      : branches.map((b) => ({ scopeType: 'BRANCH' as const, scopeId: b.id }));
+  if (kind && !scopeMatchesKind(kind, rows))
+    fail(
+      `Périmètre imposé par le rôle ${role.code} : ${kind} (GLOBAL, MULTI_BRANCH : une ou plusieurs --branch, SINGLE_BRANCH : une seule --branch)`,
+    );
 
   const user = await prisma.$transaction(async (tx) => {
     const created = await tx.user.create({

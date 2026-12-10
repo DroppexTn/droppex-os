@@ -49,7 +49,8 @@
     "SCOPE_TYPE_NOT_SUPPORTED": "نوع النطاق غير متاح بعد",
     "DRIVER_SCOPE_SINGLE_BRANCH": "يُلحق الموزّع بوكالة واحدة فقط",
     "USER_IDENTIFIER_TAKEN": "البريد الإلكتروني أو الهاتف مستخدم في حساب آخر",
-    "USER_IDENTIFIER_REQUIRED": "البريد الإلكتروني أو الهاتف إلزامي"
+    "USER_IDENTIFIER_REQUIRED": "البريد الإلكتروني أو الهاتف إلزامي",
+    "SCOPE_NOT_ALLOWED_BY_ROLES": "النطاق مختلف عن النطاق الذي تفرضه الأدوار"
   },
   "password": {
     "TOO_SHORT": "كلمة المرور قصيرة جدًا",

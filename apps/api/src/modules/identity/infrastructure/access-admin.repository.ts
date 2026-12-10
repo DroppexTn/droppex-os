@@ -13,6 +13,7 @@ import {
   SUPER_ADMIN_ROLE,
 } from '../domain/access-guards.js';
 import type { UserScopeRow } from '../domain/effective-rights.js';
+import type { RoleScopeKind } from '../domain/role-scope.js';
 
 const withRights = {
   roles: { include: { role: { include: { permissions: true } } } },
@@ -243,6 +244,7 @@ export class AccessAdminRepository {
     name: string;
     audience: ManagedAudience;
     mfaRequired: boolean;
+    scopeKind: RoleScopeKind;
     permissions: Readonly<Record<string, PermissionLevel>>;
   }): Promise<AdminRoleRow> {
     const { permissions, ...role } = data;
@@ -261,7 +263,7 @@ export class AccessAdminRepository {
   async updateRole(
     id: string,
     version: number,
-    data: { name?: string; mfaRequired?: boolean },
+    data: { name?: string; mfaRequired?: boolean; scopeKind?: RoleScopeKind },
   ): Promise<void> {
     const { count } = await this.db.role.updateMany({
       where: { id, version },

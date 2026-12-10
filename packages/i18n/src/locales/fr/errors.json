@@ -49,7 +49,8 @@
     "SCOPE_TYPE_NOT_SUPPORTED": "Type de périmètre pas encore disponible",
     "DRIVER_SCOPE_SINGLE_BRANCH": "Un livreur est rattaché à une seule agence",
     "USER_IDENTIFIER_TAKEN": "E-mail ou téléphone déjà utilisé par un autre compte",
-    "USER_IDENTIFIER_REQUIRED": "E-mail ou téléphone obligatoire"
+    "USER_IDENTIFIER_REQUIRED": "E-mail ou téléphone obligatoire",
+    "SCOPE_NOT_ALLOWED_BY_ROLES": "Périmètre différent de celui imposé par les rôles"
   },
   "password": {
     "TOO_SHORT": "Mot de passe trop court",

@@ -91,6 +91,7 @@ describe('Décision n° 50 : matrice des droits d’un rôle', () => {
       name: 'Super Admin',
       code: 'SUPER_ADMIN',
       isSystem: true,
+      scopeKind: 'GLOBAL',
       permissions: {
         access: 'APPROVE',
         'geo.referential': 'APPROVE',
@@ -106,11 +107,12 @@ describe('Décision n° 50 : matrice des droits d’un rôle', () => {
     });
 
     expect(await screen.findByText('Rôle Super Admin')).toBeInTheDocument();
-    // Seuls restent les deux choix de sensibilité, verrouillés (décision n° 56)
+    // Seuls restent la sensibilité (décision n° 56) et le périmètre (décision n° 59), verrouillés
     const radios = screen.getAllByRole('radio');
-    expect(radios).toHaveLength(2);
+    expect(radios).toHaveLength(5);
     radios.forEach((radio) => expect(radio).toBeDisabled());
     expect(screen.getByText('Le rôle Super Admin reste toujours sensible.')).toBeInTheDocument();
+    expect(screen.getByText('Le Super Admin est toujours global.')).toBeInTheDocument();
     // Rôle livré : jamais supprimé
     expect(screen.queryByRole('button', { name: /Supprimer le rôle/ })).not.toBeInTheDocument();
   });
@@ -146,5 +148,47 @@ describe('Décision n° 56 : sensibilité réglée sur le rôle', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(sent).toEqual({ version: 3, mfaRequired: true }));
+  });
+});
+
+describe('Décision n° 59 : périmètre imposé par le rôle', () => {
+  it('le type choisi est envoyé seul ; les titulaires gardent leur périmètre', async () => {
+    const role = makeRole({ holders: 4 });
+    serveRole(role);
+    let sent: unknown;
+    server.use(
+      http.patch(api(`/admin/roles/${role.id}`), async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ ...role, scopeKind: 'MULTI_BRANCH', version: 4 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<RoleEditPage />, {
+      me: ADMIN,
+      path: '/admin/roles/:id',
+      at: `/admin/roles/${role.id}`,
+    });
+
+    expect(await screen.findByRole('radio', { name: /^Une seule agence/ })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: /^Plusieurs agences/ }));
+    expect(
+      screen.getByText(/Les 4 comptes titulaires gardent leur périmètre actuel/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(sent).toEqual({ version: 3, scopeKind: 'MULTI_BRANCH' }));
+  });
+
+  it('rôle de livreur : toujours une seule agence', async () => {
+    const role = makeRole({ audience: 'DRIVER', name: 'Livreur' });
+    serveRole(role);
+    renderPage(<RoleEditPage />, {
+      me: ADMIN,
+      path: '/admin/roles/:id',
+      at: `/admin/roles/${role.id}`,
+    });
+
+    expect(await screen.findByRole('radio', { name: /^Global/ })).toBeDisabled();
+    expect(screen.getByText('Un livreur est rattaché à une seule agence.')).toBeInTheDocument();
   });
 });

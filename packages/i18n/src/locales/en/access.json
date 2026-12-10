@@ -87,7 +87,6 @@
   "scope": {
     "title": "Scope",
     "description": "Branches whose data the account can see and handle.",
-    "label": "Scope",
     "global": "All branches",
     "none": "No scope",
     "branchesCount_one": "{{count}} branch",
@@ -97,20 +96,14 @@
     "chooseBranch": "Choose the branch",
     "searchBranch": "Search a branch",
     "noBranch": "No branch",
-    "globalLocked": "Only for accounts with a global scope",
     "branchRequired": "Choose at least one branch",
     "driverRequired": "Choose the driver’s branch",
     "driverHelp": "A driver belongs to exactly one branch.",
-    "modes": {
-      "GLOBAL": {
-        "label": "Global",
-        "help": "All branches."
-      },
-      "BRANCH": {
-        "label": "Branches",
-        "help": "Only the chosen branches."
-      }
-    }
+    "chooseRoleFirst": "Choose a role first: it sets the account scope.",
+    "imposed": "Required by {{roles}}. {{kind}}",
+    "mixed": "The chosen roles have different scopes: the widest applies ({{kind}}).",
+    "globalNotAllowed": "This scope is global: only a global administrator can grant it.",
+    "singleRequired": "Choose a branch"
   },
   "roles": {
     "title": "Roles and permissions",
@@ -133,7 +126,8 @@
       "audience": "Accounts",
       "mfa": "Sensitive",
       "rights": "Permissions",
-      "holders": "Holders"
+      "holders": "Holders",
+      "scopeKind": "Scope"
     },
     "sensitive": "Sensitive",
     "holdersLink_one": "See the account holding role {{name}}",
@@ -201,7 +195,13 @@
       },
       "sensitivityExisting_one": "The account holding this role keeps its current 2FA: it is set on each account.",
       "sensitivityExisting_other": "The {{count}} accounts holding this role keep their current 2FA: it is set on each account.",
-      "sensitivityLocked": "The Super Admin role is always sensitive."
+      "sensitivityLocked": "The Super Admin role is always sensitive.",
+      "scopeKind": "Account scope",
+      "scopeKindHelp": "Required for accounts that receive this role. When an account has several roles, the widest applies.",
+      "scopeKindSuperAdmin": "Super Admin is always global.",
+      "scopeKindDriver": "A driver belongs to a single branch.",
+      "scopeKindExisting_one": "The account holding this role keeps its current scope; it must match at the next change of its roles or scope.",
+      "scopeKindExisting_other": "The {{count}} accounts holding this role keep their current scope; each must match at the next change of its roles or scope."
     }
   },
   "users": {
@@ -280,16 +280,17 @@
       "phoneHelp": "Tunisian number, also used as username.",
       "identifierRequired": "Enter an email or a phone number",
       "identity": "Identity",
-      "identityHelp": "Account type, name, identifiers and scope.",
+      "identityHelp": "Account type, name and identifiers.",
       "password": "Temporary password",
       "passwordHelp": "Pass it on to the person; they will change it from “My account”.",
       "newPassword": "New password",
       "profileHelp": "Account name and sign-in identifiers.",
       "roles": "Roles",
-      "rolesHelp": "The roles offered depend on the account type.",
+      "rolesHelp": "Available roles depend on the account type; they set the scope.",
       "rolesLiveHelp": "The change applies without signing out.",
       "signIn": "Sign-in",
-      "signInHelp": "Temporary password and 2FA of the account."
+      "signInHelp": "Temporary password and 2FA of the account.",
+      "accessTitle": "Roles and scope"
     },
     "security": {
       "activity": "Activity",
@@ -321,6 +322,25 @@
       "enableDescription": "{{name}} will be able to sign in again.",
       "enabling": "Re-enabling…",
       "enabled": "Account re-enabled"
+    },
+    "scopeMismatch": {
+      "title": "Scope to bring into line",
+      "description": "This account no longer matches the scope required by its roles ({{kind}}). Fix it below."
+    },
+    "accessSaved": "Roles and scope saved"
+  },
+  "scopeKind": {
+    "GLOBAL": {
+      "label": "Global",
+      "help": "Every branch in the network."
+    },
+    "MULTI_BRANCH": {
+      "label": "Several branches",
+      "help": "One or more branches, chosen for each account."
+    },
+    "SINGLE_BRANCH": {
+      "label": "Single branch",
+      "help": "Exactly one branch, chosen for each account."
     }
   }
 }

@@ -17,6 +17,11 @@ import {
 import { mergePermissions, type UserScopeRow } from '../../domain/effective-rights.js';
 import { checkPassword } from '../../domain/password-policy.js';
 import {
+  requiredScopeKind,
+  type RoleScopeKind,
+  scopeMatchesKind,
+} from '../../domain/role-scope.js';
+import {
   AccessAdminRepository,
   type AdminRoleRow,
   type AdminUserRow,
@@ -107,13 +112,15 @@ export class AccessAdminSupport {
   }
 
   /**
-   * Périmètres : types disponibles, agences actives, pas plus large que le sien (garde-fou 1) ; une
-   * seule agence pour un livreur (décision n° 58).
+   * Périmètres : types disponibles, conformes au type imposé par les rôles du compte (le plus large,
+   * décision n° 59), une seule agence pour un livreur (décision n° 58), pas plus large que le sien
+   * (garde-fou 1), agences actives.
    */
   async scopesToGrant(
     actor: Principal,
     audience: ManagedAudience,
     scopes: readonly ScopeInput[],
+    roles: readonly { scopeKind: RoleScopeKind | null }[],
   ): Promise<UserScopeRow[]> {
     const rows: UserScopeRow[] = [];
     const seen = new Set<string>();
@@ -126,6 +133,9 @@ export class AccessAdminSupport {
       rows.push({ scopeType: s.scopeType, scopeId: s.scopeId ?? null });
     }
     if (audience === 'DRIVER' && !driverScopeValid(rows)) throw AccessErrors.driverSingleBranch();
+    const expected = requiredScopeKind(roles);
+    if (expected && !scopeMatchesKind(expected, rows))
+      throw AccessErrors.scopeNotAllowedByRoles(expected);
     if (!scopesWithin(actor.scope, rows)) throw AccessErrors.beyondScope();
     const branchIds = rows.filter((r) => r.scopeType === 'BRANCH').map((r) => r.scopeId!);
     if (!(await this.geo.activeBranchesExist(branchIds))) throw AccessErrors.branchNotFound();

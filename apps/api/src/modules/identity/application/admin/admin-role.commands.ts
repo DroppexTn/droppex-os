@@ -22,6 +22,7 @@ export function toRoleDto(role: AdminRoleRow): RoleDto {
     audience: role.audience as RoleDto['audience'],
     isSystem: role.isSystem,
     mfaRequired: role.mfaRequired,
+    scopeKind: role.scopeKind,
     holders: role._count.users,
     permissions: { ...rightsOfRoles([role]) },
     version: role.version,
@@ -43,6 +44,9 @@ export class AdminRoleCommands {
   @Transactional()
   async create(actor: Principal, body: CreateRoleBody): Promise<RoleDto> {
     this.support.checkPermissions(actor, body.permissions, FEATURE_KEYS);
+    // Décision n° 58 : un livreur a une seule agence, donc un rôle livreur aussi
+    if (body.audience === 'DRIVER' && body.scopeKind !== 'SINGLE_BRANCH')
+      throw AccessErrors.driverSingleBranch();
     if (await this.repository.roleNameTaken(body.name)) throw AccessErrors.roleNameTaken();
     const role = await this.repository.createRole(body);
     await this.audit.record({
@@ -53,6 +57,7 @@ export class AdminRoleCommands {
         name: role.name,
         audience: role.audience,
         mfaRequired: role.mfaRequired,
+        scopeKind: role.scopeKind,
         permissions: { ...rightsOfRoles([role]) },
       },
     });
@@ -88,11 +93,18 @@ export class AdminRoleCommands {
       role.code === SUPER_ADMIN_ROLE
     )
       throw AccessErrors.roleLocked();
+    // Décision n° 59 : le Super Admin reste Global ; un rôle livreur reste à une seule agence (n° 58).
+    // Les titulaires gardent leur périmètre : il devra convenir à leur prochain changement.
+    if (body.scopeKind !== undefined && body.scopeKind !== role.scopeKind) {
+      if (role.code === SUPER_ADMIN_ROLE) throw AccessErrors.roleLocked();
+      if (role.audience === 'DRIVER') throw AccessErrors.driverSingleBranch();
+    }
     if (body.name !== undefined && (await this.repository.roleNameTaken(body.name, roleId)))
       throw AccessErrors.roleNameTaken();
     await this.repository.updateRole(roleId, body.version, {
       ...(body.name !== undefined ? { name: body.name } : {}),
       ...(body.mfaRequired !== undefined ? { mfaRequired: body.mfaRequired } : {}),
+      ...(body.scopeKind !== undefined ? { scopeKind: body.scopeKind } : {}),
     });
     if (body.permissions) await this.repository.setRolePermissions(roleId, body.permissions);
 
@@ -105,11 +117,13 @@ export class AdminRoleCommands {
       before: {
         name: role.name,
         mfaRequired: role.mfaRequired,
+        scopeKind: role.scopeKind,
         permissions: { ...rightsOfRoles([role]) },
       },
       after: {
         name: updated.name,
         mfaRequired: updated.mfaRequired,
+        scopeKind: updated.scopeKind,
         permissions: { ...rightsOfRoles([updated]) },
         holdersAffected: holders.length,
       },

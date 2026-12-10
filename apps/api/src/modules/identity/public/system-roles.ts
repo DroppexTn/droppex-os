@@ -1,4 +1,5 @@
 import type { PermissionLevel } from '../../../core/auth/permission-level.js';
+import type { RoleScopeKind } from '../domain/role-scope.js';
 import { FEATURE_KEYS, type FeatureKey } from './permissions.js';
 
 export type Audience = 'STAFF' | 'DRIVER' | 'MERCHANT' | 'OFFICE';
@@ -9,8 +10,13 @@ export interface SystemRole {
   audience: Audience;
   /** Rôle sensible : 2FA proposée à la création d’un compte (DAT §10 « Authentification », décision n° 55) */
   mfaRequired: boolean;
-  /** Périmètre par défaut, indicatif : le périmètre réel se pose sur l'utilisateur (DAT §10) */
+  /** Périmètre indiqué par le DAT §10, gardé pour les rôles marchands et Office (périmètre compte, plus tard) */
   defaultScope: string;
+  /**
+   * Périmètre imposé aux comptes du personnel et des livreurs (décision n° 59, catalogue validé le
+   * 10/12/2026) ; null pour les marchands et Offices
+   */
+  scopeKind: RoleScopeKind | null;
   permissions: Partial<Record<FeatureKey, PermissionLevel>>;
 }
 
@@ -81,6 +87,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: true,
     defaultScope: 'GLOBAL',
+    scopeKind: 'GLOBAL',
     permissions: allApprove,
   },
   {
@@ -89,6 +96,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: false,
     defaultScope: 'BRANCH',
+    scopeKind: 'SINGLE_BRANCH',
     permissions: OPS_MATRIX.CHEF_DEPOT,
   },
   {
@@ -97,6 +105,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: false,
     defaultScope: 'BRANCH',
+    scopeKind: 'SINGLE_BRANCH',
     permissions: OPS_MATRIX.MAGASINIER,
   },
   {
@@ -105,6 +114,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: false,
     defaultScope: 'BRANCH',
+    scopeKind: 'SINGLE_BRANCH',
     permissions: OPS_MATRIX.AGENT_DISPATCH,
   },
   {
@@ -113,6 +123,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: false,
     defaultScope: 'BRANCH',
+    scopeKind: 'SINGLE_BRANCH',
     permissions: OPS_MATRIX.CAISSIER_AGENCE,
   },
   {
@@ -121,6 +132,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: true,
     defaultScope: 'GLOBAL',
+    scopeKind: 'GLOBAL',
     permissions: {},
   },
   {
@@ -129,6 +141,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: true,
     defaultScope: 'GLOBAL',
+    scopeKind: 'GLOBAL',
     permissions: {},
   },
   {
@@ -137,6 +150,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: true,
     defaultScope: 'GLOBAL',
+    scopeKind: 'GLOBAL',
     permissions: {},
   },
   {
@@ -145,6 +159,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: false,
     defaultScope: 'GLOBAL',
+    scopeKind: 'GLOBAL',
     permissions: {},
   },
   {
@@ -153,6 +168,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: false,
     defaultScope: 'GLOBAL',
+    scopeKind: 'GLOBAL',
     permissions: {},
   },
   {
@@ -161,6 +177,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: false,
     defaultScope: 'PORTEFEUILLE',
+    scopeKind: 'MULTI_BRANCH',
     permissions: {},
   },
   {
@@ -169,6 +186,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: true,
     defaultScope: 'PORTEFEUILLE',
+    scopeKind: 'GLOBAL',
     permissions: {},
   },
   {
@@ -177,6 +195,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'STAFF',
     mfaRequired: true,
     defaultScope: 'GLOBAL',
+    scopeKind: 'GLOBAL',
     permissions: {},
   },
   {
@@ -185,6 +204,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'DRIVER',
     mfaRequired: false,
     defaultScope: 'NAVETTES',
+    scopeKind: 'SINGLE_BRANCH',
     permissions: {},
   },
   {
@@ -193,6 +213,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'DRIVER',
     mfaRequired: false,
     defaultScope: 'BRANCH',
+    scopeKind: 'SINGLE_BRANCH',
     permissions: {},
   },
   {
@@ -201,6 +222,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'MERCHANT',
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
+    scopeKind: null,
     permissions: {},
   },
   {
@@ -209,6 +231,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'MERCHANT',
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
+    scopeKind: null,
     permissions: {},
   },
   {
@@ -217,6 +240,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'MERCHANT',
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
+    scopeKind: null,
     permissions: {},
   },
   {
@@ -225,6 +249,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'MERCHANT',
     mfaRequired: false,
     defaultScope: 'WAREHOUSE',
+    scopeKind: null,
     permissions: {},
   },
   {
@@ -233,6 +258,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'MERCHANT',
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
+    scopeKind: null,
     permissions: {},
   },
   {
@@ -241,6 +267,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'MERCHANT',
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
+    scopeKind: null,
     permissions: {},
   },
   {
@@ -249,6 +276,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'OFFICE',
     mfaRequired: false,
     defaultScope: 'OFFICE',
+    scopeKind: null,
     permissions: {},
   },
   {
@@ -257,6 +285,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     audience: 'OFFICE',
     mfaRequired: false,
     defaultScope: 'OFFICE',
+    scopeKind: null,
     permissions: {},
   },
 ];

@@ -65,6 +65,12 @@ export const PermissionCatalogSchema = z.object({
 
 // Rôles
 
+/**
+ * Périmètre imposé aux comptes qui portent le rôle (décision n° 59) : Global, une ou plusieurs agences,
+ * exactement une agence. Le plus large des rôles d'un compte s'applique.
+ */
+export const RoleScopeKindSchema = z.enum(['GLOBAL', 'MULTI_BRANCH', 'SINGLE_BRANCH']);
+
 export const RoleSchema = z.object({
   id: z.uuid(),
   /** Code stable des rôles livrés ; absent pour un rôle personnalisé */
@@ -78,6 +84,8 @@ export const RoleSchema = z.object({
    * création et à la modification du rôle (décision n° 56) ; le Super Admin reste toujours sensible.
    */
   mfaRequired: z.boolean(),
+  /** Périmètre imposé aux titulaires (décision n° 59) ; null pour les rôles marchands et Office */
+  scopeKind: RoleScopeKindSchema.nullable(),
   /** Nombre de comptes qui portent ce rôle */
   holders: z.number().int(),
   /** Fonction → niveau ; une fonction absente est masquée (HIDDEN) */
@@ -91,6 +99,11 @@ export const CreateRoleBodySchema = z.strictObject({
   audience: AudienceSchema,
   /** Rôle sensible (décision n° 56) ; par défaut non */
   mfaRequired: z.boolean().default(false),
+  /**
+   * Périmètre imposé aux titulaires (décision n° 59) ; par défaut une seule agence. Un rôle livreur est
+   * toujours à une seule agence (décision n° 58, `422 DRIVER_SCOPE_SINGLE_BRANCH`).
+   */
+  scopeKind: RoleScopeKindSchema.default('SINGLE_BRANCH'),
   permissions: PermissionsInputSchema.default({}),
 });
 export type CreateRoleBody = z.infer<typeof CreateRoleBodySchema>;
@@ -103,6 +116,11 @@ export const UpdateRoleBodySchema = z.strictObject({
    * celle des comptes existants (décision n° 55). Refusé pour le Super Admin (`ROLE_LOCKED`).
    */
   mfaRequired: z.boolean().optional(),
+  /**
+   * Périmètre imposé aux titulaires (décision n° 59) : ne modifie aucun compte existant. Refusé pour le
+   * Super Admin (`ROLE_LOCKED`, toujours Global) ; un rôle livreur reste à une seule agence.
+   */
+  scopeKind: RoleScopeKindSchema.optional(),
   /** Seulement les fonctions à changer */
   permissions: PermissionsInputSchema.optional(),
 });
@@ -186,6 +204,11 @@ export type UpdateUserBody = z.infer<typeof UpdateUserBodySchema>;
 export const SetUserRolesBodySchema = z.strictObject({
   version,
   roleIds: z.array(z.uuid()).max(20),
+  /**
+   * Nouveau périmètre, enregistré avec les rôles dans la même transaction, quand les nouveaux rôles en
+   * exigent un autre (décision n° 59) ; absent : le périmètre actuel est gardé et doit convenir.
+   */
+  scopes: ScopesInputSchema.optional(),
 });
 export type SetUserRolesBody = z.infer<typeof SetUserRolesBodySchema>;
 

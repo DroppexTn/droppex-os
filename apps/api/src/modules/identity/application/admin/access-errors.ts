@@ -65,6 +65,14 @@ export const AccessErrors = {
       422,
       'Un livreur est rattaché à une seule agence',
     ),
+  /** Décision n° 59 : le périmètre doit être celui imposé par les rôles (le plus large) */
+  scopeNotAllowedByRoles: (expected: string) =>
+    new DomainError(
+      'SCOPE_NOT_ALLOWED_BY_ROLES',
+      422,
+      'Périmètre différent de celui imposé par les rôles',
+      [{ path: 'scopes', code: expected, message: expected }],
+    ),
   branchNotFound: () => new DomainError('BRANCH_NOT_FOUND', 422, 'Agence inconnue ou archivée'),
   identifierTaken: () =>
     new DomainError('USER_IDENTIFIER_TAKEN', 409, 'E-mail ou téléphone déjà utilisé'),

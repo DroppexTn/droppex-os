@@ -28,6 +28,9 @@ test('créer un rôle personnalisé, modifier sa matrice puis le supprimer', asy
   // Décision n° 56 : sensibilité choisie sur le rôle (Standard par défaut)
   await expect(page.getByRole('radio', { name: /^Standard/ })).toBeChecked();
   await page.getByRole('radio', { name: /^Sensible/ }).check();
+  // Décision n° 59 : périmètre imposé aux comptes (Une seule agence par défaut)
+  await expect(page.getByRole('radio', { name: /^Une seule agence/ })).toBeChecked();
+  await page.getByRole('radio', { name: /^Plusieurs agences/ }).check();
   await page
     .getByRole('radiogroup', { name: DOCK })
     .getByRole('radio', { name: 'Lecture' })
@@ -38,6 +41,7 @@ test('créer un rôle personnalisé, modifier sa matrice puis le supprimer', asy
   await expectScreen(page, roleName);
   await expectToast(page, `Rôle « ${roleName} » créé`);
   await expect(page.getByRole('radio', { name: /^Sensible/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /^Plusieurs agences/ })).toBeChecked();
   await expect(
     page.getByRole('radiogroup', { name: DOCK }).getByRole('radio', { name: 'Lecture' }),
   ).toBeChecked();
@@ -74,5 +78,8 @@ test('Super Admin : droits complets et verrouillés', async ({ page }, testInfo)
   await expect(page.getByRole('radio', { name: /^Sensible/ })).toBeChecked();
   await expect(page.getByRole('radio', { name: /^Sensible/ })).toBeDisabled();
   await expect(page.getByText('Le rôle Super Admin reste toujours sensible.')).toBeVisible();
+  // Décision n° 59 : le Super Admin reste toujours global
+  await expect(page.getByRole('radio', { name: /^Global/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /^Global/ })).toBeDisabled();
   await capture(page, testInfo, '32-role-super-admin');
 });

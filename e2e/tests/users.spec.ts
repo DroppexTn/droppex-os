@@ -38,10 +38,10 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await page.getByRole('checkbox', { name: /^Chef Dépôt/ }).check();
   // Décision n° 55 : rôle non sensible, 2FA non proposée
   await expect(page.getByRole('switch', { name: '2FA activée' })).not.toBeChecked();
-  await page.getByRole('radio', { name: /^Agences/ }).check();
-  await page.getByRole('combobox', { name: 'Choisir les agences' }).click();
+  // Décision n° 59 : le rôle impose le périmètre (Chef Dépôt : une seule agence)
+  await expect(page.getByText(/^Imposé par Chef Dépôt\./)).toBeVisible();
+  await page.getByRole('combobox', { name: 'Choisir l’agence' }).click();
   await page.getByRole('option', { name: /Sousse/ }).click();
-  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Créer le compte' }).click();
 
   await expectScreen(page, name);
@@ -60,7 +60,7 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await expect(page).toHaveURL(/tab=access/);
   await page.getByRole('checkbox', { name: /^Magasinier/ }).check();
   await page.getByRole('button', { name: 'Enregistrer' }).first().click();
-  await expectToast(page, 'Rôles enregistrés');
+  await expectToast(page, 'Rôles et périmètre enregistrés');
   await expect(page.getByText('Droits effectifs')).toBeVisible();
   await expectScreen(page, renamed);
   await capture(page, testInfo, '23-compte-acces');

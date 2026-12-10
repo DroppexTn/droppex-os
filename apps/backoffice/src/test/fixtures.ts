@@ -41,6 +41,7 @@ export function makeRole(overrides: Partial<Role> = {}): Role {
     audience: 'STAFF',
     isSystem: false,
     mfaRequired: false,
+    scopeKind: 'SINGLE_BRANCH',
     holders: 0,
     permissions: { 'ops.circuits': 'WRITE' },
     version: 3,

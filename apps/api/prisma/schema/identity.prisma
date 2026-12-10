@@ -3,6 +3,15 @@
 // otp_challenges (étape 5, AV-23), api_keys (integrations).
 
 /// Public de l'utilisateur (DAT §7)
+/// Type de périmètre porté par un rôle (décision n° 59, écart au DAT §7 et §10)
+enum RoleScopeKind {
+  GLOBAL
+  MULTI_BRANCH
+  SINGLE_BRANCH
+
+  @@schema("identity")
+}
+
 enum UserAudience {
   STAFF
   DRIVER
@@ -93,8 +102,11 @@ model Role {
   audience    UserAudience
   isSystem    Boolean          @default(false) @map("is_system")
   /// Écart au DAT §7 : rôle sensible, 2FA proposée par défaut à la création d'un compte (décision n° 55) ;
-  /// lecture seule, fixée à la création du rôle livré (catalogue, DAT §10, décision n° 41)
+  /// réglable sur le rôle (décision n° 56)
   mfaRequired Boolean          @default(false) @map("mfa_required")
+  /// Écart au DAT §7 : périmètre imposé aux comptes qui portent ce rôle, le plus large de leurs rôles
+  /// (décision n° 59) ; null pour les rôles marchands et Office (périmètre compte, plus tard)
+  scopeKind   RoleScopeKind?   @map("scope_kind")
   /// Rôle créé par un gérant Pro (étape 5)
   accountId   String?          @map("account_id") @db.Uuid
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)

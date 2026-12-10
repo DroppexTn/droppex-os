@@ -15,12 +15,29 @@ const FINANCE = makeRole({
   code: 'FINANCE',
   isSystem: true,
   mfaRequired: true,
+  scopeKind: 'GLOBAL',
+  permissions: {},
+});
+const COMMERCIAL = makeRole({
+  id: '55555555-5555-4555-8555-555555555555',
+  name: 'Commercial',
+  code: 'COMMERCIAL',
+  isSystem: true,
+  scopeKind: 'MULTI_BRANCH',
+  permissions: {},
+});
+const DRIVER = makeRole({
+  id: '66666666-6666-4666-8666-666666666666',
+  name: 'Livreur',
+  code: 'LIVREUR',
+  audience: 'DRIVER',
+  isSystem: true,
   permissions: {},
 });
 
 function serveLists() {
   server.use(
-    http.get(api('/admin/roles'), () => HttpResponse.json([DISPATCH, FINANCE])),
+    http.get(api('/admin/roles'), () => HttpResponse.json([DISPATCH, FINANCE, COMMERCIAL, DRIVER])),
     http.get(api('/branches'), () => HttpResponse.json([])),
   );
 }
@@ -34,7 +51,10 @@ describe('Décision n° 50 : création d’un compte', () => {
 
     expect(await screen.findByText('Renseigner un e-mail ou un téléphone')).toBeInTheDocument();
     expect(screen.getAllByText('Champ obligatoire').length).toBeGreaterThan(0);
-    expect(screen.getByText('Choisir au moins une agence')).toBeInTheDocument();
+    // Décision n° 59 : sans rôle, pas encore de périmètre à choisir
+    expect(
+      screen.getByText('Choisissez d’abord un rôle : il fixe le périmètre du compte.'),
+    ).toBeInTheDocument();
   });
 
   it('erreur du serveur : le message traduit va sous le champ concerné', async () => {
@@ -52,8 +72,7 @@ describe('Décision n° 50 : création d’un compte', () => {
     await user.type(await screen.findByLabelText(/^Nom affiché/), 'Karim Trabelsi');
     await user.type(screen.getByLabelText(/^E-mail/), 'karim@droppex.com');
     await user.type(screen.getByLabelText(/^Mot de passe provisoire/), 'Provisoire-2026!');
-    await user.click(await screen.findByRole('checkbox', { name: /Agent Dispatch/ }));
-    await user.click(screen.getByRole('radio', { name: /^Global/ }));
+    await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
 
     expect(
@@ -63,9 +82,9 @@ describe('Décision n° 50 : création d’un compte', () => {
       audience: 'STAFF',
       displayName: 'Karim Trabelsi',
       email: 'karim@droppex.com',
-      roleIds: [DISPATCH.id],
+      roleIds: [FINANCE.id],
       scopes: [{ scopeType: 'GLOBAL' }],
-      mfaEnabled: false,
+      mfaEnabled: true,
     });
     expect(screen.getByLabelText(/^E-mail/)).toHaveAttribute('aria-invalid', 'true');
   });
@@ -77,13 +96,15 @@ describe('Décision n° 58 : un livreur est rattaché à une seule agence', () =
     const user = userEvent.setup();
     renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
     await user.click(await screen.findByRole('radio', { name: /Livreur/ }));
+    await user.click(await screen.findByRole('checkbox', { name: /Livreur/ }));
 
-    expect(screen.queryByRole('radio', { name: /^Global/ })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Choisir l’agence' })).toBeInTheDocument();
-    expect(screen.getByText('Un livreur est rattaché à une seule agence.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Imposé par Livreur. Exactement une agence, choisie pour chaque compte.'),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
-    expect(await screen.findByText('Choisir l’agence du livreur')).toBeInTheDocument();
+    expect(await screen.findByText('Choisir une agence')).toBeInTheDocument();
   });
 });
 
@@ -124,11 +145,47 @@ describe('Décision n° 55 : 2FA choisie à la création, proposée selon la sen
     await user.type(screen.getByLabelText(/^E-mail/), 'sana@droppex.com');
     await user.type(screen.getByLabelText(/^Mot de passe provisoire/), 'Provisoire-2026!');
     await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
-    await user.click(screen.getByRole('radio', { name: /^Global/ }));
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
 
     await screen.findByText('E-mail ou téléphone déjà utilisé par un autre compte');
     expect(sent).toMatchObject({ roleIds: [FINANCE.id], mfaEnabled: true });
+  });
+});
+
+describe('Décision n° 59 : périmètre imposé par les rôles', () => {
+  it('le type suit les rôles choisis ; le plus large s’applique', async () => {
+    serveLists();
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+
+    await user.click(await screen.findByRole('checkbox', { name: /Agent Dispatch/ }));
+    expect(screen.getByRole('combobox', { name: 'Choisir l’agence' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: /Commercial/ }));
+    expect(screen.getByRole('combobox', { name: 'Choisir les agences' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Les rôles choisis n’ont pas le même périmètre : le plus large s’applique (Plusieurs agences).',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    expect(await screen.findByText('Choisir au moins une agence')).toBeInTheDocument();
+  });
+
+  it('rôle global refusé à un administrateur d’agence', async () => {
+    serveLists();
+    const user = userEvent.setup();
+    const branchAdmin = makeMe({
+      permissions: ADMIN.permissions,
+      scope: { ...ADMIN.scope, global: false, branchIds: [] },
+    });
+    renderPage(<UserCreatePage />, { me: branchAdmin, path: '/admin/users/new' });
+
+    await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
+    expect(
+      screen.getByText('Ce périmètre est global : seul un administrateur global peut l’attribuer.'),
+    ).toBeInTheDocument();
   });
 });
 

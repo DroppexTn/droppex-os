@@ -22,7 +22,15 @@ import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
-import { rolesForAudience, toScopes, type ScopeValue } from './access-rules';
+import { useMe } from '@/shared/auth/use-me';
+import { fitScopeToKind, scopeMatchesKind } from '@/shared/scope-kind';
+import {
+  canGrantGlobal,
+  rolesForAudience,
+  scopeRuleOf,
+  toScopes,
+  type ScopeValue,
+} from './access-rules';
 import { MfaSwitch } from './mfa-switch';
 import { PhoneInput } from './phone-input';
 import { RolePicker } from './role-picker';
@@ -44,6 +52,7 @@ const CODE_TO_FIELD: Record<string, 'email' | 'roleIds' | 'scope'> = {
   SCOPE_EXCEEDS_OWN_SCOPE: 'scope',
   BRANCH_NOT_FOUND: 'scope',
   DRIVER_SCOPE_SINGLE_BRANCH: 'scope',
+  SCOPE_NOT_ALLOWED_BY_ROLES: 'scope',
 };
 const FORM_FIELDS = ['displayName', 'email', 'phone', 'password', 'roleIds', 'scope'] as const;
 
@@ -53,6 +62,7 @@ export function UserCreatePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const audienceId = useId();
+  const me = useMe();
   const roles = useAdminRolesList({ query: { staleTime: 60_000 } });
   const [error, setError] = useState<unknown>(null);
 
@@ -83,17 +93,28 @@ export function UserCreatePage() {
               message: t('users.form.identifierRequired'),
             });
           }
-          // Décision n° 58 : un livreur a une seule agence (contrôlé aussi par le serveur)
-          if (
-            values.audience === 'DRIVER' &&
-            (values.scope.mode !== 'BRANCH' || values.scope.branchIds.length !== 1)
-          ) {
-            ctx.addIssue({ code: 'custom', path: ['scope'], message: t('scope.driverRequired') });
-          } else if (values.scope.mode === 'BRANCH' && values.scope.branchIds.length === 0) {
-            ctx.addIssue({ code: 'custom', path: ['scope'], message: t('scope.branchRequired') });
+          // Décision n° 59 : le périmètre est imposé par les rôles choisis (contrôlé aussi par le serveur)
+          const { kind } = scopeRuleOf(roles.data ?? [], values.roleIds);
+          const scope = values.scope as ScopeValue;
+          if (!kind || scopeMatchesKind(scope, kind)) {
+            if (kind === 'GLOBAL' && !canGrantGlobal(me)) {
+              ctx.addIssue({
+                code: 'custom',
+                path: ['scope'],
+                message: t('scope.globalNotAllowed'),
+              });
+            }
+            return;
           }
+          const message =
+            kind === 'SINGLE_BRANCH'
+              ? t('scope.singleRequired')
+              : kind === 'MULTI_BRANCH'
+                ? t('scope.branchRequired')
+                : t('scope.globalNotAllowed');
+          ctx.addIssue({ code: 'custom', path: ['scope'], message });
         }),
-    [t],
+    [t, roles.data, me],
   );
   type Values = z.infer<typeof schema>;
 
@@ -123,6 +144,7 @@ export function UserCreatePage() {
   const audience = useWatch({ control: form.control, name: 'audience' });
   const roleIds = useWatch({ control: form.control, name: 'roleIds' });
   const audienceRoles = rolesForAudience(roles.data, audience);
+  const scopeRule = scopeRuleOf(audienceRoles, roleIds);
   // Décision n° 55 : 2FA proposée si un des rôles choisis est sensible, jusqu'à un choix explicite
   const mfaProposed = audienceRoles.some((r) => roleIds.includes(r.id) && r.mfaRequired);
   const mfaChoice = useWatch({ control: form.control, name: 'mfaEnabled' });
@@ -184,16 +206,9 @@ export function UserCreatePage() {
                   value={field.value}
                   onValueChange={(value) => {
                     field.onChange(value);
-                    // Les rôles dépendent du type de compte (ROLE_AUDIENCE_MISMATCH)
+                    // Les rôles dépendent du type de compte (ROLE_AUDIENCE_MISMATCH), le périmètre des rôles
                     form.setValue('roleIds', []);
-                    // Décision n° 58 : un livreur a une seule agence, jamais global
-                    if (value === 'DRIVER') {
-                      const { mode, branchIds } = form.getValues('scope');
-                      form.setValue('scope', {
-                        mode: 'BRANCH',
-                        branchIds: mode === 'BRANCH' ? branchIds.slice(0, 1) : [],
-                      });
-                    }
+                    form.setValue('scope', { mode: 'BRANCH', branchIds: [] });
                   }}
                   className="grid gap-2 sm:grid-cols-2"
                 >
@@ -255,23 +270,9 @@ export function UserCreatePage() {
               {(control) => <PhoneInput {...control} {...form.register('phone')} />}
             </Field>
           </div>
-          <FormSubsection title={t('scope.title')} description={t('scope.description')}>
-            <Controller
-              control={form.control}
-              name="scope"
-              render={({ field }) => (
-                <ScopeEditor
-                  value={field.value as ScopeValue}
-                  onChange={field.onChange}
-                  audience={audience}
-                  error={errors.scope?.message ?? errors.scope?.branchIds?.message}
-                />
-              )}
-            />
-          </FormSubsection>
         </FormSection>
 
-        <FormSection title={t('users.form.roles')} description={t('users.form.rolesHelp')}>
+        <FormSection title={t('users.form.accessTitle')} description={t('users.form.rolesHelp')}>
           <Controller
             control={form.control}
             name="roleIds"
@@ -280,7 +281,18 @@ export function UserCreatePage() {
                 roles={audienceRoles}
                 isLoading={roles.isPending}
                 value={field.value}
-                onChange={field.onChange}
+                onChange={(ids) => {
+                  field.onChange(ids);
+                  // Décision n° 59 : le périmètre suit le type exigé, en gardant les agences choisies
+                  const { kind } = scopeRuleOf(audienceRoles, ids);
+                  form.setValue(
+                    'scope',
+                    fitScopeToKind(form.getValues('scope') as ScopeValue, kind),
+                    {
+                      shouldValidate: form.formState.isSubmitted,
+                    },
+                  );
+                }}
                 invalid={Boolean(errors.roleIds)}
               />
             )}
@@ -290,6 +302,22 @@ export function UserCreatePage() {
               {errors.roleIds.message}
             </p>
           )}
+          <FormSubsection title={t('scope.title')} description={t('scope.description')}>
+            <Controller
+              control={form.control}
+              name="scope"
+              render={({ field }) => (
+                <ScopeEditor
+                  value={field.value as ScopeValue}
+                  onChange={field.onChange}
+                  kind={scopeRule.kind}
+                  imposedBy={scopeRule.imposedBy}
+                  mixed={scopeRule.mixed}
+                  error={errors.scope?.message ?? errors.scope?.branchIds?.message}
+                />
+              )}
+            />
+          </FormSubsection>
         </FormSection>
 
         <FormSection title={t('users.form.signIn')} description={t('users.form.signInHelp')}>

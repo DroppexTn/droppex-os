@@ -136,6 +136,15 @@
                         },
                         "type": "object"
                       },
+                      "scopeKind": {
+                        "enum": [
+                          "GLOBAL",
+                          "MULTI_BRANCH",
+                          "SINGLE_BRANCH"
+                        ],
+                        "nullable": true,
+                        "type": "string"
+                      },
                       "version": {
                         "maximum": 9007199254740991,
                         "minimum": -9007199254740991,
@@ -149,6 +158,7 @@
                       "audience",
                       "isSystem",
                       "mfaRequired",
+                      "scopeKind",
                       "holders",
                       "permissions",
                       "version"
@@ -209,6 +219,15 @@
                     },
                     "default": {},
                     "type": "object"
+                  },
+                  "scopeKind": {
+                    "default": "SINGLE_BRANCH",
+                    "enum": [
+                      "GLOBAL",
+                      "MULTI_BRANCH",
+                      "SINGLE_BRANCH"
+                    ],
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -270,6 +289,15 @@
                       },
                       "type": "object"
                     },
+                    "scopeKind": {
+                      "enum": [
+                        "GLOBAL",
+                        "MULTI_BRANCH",
+                        "SINGLE_BRANCH"
+                      ],
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "version": {
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
@@ -283,6 +311,7 @@
                     "audience",
                     "isSystem",
                     "mfaRequired",
+                    "scopeKind",
                     "holders",
                     "permissions",
                     "version"
@@ -405,6 +434,15 @@
                       },
                       "type": "object"
                     },
+                    "scopeKind": {
+                      "enum": [
+                        "GLOBAL",
+                        "MULTI_BRANCH",
+                        "SINGLE_BRANCH"
+                      ],
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "version": {
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
@@ -418,6 +456,7 @@
                     "audience",
                     "isSystem",
                     "mfaRequired",
+                    "scopeKind",
                     "holders",
                     "permissions",
                     "version"
@@ -475,6 +514,14 @@
                       "type": "string"
                     },
                     "type": "object"
+                  },
+                  "scopeKind": {
+                    "enum": [
+                      "GLOBAL",
+                      "MULTI_BRANCH",
+                      "SINGLE_BRANCH"
+                    ],
+                    "type": "string"
                   },
                   "version": {
                     "description": "version lue (409 si modifié entre-temps)",
@@ -542,6 +589,15 @@
                       },
                       "type": "object"
                     },
+                    "scopeKind": {
+                      "enum": [
+                        "GLOBAL",
+                        "MULTI_BRANCH",
+                        "SINGLE_BRANCH"
+                      ],
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "version": {
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
@@ -555,6 +611,7 @@
                     "audience",
                     "isSystem",
                     "mfaRequired",
+                    "scopeKind",
                     "holders",
                     "permissions",
                     "version"
@@ -2358,6 +2415,35 @@
                       "type": "string"
                     },
                     "maxItems": 20,
+                    "type": "array"
+                  },
+                  "scopes": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "scopeId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "scopeType": {
+                          "enum": [
+                            "GLOBAL",
+                            "BRANCH",
+                            "ACCOUNT",
+                            "SUB_ACCOUNT",
+                            "WAREHOUSE",
+                            "OFFICE"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "scopeType"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 50,
                     "type": "array"
                   },
                   "version": {

@@ -182,7 +182,12 @@ describe('décision n° 50 : comptes', () => {
     const created = await createViaApi({});
     const updated = await call<AdminUser>(api, 'PUT', `/admin/users/${created.body.id}/roles`, {
       token: superAdmin.token,
-      body: { version: created.body.version, roleIds: [await roleId('FINANCE')] },
+      // Finance est un rôle Global (décision n° 59) : périmètre changé avec les rôles
+      body: {
+        version: created.body.version,
+        roleIds: [await roleId('FINANCE')],
+        scopes: [{ scopeType: 'GLOBAL' }],
+      },
     });
     expect(updated.status, JSON.stringify(updated.body)).toBe(200);
     expect(updated.body).toMatchObject({ mfaEnabled: false, roles: [{ code: 'FINANCE' }] });
@@ -452,7 +457,8 @@ describe('décision n° 50 : garde-fous', () => {
       token: actor.token,
       body: { version: 1, scopes: [{ scopeType: 'BRANCH', scopeId: branchA }] },
     });
-    expect(scopes.body).toMatchObject({ code: 'LAST_SUPER_ADMIN' });
+    // Le rôle Super Admin impose déjà le périmètre global (décision n° 59)
+    expect(scopes.body).toMatchObject({ code: 'SCOPE_NOT_ALLOWED_BY_ROLES' });
     const roles = await call(api, 'PUT', `/admin/users/${target.id}/roles`, {
       token: actor.token,
       body: { version: 1, roleIds: [await roleId('FINANCE')] },
@@ -690,5 +696,153 @@ describe('décision n° 50 : rôles', () => {
     const codes = roles.body.map((r) => r.code);
     expect(codes).toEqual(expect.arrayContaining(['SUPER_ADMIN', 'LIVREUR']));
     expect(codes).not.toContain('PRO_GERANT');
+  });
+});
+
+describe('décision n° 59 : périmètre imposé par les rôles', () => {
+  const putRoles = (id: string, body: Record<string, unknown>) =>
+    call<AdminUser & { code?: string }>(api, 'PUT', `/admin/users/${id}/roles`, {
+      token: superAdmin.token,
+      body,
+    });
+
+  it('catalogue des rôles livrés', async () => {
+    const kinds = Object.fromEntries(
+      (await api.prisma.role.findMany({ where: { isSystem: true } })).map((r) => [
+        r.code,
+        r.scopeKind,
+      ]),
+    );
+    expect(kinds).toMatchObject({
+      SUPER_ADMIN: 'GLOBAL',
+      FINANCE: 'GLOBAL',
+      AGENT_SAV: 'GLOBAL',
+      COMMERCIAL: 'MULTI_BRANCH',
+      CHEF_DEPOT: 'SINGLE_BRANCH',
+      LIVREUR: 'SINGLE_BRANCH',
+      PRO_GERANT: null,
+    });
+  });
+
+  it('création : le périmètre doit être celui du rôle', async () => {
+    const twoBranches = [
+      { scopeType: 'BRANCH', scopeId: branchA },
+      { scopeType: 'BRANCH', scopeId: branchB },
+    ];
+    // Une seule agence (Magasinier)
+    expect((await createViaApi({ scopes: twoBranches })).body).toMatchObject({
+      code: 'SCOPE_NOT_ALLOWED_BY_ROLES',
+      errors: [{ path: 'scopes', code: 'SINGLE_BRANCH' }],
+    });
+    expect((await createViaApi({ scopes: [{ scopeType: 'GLOBAL' }] })).status).toBe(422);
+    // Plusieurs agences (Commercial) : une ou plusieurs, jamais Global
+    const commercial = await roleId('COMMERCIAL');
+    expect((await createViaApi({ roleIds: [commercial], scopes: twoBranches })).status).toBe(201);
+    expect(
+      (await createViaApi({ roleIds: [commercial], scopes: [{ scopeType: 'GLOBAL' }] })).body,
+    ).toMatchObject({ code: 'SCOPE_NOT_ALLOWED_BY_ROLES' });
+    // Global (Finance)
+    const finance = await roleId('FINANCE');
+    expect(
+      (await createViaApi({ roleIds: [finance], scopes: [{ scopeType: 'GLOBAL' }] })).status,
+    ).toBe(201);
+    expect((await createViaApi({ roleIds: [finance] })).status).toBe(422);
+  });
+
+  it('plusieurs rôles : le plus large s’applique', async () => {
+    const roleIds = [await roleId('MAGASINIER'), await roleId('FINANCE')];
+    expect((await createViaApi({ roleIds })).body).toMatchObject({
+      code: 'SCOPE_NOT_ALLOWED_BY_ROLES',
+      errors: [{ code: 'GLOBAL' }],
+    });
+    expect((await createViaApi({ roleIds, scopes: [{ scopeType: 'GLOBAL' }] })).status).toBe(201);
+  });
+
+  it('changer les rôles : refusé si le périmètre ne convient plus, accepté avec le nouveau périmètre', async () => {
+    const created = await createViaApi({});
+    const finance = await roleId('FINANCE');
+    const refused = await putRoles(created.body.id, {
+      version: created.body.version,
+      roleIds: [finance],
+    });
+    expect(refused.body).toMatchObject({ code: 'SCOPE_NOT_ALLOWED_BY_ROLES' });
+    const accepted = await putRoles(created.body.id, {
+      version: created.body.version,
+      roleIds: [finance],
+      scopes: [{ scopeType: 'GLOBAL' }],
+    });
+    expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+    expect(accepted.body.scopes).toEqual([{ scopeType: 'GLOBAL', scopeId: null }]);
+    const audit = await api.prisma.auditLog.findFirst({
+      where: { action: 'identity.user.roles_changed', targetId: created.body.id },
+      orderBy: { at: 'desc' },
+    });
+    expect(audit).toMatchObject({ after: { scopes: [{ scopeType: 'GLOBAL' }] } });
+
+    const scopes = await call(api, 'PUT', `/admin/users/${created.body.id}/scopes`, {
+      token: superAdmin.token,
+      body: {
+        version: accepted.body.version,
+        scopes: [{ scopeType: 'BRANCH', scopeId: branchA }],
+      },
+    });
+    expect(scopes.body).toMatchObject({ code: 'SCOPE_NOT_ALLOWED_BY_ROLES' });
+  });
+
+  it('rôle : type choisi, modifiable sans toucher les comptes ; Super Admin et livreurs verrouillés', async () => {
+    const created = await call<{ id: string; scopeKind: string; version: number }>(
+      api,
+      'POST',
+      '/admin/roles',
+      {
+        token: superAdmin.token,
+        body: { name: 'Rôle régional', audience: 'STAFF', scopeKind: 'MULTI_BRANCH' },
+      },
+    );
+    expect(created.status).toBe(201);
+    expect(created.body.scopeKind).toBe('MULTI_BRANCH');
+    const standard = await call<{ scopeKind: string }>(api, 'POST', '/admin/roles', {
+      token: superAdmin.token,
+      body: { name: 'Rôle par défaut', audience: 'STAFF' },
+    });
+    expect(standard.body.scopeKind).toBe('SINGLE_BRANCH');
+    const driverRole = await call(api, 'POST', '/admin/roles', {
+      token: superAdmin.token,
+      body: { name: 'Livreur régional', audience: 'DRIVER', scopeKind: 'MULTI_BRANCH' },
+    });
+    expect(driverRole.body).toMatchObject({ code: 'DRIVER_SCOPE_SINGLE_BRANCH' });
+
+    const chef = await api.prisma.role.findUniqueOrThrow({ where: { code: 'CHEF_DEPOT' } });
+    const holder = await createUser(api, {
+      roles: ['CHEF_DEPOT'],
+      scope: { branchIds: [branchA] },
+    });
+    const updated = await call<{ scopeKind: string }>(api, 'PATCH', `/admin/roles/${chef.id}`, {
+      token: superAdmin.token,
+      body: { version: chef.version, scopeKind: 'GLOBAL' },
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.body.scopeKind).toBe('GLOBAL');
+    // Le titulaire garde son agence
+    expect(await api.prisma.userScope.findMany({ where: { userId: holder.id } })).toMatchObject([
+      { scopeType: 'BRANCH', scopeId: branchA },
+    ]);
+    const audit = await api.prisma.auditLog.findFirst({
+      where: { action: 'identity.role.updated', targetId: chef.id },
+      orderBy: { at: 'desc' },
+    });
+    expect(audit).toMatchObject({
+      before: { scopeKind: 'SINGLE_BRANCH' },
+      after: { scopeKind: 'GLOBAL' },
+    });
+
+    for (const code of ['SUPER_ADMIN', 'LIVREUR']) {
+      const role = await api.prisma.role.findUniqueOrThrow({ where: { code } });
+      const locked = await call(api, 'PATCH', `/admin/roles/${role.id}`, {
+        token: superAdmin.token,
+        body: { version: role.version, scopeKind: 'MULTI_BRANCH' },
+      });
+      expect(locked.status).toBeGreaterThanOrEqual(409);
+    }
   });
 });
