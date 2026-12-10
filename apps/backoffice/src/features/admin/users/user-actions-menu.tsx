@@ -64,6 +64,10 @@ import { useUserCache } from './use-user-cache';
 
 type Pending = 'email' | 'copy' | 'status' | 'delete' | null;
 
+/** Même apparence que la cloche des notifications de l'en-tête (taille, cadre, couleurs) */
+const TRIGGER_CLASS =
+  "size-10 shrink-0 gap-2 rounded-xl border-slate-200 bg-card text-slate-600 max-sm:p-0! sm:w-auto shadow-none hover:bg-slate-50 hover:text-slate-900 sm:px-3 dark:border-border dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground [&_svg:not([class*='size-'])]:size-5";
+
 const CODE_LENGTH = 6;
 const DIGITS = '^\\d+$';
 
@@ -96,7 +100,7 @@ export function UserActionsMenu({ user }: { user: AdminUser }) {
     return (
       <LockableButton
         variant="outline"
-        className="size-11 p-0 sm:h-9 sm:w-auto sm:px-3"
+        className={TRIGGER_CLASS}
         lockedReason={t('ui:lock.requires', { level: t('levels.WRITE') })}
       >
         <EllipsisVerticalIcon aria-hidden />
@@ -410,14 +414,9 @@ interface MenuAction {
 function TriggerButton({ label, ...props }: ComponentProps<typeof Button> & { label: string }) {
   const { t } = useTranslation('access');
   return (
-    <Button
-      variant="outline"
-      className="size-11 shrink-0 p-0 sm:h-9 sm:w-auto sm:px-3"
-      aria-label={label}
-      {...props}
-    >
-      <EllipsisVerticalIcon aria-hidden />
-      <span className="max-sm:sr-only">{t('users.actions.trigger')}</span>
+    <Button variant="outline" className={TRIGGER_CLASS} aria-label={label} {...props}>
+      <EllipsisVerticalIcon aria-hidden strokeWidth={1.75} />
+      <span className="text-sm font-medium max-sm:sr-only">{t('users.actions.trigger')}</span>
     </Button>
   );
 }
