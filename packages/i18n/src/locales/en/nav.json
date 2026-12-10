@@ -17,7 +17,17 @@
   "notifications": {
     "label": "Notifications",
     "empty": "No notifications",
-    "emptyHelp": "Operational alerts will appear here."
+    "emptyHelp": "Operational alerts will appear here.",
+    "viewAll": "View all notifications",
+    "page": {
+      "description": "Everything you have been notified of, newest first.",
+      "tabs": {
+        "all": "All",
+        "unread": "Unread ({{n}})"
+      },
+      "unreadEmpty": "No unread notifications",
+      "unreadEmptyHelp": "You are all caught up."
+    }
   },
   "search": {
     "label": "Global search",

@@ -49,6 +49,13 @@ export const routes: RouteObject[] = [
                       import('@/features/home/home-page').then((m) => ({ Component: m.HomePage })),
                   },
                   {
+                    path: 'notifications',
+                    lazy: () =>
+                      import('@/features/notifications/notifications-page').then((m) => ({
+                        Component: m.NotificationsPage,
+                      })),
+                  },
+                  {
                     path: 'account',
                     lazy: () =>
                       import('@/features/account/account-page').then((m) => ({

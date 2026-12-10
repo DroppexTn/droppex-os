@@ -1,25 +1,28 @@
 import { Button } from '@droppex/ui/components/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@droppex/ui/components/popover';
-import { cn } from '@droppex/ui/lib/utils';
-import { BellIcon, InboxIcon } from 'lucide-react';
+import { ArrowRightIcon, BellIcon, InboxIcon } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { useRealtimeConnected } from '@/shared/hooks/use-realtime-status';
 
 /**
  * Cloche de notifications (guide UI/UX §5.1, §6.8) : panneau vide en attendant le module
- * `notifications` (DAT §5) ; l'état de la connexion temps réel s'affiche en pied de panneau,
- * avec une pastille d'alerte sur la cloche quand les mises à jour en direct sont interrompues.
+ * `notifications` (DAT §5) ; une interruption du temps réel s'affiche en bas du panneau,
+ * avec une pastille d'alerte sur la cloche quand les mises à jour en direct sont interrompues ;
+ * le pied de panneau mène à la page de toutes les notifications (`/notifications`).
  * Le compteur orange des non-lues s'affichera dès que le module fournira `unread`.
  */
 export function Notifications({ unread = 0 }: { unread?: number }) {
   const { t } = useTranslation('nav');
   const connected = useRealtimeConnected();
+  const [open, setOpen] = useState(false);
   const label = connected
     ? t('notifications.label')
     : `${t('notifications.label')} — ${t('realtime.disconnected')}`;
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -52,16 +55,26 @@ export function Notifications({ unread = 0 }: { unread?: number }) {
           <p className="text-sm font-medium">{t('notifications.empty')}</p>
           <p className="text-xs text-muted-foreground">{t('notifications.emptyHelp')}</p>
         </div>
-        <p
-          role="status"
-          className="flex items-center gap-2 border-t px-4 py-2.5 text-xs text-muted-foreground"
+        {!connected && (
+          <p
+            role="status"
+            className="flex items-center gap-2 border-t px-4 py-2.5 text-xs text-muted-foreground"
+          >
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
+            {t('realtime.disconnected')}
+          </p>
+        )}
+        <Link
+          to="/notifications"
+          onClick={() => setOpen(false)}
+          className="group flex min-h-11 items-center justify-center gap-1.5 rounded-b-md border-t px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
         >
-          <span
+          {t('notifications.viewAll')}
+          <ArrowRightIcon
+            className="size-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
             aria-hidden
-            className={cn('size-2 shrink-0 rounded-full', connected ? 'bg-success' : 'bg-warning')}
           />
-          {connected ? t('realtime.connected') : t('realtime.disconnected')}
-        </p>
+        </Link>
       </PopoverContent>
     </Popover>
   );

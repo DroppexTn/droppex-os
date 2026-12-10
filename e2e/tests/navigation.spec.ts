@@ -174,15 +174,29 @@ test('recherche globale : la palette ouvre l’écran choisi', async ({ page }) 
   await expectScreen(page, 'Comptes');
 });
 
-test('cloche de notifications : panneau vide et état du temps réel, fermeture par Échap', async ({
-  page,
-}) => {
+test('cloche de notifications : panneau vide, fermeture par Échap', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   await page.getByRole('button', { name: 'Notifications' }).click();
   await expect(page.getByText('Aucune notification')).toBeVisible();
-  await expect(page.getByRole('status')).toContainText(/Mises à jour en direct/);
   await page.keyboard.press('Escape');
   await expect(page.getByText('Aucune notification')).toBeHidden();
+});
+
+test('cloche de notifications : « Voir toutes les notifications » ouvre la page et ferme le panneau', async ({
+  page,
+}, testInfo) => {
+  await signIn(page, ACCOUNTS.admin);
+  await page.getByRole('button', { name: 'Notifications' }).click();
+  await page.getByRole('link', { name: 'Voir toutes les notifications' }).click();
+  await expect(page).toHaveURL(/\/notifications$/);
+  await expectScreen(page, 'Notifications');
+  await expect(page.getByRole('link', { name: 'Voir toutes les notifications' })).toBeHidden();
+  await expect(page.getByRole('status')).toContainText(/Mises à jour en direct/);
+  await expect(page.getByText('Aucune notification', { exact: true })).toBeVisible();
+  await capture(page, testInfo, '16-notifications');
+  await page.getByRole('tab', { name: 'Non lues (0)' }).click();
+  await expect(page).toHaveURL(/\/notifications\?tab=unread$/);
+  await expect(page.getByText('Aucune notification non lue')).toBeVisible();
 });
 
 test('menu utilisateur : compte et déconnexion seulement, thème sombre par la pilule', async ({

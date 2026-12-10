@@ -17,7 +17,17 @@
   "notifications": {
     "label": "Notifications",
     "empty": "Aucune notification",
-    "emptyHelp": "Les alertes opérationnelles arriveront ici."
+    "emptyHelp": "Les alertes opérationnelles arriveront ici.",
+    "viewAll": "Voir toutes les notifications",
+    "page": {
+      "description": "Tout ce dont vous avez été notifié, du plus récent au plus ancien.",
+      "tabs": {
+        "all": "Toutes",
+        "unread": "Non lues ({{n}})"
+      },
+      "unreadEmpty": "Aucune notification non lue",
+      "unreadEmptyHelp": "Vous êtes à jour."
+    }
   },
   "search": {
     "label": "Recherche globale",
