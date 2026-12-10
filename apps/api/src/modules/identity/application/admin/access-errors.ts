@@ -58,6 +58,13 @@ export const AccessErrors = {
     ),
   scopeTypeNotSupported: () =>
     new DomainError('SCOPE_TYPE_NOT_SUPPORTED', 422, 'Type de périmètre pas encore disponible'),
+  /** Décision n° 58 : un livreur a une seule agence */
+  driverSingleBranch: () =>
+    new DomainError(
+      'DRIVER_SCOPE_SINGLE_BRANCH',
+      422,
+      'Un livreur est rattaché à une seule agence',
+    ),
   branchNotFound: () => new DomainError('BRANCH_NOT_FOUND', 422, 'Agence inconnue ou archivée'),
   identifierTaken: () =>
     new DomainError('USER_IDENTIFIER_TAKEN', 409, 'E-mail ou téléphone déjà utilisé'),

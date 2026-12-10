@@ -224,6 +224,42 @@ describe('décision n° 50 : comptes', () => {
     expect(branch.body).toMatchObject({ code: 'BRANCH_NOT_FOUND' });
   });
 
+  it('décision n° 58 : un livreur est rattaché à une seule agence', async () => {
+    const livreurRoleId = await roleId('LIVREUR');
+    const driver = (scopes: unknown[]) =>
+      createViaApi({ audience: 'DRIVER', roleIds: [livreurRoleId], scopes });
+    const created = await driver([{ scopeType: 'BRANCH', scopeId: branchA }]);
+    expect(created.status).toBe(201);
+    for (const scopes of [
+      [{ scopeType: 'GLOBAL' }],
+      [
+        { scopeType: 'BRANCH', scopeId: branchA },
+        { scopeType: 'BRANCH', scopeId: branchB },
+      ],
+      [],
+    ]) {
+      const refused = await driver(scopes);
+      expect(refused.status).toBe(422);
+      expect(refused.body).toMatchObject({ code: 'DRIVER_SCOPE_SINGLE_BRANCH' });
+    }
+    const update = await call<{ code?: string }>(
+      api,
+      'PUT',
+      `/admin/users/${created.body.id}/scopes`,
+      {
+        token: superAdmin.token,
+        body: {
+          version: created.body.version,
+          scopes: [
+            { scopeType: 'BRANCH', scopeId: branchA },
+            { scopeType: 'BRANCH', scopeId: branchB },
+          ],
+        },
+      },
+    );
+    expect(update.body).toMatchObject({ code: 'DRIVER_SCOPE_SINGLE_BRANCH' });
+  });
+
   it('DAT §10 : changer les rôles coupe le jeton en cours, le nouveau porte les nouveaux droits', async () => {
     const target = await createUser(api, {
       roles: ['MAGASINIER'],

@@ -43,6 +43,7 @@ const CODE_TO_FIELD: Record<string, 'email' | 'roleIds' | 'scope'> = {
   ROLE_NOT_FOUND: 'roleIds',
   SCOPE_EXCEEDS_OWN_SCOPE: 'scope',
   BRANCH_NOT_FOUND: 'scope',
+  DRIVER_SCOPE_SINGLE_BRANCH: 'scope',
 };
 const FORM_FIELDS = ['displayName', 'email', 'phone', 'password', 'roleIds', 'scope'] as const;
 
@@ -82,7 +83,13 @@ export function UserCreatePage() {
               message: t('users.form.identifierRequired'),
             });
           }
-          if (values.scope.mode === 'BRANCH' && values.scope.branchIds.length === 0) {
+          // Décision n° 58 : un livreur a une seule agence (contrôlé aussi par le serveur)
+          if (
+            values.audience === 'DRIVER' &&
+            (values.scope.mode !== 'BRANCH' || values.scope.branchIds.length !== 1)
+          ) {
+            ctx.addIssue({ code: 'custom', path: ['scope'], message: t('scope.driverRequired') });
+          } else if (values.scope.mode === 'BRANCH' && values.scope.branchIds.length === 0) {
             ctx.addIssue({ code: 'custom', path: ['scope'], message: t('scope.branchRequired') });
           }
         }),
@@ -179,6 +186,14 @@ export function UserCreatePage() {
                     field.onChange(value);
                     // Les rôles dépendent du type de compte (ROLE_AUDIENCE_MISMATCH)
                     form.setValue('roleIds', []);
+                    // Décision n° 58 : un livreur a une seule agence, jamais global
+                    if (value === 'DRIVER') {
+                      const { mode, branchIds } = form.getValues('scope');
+                      form.setValue('scope', {
+                        mode: 'BRANCH',
+                        branchIds: mode === 'BRANCH' ? branchIds.slice(0, 1) : [],
+                      });
+                    }
                   }}
                   className="grid gap-2 sm:grid-cols-2"
                 >
@@ -248,6 +263,7 @@ export function UserCreatePage() {
                 <ScopeEditor
                   value={field.value as ScopeValue}
                   onChange={field.onChange}
+                  audience={audience}
                   error={errors.scope?.message ?? errors.scope?.branchIds?.message}
                 />
               )}

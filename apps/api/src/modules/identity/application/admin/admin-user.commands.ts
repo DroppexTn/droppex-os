@@ -13,7 +13,7 @@ import type {
   SetUserScopesBody,
   UpdateUserBody,
 } from '../../api/admin.schemas.js';
-import { canDisableMfa } from '../../domain/access-guards.js';
+import { canDisableMfa, type ManagedAudience } from '../../domain/access-guards.js';
 import { defaultMfaFor } from '../../domain/mfa-default.js';
 import {
   AccessAdminRepository,
@@ -64,7 +64,7 @@ export class AdminUserCommands {
     }: { email: string | null; phone: string | null; passwordHash: string },
   ): Promise<AdminUserDto> {
     const roles = await this.support.rolesToGrant(actor, body.audience, body.roleIds);
-    const scopes = await this.support.scopesToGrant(actor, body.scopes);
+    const scopes = await this.support.scopesToGrant(actor, body.audience, body.scopes);
     // Décision n° 55 : choisie à la création, proposée selon la sensibilité des rôles
     const mfaEnabled = body.mfaEnabled ?? defaultMfaFor(roles);
     this.support.assertMfaReachable(email, mfaEnabled);
@@ -189,7 +189,11 @@ export class AdminUserCommands {
     body: SetUserScopesBody,
   ): Promise<AdminUserDto> {
     const user = await this.support.manageableUser(actor, userId);
-    const scopes = await this.support.scopesToGrant(actor, body.scopes);
+    const scopes = await this.support.scopesToGrant(
+      actor,
+      user.audience as ManagedAudience,
+      body.scopes,
+    );
     await this.repository.updateUser(userId, body.version, {}, { cutRights: true });
     await this.repository.replaceScopes(userId, scopes);
     if (isActiveSuperAdmin(user)) await this.support.assertSuperAdminKept();

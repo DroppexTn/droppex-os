@@ -19,6 +19,14 @@ export type ManagedAudience = (typeof MANAGED_AUDIENCES)[number];
 export const MANAGED_SCOPE_TYPES = ['GLOBAL', 'BRANCH'] as const satisfies ScopeType[];
 export type ManagedScopeType = (typeof MANAGED_SCOPE_TYPES)[number];
 
+/**
+ * Décision n° 58 : un livreur (DRIVER) est rattaché à **une seule agence** : ni global, ni plusieurs
+ * agences, ni aucune.
+ */
+export function driverScopeValid(scopes: readonly UserScopeRow[]): boolean {
+  return scopes.length === 1 && scopes[0]!.scopeType === 'BRANCH' && scopes[0]!.scopeId !== null;
+}
+
 /** Code du rôle livré dont il doit toujours rester un titulaire actif à périmètre global. */
 export const SUPER_ADMIN_ROLE = 'SUPER_ADMIN';
 

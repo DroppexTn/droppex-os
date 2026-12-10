@@ -142,7 +142,7 @@ function ScopeSection({
       description={t(self ? 'users.self.short' : 'scope.description')}
     >
       {error !== null && <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />}
-      <ScopeEditor value={value} onChange={setValue} disabled={readOnly} />
+      <ScopeEditor value={value} onChange={setValue} audience={user.audience} disabled={readOnly} />
       {!readOnly && (
         <SectionActions
           dirty={dirty}

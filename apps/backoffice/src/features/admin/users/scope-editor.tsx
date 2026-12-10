@@ -1,10 +1,11 @@
+import type { Audience } from '@droppex/api-client';
 import { RadioGroup, RadioGroupItem } from '@droppex/ui/components/radio-group';
 import { cn } from '@droppex/ui/lib/utils';
 import { Building2Icon, GlobeIcon, LockIcon, type LucideIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/shared/auth/use-me';
-import { MultiCombobox } from '@/shared/components/combobox';
+import { Combobox, MultiCombobox } from '@/shared/components/combobox';
 import { scopeBranches, useBranches } from '@/shared/hooks/use-branches';
 import { canGrantGlobal, type ScopeMode, type ScopeValue } from './access-rules';
 
@@ -15,16 +16,19 @@ const MODES: { mode: ScopeMode; icon: LucideIcon }[] = [
 
 /**
  * Périmètre d'un compte (DAT §10) : global ou une ou plusieurs agences. Jamais plus large
- * que le sien (décision n° 50, `SCOPE_EXCEEDS_OWN_SCOPE`).
+ * que le sien (décision n° 50, `SCOPE_EXCEEDS_OWN_SCOPE`). Un livreur a une seule agence, ni global ni
+ * plusieurs (décision n° 58, `DRIVER_SCOPE_SINGLE_BRANCH`).
  */
 export function ScopeEditor({
   value,
   onChange,
+  audience,
   disabled,
   error,
 }: {
   value: ScopeValue;
   onChange: (value: ScopeValue) => void;
+  audience: Audience;
   disabled?: boolean;
   error?: string;
 }) {
@@ -33,6 +37,33 @@ export function ScopeEditor({
   const baseId = useId();
   const branches = useBranches();
   const grantable = scopeBranches(me, branches.data);
+  const options = grantable.map((branch) => ({
+    value: branch.id,
+    label: branch.name,
+    hint: branch.code,
+    keywords: [branch.code],
+  }));
+
+  if (audience === 'DRIVER') {
+    return (
+      <div className="space-y-1.5">
+        <Combobox
+          value={value.branchIds[0] ?? null}
+          onChange={(branchId) =>
+            onChange({ mode: 'BRANCH', branchIds: branchId ? [branchId] : [] })
+          }
+          options={options}
+          placeholder={t('scope.chooseBranch')}
+          searchPlaceholder={t('scope.searchBranch')}
+          emptyLabel={t('scope.noBranch')}
+          disabled={disabled}
+          control={{ 'aria-invalid': Boolean(error), 'aria-label': t('scope.chooseBranch') }}
+        />
+        <p className="text-xs text-muted-foreground">{t('scope.driverHelp')}</p>
+        {error && <p className="text-xs text-destructive">{error}</p>}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -81,12 +112,7 @@ export function ScopeEditor({
         <MultiCombobox
           values={value.branchIds}
           onChange={(branchIds) => onChange({ ...value, branchIds })}
-          options={grantable.map((branch) => ({
-            value: branch.id,
-            label: branch.name,
-            hint: branch.code,
-            keywords: [branch.code],
-          }))}
+          options={options}
           placeholder={t('scope.chooseBranches')}
           searchPlaceholder={t('scope.searchBranch')}
           emptyLabel={t('scope.noBranch')}

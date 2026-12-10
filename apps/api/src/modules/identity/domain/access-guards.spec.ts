@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_SCOPE, type ScopeContext } from '../../../core/scope/scope.js';
-import { canDisableMfa, canManageUser, grantsBeyond, scopesWithin } from './access-guards.js';
+import {
+  canDisableMfa,
+  canManageUser,
+  driverScopeValid,
+  grantsBeyond,
+  scopesWithin,
+} from './access-guards.js';
 
 const branchActor: ScopeContext = { ...EMPTY_SCOPE, branchIds: ['b1', 'b2'] };
 const globalActor: ScopeContext = { ...EMPTY_SCOPE, global: true };
@@ -46,6 +52,20 @@ describe('DAT §10, décision n° 50 : périmètres attribués et comptes géré
     ).toBe(false);
     expect(canManageUser(branchActor, [{ scopeType: 'GLOBAL', scopeId: null }])).toBe(false);
     expect(canManageUser(branchActor, [])).toBe(false);
+  });
+});
+
+describe('décision n° 58 : un livreur est rattaché à une seule agence', () => {
+  it('une agence : permis ; global, plusieurs agences ou aucune : refusé', () => {
+    expect(driverScopeValid([{ scopeType: 'BRANCH', scopeId: 'b1' }])).toBe(true);
+    expect(driverScopeValid([{ scopeType: 'GLOBAL', scopeId: null }])).toBe(false);
+    expect(
+      driverScopeValid([
+        { scopeType: 'BRANCH', scopeId: 'b1' },
+        { scopeType: 'BRANCH', scopeId: 'b2' },
+      ]),
+    ).toBe(false);
+    expect(driverScopeValid([])).toBe(false);
   });
 });
 

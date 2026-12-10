@@ -71,6 +71,22 @@ describe('Décision n° 50 : création d’un compte', () => {
   });
 });
 
+describe('Décision n° 58 : un livreur est rattaché à une seule agence', () => {
+  it('ni global ni plusieurs agences : une seule agence est demandée', async () => {
+    serveLists();
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+    await user.click(await screen.findByRole('radio', { name: /Livreur/ }));
+
+    expect(screen.queryByRole('radio', { name: /^Global/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Choisir l’agence' })).toBeInTheDocument();
+    expect(screen.getByText('Un livreur est rattaché à une seule agence.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    expect(await screen.findByText('Choisir l’agence du livreur')).toBeInTheDocument();
+  });
+});
+
 describe('Décision n° 55 : 2FA choisie à la création, proposée selon la sensibilité des rôles', () => {
   it('pré-cochée avec un rôle sensible, décochée sans ; un choix explicite est gardé', async () => {
     serveLists();

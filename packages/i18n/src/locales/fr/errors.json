@@ -47,6 +47,7 @@
     "ROLE_AUDIENCE_MISMATCH": "Rôle prévu pour un autre type de compte",
     "UNKNOWN_FEATURE": "Fonction absente du catalogue des droits",
     "SCOPE_TYPE_NOT_SUPPORTED": "Type de périmètre pas encore disponible",
+    "DRIVER_SCOPE_SINGLE_BRANCH": "Un livreur est rattaché à une seule agence",
     "USER_IDENTIFIER_TAKEN": "E-mail ou téléphone déjà utilisé par un autre compte",
     "USER_IDENTIFIER_REQUIRED": "E-mail ou téléphone obligatoire"
   },

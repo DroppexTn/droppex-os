@@ -91,6 +91,9 @@ try {
       ? await prisma.branch.findMany({ where: { code: { in: values.branch } } })
       : [];
   if (scope === 'BRANCH' && branches.length !== values.branch!.length) fail('Agence inconnue');
+  // Décision n° 58 : un livreur est rattaché à une seule agence
+  if (role.audience === 'DRIVER' && (scope !== 'BRANCH' || branches.length !== 1))
+    fail('Livreur : --scope BRANCH avec une seule --branch');
 
   const user = await prisma.$transaction(async (tx) => {
     const created = await tx.user.create({

@@ -11,6 +11,7 @@ import {
   MANAGED_SCOPE_TYPES,
   type ManagedAudience,
   scopesWithin,
+  driverScopeValid,
   SUPER_ADMIN_ROLE,
 } from '../../domain/access-guards.js';
 import { mergePermissions, type UserScopeRow } from '../../domain/effective-rights.js';
@@ -105,8 +106,15 @@ export class AccessAdminSupport {
     return roles;
   }
 
-  /** Périmètres : types disponibles, agences actives, pas plus large que le sien (garde-fou 1). */
-  async scopesToGrant(actor: Principal, scopes: readonly ScopeInput[]): Promise<UserScopeRow[]> {
+  /**
+   * Périmètres : types disponibles, agences actives, pas plus large que le sien (garde-fou 1) ; une
+   * seule agence pour un livreur (décision n° 58).
+   */
+  async scopesToGrant(
+    actor: Principal,
+    audience: ManagedAudience,
+    scopes: readonly ScopeInput[],
+  ): Promise<UserScopeRow[]> {
     const rows: UserScopeRow[] = [];
     const seen = new Set<string>();
     for (const s of scopes) {
@@ -117,6 +125,7 @@ export class AccessAdminSupport {
       seen.add(key);
       rows.push({ scopeType: s.scopeType, scopeId: s.scopeId ?? null });
     }
+    if (audience === 'DRIVER' && !driverScopeValid(rows)) throw AccessErrors.driverSingleBranch();
     if (!scopesWithin(actor.scope, rows)) throw AccessErrors.beyondScope();
     const branchIds = rows.filter((r) => r.scopeType === 'BRANCH').map((r) => r.scopeId!);
     if (!(await this.geo.activeBranchesExist(branchIds))) throw AccessErrors.branchNotFound();

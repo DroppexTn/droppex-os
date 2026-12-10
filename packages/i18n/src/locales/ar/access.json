@@ -94,10 +94,13 @@
     "branchesCount_other": "{{count}} وكالات",
     "unknownBranch": "وكالة غير معروفة",
     "chooseBranches": "اختر الوكالات",
+    "chooseBranch": "اختر الوكالة",
     "searchBranch": "البحث عن وكالة",
     "noBranch": "لا توجد وكالة",
     "globalLocked": "مخصص للحسابات ذات النطاق الشامل",
     "branchRequired": "اختر وكالة واحدة على الأقل",
+    "driverRequired": "اختر وكالة الموزّع",
+    "driverHelp": "يُلحق الموزّع بوكالة واحدة فقط.",
     "modes": {
       "GLOBAL": {
         "label": "شامل",

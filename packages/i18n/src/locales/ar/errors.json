@@ -47,6 +47,7 @@
     "ROLE_AUDIENCE_MISMATCH": "دور مخصّص لنوع آخر من الحسابات",
     "UNKNOWN_FEATURE": "وظيفة غير موجودة في قائمة الصلاحيات",
     "SCOPE_TYPE_NOT_SUPPORTED": "نوع النطاق غير متاح بعد",
+    "DRIVER_SCOPE_SINGLE_BRANCH": "يُلحق الموزّع بوكالة واحدة فقط",
     "USER_IDENTIFIER_TAKEN": "البريد الإلكتروني أو الهاتف مستخدم في حساب آخر",
     "USER_IDENTIFIER_REQUIRED": "البريد الإلكتروني أو الهاتف إلزامي"
   },

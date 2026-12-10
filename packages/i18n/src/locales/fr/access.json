@@ -94,10 +94,13 @@
     "branchesCount_other": "{{count}} agences",
     "unknownBranch": "Agence inconnue",
     "chooseBranches": "Choisir les agences",
+    "chooseBranch": "Choisir l’agence",
     "searchBranch": "Rechercher une agence",
     "noBranch": "Aucune agence",
     "globalLocked": "Réservé aux comptes à périmètre global",
     "branchRequired": "Choisir au moins une agence",
+    "driverRequired": "Choisir l’agence du livreur",
+    "driverHelp": "Un livreur est rattaché à une seule agence.",
     "modes": {
       "GLOBAL": {
         "label": "Global",

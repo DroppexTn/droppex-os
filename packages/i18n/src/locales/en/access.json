@@ -94,10 +94,13 @@
     "branchesCount_other": "{{count}} branches",
     "unknownBranch": "Unknown branch",
     "chooseBranches": "Choose branches",
+    "chooseBranch": "Choose the branch",
     "searchBranch": "Search a branch",
     "noBranch": "No branch",
     "globalLocked": "Only for accounts with a global scope",
     "branchRequired": "Choose at least one branch",
+    "driverRequired": "Choose the driver’s branch",
+    "driverHelp": "A driver belongs to exactly one branch.",
     "modes": {
       "GLOBAL": {
         "label": "Global",

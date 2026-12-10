@@ -47,6 +47,7 @@
     "ROLE_AUDIENCE_MISMATCH": "Role intended for another type of account",
     "UNKNOWN_FEATURE": "Function not in the permissions catalogue",
     "SCOPE_TYPE_NOT_SUPPORTED": "Scope type not available yet",
+    "DRIVER_SCOPE_SINGLE_BRANCH": "A driver belongs to exactly one branch",
     "USER_IDENTIFIER_TAKEN": "E-mail or phone already used by another account",
     "USER_IDENTIFIER_REQUIRED": "E-mail or phone required"
   },
