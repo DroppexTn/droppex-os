@@ -95,7 +95,7 @@ model Locality {
   @@schema("geo")
 }
 
-/// Hub et agences (DAT §7). code : nom complet en MAJUSCULES et tiret bas (SIDI_BOUZID, décision n° 44)
+/// Hub et agences (DAT §7). code : nom complet en MAJUSCULES et tiret bas (BOUZID, décision n° 44)
 model Branch {
   id          String       @id @default(uuid(7)) @db.Uuid
   code        String       @unique

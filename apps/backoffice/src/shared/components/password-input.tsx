@@ -56,6 +56,7 @@ export function PasswordInput({
               type="button"
               variant="ghost"
               size="icon-sm"
+              className="relative max-md:after:absolute max-md:after:-inset-1.5"
               aria-label={t('ui:password.generate')}
               title={t('ui:password.generate')}
               disabled={props.disabled}
@@ -68,6 +69,7 @@ export function PasswordInput({
             type="button"
             variant="ghost"
             size="icon-sm"
+            className="relative max-md:after:absolute max-md:after:-inset-1.5"
             aria-label={visible ? t('ui:password.hide') : t('ui:password.show')}
             aria-pressed={visible}
             onClick={() => setVisible((v) => !v)}

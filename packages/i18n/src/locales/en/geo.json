@@ -99,7 +99,7 @@
       "description": "Name, type, address and coordinates."
     },
     "form": {
-      "codeHelp": "Full name in capitals, e.g. SIDI_BOUZID",
+      "codeHelp": "Full name in capitals, e.g. BOUZID",
       "codeFixed": "The code cannot be changed."
     },
     "empty": {

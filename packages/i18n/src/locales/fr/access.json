@@ -130,8 +130,6 @@
       "scopeKind": "Périmètre"
     },
     "sensitive": "Sensible",
-    "holdersLink_one": "Voir le compte titulaire du rôle {{name}}",
-    "holdersLink_other": "Voir les {{count}} comptes titulaires du rôle {{name}}",
     "summary_one": "Droits accordés : {{rights}} · {{count}} titulaire",
     "summary_other": "Droits accordés : {{rights}} · {{count}} titulaires",
     "empty": {

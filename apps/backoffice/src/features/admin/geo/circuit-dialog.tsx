@@ -300,7 +300,7 @@ function CircuitForm({
                   key={day}
                   value={String(day)}
                   aria-label={weekdayName(day, i18n.language, 'long')}
-                  className="min-w-12 rounded-lg capitalize"
+                  className="h-11 min-w-12 rounded-lg capitalize md:h-9"
                 >
                   {weekdayName(day, i18n.language, 'short')}
                 </ToggleGroupItem>

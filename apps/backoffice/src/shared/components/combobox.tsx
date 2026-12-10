@@ -115,7 +115,7 @@ export function Combobox({
             role="combobox"
             aria-expanded={open}
             disabled={props.disabled}
-            className="flex-1 justify-between font-normal aria-invalid:border-destructive"
+            className="min-w-0 flex-1 justify-between font-normal aria-invalid:border-destructive"
             {...props.control}
           >
             <span className={cn('truncate', !selected && 'text-muted-foreground')}>
@@ -142,6 +142,7 @@ export function Combobox({
           type="button"
           variant="ghost"
           size="icon"
+          className="max-md:size-11"
           aria-label={t('ui:actions.clear')}
           onClick={() => onChange(null)}
         >

@@ -38,12 +38,12 @@ describe('décision n° 40 : les 8 agences Droppex', () => {
     await seedReference(api.prisma);
     const branches = await api.prisma.branch.findMany({ orderBy: { code: 'asc' } });
     expect(branches.map((b) => b.code)).toEqual([
+      'BOUZID',
       'GAFSA',
       'JENDOUBA',
       'MEDENINE',
       'NABEUL',
       'SFAX',
-      'SIDI_BOUZID',
       'SOUSSE',
       'TUNIS',
     ]);
@@ -55,7 +55,7 @@ describe('décision n° 40 : les 8 agences Droppex', () => {
     expect(await branchOf('KAIROUAN')).toEqual(['SOUSSE']); // Kairouan
     expect(await branchOf('BIZERTE')).toEqual(['TUNIS']); // Bizerte
     expect(await branchOf('GABES')).toEqual(['MEDENINE']); // Gabès
-    expect(await branchOf('KASSERINE')).toEqual(['SIDI_BOUZID']); // Kasserine
+    expect(await branchOf('KASSERINE')).toEqual(['BOUZID']); // Kasserine
     expect(await branchOf('ARIANA')).toEqual(['TUNIS']); // Ariana
     expect(await branchOf('BEJA')).toEqual(['JENDOUBA']); // Béja
   });

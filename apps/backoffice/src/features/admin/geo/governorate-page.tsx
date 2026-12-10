@@ -123,12 +123,11 @@ function Zones({ code, name, insCode }: { code: string; name: string; insCode: s
             <span className="text-muted-foreground">{t('zones.noBranch')}</span>
           ),
       },
-      { id: 'circuit', header: t('zones.columns.circuit'), cell: circuitCell, hideBelow: 'lg' },
+      { id: 'circuit', header: t('zones.columns.circuit'), cell: circuitCell },
       {
         id: 'delay',
         header: t('zones.columns.delay'),
         cell: (zone) => <DeliveryDelayText delivery={zone.delivery} />,
-        hideBelow: 'md',
       },
       {
         id: 'center',
@@ -210,8 +209,8 @@ function Zones({ code, name, insCode }: { code: string; name: string; insCode: s
           <div
             id={`zone-${zone.id}`}
             className={cn(
-              'space-y-2 rounded-2xl border bg-card p-4',
-              zone.id === highlighted && 'border-primary',
+              'space-y-2 rounded-2xl border bg-card p-4 shadow-xs',
+              zone.id === highlighted && 'border-primary bg-brand-50 dark:bg-brand-500/10',
             )}
           >
             <div className="flex items-start justify-between gap-2">
@@ -220,6 +219,7 @@ function Zones({ code, name, insCode }: { code: string; name: string; insCode: s
                 <Button
                   variant="outline"
                   size="sm"
+                  className="max-md:h-11"
                   aria-label={t('zones.edit.action', { name: zone.name })}
                   onClick={() => setEditing(zone)}
                 >

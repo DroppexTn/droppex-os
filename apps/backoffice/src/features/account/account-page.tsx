@@ -3,14 +3,6 @@ import { AuthPasswordBody } from '@droppex/api-client/zod';
 import { APP_LANGUAGES, type Language } from '@droppex/i18n';
 import { Badge } from '@droppex/ui/components/badge';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@droppex/ui/components/card';
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -27,6 +19,7 @@ import { z } from 'zod';
 import { endSession } from '@/shared/auth/session';
 import { useMe } from '@/shared/auth/use-me';
 import { Field } from '@/shared/components/field';
+import { FormSection } from '@/shared/components/form-section';
 import { PageHeader } from '@/shared/components/page-header';
 import { PasswordInput } from '@/shared/components/password-input';
 import { ScopeSummary } from '@/shared/components/scope-summary';
@@ -73,36 +66,30 @@ function IdentityCard() {
   const { t } = useTranslation('account');
   const me = useMe();
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t('identity.title')}</CardTitle>
-        <CardDescription>{t('identity.description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <dl className="divide-y">
-          <Row label={t('identity.name')}>{me.displayName}</Row>
-          <Row label={t('identity.email')}>{me.email ?? <Empty />}</Row>
-          <Row label={t('identity.phone')}>
-            {me.phone ? <bdi dir="ltr">{formatPhone(me.phone)}</bdi> : <Empty />}
-          </Row>
-          <Row label={t('identity.roles')}>
-            <span className="flex flex-wrap gap-1.5">
-              {me.roles.map((role) => (
-                <Badge key={role.name} variant="secondary">
-                  {role.name}
-                </Badge>
-              ))}
-            </span>
-          </Row>
-          <Row label={t('identity.scope')}>
-            <ScopeSummary scope={me.scope} />
-          </Row>
-          <Row label={t('identity.mfa')}>
-            <MfaStatus enabled={me.mfaRequired} />
-          </Row>
-        </dl>
-      </CardContent>
-    </Card>
+    <FormSection title={t('identity.title')} description={t('identity.description')}>
+      <dl className="-my-3 divide-y">
+        <Row label={t('identity.name')}>{me.displayName}</Row>
+        <Row label={t('identity.email')}>{me.email ?? <Empty />}</Row>
+        <Row label={t('identity.phone')}>
+          {me.phone ? <bdi dir="ltr">{formatPhone(me.phone)}</bdi> : <Empty />}
+        </Row>
+        <Row label={t('identity.roles')}>
+          <span className="flex flex-wrap gap-1.5">
+            {me.roles.map((role) => (
+              <Badge key={role.name} variant="secondary">
+                {role.name}
+              </Badge>
+            ))}
+          </span>
+        </Row>
+        <Row label={t('identity.scope')}>
+          <ScopeSummary scope={me.scope} />
+        </Row>
+        <Row label={t('identity.mfa')}>
+          <MfaStatus enabled={me.mfaRequired} />
+        </Row>
+      </dl>
+    </FormSection>
   );
 }
 
@@ -115,29 +102,23 @@ function LanguageCard() {
   const { t, i18n } = useTranslation('account');
   const changeLanguage = useLanguageChange();
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t('language.title')}</CardTitle>
-        <CardDescription>{t('language.description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Select
-          value={i18n.language}
-          onValueChange={(value) => void changeLanguage(value as Language)}
-        >
-          <SelectTrigger className="w-full sm:w-64" aria-label={t('common:language')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {APP_LANGUAGES[APP_NAME].map((language) => (
-              <SelectItem key={language} value={language} lang={language}>
-                {t(`common:languages.${language}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </CardContent>
-    </Card>
+    <FormSection title={t('language.title')} description={t('language.description')}>
+      <Select
+        value={i18n.language}
+        onValueChange={(value) => void changeLanguage(value as Language)}
+      >
+        <SelectTrigger className="w-full sm:w-64" aria-label={t('common:language')}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {APP_LANGUAGES[APP_NAME].map((language) => (
+            <SelectItem key={language} value={language} lang={language}>
+              {t(`common:languages.${language}`)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FormSection>
   );
 }
 
@@ -197,69 +178,64 @@ function PasswordCard() {
     : undefined;
 
   return (
-    <Card>
-      <form onSubmit={(event) => void submit(event)} noValidate>
-        <CardHeader>
-          <CardTitle className="text-base">{t('password.title')}</CardTitle>
-          <CardDescription>{t('password.description')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 pt-4 pb-6">
-          {error !== null && <ProblemAlert error={error} />}
-          {/* Même grille pour les trois champs : largeurs et boutons alignés */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field label={t('password.current')} required error={errors.currentPassword?.message}>
+    <form onSubmit={(event) => void submit(event)} noValidate>
+      <FormSection title={t('password.title')} description={t('password.description')}>
+        {error !== null && <ProblemAlert error={error} />}
+        {/* Même grille pour les trois champs : largeurs et boutons alignés */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field label={t('password.current')} required error={errors.currentPassword?.message}>
+            {(control) => (
+              <PasswordInput
+                {...control}
+                {...form.register('currentPassword')}
+                autoComplete="current-password"
+              />
+            )}
+          </Field>
+        </div>
+        <div className="grid grid-cols-1 items-start gap-4 border-t pt-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Field
+              label={t('password.new')}
+              required
+              error={errors.newPassword?.message}
+              help={
+                policy.weakAllowed
+                  ? t('password.weakAllowed', { min: policy.minLength })
+                  : `${t('password.help')} ${t('password.min', { min: policy.minLength })}`
+              }
+            >
               {(control) => (
                 <PasswordInput
                   {...control}
-                  {...form.register('currentPassword')}
-                  autoComplete="current-password"
-                />
-              )}
-            </Field>
-          </div>
-          <div className="grid grid-cols-1 items-start gap-4 border-t pt-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Field
-                label={t('password.new')}
-                required
-                error={errors.newPassword?.message}
-                help={
-                  policy.weakAllowed
-                    ? t('password.weakAllowed', { min: policy.minLength })
-                    : `${t('password.help')} ${t('password.min', { min: policy.minLength })}`
-                }
-              >
-                {(control) => (
-                  <PasswordInput
-                    {...control}
-                    {...form.register('newPassword')}
-                    autoComplete="new-password"
-                  />
-                )}
-              </Field>
-              <WeakPasswordWarning hints={hints} recommendedLength={policy.recommendedLength} />
-            </div>
-            <Field label={t('password.confirm')} required error={confirmError}>
-              {(control) => (
-                <PasswordInput
-                  {...control}
-                  {...form.register('confirmPassword')}
+                  {...form.register('newPassword')}
                   autoComplete="new-password"
                 />
               )}
             </Field>
+            <WeakPasswordWarning hints={hints} recommendedLength={policy.recommendedLength} />
           </div>
-        </CardContent>
-        <CardFooter className="justify-end border-t pt-4">
+          <Field label={t('password.confirm')} required error={confirmError}>
+            {(control) => (
+              <PasswordInput
+                {...control}
+                {...form.register('confirmPassword')}
+                autoComplete="new-password"
+              />
+            )}
+          </Field>
+        </div>
+        <div className="flex justify-end border-t pt-4">
           <SubmitButton
+            className="w-full sm:w-auto"
             pending={isSubmitting}
             pendingLabel={t('password.submitting')}
             icon={<KeyRoundIcon aria-hidden />}
           >
             {t('password.submit')}
           </SubmitButton>
-        </CardFooter>
-      </form>
-    </Card>
+        </div>
+      </FormSection>
+    </form>
   );
 }

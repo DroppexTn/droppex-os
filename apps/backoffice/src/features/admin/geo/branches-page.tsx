@@ -106,7 +106,7 @@ export function BranchesPage() {
         mobileCard={(branch) => (
           <Link
             to={`/geo/branches/${branch.id}`}
-            className="block space-y-2 rounded-2xl border bg-card p-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="block space-y-2 rounded-2xl border bg-card p-4 shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <span className="flex items-start justify-between gap-2">
               <span className="min-w-0">

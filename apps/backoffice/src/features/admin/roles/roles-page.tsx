@@ -40,7 +40,6 @@ export function RolesPage() {
         id: 'kind',
         header: t('roles.columns.kind'),
         cell: (role) => <RoleKindPill system={role.isSystem} />,
-        hideBelow: 'md',
       },
       {
         id: 'scopeKind',
@@ -70,7 +69,6 @@ export function RolesPage() {
         header: t('roles.columns.rights'),
         className: 'text-end tabular-nums',
         cell: (role) => grantedCount(role.permissions),
-        hideBelow: 'md',
       },
       {
         id: 'holders',
@@ -78,13 +76,7 @@ export function RolesPage() {
         className: 'text-end tabular-nums',
         cell: (role) =>
           role.holders > 0 ? (
-            <Link
-              to={`/admin/users?roleId=${role.id}`}
-              className="font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-brand-300"
-              aria-label={t('roles.holdersLink', { count: role.holders, name: role.name })}
-            >
-              {role.holders}
-            </Link>
+            <span className="font-medium">{role.holders}</span>
           ) : (
             <span className="text-muted-foreground">0</span>
           ),

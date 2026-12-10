@@ -64,9 +64,9 @@ function UserDetail({ user }: { user: AdminUser }) {
     <div className="space-y-6">
       <PageHeader
         title={
-          <span className="flex items-center gap-3">
+          <span className="flex min-w-0 items-center gap-3">
             <UserAvatar name={user.displayName} driver={user.audience === 'DRIVER'} size="md" />
-            <span className="relative">
+            <span className="relative min-w-0 break-words">
               {user.displayName}
               {/* Type montré par la pastille camion de l'avatar ; dit ici aux lecteurs d'écran */}
               <span className="sr-only"> ({t(`audience.${user.audience}`)})</span>
@@ -106,7 +106,7 @@ function UserDetail({ user }: { user: AdminUser }) {
         value={current}
         onValueChange={(value) => setUrl({ tab: value === 'profile' ? null : value })}
       >
-        <TabsList>
+        <TabsList className="max-md:h-12!">
           {TABS.map((value) => (
             <TabsTrigger key={value} value={value}>
               {t(`users.tabs.${value}`)}

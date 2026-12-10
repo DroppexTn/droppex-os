@@ -7,7 +7,6 @@ import {
   useAdminRolesList,
 } from '@droppex/api-client';
 import { formatDateTime, type Language } from '@droppex/i18n';
-import { Button } from '@droppex/ui/components/button';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AdminUsersResetPasswordBody } from '@droppex/api-client/zod';
 import { KeyRoundIcon, LogOutIcon, SaveIcon, TriangleAlertIcon } from 'lucide-react';
@@ -117,10 +116,17 @@ function MfaSection({ user, lockedReason }: { user: AdminUser; lockedReason: str
       />
       {!lockedReason && (
         <div className="flex justify-end border-t pt-4">
-          <Button onClick={() => void save()} disabled={value === user.mfaEnabled || pending}>
-            <SaveIcon aria-hidden />
-            {pending ? t('ui:actions.saving') : t('ui:actions.save')}
-          </Button>
+          <SubmitButton
+            type="button"
+            className="w-full sm:w-auto"
+            onClick={() => void save()}
+            disabled={value === user.mfaEnabled}
+            pending={pending}
+            pendingLabel={t('ui:actions.saving')}
+            icon={<SaveIcon aria-hidden />}
+          >
+            {t('ui:actions.save')}
+          </SubmitButton>
         </div>
       )}
     </FormSection>
@@ -193,13 +199,17 @@ function WeakPasswordSection({
       />
       {!locked && (
         <div className="flex justify-end border-t pt-4">
-          <Button
+          <SubmitButton
+            type="button"
+            className="w-full sm:w-auto"
             onClick={() => void save()}
-            disabled={value === user.weakPasswordAllowed || pending}
+            disabled={value === user.weakPasswordAllowed}
+            pending={pending}
+            pendingLabel={t('ui:actions.saving')}
+            icon={<SaveIcon aria-hidden />}
           >
-            <SaveIcon aria-hidden />
-            {pending ? t('ui:actions.saving') : t('ui:actions.save')}
-          </Button>
+            {t('ui:actions.save')}
+          </SubmitButton>
         </div>
       )}
     </FormSection>
@@ -255,12 +265,8 @@ function PasswordSection({ user, lockedReason }: { user: AdminUser; lockedReason
       description={t('users.security.passwordHelp')}
     >
       {error !== null && <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />}
-      <form
-        onSubmit={(event) => void submit(event)}
-        noValidate
-        className="flex flex-col gap-3 sm:flex-row sm:items-start"
-      >
-        <div className="min-w-0 flex-1 space-y-2">
+      <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+        <div className="space-y-2">
           <Field
             label={t('users.form.newPassword')}
             required
@@ -286,21 +292,27 @@ function PasswordSection({ user, lockedReason }: { user: AdminUser; lockedReason
           </Field>
           {policy && <WeakPasswordWarning hints={hints} recommendedLength={policy.minLength} />}
         </div>
-        {lockedReason ? (
-          <LockableButton lockedReason={lockedReason} variant="outline" className="sm:mt-6">
-            {t('users.security.resetPassword')}
-          </LockableButton>
-        ) : (
-          <SubmitButton
-            variant="outline"
-            className="sm:mt-6"
-            pending={form.formState.isSubmitting}
-            pendingLabel={t('users.security.resetting')}
-            icon={<KeyRoundIcon aria-hidden />}
-          >
-            {t('users.security.resetPassword')}
-          </SubmitButton>
-        )}
+        <div className="flex justify-end border-t pt-4">
+          {lockedReason ? (
+            <LockableButton
+              lockedReason={lockedReason}
+              variant="outline"
+              className="w-full sm:w-auto"
+            >
+              {t('users.security.resetPassword')}
+            </LockableButton>
+          ) : (
+            <SubmitButton
+              variant="outline"
+              className="w-full sm:w-auto"
+              pending={form.formState.isSubmitting}
+              pendingLabel={t('users.security.resetting')}
+              icon={<KeyRoundIcon aria-hidden />}
+            >
+              {t('users.security.resetPassword')}
+            </SubmitButton>
+          )}
+        </div>
       </form>
     </FormSection>
   );

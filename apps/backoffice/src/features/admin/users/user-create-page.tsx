@@ -2,8 +2,6 @@ import { adminUsersCreate, useAdminRolesList, type Audience } from '@droppex/api
 import { AdminUsersCreateBody } from '@droppex/api-client/zod';
 import { Button } from '@droppex/ui/components/button';
 import { Input } from '@droppex/ui/components/input';
-import { RadioGroup, RadioGroupItem } from '@droppex/ui/components/radio-group';
-import { cn } from '@droppex/ui/lib/utils';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { TruckIcon, UserPlusIcon, UserRoundIcon } from 'lucide-react';
@@ -18,6 +16,7 @@ import { Field, FieldSet } from '@/shared/components/field';
 import { FormSection, FormSubsection } from '@/shared/components/form-section';
 import { PageHeader } from '@/shared/components/page-header';
 import { PasswordInput } from '@/shared/components/password-input';
+import { RadioCards } from '@/shared/components/radio-cards';
 import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes';
@@ -236,42 +235,22 @@ export function UserCreatePage() {
               control={form.control}
               name="audience"
               render={({ field }) => (
-                <RadioGroup
+                <RadioCards
+                  id={audienceId}
                   value={field.value}
-                  onValueChange={(value) => {
+                  onChange={(value) => {
                     field.onChange(value);
                     // Les rôles dépendent du type de compte (ROLE_AUDIENCE_MISMATCH), le périmètre des rôles
                     form.setValue('roleIds', []);
                     form.setValue('scope', { mode: 'BRANCH', branchIds: [] });
                   }}
-                  className="grid gap-2 sm:grid-cols-2"
-                >
-                  {AUDIENCES.map(({ value, icon: Icon }) => (
-                    <label
-                      key={value}
-                      htmlFor={`${audienceId}-${value}`}
-                      className={cn(
-                        'flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-3 transition-colors duration-150 hover:bg-muted/50',
-                        field.value === value && 'border-primary ring-2 ring-primary/20',
-                      )}
-                    >
-                      <RadioGroupItem
-                        id={`${audienceId}-${value}`}
-                        value={value}
-                        className="mt-0.5"
-                      />
-                      <span className="space-y-0.5">
-                        <span className="flex items-center gap-1.5 text-sm font-medium">
-                          <Icon className="size-4 text-muted-foreground" aria-hidden />
-                          {t(`audience.${value}`)}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {t(`users.form.audienceHelp.${value}`)}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
-                </RadioGroup>
+                  options={AUDIENCES.map(({ value, icon }) => ({
+                    value,
+                    icon,
+                    label: t(`audience.${value}`),
+                    help: t(`users.form.audienceHelp.${value}`),
+                  }))}
+                />
               )}
             />
           </FieldSet>

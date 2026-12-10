@@ -102,7 +102,7 @@ export function AppShell() {
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="size-11 md:hidden"
             aria-label={t('openMenu')}
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen(true)}

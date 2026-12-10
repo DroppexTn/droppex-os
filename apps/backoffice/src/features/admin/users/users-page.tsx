@@ -110,7 +110,7 @@ export function UsersPage() {
           ) : (
             <span className="text-muted-foreground">{t('users.neverLoggedIn')}</span>
           ),
-        hideBelow: 'md',
+        hideBelow: 'xl',
       },
     ],
     [t],

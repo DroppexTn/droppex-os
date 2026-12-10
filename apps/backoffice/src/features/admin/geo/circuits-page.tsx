@@ -64,14 +64,19 @@ export function CircuitsPage() {
       {
         id: 'code',
         header: t('circuits.columns.code'),
-        cell: (circuit) => <CodeText className="font-semibold">{circuit.code}</CodeText>,
+        cell: (circuit) => (
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <CodeText className="font-semibold">{circuit.code}</CodeText>
+            {circuit.archivedAt && <ArchivedPill />}
+          </span>
+        ),
       },
       { id: 'name', header: t('circuits.columns.name'), cell: (circuit) => circuit.name },
       {
         id: 'branch',
         header: t('circuits.columns.branch'),
         cell: (circuit) => branchOf(circuit.branchId)?.name ?? '—',
-        hideBelow: 'lg',
+        hideBelow: 'xl',
       },
       {
         id: 'zone',
@@ -82,16 +87,13 @@ export function CircuitsPage() {
         id: 'days',
         header: t('circuits.columns.openDays'),
         cell: (circuit) => <OpenDays days={circuit.openDays} />,
-        hideBelow: 'md',
       },
       {
         id: 'actions',
         header: <span className="sr-only">{t('ui:actions.actions')}</span>,
         className: 'w-24 text-end',
         cell: (circuit) =>
-          circuit.archivedAt ? (
-            <ArchivedPill />
-          ) : (
+          circuit.archivedAt ? null : (
             <span className="inline-flex gap-1">
               {canWrite && (
                 <IconAction
@@ -133,10 +135,10 @@ export function CircuitsPage() {
         breadcrumbs={[{ label: t('nav:groups.referential') }, { label: t('circuits.title') }]}
         actions={createButton}
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {branchOptions.length > 1 && (
           <Select value={branchId} onValueChange={(value) => setFilters({ branchId: value })}>
-            <SelectTrigger className="sm:w-64" aria-label={t('circuits.filters.branch')}>
+            <SelectTrigger className="w-full sm:w-64" aria-label={t('circuits.filters.branch')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -174,7 +176,7 @@ export function CircuitsPage() {
         onRetry={() => void circuits.refetch()}
         muted={(circuit) => circuit.archivedAt !== null}
         mobileCard={(circuit) => (
-          <div className="space-y-2 rounded-2xl border bg-card p-4">
+          <div className="space-y-2 rounded-2xl border bg-card p-4 shadow-xs">
             <div className="flex items-start justify-between gap-2">
               <span className="min-w-0">
                 <CodeText className="font-semibold">{circuit.code}</CodeText>
@@ -184,11 +186,12 @@ export function CircuitsPage() {
             </div>
             <OpenDays days={circuit.openDays} />
             {!circuit.archivedAt && (canWrite || canArchive) && (
-              <div className="flex gap-2 pt-1">
+              <div className="flex flex-wrap gap-2 pt-1">
                 {canWrite && (
                   <Button
                     variant="outline"
                     size="sm"
+                    className="max-md:h-11"
                     aria-label={t('circuits.edit.action', { code: circuit.code })}
                     onClick={() => setDialog({ circuit })}
                   >
@@ -200,6 +203,7 @@ export function CircuitsPage() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="max-md:h-11"
                     aria-label={t('circuits.archive.action', { code: circuit.code })}
                     onClick={() => setArchiving(circuit)}
                   >

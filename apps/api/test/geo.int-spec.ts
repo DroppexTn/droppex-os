@@ -56,7 +56,7 @@ describe('référentiel (lecture : connecté, DAT §8)', () => {
     expect(result.body[0]?.name).toBe('Hammam Sousse');
   });
 
-  it('décision n° 44 filtre la recherche par un code de gouvernorat long (SIDI_BOUZID)', async () => {
+  it('décision n° 44 filtre la recherche par un code de gouvernorat lisible (BOUZID)', async () => {
     const token = await userToken(['MARCHAND_LITE'], []);
     const governorates = await call<{ id: string; code: string }[]>(
       api,
@@ -64,17 +64,17 @@ describe('référentiel (lecture : connecté, DAT §8)', () => {
       '/geo/governorates',
       { token },
     );
-    const sidiBouzid = governorates.body.find((g) => g.code === 'SIDI_BOUZID');
-    expect(sidiBouzid).toBeDefined();
+    const bouzid = governorates.body.find((g) => g.code === 'BOUZID');
+    expect(bouzid).toBeDefined();
     const result = await call<{ governorateId: string }[]>(
       api,
       'GET',
-      '/geo/delegations?q=Regueb&governorateCode=SIDI_BOUZID',
+      '/geo/delegations?q=Regueb&governorateCode=BOUZID',
       { token },
     );
     expect(result.status).toBe(200);
     expect(result.body.length).toBeGreaterThan(0);
-    expect(result.body.every((d) => d.governorateId === sidiBouzid!.id)).toBe(true);
+    expect(result.body.every((d) => d.governorateId === bouzid!.id)).toBe(true);
   });
 
   it('refuse la lecture sans connexion', async () => {

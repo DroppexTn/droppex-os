@@ -46,7 +46,7 @@ Les identifiants sont dans `infra/docker/.env` (local, ignoré par git). Ils son
 `pnpm db:seed` charge, **dans tous les environnements** (production comprise) :
 
 - les 24 gouvernorats et leurs **323 zones de livraison**, chacune avec son dépôt et son délai : la liste officielle Droppex, version corrigée (`docs/livraison-ste-corrige-format-original (1).xlsx`). Délais : heures (« 24h », « 24h/48h »), passages par semaine (« 2 fois/semaine », « 1 fois/2 semaines ») ou « Hors zone ». Une zone retirée de la liste est archivée ;
-- les 8 agences Droppex (codes en nom complet : `SOUSSE`, `SIDI_BOUZID`… ; gouvernorats aussi : `BEN_AROUS`, avec leur code INS à part), chaque zone étant rattachée à l'agence de son gouvernorat :
+- les 8 agences Droppex (codes en nom complet : `SOUSSE`, `BOUZID`… ; gouvernorats aussi : `BEN_AROUS`, avec leur code INS à part), chaque zone étant rattachée à l'agence de son gouvernorat :
 
   | Code | Agence | Gouvernorats |
   | --- | --- | --- |
@@ -55,7 +55,7 @@ Les identifiants sont dans `infra/docker/.env` (local, ignoré par git). Ils son
   | JENDOUBA | Agence Jendouba | Jendouba, Béja, Le Kef, Siliana |
   | GAFSA | Agence Gafsa | Gafsa, Tozeur, Kébili |
   | MEDENINE | Agence Médenine | Médenine, Tataouine, Gabès |
-  | SIDI_BOUZID | Agence Sidi Bouzid | Kasserine, Sidi Bouzid |
+  | BOUZID | Agence Bouzid | Kasserine, Bouzid |
   | NABEUL | Agence Nabeul | Nabeul |
   | SFAX | Agence Sfax | Sfax |
 

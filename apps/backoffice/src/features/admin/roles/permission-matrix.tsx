@@ -184,7 +184,7 @@ export function PermissionMatrix({
                             key={candidate}
                             value={candidate}
                             disabled={locked}
-                            className="flex-1 px-2.5 text-xs md:flex-none"
+                            className="h-11 flex-1 px-2.5 text-xs md:h-8 md:flex-none"
                           >
                             {t(`levels.${candidate}`)}
                           </ToggleGroupItem>

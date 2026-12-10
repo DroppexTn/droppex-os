@@ -130,8 +130,6 @@
       "scopeKind": "Scope"
     },
     "sensitive": "Sensitive",
-    "holdersLink_one": "See the account holding role {{name}}",
-    "holdersLink_other": "See the {{count}} accounts holding role {{name}}",
     "summary_one": "Permissions granted: {{rights}} · {{count}} holder",
     "summary_other": "Permissions granted: {{rights}} · {{count}} holders",
     "empty": {

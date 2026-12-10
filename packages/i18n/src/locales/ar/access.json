@@ -130,8 +130,6 @@
       "scopeKind": "النطاق"
     },
     "sensitive": "حساس",
-    "holdersLink_one": "عرض الحساب الحامل للدور {{name}}",
-    "holdersLink_other": "عرض {{count}} حسابات حاملة للدور {{name}}",
     "summary_one": "الصلاحيات الممنوحة: {{rights}} · حامل واحد",
     "summary_other": "الصلاحيات الممنوحة: {{rights}} · {{count}} حاملين",
     "empty": {

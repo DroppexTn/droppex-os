@@ -66,7 +66,7 @@ type Pending = 'email' | 'copy' | 'status' | 'delete' | null;
 
 /** Même apparence que la cloche des notifications de l'en-tête (taille, cadre, couleurs) */
 const TRIGGER_CLASS =
-  "size-10 shrink-0 gap-2 rounded-xl border-slate-200 bg-card text-slate-600 max-sm:p-0! sm:w-auto shadow-none hover:bg-slate-50 hover:text-slate-900 sm:px-3 dark:border-border dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground [&_svg:not([class*='size-'])]:size-5";
+  "size-11 shrink-0 gap-2 rounded-xl border-border bg-card text-muted-foreground shadow-none hover:bg-muted hover:text-foreground max-sm:p-0! sm:h-10 sm:w-auto sm:px-3 [&_svg:not([class*='size-'])]:size-5";
 
 const CODE_LENGTH = 6;
 const DIGITS = '^\\d+$';
@@ -380,17 +380,17 @@ function CredentialsShareDialog({
           </p>
         </div>
         <DialogFooter className="gap-2 sm:justify-between">
-          <Button variant="ghost" className="h-11 sm:h-9" onClick={onClose}>
+          <Button variant="ghost" className="max-sm:h-11" onClick={onClose}>
             {t('users.actions.share.done')}
           </Button>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button asChild variant="outline" className="h-11 sm:h-9">
+            <Button asChild variant="outline" className="max-sm:h-11">
               <a href={whatsapp} target="_blank" rel="noopener noreferrer">
                 <MessageCircleIcon aria-hidden />
                 {t('users.actions.share.whatsapp')}
               </a>
             </Button>
-            <Button ref={copyRef} className="h-11 sm:h-9" onClick={() => void copy()}>
+            <Button ref={copyRef} className="max-sm:h-11" onClick={() => void copy()}>
               <CopyIcon aria-hidden />
               {t('users.actions.share.copy')}
             </Button>
@@ -495,7 +495,7 @@ function ActionsMenu({
                     <span
                       id={`${baseId}-${action.key}-hint`}
                       className={cn(
-                        'truncate text-xs',
+                        'text-xs',
                         action.destructive ? 'text-destructive/80' : 'text-muted-foreground',
                       )}
                     >

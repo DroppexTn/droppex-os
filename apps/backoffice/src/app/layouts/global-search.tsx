@@ -48,20 +48,20 @@ export function GlobalSearch() {
     <>
       <Button
         variant="outline"
-        className="group hidden h-10 w-full max-w-md flex-1 cursor-text justify-start gap-2.5 rounded-xl border-slate-200 bg-slate-50 ps-3 pe-2 font-normal text-slate-500 shadow-none transition-colors hover:border-slate-300 hover:bg-card hover:text-slate-600 md:inline-flex dark:border-border dark:bg-muted/40 dark:text-muted-foreground dark:hover:border-input dark:hover:bg-muted dark:hover:text-foreground"
+        className="group hidden h-10 w-full max-w-md flex-1 cursor-text justify-start gap-2.5 rounded-xl border-border bg-muted/40 ps-3 pe-2 font-normal text-muted-foreground shadow-none transition-colors hover:border-input hover:bg-card hover:text-foreground md:inline-flex dark:hover:bg-muted"
         aria-label={t('search.label')}
         aria-keyshortcuts={SHORTCUT.aria}
         onClick={() => setOpen(true)}
       >
         <SearchIcon
-          className="size-[18px] shrink-0 text-slate-400 transition-colors group-hover:text-slate-500 dark:text-muted-foreground"
+          className="size-[18px] shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
           strokeWidth={1.75}
           aria-hidden
         />
         <span className="truncate">{t('search.placeholder')}</span>
         <kbd
           aria-hidden
-          className="ms-auto hidden h-6 shrink-0 items-center rounded-md border border-slate-200 bg-card px-1.5 font-sans text-[11px] font-medium text-slate-500 lg:inline-flex dark:border-border dark:text-muted-foreground"
+          className="ms-auto hidden h-6 shrink-0 items-center rounded-md border border-border bg-card px-1.5 font-sans text-xs font-medium text-muted-foreground lg:inline-flex"
         >
           {SHORTCUT.label}
         </kbd>
@@ -69,7 +69,7 @@ export function GlobalSearch() {
       <Button
         variant="outline"
         size="icon"
-        className="size-10 rounded-xl border-slate-200 bg-card text-slate-600 shadow-none hover:bg-slate-50 hover:text-slate-900 md:hidden dark:border-border dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground [&_svg:not([class*='size-'])]:size-5"
+        className="size-11 rounded-xl border-border bg-card text-muted-foreground shadow-none hover:bg-muted hover:text-foreground md:hidden [&_svg:not([class*='size-'])]:size-5"
         aria-label={t('search.label')}
         aria-keyshortcuts={SHORTCUT.aria}
         onClick={() => setOpen(true)}

@@ -27,7 +27,7 @@ export function Notifications({ unread = 0 }: { unread?: number }) {
         <Button
           variant="outline"
           size="icon"
-          className="relative size-10 rounded-xl border-slate-200 bg-card text-slate-600 shadow-none hover:bg-slate-50 hover:text-slate-900 dark:border-border dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground [&_svg:not([class*='size-'])]:size-5"
+          className="relative size-11 rounded-xl border-border bg-card text-muted-foreground shadow-none hover:bg-muted hover:text-foreground md:size-10 [&_svg:not([class*='size-'])]:size-5"
           aria-label={label}
         >
           <BellIcon aria-hidden strokeWidth={1.75} />

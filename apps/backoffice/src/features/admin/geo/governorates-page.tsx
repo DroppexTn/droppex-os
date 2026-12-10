@@ -130,13 +130,11 @@ function ZoneSearch({ governorates }: { governorates: Governorate[] }) {
         header: t('zones.columns.branch'),
         cell: (zone) =>
           branchOf(zone.branchId)?.name ?? <span className="text-muted-foreground">—</span>,
-        hideBelow: 'md',
       },
       {
         id: 'delay',
         header: t('zones.columns.delay'),
         cell: (zone) => <DeliveryDelayText delivery={zone.delivery} />,
-        hideBelow: 'md',
       },
     ],
     [t, governorateById, branchOf],
@@ -174,7 +172,7 @@ function ZoneSearch({ governorates }: { governorates: Governorate[] }) {
           value={url.governorate || ANY}
           onValueChange={(value) => setUrl({ governorate: value === ANY ? null : value })}
         >
-          <SelectTrigger className="sm:w-56" aria-label={t('zones.filterGovernorate')}>
+          <SelectTrigger className="w-full sm:w-56" aria-label={t('zones.filterGovernorate')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -209,7 +207,7 @@ function ZoneSearch({ governorates }: { governorates: Governorate[] }) {
             return (
               <Link
                 to={governorate ? `/geo/governorates/${governorate.code}?zone=${zone.id}` : '#'}
-                className="block space-y-1 rounded-2xl border bg-card p-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="block space-y-1 rounded-2xl border bg-card p-4 shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <span className="block font-semibold">{zone.name}</span>
                 <span className="block text-sm text-muted-foreground">

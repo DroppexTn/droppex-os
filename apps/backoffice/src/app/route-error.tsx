@@ -30,7 +30,7 @@ export function RouteError() {
   return (
     <EmptyState
       icon={AlertTriangleIcon}
-      className="m-6"
+      className="mt-6"
       title={t('ui:crash.title')}
       description={t('ui:crash.description')}
       action={

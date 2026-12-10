@@ -18,13 +18,13 @@ const code = z
   .min(2)
   .max(20)
   .regex(/^[A-Z0-9-]+$/, 'majuscules, chiffres et tirets');
-/** Code de gouvernorat ou d'agence : nom complet en MAJUSCULES et tiret bas (SIDI_BOUZID, décision n° 44) */
+/** Code de gouvernorat ou d'agence : nom complet en MAJUSCULES et tiret bas (BOUZID, décision n° 44) */
 export const ReadableCodeSchema = z
   .string()
   .trim()
   .min(2)
   .max(40)
-  .regex(READABLE_CODE, 'nom complet en MAJUSCULES et tiret bas (ex. SIDI_BOUZID)');
+  .regex(READABLE_CODE, 'nom complet en MAJUSCULES et tiret bas (ex. BOUZID)');
 const name = z.string().trim().min(2).max(120);
 
 export const GovernorateSchema = z.object({

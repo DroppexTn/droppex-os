@@ -183,7 +183,7 @@ function VerifyForm({ challenge }: { challenge: MfaChallenge }) {
       </form>
 
       <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <Button asChild variant="ghost" size="sm">
+        <Button asChild variant="ghost" size="sm" className="max-md:h-11">
           <Link to={loginUrl} onClick={() => setChallenge(null)}>
             <ArrowLeftIcon className="rtl:rotate-180" aria-hidden />
             {t('verify.back')}
@@ -193,6 +193,7 @@ function VerifyForm({ challenge }: { challenge: MfaChallenge }) {
           type="button"
           variant="outline"
           size="sm"
+          className="max-md:h-11"
           onClick={() => void resend()}
           disabled={resending || resendSeconds > 0 || resendExhausted || expired}
         >

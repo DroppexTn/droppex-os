@@ -109,7 +109,7 @@ function SidebarLink({
         onNavigate?.();
       }}
       className={cn(
-        'flex h-10 items-center gap-3 rounded-xl text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
+        'flex h-11 items-center gap-3 rounded-xl text-sm font-medium whitespace-nowrap md:h-10 transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
         className,
         collapsed ? 'justify-center px-0' : 'px-3',
         isActive

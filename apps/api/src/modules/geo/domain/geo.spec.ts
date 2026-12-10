@@ -10,8 +10,8 @@ describe('décision n° 44 : codes en nom complet, MAJUSCULES et tiret bas', () 
     ['Médenine', 'MEDENINE'],
     ['Gabès', 'GABES'],
     ['Kébili', 'KEBILI'],
-    ['Sidi Bouzid', 'SIDI_BOUZID'],
-    ['  Sidi  Bouzid ', 'SIDI_BOUZID'],
+    ['Bouzid', 'BOUZID'],
+    ['  Ben  Arous ', 'BEN_AROUS'],
     ["M'saken - Centre", 'M_SAKEN_CENTRE'],
   ])('« %s » → %s', (name, code) => {
     expect(toCode(name)).toBe(code);

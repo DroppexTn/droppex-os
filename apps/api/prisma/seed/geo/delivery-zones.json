@@ -1124,7 +1124,7 @@
     {
       "insCode": "62",
       "name": "Kasserine",
-      "depot": "SIDI_BOUZID",
+      "depot": "BOUZID",
       "zones": [
         {
           "name": "Sbeitla",
@@ -1182,11 +1182,11 @@
     },
     {
       "insCode": "63",
-      "name": "Sidi Bouzid",
-      "depot": "SIDI_BOUZID",
+      "name": "Bouzid",
+      "depot": "BOUZID",
       "zones": [
         {
-          "name": "Sidi Bouzid Est",
+          "name": "Bouzid Est",
           "delay": "24h"
         },
         {
@@ -1206,7 +1206,7 @@
           "delay": "48h"
         },
         {
-          "name": "Sidi Bouzid Ouest",
+          "name": "Bouzid Ouest",
           "delay": "24h"
         },
         {

@@ -32,10 +32,10 @@
       "governorates": ["MEDENINE", "TATAOUINE", "GABES"]
     },
     {
-      "code": "SIDI_BOUZID",
-      "name": "Agence Sidi Bouzid",
+      "code": "BOUZID",
+      "name": "Agence Bouzid",
       "kind": "AGENCY",
-      "governorates": ["KASSERINE", "SIDI_BOUZID"]
+      "governorates": ["KASSERINE", "BOUZID"]
     },
     {
       "code": "NABEUL",

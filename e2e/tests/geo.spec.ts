@@ -21,7 +21,7 @@ test('gouvernorats : recherche de zone puis zone mise en avant', async ({ page }
   await signIn(page, ACCOUNTS.admin);
   await navigate(page, 'Gouvernorats et zones');
   await expectScreen(page, 'Gouvernorats et zones');
-  await expect(page.getByRole('link', { name: /Sidi Bouzid/ }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Bouzid/ }).first()).toBeVisible();
 
   await page.getByRole('searchbox', { name: 'Rechercher une zone de livraison' }).fill('Regueb');
   await expect(page).toHaveURL(/q=Regueb/);
@@ -30,8 +30,8 @@ test('gouvernorats : recherche de zone puis zone mise en avant', async ({ page }
   await capture(page, testInfo, '40-zones-recherche');
 
   await rowLink(page, 'Regueb').click();
-  await expectScreen(page, 'Sidi Bouzid');
-  await expect(page).toHaveURL(/\/geo\/governorates\/SIDI_BOUZID\?zone=/);
+  await expectScreen(page, 'Bouzid');
+  await expect(page).toHaveURL(/\/geo\/governorates\/BOUZID\?zone=/);
   await expectNoClippedTable(page);
   await capture(page, testInfo, '41-gouvernorat');
 });

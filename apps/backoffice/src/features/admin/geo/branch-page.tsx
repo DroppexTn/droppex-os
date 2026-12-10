@@ -121,7 +121,7 @@ function BranchCircuits({ branch }: { branch: Branch }) {
   const { t } = useTranslation('geo');
   const circuits = useCircuitsList({ branchId: branch.id }, { query: { staleTime: 60_000 } });
   const manage = (
-    <Button asChild variant="outline" size="sm">
+    <Button asChild variant="outline" size="sm" className="max-md:h-11">
       <Link to={`/circuits?branchId=${branch.id}`}>{t('branches.manageCircuits')}</Link>
     </Button>
   );
@@ -152,7 +152,7 @@ function BranchCircuits({ branch }: { branch: Branch }) {
                 <CodeText className="text-sm font-semibold">{circuit.code}</CodeText>
                 <span className="ms-2 text-sm text-muted-foreground">{circuit.name}</span>
               </span>
-              <span className="flex items-center gap-3">
+              <span className="flex flex-wrap items-center gap-3">
                 <CircuitZonePill zone={circuit.zone} />
                 <OpenDays days={circuit.openDays} />
               </span>

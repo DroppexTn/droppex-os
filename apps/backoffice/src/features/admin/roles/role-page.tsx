@@ -14,8 +14,6 @@ import { AdminRolesCreateBody } from '@droppex/api-client/zod';
 import { Alert, AlertDescription, AlertTitle } from '@droppex/ui/components/alert';
 import { Button } from '@droppex/ui/components/button';
 import { Input } from '@droppex/ui/components/input';
-import { RadioGroup, RadioGroupItem } from '@droppex/ui/components/radio-group';
-import { cn } from '@droppex/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   InfoIcon,
@@ -28,7 +26,7 @@ import {
   TruckIcon,
   UserRoundIcon,
 } from 'lucide-react';
-import { useEffect, useId, useState, type ComponentType } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -40,6 +38,7 @@ import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { Field } from '@/shared/components/field';
 import { FormSection } from '@/shared/components/form-section';
 import { PageHeader } from '@/shared/components/page-header';
+import { RadioCards } from '@/shared/components/radio-cards';
 import { DetailSkeleton, EmptyState, ErrorState, ProblemAlert } from '@/shared/components/states';
 import { StatusPill } from '@/shared/components/status-pill';
 import { SubmitButton } from '@/shared/components/submit-button';
@@ -70,59 +69,6 @@ const SENSITIVITIES = [
 ] as const;
 
 const NameSchema = AdminRolesCreateBody.shape.name;
-
-/** Choix exclusif présenté en cartes (type de comptes, sensibilité) */
-function RadioCards<T extends string>({
-  id,
-  value,
-  onChange,
-  options,
-  disabled,
-  className,
-}: {
-  id: string;
-  value: T;
-  onChange: (value: T) => void;
-  options: readonly {
-    value: T;
-    icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-    label: string;
-    help: string;
-  }[];
-  disabled?: boolean;
-  /** Colonnes de la grille (deux dès 640 px par défaut) */
-  className?: string;
-}) {
-  return (
-    <RadioGroup
-      value={value}
-      onValueChange={(next) => onChange(next as T)}
-      disabled={disabled}
-      className={cn('grid gap-2', className ?? 'sm:grid-cols-2')}
-    >
-      {options.map(({ value: option, icon: Icon, label, help }) => (
-        <label
-          key={option}
-          htmlFor={`${id}-${option}`}
-          className={cn(
-            'flex min-h-11 items-start gap-3 rounded-xl border bg-card p-3 transition-colors duration-150',
-            disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer hover:bg-muted/50',
-            value === option && 'border-primary ring-2 ring-primary/20',
-          )}
-        >
-          <RadioGroupItem id={`${id}-${option}`} value={option} className="mt-0.5" />
-          <span className="space-y-0.5">
-            <span className="flex items-center gap-1.5 text-sm font-medium">
-              <Icon className="size-4 text-muted-foreground" aria-hidden />
-              {label}
-            </span>
-            <span className="block text-xs text-muted-foreground">{help}</span>
-          </span>
-        </label>
-      ))}
-    </RadioGroup>
-  );
-}
 
 /** Nouveau rôle personnalisé (`POST /admin/roles`, niveau Validation). */
 export function RoleCreatePage() {
@@ -496,7 +442,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
         <div
           role="region"
           aria-label={t('roles.saveBar')}
-          className="sticky bottom-0 z-10 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:-mx-6 sm:px-6"
+          className="sticky bottom-0 z-10 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8"
         >
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
             <p className="text-sm text-muted-foreground sm:me-auto" aria-live="polite">

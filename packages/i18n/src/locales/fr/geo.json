@@ -99,7 +99,7 @@
       "description": "Nom, type, adresse et coordonnées."
     },
     "form": {
-      "codeHelp": "Nom complet en majuscules, ex. SIDI_BOUZID",
+      "codeHelp": "Nom complet en majuscules, ex. BOUZID",
       "codeFixed": "Le code ne se modifie pas."
     },
     "empty": {

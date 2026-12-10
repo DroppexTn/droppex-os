@@ -127,6 +127,7 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
         {!readOnly && (
           <div className="flex justify-end border-t pt-4">
             <SubmitButton
+              className="w-full sm:w-auto"
               pending={isSubmitting}
               pendingLabel={t('ui:actions.saving')}
               disabled={!isDirty}
