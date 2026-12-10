@@ -1,4 +1,5 @@
 // Administration des comptes (décision n° 50) à chaque taille d'écran.
+import type { Page, TestInfo } from '@playwright/test';
 import { ACCOUNTS, E2E_PASSWORD } from '../support/env.ts';
 import {
   capture,
@@ -11,6 +12,16 @@ import {
   expectToast,
   uniqueSuffix,
 } from '../support/fixtures.ts';
+
+/**
+ * Décision n° 61 : action du menu « Actions » de la fiche, menu déroulant à partir de 640 px,
+ * feuille en bas de l'écran sur téléphone.
+ */
+function actionItem(page: Page, testInfo: TestInfo, name: string | RegExp) {
+  return testInfo.project.name === 'mobile'
+    ? page.getByRole('dialog', { name: 'Actions' }).getByRole('button', { name })
+    : page.getByRole('menuitem', { name });
+}
 
 test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa sécurité', async ({
   page,
@@ -102,25 +113,25 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   const actions = page.getByRole('button', { name: `Actions sur le compte ${renamed}` });
   await actions.click();
   await capture(page, testInfo, '25a-compte-menu-actions');
-  await page.getByRole('menuitem', { name: 'Désactiver le compte' }).click();
+  await actionItem(page, testInfo, 'Désactiver le compte').click();
   const disable = page.getByRole('alertdialog');
   await expect(disable).toContainText('toutes ses sessions ouvertes seront fermées');
   await disable.getByRole('button', { name: 'Désactiver' }).click();
   await expectToast(page, 'Compte désactivé');
   await expect(page.getByText('Désactivé', { exact: true }).first()).toBeVisible();
   await actions.click();
-  await page.getByRole('menuitem', { name: 'Réactiver le compte' }).click();
+  await actionItem(page, testInfo, 'Réactiver le compte').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Réactiver' }).click();
   await expectToast(page, 'Compte réactivé');
 
   await actions.click();
-  await page.getByRole('menuitem', { name: /Envoyer les accès par e-mail/ }).click();
+  await actionItem(page, testInfo, /Envoyer les accès par e-mail/).click();
   await expect(page.getByRole('alertdialog')).toContainText(email);
   await page.getByRole('alertdialog').getByRole('button', { name: 'Envoyer les accès' }).click();
   await expectToast(page, `Accès envoyés à ${email}`);
 
   await actions.click();
-  await page.getByRole('menuitem', { name: /Copier les accès/ }).click();
+  await actionItem(page, testInfo, /Copier les accès/).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Générer les accès' }).click();
   const share = page.getByRole('dialog', { name: `Accès de ${renamed}` });
   await expect(share.getByRole('textbox', { name: 'Message à envoyer' })).toHaveValue(
@@ -144,7 +155,7 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await rowLink(page, renamed).click();
   await expectScreen(page, renamed);
   await actions.click();
-  await page.getByRole('menuitem', { name: 'Supprimer le compte' }).click();
+  await actionItem(page, testInfo, 'Supprimer le compte').click();
   const remove = page.getByRole('alertdialog', { name: 'Supprimer ce compte ?' });
   const confirmDelete = remove.getByRole('button', { name: 'Supprimer le compte' });
   await expect(confirmDelete).toBeDisabled();

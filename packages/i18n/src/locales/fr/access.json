@@ -395,7 +395,10 @@
         "confirm": "Supprimer le compte",
         "pending": "Suppression…",
         "deleted": "Compte {{name}} supprimé"
-      }
+      },
+      "disableHint": "Ferme toutes les sessions ouvertes",
+      "enableHint": "Le compte pourra de nouveau se connecter",
+      "deleteHint": "Définitif, confirmé par un code"
     }
   },
   "scopeKind": {

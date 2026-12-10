@@ -18,6 +18,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -25,6 +26,15 @@ import {
 } from '@droppex/ui/components/dropdown-menu';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@droppex/ui/components/input-otp';
 import { Label } from '@droppex/ui/components/label';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@droppex/ui/components/sheet';
+import { cn } from '@droppex/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CircleCheckIcon,
@@ -36,8 +46,9 @@ import {
   MessageCircleIcon,
   Trash2Icon,
   TriangleAlertIcon,
+  type LucideIcon,
 } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { type ComponentProps, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -45,6 +56,7 @@ import { API_PATHS } from '@/shared/api/invalidate';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { problemCode } from '@/shared/errors';
 import { formatPhone } from '@/shared/format';
+import { PHONE_QUERY, useMediaQuery } from '@/shared/hooks/use-media-query';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { LockableButton } from '@/shared/permissions/guards';
 import { useCan } from '@/shared/permissions/use-can';
@@ -84,7 +96,7 @@ export function UserActionsMenu({ user }: { user: AdminUser }) {
     return (
       <LockableButton
         variant="outline"
-        className="h-11 sm:h-9"
+        className="size-11 p-0 sm:h-9 sm:w-auto sm:px-3"
         lockedReason={t('ui:lock.requires', { level: t('levels.WRITE') })}
       >
         <EllipsisVerticalIcon aria-hidden />
@@ -101,56 +113,46 @@ export function UserActionsMenu({ user }: { user: AdminUser }) {
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            className="h-11 sm:h-9"
-            aria-label={t('users.actions.menuLabel', { name: user.displayName })}
-          >
-            <EllipsisVerticalIcon aria-hidden />
-            <span className="max-sm:sr-only">{t('users.actions.trigger')}</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72">
-          <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-            {t('users.actions.trigger')}
-          </DropdownMenuLabel>
-          <DropdownMenuItem
-            className="min-h-11 sm:min-h-9"
-            disabled={!user.email}
-            onSelect={() => setPending('email')}
-          >
-            <MailIcon aria-hidden />
-            <span className="flex flex-col">
-              <span>{t('users.actions.sendEmail')}</span>
-              {!user.email && (
-                <span className="text-xs text-muted-foreground">{t('users.actions.noEmail')}</span>
-              )}
-            </span>
-          </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11 sm:min-h-9" onSelect={() => setPending('copy')}>
-            <CopyIcon aria-hidden />
-            <span className="flex flex-col">
-              <span>{t('users.actions.copy')}</span>
-              <span className="text-xs text-muted-foreground">{t('users.actions.copyHint')}</span>
-            </span>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className="min-h-11 sm:min-h-9" onSelect={() => setPending('status')}>
-            {active ? <CircleSlashIcon aria-hidden /> : <CircleCheckIcon aria-hidden />}
-            {active ? t('users.actions.disable') : t('users.actions.enable')}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="min-h-11 sm:min-h-9"
-            variant="destructive"
-            onSelect={openDelete}
-          >
-            <Trash2Icon aria-hidden />
-            {t('users.actions.deleteItem')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionsMenu
+        label={t('users.actions.menuLabel', { name: user.displayName })}
+        name={user.displayName}
+        groups={[
+          [
+            {
+              key: 'email',
+              icon: MailIcon,
+              label: t('users.actions.sendEmail'),
+              hint: user.email ? user.email : t('users.actions.noEmail'),
+              disabled: !user.email,
+              onSelect: () => setPending('email'),
+            },
+            {
+              key: 'copy',
+              icon: CopyIcon,
+              label: t('users.actions.copy'),
+              hint: t('users.actions.copyHint'),
+              onSelect: () => setPending('copy'),
+            },
+          ],
+          [
+            {
+              key: 'status',
+              icon: active ? CircleSlashIcon : CircleCheckIcon,
+              label: active ? t('users.actions.disable') : t('users.actions.enable'),
+              hint: active ? t('users.actions.disableHint') : t('users.actions.enableHint'),
+              onSelect: () => setPending('status'),
+            },
+            {
+              key: 'delete',
+              icon: Trash2Icon,
+              label: t('users.actions.deleteItem'),
+              hint: t('users.actions.deleteHint'),
+              destructive: true,
+              onSelect: openDelete,
+            },
+          ],
+        ]}
+      />
 
       <ConfirmDialog
         open={pending === 'email'}
@@ -392,5 +394,163 @@ function CredentialsShareDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface MenuAction {
+  key: string;
+  icon: LucideIcon;
+  label: string;
+  hint: string;
+  disabled?: boolean;
+  destructive?: boolean;
+  onSelect: () => void;
+}
+
+function TriggerButton({ label, ...props }: ComponentProps<typeof Button> & { label: string }) {
+  const { t } = useTranslation('access');
+  return (
+    <Button
+      variant="outline"
+      className="size-11 shrink-0 p-0 sm:h-9 sm:w-auto sm:px-3"
+      aria-label={label}
+      {...props}
+    >
+      <EllipsisVerticalIcon aria-hidden />
+      <span className="max-sm:sr-only">{t('users.actions.trigger')}</span>
+    </Button>
+  );
+}
+
+/**
+ * Liste des actions : menu déroulant sur ordinateur et tablette, feuille en bas de l'écran sur
+ * téléphone (grandes cibles tactiles, chaque action expliquée, actions sensibles à part).
+ */
+function ActionsMenu({
+  label,
+  name,
+  groups,
+}: {
+  label: string;
+  name: string;
+  groups: MenuAction[][];
+}) {
+  const { t } = useTranslation('access');
+  const phone = useMediaQuery(PHONE_QUERY);
+  const baseId = useId();
+  const ids = (key: string) => ({
+    'aria-labelledby': `${baseId}-${key}-label`,
+    'aria-describedby': `${baseId}-${key}-hint`,
+  });
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  if (phone) {
+    return (
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <SheetTrigger asChild>
+          <TriggerButton label={label} />
+        </SheetTrigger>
+        <SheetContent
+          side="bottom"
+          closeLabel={t('common:close')}
+          className="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
+        >
+          <span
+            aria-hidden
+            className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-muted-foreground/30"
+          />
+          <SheetHeader className="pb-2 text-start">
+            <SheetTitle>{t('users.actions.trigger')}</SheetTitle>
+            <SheetDescription className="truncate">{name}</SheetDescription>
+          </SheetHeader>
+          {groups.map((group, index) => (
+            <div key={index} className={cn('px-2', index > 0 && 'mt-2 border-t pt-2')} role="group">
+              {group.map((action) => (
+                <button
+                  key={action.key}
+                  type="button"
+                  {...ids(action.key)}
+                  disabled={action.disabled}
+                  onClick={() => {
+                    setSheetOpen(false);
+                    action.onSelect();
+                  }}
+                  className={cn(
+                    'flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:bg-muted disabled:pointer-events-none disabled:opacity-50',
+                    action.destructive && 'text-destructive',
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                      action.destructive ? 'bg-destructive/10' : 'bg-muted',
+                    )}
+                  >
+                    <action.icon className="size-5" />
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span id={`${baseId}-${action.key}-label`} className="text-sm font-medium">
+                      {action.label}
+                    </span>
+                    <span
+                      id={`${baseId}-${action.key}-hint`}
+                      className={cn(
+                        'truncate text-xs',
+                        action.destructive ? 'text-destructive/80' : 'text-muted-foreground',
+                      )}
+                    >
+                      {action.hint}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <TriggerButton label={label} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80">
+        <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+          {t('users.actions.trigger')}
+        </DropdownMenuLabel>
+        {groups.map((group, index) => (
+          <DropdownMenuGroup key={index}>
+            {index > 0 && <DropdownMenuSeparator />}
+            {group.map((action) => (
+              <DropdownMenuItem
+                key={action.key}
+                {...ids(action.key)}
+                className="items-start py-2"
+                disabled={action.disabled}
+                variant={action.destructive ? 'destructive' : 'default'}
+                onSelect={action.onSelect}
+              >
+                <action.icon aria-hidden className="mt-0.5" />
+                <span className="flex min-w-0 flex-col">
+                  <span id={`${baseId}-${action.key}-label`}>{action.label}</span>
+                  <span
+                    id={`${baseId}-${action.key}-hint`}
+                    className={cn(
+                      'truncate text-xs',
+                      action.destructive ? 'text-destructive/80' : 'text-muted-foreground',
+                    )}
+                  >
+                    {action.hint}
+                  </span>
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

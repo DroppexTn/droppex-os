@@ -6,6 +6,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@droppex/ui/components/breadcrumb';
+import { cn } from '@droppex/ui/lib/utils';
 import { Fragment, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -25,6 +26,11 @@ interface PageHeaderProps {
   actions?: ReactNode;
   /** Pastilles d'état à côté du titre */
   badges?: ReactNode;
+  /**
+   * Actions gardées sur la ligne du titre même sur mobile (bouton icône d'un menu « Actions »),
+   * au lieu de passer dessous
+   */
+  inlineActions?: boolean;
 }
 
 /** Fil d'Ariane + titre H1 + actions, en tête de chaque page (guide UI/UX §5.1, §5.3). */
@@ -35,6 +41,7 @@ export function PageHeader({
   breadcrumbs = [],
   actions,
   badges,
+  inlineActions,
 }: PageHeaderProps) {
   const { t } = useTranslation();
   const app = t('common:appName.backoffice');
@@ -65,7 +72,14 @@ export function PageHeader({
           </BreadcrumbList>
         </Breadcrumb>
       )}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        className={cn(
+          'flex gap-4',
+          inlineActions
+            ? 'items-start justify-between gap-3 sm:items-center'
+            : 'flex-col sm:flex-row sm:items-center sm:justify-between',
+        )}
+      >
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
@@ -73,7 +87,11 @@ export function PageHeader({
           </div>
           {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {actions && (
+          <div className={cn('flex flex-wrap items-center gap-2', inlineActions && 'shrink-0')}>
+            {actions}
+          </div>
+        )}
       </div>
     </div>
   );

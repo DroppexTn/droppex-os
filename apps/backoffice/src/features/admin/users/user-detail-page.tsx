@@ -76,6 +76,7 @@ function UserDetail({ user }: { user: AdminUser }) {
         documentTitle={user.displayName}
         badges={<UserStatusPill status={user.status} />}
         actions={self ? undefined : <UserActionsMenu user={user} />}
+        inlineActions
         breadcrumbs={[
           { label: t('nav:groups.access') },
           { label: t('users.title'), to: '/admin/users' },

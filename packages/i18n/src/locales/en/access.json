@@ -395,7 +395,10 @@
         "confirm": "Delete account",
         "pending": "Deleting…",
         "deleted": "Account {{name}} deleted"
-      }
+      },
+      "disableHint": "Closes every open session",
+      "enableHint": "The account can sign in again",
+      "deleteHint": "Permanent, confirmed with a code"
     }
   },
   "scopeKind": {
