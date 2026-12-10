@@ -13,7 +13,7 @@ import { UserAvatar } from '@/shared/components/user-avatar';
 import { useUrlState } from '@/shared/hooks/use-url-state';
 import { isSelf } from './access-rules';
 import { UserAccessTab } from './user-access-tab';
-import { AudiencePill, UserStatusPill } from './user-pills';
+import { UserStatusPill } from './user-pills';
 import { UserProfileTab } from './user-profile-tab';
 import { UserSecurityTab } from './user-security-tab';
 
@@ -65,16 +65,15 @@ function UserDetail({ user }: { user: AdminUser }) {
         title={
           <span className="flex items-center gap-3">
             <UserAvatar name={user.displayName} driver={user.audience === 'DRIVER'} size="md" />
-            {user.displayName}
+            <span>
+              {user.displayName}
+              {/* Type montré par la pastille camion de l'avatar ; dit ici aux lecteurs d'écran */}
+              <span className="sr-only"> ({t(`audience.${user.audience}`)})</span>
+            </span>
           </span>
         }
         documentTitle={user.displayName}
-        badges={
-          <>
-            <UserStatusPill status={user.status} />
-            <AudiencePill audience={user.audience} />
-          </>
-        }
+        badges={<UserStatusPill status={user.status} />}
         breadcrumbs={[
           { label: t('nav:groups.access') },
           { label: t('users.title'), to: '/admin/users' },
