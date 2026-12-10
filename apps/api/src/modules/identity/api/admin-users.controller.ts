@@ -57,7 +57,9 @@ export class AdminUsersController {
 
   @Get()
   @Permission('access', 'READ')
-  @ApiOperation({ summary: 'Comptes du périmètre, pagination par curseur' })
+  @ApiOperation({
+    summary: 'Comptes du périmètre, les plus récents d’abord, pagination par curseur',
+  })
   @ApiOkResponse({ schema: zodToOpenApi(UserPageSchema) })
   list(@ZodQuery(UserListQuerySchema) query: UserListQuery, @CurrentUser() user: Principal) {
     return this.queries.listUsers(user, query);

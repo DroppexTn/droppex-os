@@ -33,7 +33,7 @@ Comptes **STAFF** et **DRIVER** et leurs rôles seulement (marchands et Offices 
 | --- | --- |
 | `GET /admin/permissions` (catalogue et niveaux), `GET /admin/password-policy` (longueurs minimales, décision n° 60), `GET /admin/roles`, `GET /admin/roles/{id}` | `access:READ` |
 | `POST /admin/roles`, `PATCH /admin/roles/{id}` (nom, droits partiels, `HIDDEN` retire ; `mfaRequired` refusé, décision n° 55), `DELETE /admin/roles/{id}?version=` | `access:APPROVE` |
-| `GET /admin/users` (filtres `q`, `status`, `audience`, `roleId`, `branchId` ; curseur `limit`, `cursor` → `nextCursor`), `GET /admin/users/{id}` | `access:READ` |
+| `GET /admin/users` (les plus récents d’abord ; filtres `q`, `status`, `audience`, `roleId`, `branchId` ; curseur `limit`, `cursor` → `nextCursor`), `GET /admin/users/{id}` | `access:READ` |
 | `POST /admin/users`, `PUT /admin/users/{id}/roles`, `PUT /admin/users/{id}/scopes`, `PUT /admin/users/{id}/weak-password` (décision n° 60) | `access:APPROVE` |
 | `PATCH /admin/users/{id}` (nom, e-mail, téléphone, langue), `PUT …/mfa`, `POST …/password`, `POST …/disable`, `POST …/enable`, `POST …/sessions/revoke` | `access:WRITE` (`mfaEnabled: false` : `APPROVE`) |
 

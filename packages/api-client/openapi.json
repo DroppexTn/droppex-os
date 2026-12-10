@@ -941,7 +941,7 @@
             "bearer": []
           }
         ],
-        "summary": "Comptes du périmètre, pagination par curseur",
+        "summary": "Comptes du périmètre, les plus récents d’abord, pagination par curseur",
         "tags": [
           "admin"
         ]

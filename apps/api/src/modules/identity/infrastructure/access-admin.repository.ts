@@ -80,7 +80,7 @@ export class AccessAdminRepository {
 
   // Comptes
 
-  /** Pagination par curseur sur l'id (UUID v7, classé dans le temps ; DAT §8). */
+  /** Pagination par curseur sur l'id (UUID v7, classé dans le temps ; DAT §8) : les plus récents d'abord. */
   listUsers(scope: ScopeContext, filter: UserListFilter): Promise<AdminUserRow[]> {
     const q = filter.q?.trim();
     return this.db.user.findMany({
@@ -93,7 +93,7 @@ export class AccessAdminRepository {
           filter.branchId
             ? { scopes: { some: { scopeType: 'BRANCH', scopeId: filter.branchId } } }
             : {},
-          filter.cursor ? { id: { gt: filter.cursor } } : {},
+          filter.cursor ? { id: { lt: filter.cursor } } : {},
           q
             ? {
                 OR: [
@@ -106,7 +106,7 @@ export class AccessAdminRepository {
         ],
       },
       include: withRights,
-      orderBy: { id: 'asc' },
+      orderBy: { id: 'desc' },
       take: filter.limit + 1,
     });
   }

@@ -350,9 +350,12 @@ describe('décision n° 50 : comptes', () => {
     expect(relogin.body).toMatchObject({ status: 'AUTHENTICATED' });
   });
 
-  it('pagination par curseur et recherche', async () => {
+  it('pagination par curseur, les plus récents d’abord', async () => {
+    const created: string[] = [];
     for (let i = 0; i < 3; i++)
-      await createUser(api, { roles: ['MAGASINIER'], scope: { branchIds: [branchA] } });
+      created.push(
+        (await createUser(api, { roles: ['MAGASINIER'], scope: { branchIds: [branchA] } })).id,
+      );
     const first = await call<{ items: AdminUser[]; nextCursor: string | null }>(
       api,
       'GET',
@@ -370,7 +373,8 @@ describe('décision n° 50 : comptes', () => {
     expect(second.body.items).toHaveLength(1);
     expect(second.body.nextCursor).toBeNull();
     const ids = [...first.body.items, ...second.body.items].map((u) => u.id);
-    expect(new Set(ids).size).toBe(3);
+    // Le dernier compte créé en tête, sans doublon d’une page à l’autre
+    expect(ids).toEqual([...created].reverse());
   });
 });
 
