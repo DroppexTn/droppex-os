@@ -23,7 +23,7 @@ import { SubmitButton } from '@/shared/components/submit-button';
 import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
 import { useMe } from '@/shared/auth/use-me';
-import { passwordHints, passwordReasons } from '@/shared/forms/password-hints';
+import { passwordHints } from '@/shared/forms/password-hints';
 import { fitScopeToKind, scopeMatchesKind } from '@/shared/scope-kind';
 import {
   canGrantGlobal,
