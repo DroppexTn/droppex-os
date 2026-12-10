@@ -203,19 +203,21 @@ function PasswordCard() {
           <CardTitle className="text-base">{t('password.title')}</CardTitle>
           <CardDescription>{t('password.description')}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 pt-4">
+        <CardContent className="space-y-4 pt-4 pb-6">
           {error !== null && <ProblemAlert error={error} />}
-          <Field label={t('password.current')} required error={errors.currentPassword?.message}>
-            {(control) => (
-              <PasswordInput
-                {...control}
-                {...form.register('currentPassword')}
-                autoComplete="current-password"
-                className="sm:max-w-sm"
-              />
-            )}
-          </Field>
+          {/* Même grille pour les trois champs : largeurs et boutons alignés */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Field label={t('password.current')} required error={errors.currentPassword?.message}>
+              {(control) => (
+                <PasswordInput
+                  {...control}
+                  {...form.register('currentPassword')}
+                  autoComplete="current-password"
+                />
+              )}
+            </Field>
+          </div>
+          <div className="grid grid-cols-1 items-start gap-4 border-t pt-4 md:grid-cols-2">
             <div className="space-y-2">
               <Field
                 label={t('password.new')}
