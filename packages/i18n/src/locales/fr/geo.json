@@ -101,8 +101,12 @@
       "code": "Code",
       "name": "Nom",
       "kind": "Type",
-      "address": "Adresse"
+      "address": "Adresse",
+      "circuits": "Circuits"
     },
+    "circuitCount_one": "{{count}} circuit",
+    "circuitCount_other": "{{count}} circuits",
+    "noCircuitsShort": "Aucun circuit",
     "kind": {
       "HUB": "Hub",
       "AGENCY": "Agence"

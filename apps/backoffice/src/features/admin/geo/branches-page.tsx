@@ -1,4 +1,4 @@
-import type { Branch } from '@droppex/api-client';
+import { useCircuitsList, type Branch } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
 import { Building2Icon, PlusIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -12,7 +12,18 @@ import { useBranches } from '@/shared/hooks/use-branches';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { BranchDialog } from './branch-dialog';
-import { BranchKindPill, Coordinates } from './geo-display';
+import { BranchKindPill } from './geo-display';
+
+/** « 3 circuits » ou « Aucun circuit » (circuits actifs) ; rien tant que la liste se charge */
+function CircuitCount({ count }: { count: number | undefined }) {
+  const { t } = useTranslation('geo');
+  if (count === undefined) return <span className="text-muted-foreground">—</span>;
+  return (
+    <span className={count === 0 ? 'block text-sm text-muted-foreground' : 'block text-sm'}>
+      {count === 0 ? t('branches.noCircuitsShort') : t('branches.circuitCount', { count })}
+    </span>
+  );
+}
 
 /**
  * Hub et agences (`GET /branches`, lisible par tout utilisateur connecté) : liste et création ;
@@ -24,6 +35,19 @@ export function BranchesPage() {
   const branches = useBranches();
   const canEdit = useCan(FEATURES.geoReferential, 'APPROVE');
   const [creating, setCreating] = useState(false);
+  // Nombre de circuits actifs par agence, compté sur la liste des circuits (lisible avec `ops.circuits`)
+  const canReadCircuits = useCan(FEATURES.circuits, 'READ');
+  const circuits = useCircuitsList(undefined, {
+    query: { enabled: canReadCircuits, staleTime: 60_000 },
+  });
+  const circuitCountOf = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const circuit of circuits.data ?? []) {
+      counts.set(circuit.branchId, (counts.get(circuit.branchId) ?? 0) + 1);
+    }
+    // `undefined` pendant le chargement : rien n'est affiché plutôt qu'un faux « Aucun circuit »
+    return (branchId: string) => (circuits.data ? (counts.get(branchId) ?? 0) : undefined);
+  }, [circuits.data]);
 
   const columns = useMemo<DataColumn<Branch>[]>(
     () => [
@@ -42,25 +66,17 @@ export function BranchesPage() {
         header: t('branches.columns.kind'),
         cell: (branch) => <BranchKindPill kind={branch.kind} />,
       },
-      {
-        id: 'address',
-        header: t('branches.columns.address'),
-        cell: (branch) =>
-          branch.address ? (
-            <span className="line-clamp-2 text-sm">{branch.address}</span>
-          ) : (
-            <span className="text-muted-foreground">—</span>
-          ),
-        hideBelow: 'xl',
-      },
-      {
-        id: 'gps',
-        header: t('coordinates.title'),
-        cell: (branch) => <Coordinates lat={branch.lat} lng={branch.lng} />,
-        hideBelow: 'xl',
-      },
+      ...(canReadCircuits
+        ? [
+            {
+              id: 'circuits',
+              header: t('branches.columns.circuits'),
+              cell: (branch: Branch) => <CircuitCount count={circuitCountOf(branch.id)} />,
+            },
+          ]
+        : []),
     ],
-    [t],
+    [t, canReadCircuits, circuitCountOf],
   );
 
   const createButton = canEdit && (
@@ -101,9 +117,7 @@ export function BranchesPage() {
               </span>
               <BranchKindPill kind={branch.kind} />
             </span>
-            {branch.address && (
-              <span className="block text-sm text-muted-foreground">{branch.address}</span>
-            )}
+            {canReadCircuits && <CircuitCount count={circuitCountOf(branch.id)} />}
           </Link>
         )}
         empty={

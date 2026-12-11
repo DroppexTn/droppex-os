@@ -101,8 +101,12 @@
       "code": "الرمز",
       "name": "الاسم",
       "kind": "النوع",
-      "address": "العنوان"
+      "address": "العنوان",
+      "circuits": "المسارات"
     },
+    "circuitCount_one": "مسار واحد",
+    "circuitCount_other": "{{count}} مسارات",
+    "noCircuitsShort": "لا يوجد مسار",
     "kind": {
       "HUB": "مركز",
       "AGENCY": "وكالة"
