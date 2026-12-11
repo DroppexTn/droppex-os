@@ -16,14 +16,14 @@
     "backToList": "Retour aux gouvernorats",
     "open": "Ouvrir le gouvernorat {{name}}",
     "rename": {
-      "action": "Renommer",
-      "actionFor": "Renommer le gouvernorat {{name}}",
-      "title": "Renommer le gouvernorat",
+      "action": "Modifier",
+      "actionFor": "Modifier le gouvernorat {{name}}",
+      "title": "Modifier le gouvernorat",
       "description": "Le nouveau nom s’affiche partout dans Droppex OS.",
       "name": "Nom du gouvernorat",
       "codeFixed": "Le code {{code}} ne change pas : les adresses des pages et le rattachement des agences restent les mêmes.",
       "saved": "Gouvernorat renommé en {{name}}",
-      "locked": "Renommer un gouvernorat demande le droit « Référentiel géographique » en validation."
+      "locked": "Modifier un gouvernorat demande le droit « Référentiel géographique » en validation."
     }
   },
   "delegations": {

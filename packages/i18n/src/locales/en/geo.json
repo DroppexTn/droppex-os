@@ -16,14 +16,14 @@
     "backToList": "Back to governorates",
     "open": "Open governorate {{name}}",
     "rename": {
-      "action": "Rename",
-      "actionFor": "Rename governorate {{name}}",
-      "title": "Rename governorate",
+      "action": "Edit",
+      "actionFor": "Edit governorate {{name}}",
+      "title": "Edit governorate",
       "description": "The new name is shown everywhere in Droppex OS.",
       "name": "Governorate name",
       "codeFixed": "Code {{code}} does not change: page addresses and branch assignments stay the same.",
       "saved": "Governorate renamed to {{name}}",
-      "locked": "Renaming a governorate requires the “Geographic referential” right at approve level."
+      "locked": "Editing a governorate requires the “Geographic referential” right at approve level."
     }
   },
   "delegations": {

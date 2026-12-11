@@ -103,8 +103,8 @@ test('gouvernorat : renommer sans changer son code (décision n° 64)', async ({
   await rowLink(page, governorate.name).click();
   await expectScreen(page, governorate.name);
 
-  await page.getByRole('button', { name: `Renommer le gouvernorat ${governorate.name}` }).click();
-  const dialog = page.getByRole('dialog', { name: 'Renommer le gouvernorat' });
+  await page.getByRole('button', { name: `Modifier le gouvernorat ${governorate.name}` }).click();
+  const dialog = page.getByRole('dialog', { name: 'Modifier le gouvernorat' });
   await expect(
     dialog.getByText(`Le code ${governorate.code} ne change pas`, { exact: false }),
   ).toBeVisible();
