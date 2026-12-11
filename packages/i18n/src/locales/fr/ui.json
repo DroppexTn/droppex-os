@@ -88,5 +88,11 @@
       "TOO_COMMON": "trop simple",
       "CONTAINS_IDENTIFIER": "contient l’identifiant"
     }
+  },
+  "deleteCode": {
+    "irreversible": "Cette action ne peut pas être annulée.",
+    "label": "Pour confirmer, recopiez ce code",
+    "input": "Code de confirmation",
+    "mismatch": "Le code ne correspond pas."
   }
 }

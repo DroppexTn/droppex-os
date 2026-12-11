@@ -85,7 +85,8 @@ model Locality {
 /// Hub et agences (DAT §7). code : nom complet en MAJUSCULES et tiret bas (BOUZID, décision n° 44)
 model Branch {
   id          String       @id @default(uuid(7)) @db.Uuid
-  code        String       @unique
+  /// Vide une fois l'agence supprimée : le code est libéré (décision n° 68)
+  code        String?      @unique
   name        String
   kind        BranchKind
   address     String?
@@ -96,6 +97,8 @@ model Branch {
   createdBy   String?      @map("created_by") @db.Uuid
   version     Int          @default(1)
   archivedAt  DateTime?    @map("archived_at") @db.Timestamptz(3)
+  /// Écart au DAT §7 : suppression douce (décisions n° 67 et 68), ligne gardée pour l'historique
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(3)
   circuits    Circuit[]
 
   @@map("branches")
@@ -106,14 +109,16 @@ model Branch {
 model Circuit {
   id          String           @id @default(uuid(7)) @db.Uuid
   branchId    String           @map("branch_id") @db.Uuid
-  code        String
+  /// Vide une fois le circuit supprimé : le code est libéré dans l'agence (décision n° 69)
+  code        String?
   name        String
   zone        CircuitZone
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
   createdBy   String?          @map("created_by") @db.Uuid
   version     Int              @default(1)
-  archivedAt  DateTime?        @map("archived_at") @db.Timestamptz(3)
+  /// Écart au DAT §7 : suppression douce à la place de l'archivage (décisions n° 67 et 69)
+  deletedAt   DateTime?        @map("deleted_at") @db.Timestamptz(3)
   branch      Branch           @relation(fields: [branchId], references: [id])
   openDays    CircuitOpenDay[]
   delegations Delegation[]

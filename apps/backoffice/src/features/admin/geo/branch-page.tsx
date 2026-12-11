@@ -1,7 +1,6 @@
 import { useBranchesGet, useCircuitsList, type Branch } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
-import { Building2Icon, PencilIcon, RouteIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Building2Icon, RouteIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { CodeText } from '@/shared/components/code-text';
@@ -11,7 +10,7 @@ import { DetailSkeleton, EmptyState, ErrorState } from '@/shared/components/stat
 import { problemCode } from '@/shared/errors';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
-import { BranchDialog } from './branch-dialog';
+import { BranchActionsMenu } from './branch-actions-menu';
 import { CircuitsTable } from './circuits-table';
 import { ArchivedPill, BranchKindPill, Coordinates } from './geo-display';
 
@@ -46,9 +45,7 @@ export function BranchPage() {
 
 function BranchDetail({ branch }: { branch: Branch }) {
   const { t } = useTranslation('geo');
-  const canEdit = useCan(FEATURES.geoReferential, 'APPROVE');
   const canReadCircuits = useCan(FEATURES.circuits, 'READ');
-  const [editing, setEditing] = useState(false);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -66,18 +63,8 @@ function BranchDetail({ branch }: { branch: Branch }) {
           { label: t('branches.title'), to: '/geo/branches' },
           { label: branch.name },
         ]}
-        actions={
-          canEdit && (
-            <Button
-              variant="outline"
-              aria-label={t('branches.edit.action', { name: branch.name })}
-              onClick={() => setEditing(true)}
-            >
-              <PencilIcon aria-hidden />
-              {t('ui:actions.edit')}
-            </Button>
-          )
-        }
+        inlineActions
+        actions={branch.archivedAt ? null : <BranchActionsMenu branch={branch} />}
       />
       <FormSection title={t('branches.details')}>
         <dl className="grid gap-4 sm:grid-cols-2">
@@ -96,7 +83,6 @@ function BranchDetail({ branch }: { branch: Branch }) {
         </dl>
       </FormSection>
       {canReadCircuits && <BranchCircuits branch={branch} />}
-      {canEdit && <BranchDialog open={editing} branch={branch} onClose={() => setEditing(false)} />}
     </div>
   );
 }

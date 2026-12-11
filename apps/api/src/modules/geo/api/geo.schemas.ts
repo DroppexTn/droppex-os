@@ -114,13 +114,11 @@ export const CircuitSchema = z.object({
   openDays: z.array(z.number().int()),
   delegationCount: z.number().int().describe('délégations rattachées (DS-08 §5.1)'),
   version: z.number().int(),
-  archivedAt: z.iso.datetime().nullable(),
 });
 export type CircuitDto = z.infer<typeof CircuitSchema>;
 
 export const CircuitListQuerySchema = z.strictObject({
   branchId: uuid.optional(),
-  includeArchived: z.enum(['true', 'false']).optional(),
 });
 
 export const CreateCircuitBodySchema = z.strictObject({
@@ -174,5 +172,8 @@ export const SetDelegationCircuitBodySchema = z.strictObject({
 export type SetDelegationCircuitBody = z.infer<typeof SetDelegationCircuitBodySchema>;
 
 export const VersionBodySchema = z.strictObject({ version: z.number().int().positive() });
+/** `?version=` d'une suppression (décision n° 68) */
+export const VersionQuerySchema = z.strictObject({ version: z.coerce.number().int().positive() });
+export type VersionQuery = z.infer<typeof VersionQuerySchema>;
 
 export const IdParamSchema = uuid;

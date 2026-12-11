@@ -37,7 +37,6 @@ const CIRCUIT: Circuit = {
   openDays: [1, 3, 5],
   delegationCount: 1,
   version: 2,
-  archivedAt: null,
 };
 
 const noop = () => undefined;

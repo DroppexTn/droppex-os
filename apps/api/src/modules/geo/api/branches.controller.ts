@@ -1,10 +1,16 @@
-import { Controller, Get, Inject, Param, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Permission } from '../../../core/auth/decorators.js';
 import type { Principal } from '../../../core/auth/principal.js';
 import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
-import { ZodBody } from '../../../core/validation/zod-params.js';
+import { ZodBody, ZodQuery } from '../../../core/validation/zod-params.js';
 import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
 import { BranchCommands } from '../application/branch.commands.js';
 import { ReferentialQueries } from '../application/referential.queries.js';
@@ -13,11 +19,16 @@ import {
   CreateBranchBodySchema,
   IdParamSchema,
   UpdateBranchBodySchema,
+  VersionQuerySchema,
   type CreateBranchBody,
   type UpdateBranchBody,
+  type VersionQuery,
 } from './geo.schemas.js';
 
-/** Hub et agences (DAT §7). Lecture : connecté ; modification : administrateur (DAT §8). */
+/**
+ * Hub et agences (DAT §7). Lecture : connecté ; modification et suppression douce : administrateur
+ * (DAT §8, décision n° 68).
+ */
 @ApiTags('geo')
 @ApiBearerAuth()
 @Controller('branches')
@@ -56,5 +67,17 @@ export class BranchesController {
     @ZodBody(UpdateBranchBodySchema) body: UpdateBranchBody,
   ) {
     return this.commands.update(id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @Permission('geo.referential', 'APPROVE')
+  @ApiOperation({ summary: 'Supprimer un hub ou une agence qui ne sert plus (décision n° 68)' })
+  @ApiNoContentResponse({ description: 'Agence supprimée, code libéré' })
+  async delete(
+    @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
+    @ZodQuery(VersionQuerySchema) query: VersionQuery,
+  ): Promise<void> {
+    await this.commands.delete(id, query.version);
   }
 }

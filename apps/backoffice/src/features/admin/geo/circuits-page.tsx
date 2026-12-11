@@ -1,6 +1,5 @@
 import { useCircuitsList } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
-import { Label } from '@droppex/ui/components/label';
 import {
   Select,
   SelectContent,
@@ -8,9 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@droppex/ui/components/select';
-import { Switch } from '@droppex/ui/components/switch';
 import { PlusIcon, RouteIcon, SearchIcon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/shared/auth/use-me';
 import { PageHeader } from '@/shared/components/page-header';
@@ -26,29 +24,23 @@ const ANY = 'all';
 
 /**
  * Matrice des circuits d'une agence (DS-08 §5.1, `ops.circuits`, décision n° 38) : liste et
- * création (Édition). Chaque ligne ouvre la fiche du circuit, seule à le modifier, l'archiver
+ * création (Édition). Chaque ligne ouvre la fiche du circuit, seule à le modifier, le supprimer
  * (Validation) et gérer ses délégations (décision n° 65).
  */
 export function CircuitsPage() {
   const { t } = useTranslation('geo');
   const me = useMe();
-  const archivedId = useId();
   const canWrite = useCan(FEATURES.circuits, 'WRITE');
-  const [filters, setFilters] = useUrlState(['branchId', 'archived'] as const);
+  const [filters, setFilters] = useUrlState(['branchId'] as const);
   const { activeBranchId, options: branchOptions } = useActiveBranch(me);
   const branchOf = useBranchLookup();
   const [creating, setCreating] = useState(false);
 
   // Agence : celle de l'adresse, sinon l'agence active de l'en-tête (guide UI/UX §5.4)
   const branchId = filters.branchId || activeBranchId || ANY;
-  const showArchived = filters.archived === '1';
-  const circuits = useCircuitsList(
-    {
-      ...(branchId !== ANY && { branchId }),
-      ...(showArchived && { includeArchived: 'true' as const }),
-    },
-    { query: { staleTime: 30_000 } },
-  );
+  const circuits = useCircuitsList(branchId !== ANY ? { branchId } : {}, {
+    query: { staleTime: 30_000 },
+  });
 
   const createButton = canWrite && branchOptions.length > 0 && (
     <Button onClick={() => setCreating(true)}>
@@ -85,16 +77,6 @@ export function CircuitsPage() {
             </SelectContent>
           </Select>
         )}
-        <div className="flex items-center gap-2">
-          <Switch
-            id={archivedId}
-            checked={showArchived}
-            onCheckedChange={(checked) => setFilters({ archived: checked ? '1' : null })}
-          />
-          <Label htmlFor={archivedId} className="text-sm font-normal">
-            {t('circuits.filters.showArchived')}
-          </Label>
-        </div>
       </div>
       <CircuitsTable
         caption={
@@ -106,7 +88,7 @@ export function CircuitsPage() {
         onRetry={() => void circuits.refetch()}
         showBranch
         empty={
-          showArchived || branchId !== ANY ? (
+          branchId !== ANY ? (
             <EmptyState
               icon={SearchIcon}
               title={

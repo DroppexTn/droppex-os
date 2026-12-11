@@ -6,6 +6,7 @@ import {
   createBranch,
   createUser,
   login,
+  PASSWORD,
   resetData,
   startApi,
   type TestApi,
@@ -192,28 +193,54 @@ describe('circuits (DS-08 §5.1, décision n° 38)', () => {
     expect(stale.body).toMatchObject({ code: 'VERSION_CONFLICT' });
   });
 
-  it('archive sans supprimer, et trace chaque écriture dans audit_log', async () => {
+  it('décision n° 69 : suppression douce, ligne gardée, code libéré, audit', async () => {
     const branchA = await createBranch(api, 'T_A');
     const circuit = await api.prisma.circuit.create({
       data: { branchId: branchA, code: 'A-01', name: 'A', zone: 'A' },
     });
     const token = await userToken(['CHEF_DEPOT'], [branchA]);
-    const archived = await call<{ archivedAt: string | null }>(
-      api,
-      'POST',
-      `/circuits/${circuit.id}/archive`,
-      { token, body: { version: 1 } },
-    );
-    expect(archived.status).toBe(200);
-    expect(archived.body.archivedAt).not.toBeNull();
-    expect(await api.prisma.circuit.count({ where: { id: circuit.id } })).toBe(1);
+    const remove = (version: number) =>
+      call(api, 'DELETE', `/circuits/${circuit.id}?version=${version}`, { token });
+    expect((await remove(5)).status).toBe(409);
+    expect((await remove(1)).status).toBe(204);
+    const row = await api.prisma.circuit.findUniqueOrThrow({ where: { id: circuit.id } });
+    expect(row.deletedAt).not.toBeNull();
+    expect(row.code).toBeNull();
     expect(
       (await call<unknown[]>(api, 'GET', `/circuits?branchId=${branchA}`, { token })).body,
     ).toHaveLength(0);
+    expect((await call(api, 'GET', `/circuits/${circuit.id}`, { token })).status).toBe(404);
+    expect((await remove(2)).status).toBe(404);
     const audit = await api.prisma.auditLog.findFirst({
-      where: { action: 'geo.circuit.archived', targetId: circuit.id },
+      where: { action: 'geo.circuit.deleted', targetId: circuit.id },
     });
     expect(audit?.actorUserId).toBeTruthy();
+    expect(audit?.before).toMatchObject({ code: 'A-01' });
+    // Le code est de nouveau libre dans l'agence
+    const again = await call(api, 'POST', '/circuits', {
+      token,
+      body: { branchId: branchA, code: 'A-01', name: 'Nouveau A', zone: 'A' },
+    });
+    expect(again.status).toBe(201);
+  });
+
+  it('décision n° 69 : supprimer demande le niveau Validation et le périmètre', async () => {
+    const branchA = await createBranch(api, 'T_A');
+    const branchB = await createBranch(api, 'T_B');
+    const mine = await api.prisma.circuit.create({
+      data: { branchId: branchA, code: 'A-01', name: 'A', zone: 'A' },
+    });
+    const foreign = await api.prisma.circuit.create({
+      data: { branchId: branchB, code: 'B-01', name: 'B', zone: 'A' },
+    });
+    const dispatch = await userToken(['AGENT_DISPATCH'], [branchA]);
+    expect(
+      (await call(api, 'DELETE', `/circuits/${mine.id}?version=1`, { token: dispatch })).status,
+    ).toBe(403);
+    const chef = await userToken(['CHEF_DEPOT'], [branchA]);
+    expect(
+      (await call(api, 'DELETE', `/circuits/${foreign.id}?version=1`, { token: chef })).status,
+    ).toBe(404);
   });
 
   it('DAT §11 le journal d’audit refuse toute modification', async () => {
@@ -259,6 +286,99 @@ describe('décision n° 44 : codes en nom complet', () => {
       body: { code: 'TUN-2', name: 'Agence abrégée', kind: 'AGENCY' },
     });
     expect(abbreviated.status).toBe(400);
+  });
+});
+
+describe('décision n° 68 : suppression douce d’une agence', () => {
+  const remove = (token: string, id: string, version: number) =>
+    call<{ code?: string; errors?: { path: string; code: string }[] }>(
+      api,
+      'DELETE',
+      `/branches/${id}?version=${version}`,
+      { token },
+    );
+
+  it('supprime une agence inutilisée : absente des lectures, code libéré, audit avec le code', async () => {
+    const token = await adminToken();
+    const id = await createBranch(api, 'T_GONE');
+    const deleted = await remove(token, id, 1);
+    expect(deleted.status).toBe(204);
+    expect((await call(api, 'GET', `/branches/${id}`, { token })).status).toBe(404);
+    expect(
+      (await call<{ id: string }[]>(api, 'GET', '/branches', { token })).body.map((b) => b.id),
+    ).not.toContain(id);
+    const row = await api.prisma.branch.findUniqueOrThrow({ where: { id } });
+    expect(row.deletedAt).not.toBeNull();
+    expect(row.code).toBeNull();
+    const audit = await api.prisma.auditLog.findFirst({
+      where: { action: 'geo.branch.deleted', targetId: id },
+    });
+    expect(audit?.before).toMatchObject({ code: 'T_GONE' });
+    const reused = await call(api, 'POST', '/branches', {
+      token,
+      body: { code: 'T_GONE', name: 'Nouvelle agence', kind: 'AGENCY' },
+    });
+    expect(reused.status).toBe(201);
+    expect((await remove(token, id, 2)).status).toBe(404);
+  });
+
+  it('refuse tant qu’un circuit actif ou un compte dépend de l’agence (422 BRANCH_IN_USE)', async () => {
+    const token = await adminToken();
+    const id = await createBranch(api, 'T_USED');
+    const circuit = await api.prisma.circuit.create({
+      data: { branchId: id, code: 'U-01', name: 'U', zone: 'A' },
+    });
+    const user = await createUser(api, { roles: ['MAGASINIER'], scope: { branchIds: [id] } });
+    const refused = await remove(token, id, 1);
+    expect(refused.status).toBe(422);
+    expect(refused.body.code).toBe('BRANCH_IN_USE');
+    expect(refused.body.errors?.map((e) => e.code)).toEqual([
+      'BRANCH_HAS_ACTIVE_CIRCUITS',
+      'BRANCH_HAS_ACCOUNTS',
+    ]);
+    // Circuit supprimé (décision n° 69) : ne compte plus ; compte supprimé : ne compte plus
+    await api.prisma.circuit.update({
+      where: { id: circuit.id },
+      data: { deletedAt: new Date(), code: null },
+    });
+    expect((await remove(token, id, 1)).body.errors?.map((e) => e.code)).toEqual([
+      'BRANCH_HAS_ACCOUNTS',
+    ]);
+    await api.prisma.user.update({ where: { id: user.id }, data: { deletedAt: new Date() } });
+    expect((await remove(token, id, 1)).status).toBe(204);
+  });
+
+  it('409 sur une version périmée ; 403 sans geo.referential Validation', async () => {
+    const id = await createBranch(api, 'T_STALE');
+    const token = await adminToken();
+    expect((await remove(token, id, 7)).body.code).toBe('VERSION_CONFLICT');
+    const chef = await userToken(['CHEF_DEPOT'], [id]);
+    expect((await remove(chef, id, 1)).status).toBe(403);
+  });
+
+  it('une agence supprimée ne s’attribue plus : périmètre d’un compte, nouveau circuit', async () => {
+    const token = await adminToken();
+    const id = await createBranch(api, 'T_DEAD');
+    expect((await remove(token, id, 1)).status).toBe(204);
+    const magasinier = await api.prisma.role.findFirstOrThrow({ where: { code: 'MAGASINIER' } });
+    const account = await call<{ code?: string }>(api, 'POST', '/admin/users', {
+      token,
+      body: {
+        audience: 'STAFF',
+        displayName: 'Compte test',
+        email: `test-${crypto.randomUUID()}@droppex.test`,
+        password: PASSWORD,
+        roleIds: [magasinier.id],
+        scopes: [{ scopeType: 'BRANCH', scopeId: id }],
+      },
+    });
+    expect(account.status).toBe(422);
+    expect(account.body.code).toBe('BRANCH_NOT_FOUND');
+    const circuit = await call(api, 'POST', '/circuits', {
+      token,
+      body: { branchId: id, code: 'D-01', name: 'Circuit D', zone: 'A' },
+    });
+    expect(circuit.status).toBe(404);
   });
 });
 
@@ -382,7 +502,6 @@ describe('décision n° 65 : délégations rattachées par le circuit seul', () 
     id: string;
     version: number;
     delegationCount: number;
-    archivedAt: string | null;
   };
   type Problem = { code: string; errors?: { path: string }[] };
 
@@ -479,25 +598,24 @@ describe('décision n° 65 : délégations rattachées par le circuit seul', () 
     );
   });
 
-  it('l’archivage détache les délégations ; un circuit archivé n’en reçoit plus', async () => {
+  it('décision n° 69 : la suppression détache les délégations ; un circuit supprimé n’en reçoit plus', async () => {
     const branchA = await createBranch(api, 'T_A');
     const circuit = await circuitIn(branchA, 'A-01');
     const token = await userToken(['CHEF_DEPOT'], [branchA]);
     const kerkennah = await delegationOf(token, 'SFAX', 'Kerkennah');
     await put(token, circuit, 1, [kerkennah.id]);
-    const archived = await call<Circuit>(api, 'POST', `/circuits/${circuit.id}/archive`, {
-      token,
-      body: { version: 2 },
-    });
-    expect(archived.status).toBe(200);
-    expect(archived.body.delegationCount).toBe(0);
+    const deleted = await call(api, 'DELETE', `/circuits/${circuit.id}?version=2`, { token });
+    expect(deleted.status).toBe(204);
     expect(await delegationOf(token, 'SFAX', 'Kerkennah')).toMatchObject({
       defaultCircuitId: null,
       branchId: null,
     });
-    const refused = await put(token, circuit, archived.body.version, [kerkennah.id]);
-    expect(refused.status).toBe(422);
-    expect(refused.body.code).toBe('CIRCUIT_ARCHIVED');
+    const audit = await api.prisma.auditLog.findFirst({
+      where: { action: 'geo.circuit.deleted', targetId: circuit.id },
+    });
+    expect(audit?.after).toEqual({ detachedDelegationIds: [kerkennah.id] });
+    const refused = await put(token, circuit, 3, [kerkennah.id]);
+    expect(refused.status).toBe(404);
   });
 });
 
@@ -537,13 +655,13 @@ describe('décision n° 66 : circuit choisi depuis la délégation', () => {
     expect(audit.after).toEqual({ circuitId: null });
   });
 
-  it('refuse un circuit hors périmètre ou archivé, une délégation d’un circuit hors périmètre, une version périmée', async () => {
+  it('refuse un circuit hors périmètre ou supprimé, une délégation d’un circuit hors périmètre, une version périmée', async () => {
     const branchA = await createBranch(api, 'T_A');
     const branchB = await createBranch(api, 'T_B');
     const mine = await circuitIn(branchA, 'A-01');
     const foreign = await circuitIn(branchB, 'B-01');
-    const archived = await api.prisma.circuit.create({
-      data: { branchId: branchA, code: 'A-99', name: 'A-99', zone: 'A', archivedAt: new Date() },
+    const deleted = await api.prisma.circuit.create({
+      data: { branchId: branchA, code: null, name: 'A-99', zone: 'A', deletedAt: new Date() },
     });
     const token = await userToken(['CHEF_DEPOT'], [branchA]);
     const kerkennah = await delegationOf(token, 'SFAX', 'Kerkennah');
@@ -552,8 +670,8 @@ describe('décision n° 66 : circuit choisi depuis la délégation', () => {
     expect(outside.status).toBe(422);
     expect(outside.body.code).toBe('CIRCUIT_NOT_FOUND');
     expect(outside.body.errors?.map((e) => e.path)).toEqual(['circuitId']);
-    const closed = await setCircuit(token, kerkennah.id, kerkennah.version, archived.id);
-    expect(closed.body.code).toBe('CIRCUIT_ARCHIVED');
+    const closed = await setCircuit(token, kerkennah.id, kerkennah.version, deleted.id);
+    expect(closed.body.code).toBe('CIRCUIT_NOT_FOUND');
     const stale = await setCircuit(token, kerkennah.id, kerkennah.version + 5, mine.id);
     expect(stale.status).toBe(409);
 

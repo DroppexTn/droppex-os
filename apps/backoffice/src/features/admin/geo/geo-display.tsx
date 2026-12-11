@@ -21,26 +21,16 @@ export function BranchKindPill({ kind }: { kind: BranchKind }) {
   );
 }
 
-/** Zone A, B ou C d'un circuit, qui porte le délai (DS-02 §2.1, décision n° 65) ; description en infobulle */
+/** Zone A, B ou C d'un circuit, qui porte le délai (DS-02 §2.1, décision n° 65) ; description en infobulle seulement, jamais en texte visible (lue par les lecteurs d'écran) */
 export function CircuitZonePill({ zone }: { zone: CircuitZone }) {
   const { t } = useTranslation('geo');
   return (
     <Hint label={t(`circuits.zoneHelp.${zone}`)}>
       <span className="inline-flex cursor-default">
         <StatusPill tone="info">{t('circuits.zone', { zone })}</StatusPill>
+        <span className="sr-only">{t(`circuits.zoneHelp.${zone}`)}</span>
       </span>
     </Hint>
-  );
-}
-
-/** Zone et sa description du cahier DS-02 §2.1 (type de desserte, délai, fréquence) */
-export function CircuitZoneSummary({ zone }: { zone: CircuitZone }) {
-  const { t } = useTranslation('geo');
-  return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      <StatusPill tone="info">{t('circuits.zone', { zone })}</StatusPill>
-      <span className="text-sm text-muted-foreground">{t(`circuits.zoneHelp.${zone}`)}</span>
-    </span>
   );
 }
 

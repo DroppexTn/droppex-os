@@ -317,6 +317,13 @@ export class AccessAdminRepository {
     return this.db.userRole.count({ where: { roleId, user: { deletedAt: null } } });
   }
 
+  /** Comptes non supprimés qui ont cette agence dans leur périmètre (décision n° 68). */
+  countAccountsInBranch(branchId: string): Promise<number> {
+    return this.db.user.count({
+      where: { deletedAt: null, scopes: { some: { scopeType: 'BRANCH', scopeId: branchId } } },
+    });
+  }
+
   /** Suppression douce (décision n° 67) : la ligne et ses droits sont gardés pour l'historique. */
   async deleteRole(id: string, version: number, at: Date): Promise<void> {
     const { count } = await this.db.role.updateMany({

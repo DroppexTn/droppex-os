@@ -1,6 +1,7 @@
 import {
-  circuitsArchive,
+  circuitsDelete,
   circuitsSetDelegations,
+  getCircuitsGetQueryKey,
   useCircuitsDelegations,
   useCircuitsGet,
   type Circuit,
@@ -9,18 +10,17 @@ import {
 import { Button } from '@droppex/ui/components/button';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  ArchiveIcon,
-  InfoIcon,
   MapPinIcon,
   MapPinOffIcon,
   MapPinPlusIcon,
   PencilIcon,
   RouteOffIcon,
+  Trash2Icon,
   XIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { API_PATHS, invalidatePaths } from '@/shared/api/invalidate';
 import { useMe } from '@/shared/auth/use-me';
@@ -28,17 +28,19 @@ import { ActionsMenu, LockedActionsButton } from '@/shared/components/actions-me
 import { CodeText } from '@/shared/components/code-text';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { DataTable, type DataColumn } from '@/shared/components/data-table';
+import { DeleteCodeConfirm } from '@/shared/components/delete-code-confirm';
 import { FormSection } from '@/shared/components/form-section';
 import { PageHeader } from '@/shared/components/page-header';
 import { DetailSkeleton, EmptyState, ErrorState } from '@/shared/components/states';
 import { problemCode } from '@/shared/errors';
 import { useActiveBranch, useBranchLookup } from '@/shared/hooks/use-branches';
+import { useDeleteCode } from '@/shared/hooks/use-delete-code';
 import { LockableButton } from '@/shared/permissions/guards';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { CircuitDelegationsDialog } from './circuit-delegations-dialog';
 import { CircuitDialog } from './circuit-dialog';
-import { ArchivedPill, CircuitZoneSummary, OpenDays } from './geo-display';
+import { CircuitZonePill, OpenDays } from './geo-display';
 
 /**
  * Fiche d'un circuit (DS-08 §5.1, `ops.circuits`) : zone A/B/C qui porte le délai (DS-02 §2.1),
@@ -78,14 +80,15 @@ function CircuitDetail({ circuit }: { circuit: Circuit }) {
   const me = useMe();
   const queryClient = useQueryClient();
   const canWrite = useCan(FEATURES.circuits, 'WRITE');
-  const canArchive = useCan(FEATURES.circuits, 'APPROVE');
+  const canDelete = useCan(FEATURES.circuits, 'APPROVE');
+  const navigate = useNavigate();
+  const deleteCode = useDeleteCode();
   const branchOf = useBranchLookup();
   const { options: branchOptions } = useActiveBranch(me);
   const [editing, setEditing] = useState(false);
-  const [archiving, setArchiving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [adding, setAdding] = useState(false);
   const branch = branchOf(circuit.branchId);
-  const archived = circuit.archivedAt !== null;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -95,7 +98,6 @@ function CircuitDetail({ circuit }: { circuit: Circuit }) {
         badges={
           <span className="flex flex-wrap items-center gap-2">
             <CodeText className="font-semibold">{circuit.code}</CodeText>
-            {archived && <ArchivedPill />}
           </span>
         }
         breadcrumbs={[
@@ -105,7 +107,7 @@ function CircuitDetail({ circuit }: { circuit: Circuit }) {
         ]}
         inlineActions
         actions={
-          archived ? null : canWrite || canArchive ? (
+          canWrite || canDelete ? (
             <ActionsMenu
               label={t('circuits.actions.menuLabel', { code: circuit.code })}
               name={`${circuit.code} · ${circuit.name}`}
@@ -124,15 +126,18 @@ function CircuitDetail({ circuit }: { circuit: Circuit }) {
                 ],
                 [
                   {
-                    key: 'archive',
-                    icon: ArchiveIcon,
-                    label: t('circuits.actions.archive'),
-                    hint: canArchive
-                      ? t('circuits.actions.archiveHint')
-                      : t('circuits.actions.archiveLocked'),
-                    disabled: !canArchive,
+                    key: 'delete',
+                    icon: Trash2Icon,
+                    label: t('circuits.actions.delete'),
+                    hint: canDelete
+                      ? t('circuits.actions.deleteHint')
+                      : t('circuits.actions.deleteLocked'),
+                    disabled: !canDelete,
                     destructive: true,
-                    onSelect: () => setArchiving(true),
+                    onSelect: () => {
+                      deleteCode.reset();
+                      setDeleting(true);
+                    },
                   },
                 ],
               ]}
@@ -142,12 +147,6 @@ function CircuitDetail({ circuit }: { circuit: Circuit }) {
           )
         }
       />
-      {archived && (
-        <p className="flex items-start gap-2 rounded-xl border bg-muted/50 px-4 py-3 text-sm">
-          <InfoIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-          {t('circuits.archivedNotice')}
-        </p>
-      )}
       <FormSection title={t('circuits.details')}>
         <dl className="grid gap-5 sm:grid-cols-2">
           <Detail label={t('circuits.columns.branch')}>
@@ -163,7 +162,7 @@ function CircuitDetail({ circuit }: { circuit: Circuit }) {
             )}
           </Detail>
           <Detail label={t('circuits.columns.zone')}>
-            <CircuitZoneSummary zone={circuit.zone} />
+            <CircuitZonePill zone={circuit.zone} />
           </Detail>
           <Detail label={t('circuits.columns.openDays')}>
             {circuit.openDays.length > 0 ? (
@@ -188,38 +187,51 @@ function CircuitDetail({ circuit }: { circuit: Circuit }) {
           onClose={() => setEditing(false)}
         />
       )}
-      {canWrite && !archived && (
+      {canWrite && (
         <CircuitDelegationsDialog
           open={adding}
           circuit={circuit}
           onClose={() => setAdding(false)}
         />
       )}
-      {archiving && (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => !open && setArchiving(false)}
-          destructive
-          icon={ArchiveIcon}
-          title={t('circuits.archive.title')}
-          description={t('circuits.archive.description', {
-            code: circuit.code,
-            branch: branch?.name ?? '',
-          })}
-          confirmLabel={t('circuits.archive.short')}
-          pendingLabel={t('circuits.archive.pending')}
-          onReload={() => void invalidatePaths(queryClient, API_PATHS.circuits)}
-          onConfirm={async () => {
-            await circuitsArchive(circuit.id, { version: circuit.version });
-            await invalidatePaths(queryClient, API_PATHS.circuits, API_PATHS.delegations);
-            toast.success(t('circuits.archive.done', { code: circuit.code }));
-          }}
-        >
-          {circuit.delegationCount > 0 && (
-            <p className="text-sm text-muted-foreground">{t('circuits.archivedNotice')}</p>
-          )}
-        </ConfirmDialog>
-      )}
+      <ConfirmDialog
+        open={deleting}
+        onOpenChange={(open) => !open && setDeleting(false)}
+        destructive
+        icon={Trash2Icon}
+        title={t('circuits.deleteDialog.title')}
+        description={t('circuits.deleteDialog.description', {
+          code: circuit.code,
+          branch: branch?.name ?? '',
+        })}
+        confirmLabel={t('circuits.deleteDialog.confirm')}
+        pendingLabel={t('circuits.deleteDialog.pending')}
+        confirmDisabled={!deleteCode.matches}
+        onReload={() => void invalidatePaths(queryClient, API_PATHS.circuits)}
+        onConfirm={async () => {
+          await circuitsDelete(circuit.id, { version: circuit.version });
+          queryClient.removeQueries({ queryKey: getCircuitsGetQueryKey(circuit.id) });
+          void invalidatePaths(
+            queryClient,
+            API_PATHS.circuits,
+            API_PATHS.branches,
+            API_PATHS.delegations,
+          );
+          toast.success(t('circuits.deleteDialog.deleted', { code: circuit.code }));
+          void navigate('/circuits');
+        }}
+      >
+        {circuit.delegationCount > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {t('circuits.deleteDialog.detached', { count: circuit.delegationCount })}
+          </p>
+        )}
+        <DeleteCodeConfirm
+          code={deleteCode.code}
+          typed={deleteCode.typed}
+          onTypedChange={deleteCode.setTyped}
+        />
+      </ConfirmDialog>
     </div>
   );
 }
@@ -249,8 +261,7 @@ function CircuitDelegations({
   const queryClient = useQueryClient();
   const delegations = useCircuitsDelegations(circuit.id, { query: { staleTime: 30_000 } });
   const [confirming, setConfirming] = useState<CircuitDelegation | null>(null);
-  const archived = circuit.archivedAt !== null;
-  const editable = canWrite && !archived;
+  const editable = canWrite;
 
   const remove = async (delegation: CircuitDelegation) => {
     const current = delegations.data ?? [];
@@ -302,7 +313,7 @@ function CircuitDelegations({
       : []),
   ];
 
-  const addButton = !archived && (
+  const addButton = (
     <LockableButton
       className="max-md:h-11"
       lockedReason={canWrite ? null : t('circuits.delegations.locked')}
@@ -360,9 +371,7 @@ function CircuitDelegations({
           <EmptyState
             icon={MapPinIcon}
             title={t('circuits.delegations.empty.title')}
-            description={
-              archived ? t('circuits.archivedNotice') : t('circuits.delegations.empty.description')
-            }
+            description={t('circuits.delegations.empty.description')}
             action={editable && addButton}
           />
         }

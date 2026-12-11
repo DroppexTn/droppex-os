@@ -127,6 +127,24 @@
     "notFound": {
       "title": "Branch not found",
       "description": "This branch does not exist or was archived."
+    },
+    "actions": {
+      "menuLabel": "Actions for branch {{name}}",
+      "edit": "Edit branch",
+      "editHint": "Name, type, address and coordinates",
+      "delete": "Delete branch",
+      "deleteHint": "Removed from lists, its code is released",
+      "deleteBlocked_one": "Delete its circuit first",
+      "deleteBlocked_other": "Delete its {{count}} circuits first",
+      "locked": "Requires the “Geographic referential” right at Approve level"
+    },
+    "deleteDialog": {
+      "title": "Delete this branch?",
+      "description": "{{name}} will disappear from lists and scopes and will no longer receive circuits. Its code {{code}} can be used by a new branch.",
+      "confirm": "Delete branch",
+      "pending": "Deleting…",
+      "deleted": "Branch {{name}} deleted",
+      "inUse": "Before deleting:"
     }
   },
   "circuits": {
@@ -155,8 +173,7 @@
     },
     "filters": {
       "branch": "Branch",
-      "allBranches": "All branches",
-      "showArchived": "Show archived"
+      "allBranches": "All branches"
     },
     "form": {
       "chooseBranch": "Choose a branch",
@@ -167,12 +184,14 @@
       "title": "Edit circuit {{code}}",
       "description": "Code, name, zone and open days."
     },
-    "archive": {
-      "short": "Archive",
-      "title": "Archive this circuit?",
-      "description": "Circuit {{code}} of {{branch}} will no longer be offered. This screen cannot restore it.",
-      "pending": "Archiving…",
-      "done": "Circuit {{code}} archived"
+    "deleteDialog": {
+      "title": "Delete this circuit?",
+      "description": "Circuit {{code}} of {{branch}} will disappear from lists; its code can be used by a new circuit of the branch.",
+      "detached_one": "Its delegation will become “No circuit” and lose its branch.",
+      "detached_other": "Its {{count}} delegations will become “No circuit” and lose their branch.",
+      "confirm": "Delete circuit",
+      "pending": "Deleting…",
+      "deleted": "Circuit {{code}} deleted"
     },
     "empty": {
       "title": "No circuits",
@@ -191,7 +210,6 @@
     "open": "Open circuit {{code}}",
     "backToList": "Back to circuits",
     "details": "Details",
-    "archivedNotice": "Archived circuit: it no longer attaches any delegation.",
     "notFound": {
       "title": "Circuit not found",
       "description": "This circuit does not exist or is outside your scope."
@@ -246,9 +264,9 @@
       "edit": "Edit circuit",
       "editHint": "Code, name, zone and service days",
       "editLocked": "Requires the “Circuits” right at Edit level",
-      "archive": "Archive circuit",
-      "archiveHint": "No longer offered, cannot be undone",
-      "archiveLocked": "Requires the “Circuits” right at Approve level"
+      "delete": "Delete circuit",
+      "deleteHint": "Removed from lists, its delegations become unassigned",
+      "deleteLocked": "Requires the “Circuits” right at Approve level"
     }
   }
 }

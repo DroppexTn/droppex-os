@@ -385,10 +385,6 @@
       "deleteDialog": {
         "title": "Delete this account?",
         "description": "{{name}} will no longer be able to sign in and every open session will be closed. The account disappears from lists; its e-mail and phone can be used for a new account.",
-        "irreversible": "This action cannot be undone.",
-        "codeLabel": "To confirm, type this code",
-        "codeInput": "Confirmation code",
-        "codeMismatch": "The code does not match.",
         "confirm": "Delete account",
         "pending": "Deleting…",
         "deleted": "Account {{name}} deleted"

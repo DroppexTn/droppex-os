@@ -115,11 +115,11 @@ const ROUTES: RouteCase[] = [
     },
   },
   {
-    method: 'POST',
-    route: 'circuits/:id/archive',
+    method: 'DELETE',
+    route: 'circuits/:id',
     request: async (c) => {
       const circuit = await c.freshCircuit();
-      return { path: `/circuits/${circuit.id}/archive`, body: { version: circuit.version } };
+      return { path: `/circuits/${circuit.id}?version=${circuit.version}` };
     },
   },
   {
@@ -139,6 +139,17 @@ const ROUTES: RouteCase[] = [
         path: `/branches/${branch.id}`,
         body: { version: branch.version, address: 'Adresse test' },
       };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'branches/:id',
+    request: async () => {
+      // Agence neuve, sans circuit ni compte : seule la permission décide (décision n° 68)
+      const branch = await api.prisma.branch.create({
+        data: { code: branchCode(), name: 'Agence à supprimer', kind: 'AGENCY' },
+      });
+      return { path: `/branches/${branch.id}?version=${branch.version}` };
     },
   },
   {

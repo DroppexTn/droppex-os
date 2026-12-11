@@ -106,7 +106,7 @@ try {
     );
   const branches =
     scope === 'BRANCH'
-      ? await prisma.branch.findMany({ where: { code: { in: values.branch } } })
+      ? await prisma.branch.findMany({ where: { code: { in: values.branch }, deletedAt: null } })
       : [];
   if (scope === 'BRANCH' && branches.length !== values.branch!.length) fail('Agence inconnue');
   // Décision n° 58 : un livreur est rattaché à une seule agence

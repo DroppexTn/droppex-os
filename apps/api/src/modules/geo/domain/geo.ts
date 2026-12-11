@@ -27,7 +27,7 @@ export function normalizeWeekdays(weekdays: readonly number[]): number[] {
 
 /**
  * Rattachement d'une délégation : son circuit principal (DS-08 §5.1) et l'agence de ce circuit, seul
- * lien vers une agence (décision n° 65). Circuit archivé : aucun rattachement.
+ * lien vers une agence (décision n° 65). Circuit supprimé : aucun rattachement (décision n° 69).
  */
 export interface DelegationRouting {
   delegationId: string;
@@ -39,11 +39,11 @@ export interface DelegationRouting {
   archived: boolean;
 }
 
-/** Agence d'une délégation : celle de son circuit principal, s'il n'est pas archivé (décision n° 65). */
+/** Agence d'une délégation : celle de son circuit principal non supprimé (décisions n° 65 et 69). */
 export function branchOfCircuit(
-  circuit: { branchId: string; archivedAt: Date | null } | null,
+  circuit: { branchId: string; deletedAt: Date | null } | null,
 ): string | null {
-  return circuit && circuit.archivedAt === null ? circuit.branchId : null;
+  return circuit && circuit.deletedAt === null ? circuit.branchId : null;
 }
 
 /**

@@ -127,6 +127,24 @@
     "notFound": {
       "title": "Agence introuvable",
       "description": "Cette agence n’existe pas ou a été archivée."
+    },
+    "actions": {
+      "menuLabel": "Actions de l’agence {{name}}",
+      "edit": "Modifier l’agence",
+      "editHint": "Nom, type, adresse et coordonnées",
+      "delete": "Supprimer l’agence",
+      "deleteHint": "Disparaît des listes, son code est libéré",
+      "deleteBlocked_one": "Supprimez d’abord son circuit",
+      "deleteBlocked_other": "Supprimez d’abord ses {{count}} circuits",
+      "locked": "Demande le droit « Référentiel géographique » en validation"
+    },
+    "deleteDialog": {
+      "title": "Supprimer cette agence ?",
+      "description": "{{name}} disparaîtra des listes, des périmètres et ne recevra plus de circuit. Son code {{code}} pourra servir à une nouvelle agence.",
+      "confirm": "Supprimer l’agence",
+      "pending": "Suppression…",
+      "deleted": "Agence {{name}} supprimée",
+      "inUse": "Avant de supprimer :"
     }
   },
   "circuits": {
@@ -155,8 +173,7 @@
     },
     "filters": {
       "branch": "Agence",
-      "allBranches": "Toutes les agences",
-      "showArchived": "Afficher les archivés"
+      "allBranches": "Toutes les agences"
     },
     "form": {
       "chooseBranch": "Choisir une agence",
@@ -167,12 +184,14 @@
       "title": "Modifier le circuit {{code}}",
       "description": "Code, nom, zone et jours de passage."
     },
-    "archive": {
-      "short": "Archiver",
-      "title": "Archiver ce circuit ?",
-      "description": "Le circuit {{code}} de {{branch}} ne sera plus proposé. Cet écran ne permet pas de le rétablir.",
-      "pending": "Archivage…",
-      "done": "Circuit {{code}} archivé"
+    "deleteDialog": {
+      "title": "Supprimer ce circuit ?",
+      "description": "Le circuit {{code}} de {{branch}} disparaîtra des listes ; son code pourra servir à un nouveau circuit de l’agence.",
+      "detached_one": "Sa délégation passera « Sans circuit » et perdra son agence.",
+      "detached_other": "Ses {{count}} délégations passeront « Sans circuit » et perdront leur agence.",
+      "confirm": "Supprimer le circuit",
+      "pending": "Suppression…",
+      "deleted": "Circuit {{code}} supprimé"
     },
     "empty": {
       "title": "Aucun circuit",
@@ -191,7 +210,6 @@
     "open": "Ouvrir le circuit {{code}}",
     "backToList": "Retour aux circuits",
     "details": "Informations",
-    "archivedNotice": "Circuit archivé : il ne rattache plus aucune délégation.",
     "notFound": {
       "title": "Circuit introuvable",
       "description": "Ce circuit n’existe pas ou est hors de votre périmètre."
@@ -246,9 +264,9 @@
       "edit": "Modifier le circuit",
       "editHint": "Code, nom, zone et jours de passage",
       "editLocked": "Demande le droit « Circuits » en édition",
-      "archive": "Archiver le circuit",
-      "archiveHint": "Ne sera plus proposé, sans retour possible",
-      "archiveLocked": "Demande le droit « Circuits » en validation"
+      "delete": "Supprimer le circuit",
+      "deleteHint": "Disparaît des listes, ses délégations passent sans circuit",
+      "deleteLocked": "Demande le droit « Circuits » en validation"
     }
   }
 }

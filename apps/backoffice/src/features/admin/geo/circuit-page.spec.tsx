@@ -18,7 +18,6 @@ const CIRCUIT: Circuit = {
   openDays: [1, 2, 3],
   delegationCount: 2,
   version: 3,
-  archivedAt: null,
 };
 const GOUBELLAT = {
   id: '019a0000-0000-7000-8000-000000000001',
@@ -65,27 +64,42 @@ const render = (permissions: PermissionMap) =>
   });
 
 describe('Fiche circuit (DS-08 §5.1)', () => {
-  it('regroupe Modifier et Archiver dans le menu Actions', async () => {
+  it('Décision n° 69 : Modifier puis Supprimer, confirmée par le code, DELETE avec la version', async () => {
     mockApi([]);
+    let query = '';
+    server.use(
+      http.delete(api(`/circuits/${CIRCUIT.id}`), ({ request }) => {
+        query = new URL(request.url).search;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
     const user = userEvent.setup();
-    render({ 'ops.circuits': 'APPROVE' });
+    const { router } = render({ 'ops.circuits': 'APPROVE' });
 
     await user.click(await screen.findByRole('button', { name: 'Actions du circuit SOU-02' }));
-    expect(screen.getByRole('menuitem', { name: 'Modifier le circuit' })).toBeEnabled();
-    await user.click(screen.getByRole('menuitem', { name: 'Archiver le circuit' }));
-    const confirm = await screen.findByRole('alertdialog');
-    expect(confirm).toHaveTextContent('SOU-02');
+    expect(screen.getByRole('menuitem', { name: /Modifier le circuit/ })).toBeEnabled();
+    await user.click(screen.getByRole('menuitem', { name: /Supprimer le circuit/ }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Supprimer ce circuit ?' });
+    expect(dialog).toHaveTextContent('SOU-02');
+    expect(dialog).toHaveTextContent('Ses 2 délégations passeront « Sans circuit »');
+    const confirm = within(dialog).getByRole('button', { name: 'Supprimer le circuit' });
+    expect(confirm).toBeDisabled();
+    const code = within(dialog).getByTestId('delete-code').textContent!;
+    await user.type(within(dialog).getByRole('textbox', { name: 'Code de confirmation' }), code);
+    await user.click(confirm);
+    await waitFor(() => expect(query).toBe('?version=3'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/circuits'));
   });
 
-  it('sans le niveau Validation, Archiver est désactivé et dit pourquoi', async () => {
+  it('sans le niveau Validation, Supprimer est désactivé et dit pourquoi', async () => {
     mockApi([]);
     const user = userEvent.setup();
     render({ 'ops.circuits': 'WRITE' });
 
     await user.click(await screen.findByRole('button', { name: 'Actions du circuit SOU-02' }));
-    const archive = screen.getByRole('menuitem', { name: 'Archiver le circuit' });
-    expect(archive).toHaveAttribute('aria-disabled', 'true');
-    expect(archive).toHaveAccessibleDescription('Demande le droit « Circuits » en validation');
+    const remove = screen.getByRole('menuitem', { name: /Supprimer le circuit/ });
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    expect(remove).toHaveAccessibleDescription('Demande le droit « Circuits » en validation');
   });
 
   it('Décision n° 65 : retirer une délégation demande une confirmation', async () => {

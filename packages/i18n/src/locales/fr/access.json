@@ -385,10 +385,6 @@
       "deleteDialog": {
         "title": "Supprimer ce compte ?",
         "description": "{{name}} ne pourra plus se connecter et toutes ses sessions ouvertes seront fermées. Le compte disparaît des listes ; son e-mail et son téléphone pourront servir à un nouveau compte.",
-        "irreversible": "Cette action ne peut pas être annulée.",
-        "codeLabel": "Pour confirmer, recopiez ce code",
-        "codeInput": "Code de confirmation",
-        "codeMismatch": "Le code ne correspond pas.",
         "confirm": "Supprimer le compte",
         "pending": "Suppression…",
         "deleted": "Compte {{name}} supprimé"

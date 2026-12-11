@@ -1,5 +1,11 @@
-import { Controller, Get, HttpCode, Inject, Param, Patch, Post, Put } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Permission } from '../../../core/auth/decorators.js';
 import type { Principal } from '../../../core/auth/principal.js';
@@ -16,17 +22,18 @@ import {
   SetCircuitDelegationsBodySchema,
   SetOpenDaysBodySchema,
   UpdateCircuitBodySchema,
-  VersionBodySchema,
+  VersionQuerySchema,
   type CreateCircuitBody,
   type SetCircuitDelegationsBody,
   type SetOpenDaysBody,
   type UpdateCircuitBody,
+  type VersionQuery,
 } from './geo.schemas.js';
 
 /**
  * Circuits d'une agence (DS-08 §5.1). Droits : fonction `ops.circuits` (ligne 2.4 de la matrice Ops,
  * DS-08 §1 ; décision n° 38) : READ pour lire, WRITE pour créer et modifier (Agent Dispatch
- * « Création & Édition »), APPROVE pour archiver (Chef Dépôt « Complet »). Périmètre : agence.
+ * « Création & Édition »), APPROVE pour supprimer (Chef Dépôt « Complet », décision n° 69). Périmètre : agence.
  * Les délégations se rattachent depuis le circuit, seul lien vers l'agence (décision n° 65).
  */
 @ApiTags('geo')
@@ -44,7 +51,7 @@ export class CircuitsController {
     query: z.infer<typeof CircuitListQuerySchema>,
     @CurrentUser() user: Principal,
   ) {
-    return this.circuits.list(user.scope, query.branchId, query.includeArchived === 'true');
+    return this.circuits.list(user.scope, query.branchId);
   }
 
   @Get(':id')
@@ -116,18 +123,19 @@ export class CircuitsController {
     return this.circuits.setDelegations(user.scope, id, body);
   }
 
-  @Post(':id/archive')
-  @HttpCode(200)
+  @Delete(':id')
+  @HttpCode(204)
   @Permission('ops.circuits', 'APPROVE')
   @ApiOperation({
-    summary: 'Archiver le circuit ; ses délégations sont détachées (décision n° 65)',
+    summary:
+      'Supprimer le circuit ; ses délégations sont détachées, son code libéré (décision n° 69)',
   })
-  @ApiOkResponse({ schema: zodToOpenApi(CircuitSchema) })
-  archive(
+  @ApiNoContentResponse({ description: 'Circuit supprimé' })
+  async delete(
     @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
-    @ZodBody(VersionBodySchema) body: z.infer<typeof VersionBodySchema>,
+    @ZodQuery(VersionQuerySchema) query: VersionQuery,
     @CurrentUser() user: Principal,
-  ) {
-    return this.circuits.archive(user.scope, id, body.version);
+  ): Promise<void> {
+    await this.circuits.delete(user.scope, id, query.version);
   }
 }

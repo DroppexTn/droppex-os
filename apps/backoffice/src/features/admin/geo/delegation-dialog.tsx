@@ -207,15 +207,13 @@ function DelegationForm({
     delegation.defaultCircuitId !== null &&
     !circuits.some((c) => c.id === delegation.defaultCircuitId);
   const pickCircuit = canChangeCircuit && circuits !== undefined && !foreignCircuit;
-  const circuitOptions = (circuits ?? [])
-    .filter((c) => c.archivedAt === null)
-    .map((c) => ({
-      value: c.id,
-      label: `${c.code} · ${c.name}`,
-      hint: t('circuits.zone', { zone: c.zone }),
-      group: branchOf(c.branchId)?.name,
-      keywords: [c.code, c.name],
-    }));
+  const circuitOptions = (circuits ?? []).map((c) => ({
+    value: c.id,
+    label: `${c.code} · ${c.name}`,
+    hint: t('circuits.zone', { zone: c.zone }),
+    group: branchOf(c.branchId)?.name,
+    keywords: [c.code, c.name],
+  }));
   const chosenId = useWatch({ control: form.control, name: 'circuitId' });
   const chosen = circuits?.find((c) => c.id === chosenId);
   const { formRef, focusFirstError } = useFormErrorFocus();

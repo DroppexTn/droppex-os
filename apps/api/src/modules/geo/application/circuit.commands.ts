@@ -51,16 +51,9 @@ export class CircuitCommands {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async list(
-    scope: ScopeContext,
-    branchId: string | undefined,
-    includeArchived: boolean,
-  ): Promise<CircuitDto[]> {
+  async list(scope: ScopeContext, branchId: string | undefined): Promise<CircuitDto[]> {
     if (branchId) assertBranchInScope(scope, branchId);
-    const rows = await this.repository.listCircuits({
-      branchId: branchId ?? branchFilter(scope),
-      ...(includeArchived ? {} : { archivedAt: null }),
-    });
+    const rows = await this.repository.listCircuits({ branchId: branchId ?? branchFilter(scope) });
     return rows.map(toCircuitDto);
   }
 
@@ -108,7 +101,7 @@ export class CircuitCommands {
 
   /**
    * Circuit d'une délégation choisi depuis la délégation (décision n° 66) : même règle que la liste
-   * du circuit (décision n° 65) ; un circuit hors périmètre ou archivé est refusé, une délégation d'un
+   * du circuit (décision n° 65) ; un circuit hors périmètre ou supprimé est refusé, une délégation d'un
    * circuit hors périmètre ne se prend pas. Les deux circuits concernés changent de version.
    */
   async setDelegationCircuit(
@@ -122,13 +115,13 @@ export class CircuitCommands {
   }
 
   /**
-   * Archivage (jamais de suppression) : « Complet » de la ligne 2.4, donc APPROVE sur la route. Les
-   * délégations du circuit sont détachées : un circuit archivé ne rattache plus rien (décision n° 65).
+   * Suppression douce à la place de l'archivage (décision n° 69) : « Complet » de la ligne 2.4, donc
+   * APPROVE sur la route. Les délégations du circuit sont détachées dans la même transaction (décision
+   * n° 65) et son code est libéré dans l'agence.
    */
-  async archive(scope: ScopeContext, id: string, version: number): Promise<CircuitDto> {
-    const circuit = await this.archiveInTransaction(scope, id, version);
+  async delete(scope: ScopeContext, id: string, version: number): Promise<void> {
+    await this.deleteInTransaction(scope, id, version);
     await this.cache.invalidate();
-    return circuit;
   }
 
   @Transactional()
@@ -211,8 +204,8 @@ export class CircuitCommands {
     id: string,
     { version, delegationIds }: SetCircuitDelegationsBody,
   ): Promise<CircuitDto> {
-    const before = await this.get(scope, id);
-    if (before.archivedAt) throw new DomainError('CIRCUIT_ARCHIVED', 422, 'Circuit archivé');
+    // 404 hors périmètre ou circuit supprimé (décision n° 69)
+    await this.get(scope, id);
     const rows = await this.repository.findDelegationsWithCircuit(delegationIds);
     if (rows.length !== delegationIds.length || rows.some((r) => r.archivedAt)) {
       throw delegationsProblem('DELEGATION_NOT_FOUND', 'Délégation inconnue ou archivée');
@@ -269,7 +262,6 @@ export class CircuitCommands {
       if (!target || !canSeeBranch(scope, target.branchId)) {
         throw circuitProblem('CIRCUIT_NOT_FOUND', 'Circuit inconnu');
       }
-      if (target.archivedAt) throw circuitProblem('CIRCUIT_ARCHIVED', 'Circuit archivé');
     }
     const row = await this.repository.updateDelegation(delegationId, version, {
       defaultCircuitId: circuitId,
@@ -291,24 +283,21 @@ export class CircuitCommands {
   }
 
   @Transactional()
-  private async archiveInTransaction(
+  private async deleteInTransaction(
     scope: ScopeContext,
     id: string,
     version: number,
-  ): Promise<CircuitDto> {
+  ): Promise<void> {
     const before = await this.get(scope, id);
-    if (before.archivedAt) throw new DomainError('CIRCUIT_ARCHIVED', 422, 'Circuit déjà archivé');
     const detached = await this.repository.circuitDelegationIds(id);
-    await this.repository.updateCircuit(id, version, { archivedAt: this.clock.now() });
+    await this.repository.softDeleteCircuit(id, version, this.clock.now());
     await this.repository.setDelegationsCircuit(detached, null);
-    const circuit = toCircuitDto((await this.repository.findCircuit(id))!);
     await this.audit.record({
-      action: 'geo.circuit.archived',
+      action: 'geo.circuit.deleted',
       targetType: 'circuit',
       targetId: id,
       before,
-      after: { ...circuit, detachedDelegationIds: detached },
+      after: { detachedDelegationIds: detached },
     });
-    return circuit;
   }
 }

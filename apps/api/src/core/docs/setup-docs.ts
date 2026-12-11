@@ -5,7 +5,9 @@ import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swag
 /** Chemin de la page Swagger ; la description JSON est servie sur `${DOCS_PATH}-json`. */
 export const DOCS_PATH = 'docs';
 
-const { version } = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')) as {
+const { version } = JSON.parse(
+  readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
+) as {
   version: string;
 };
 
@@ -26,12 +28,17 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
 }
 
 /**
- * Nom d'opération stable et lisible (`adminUsersList`, `circuitsArchive`) : il devient le nom des
+ * Nom d'opération stable et lisible (`adminUsersList`, `circuitsDelete`) : il devient le nom des
  * fonctions et des hooks générés par Orval (`useAdminUsersList`).
  */
 export function operationIdFactory(controllerKey: string, methodKey: string): string {
   const resource = controllerKey.replace(/Controller$/, '');
-  return resource.charAt(0).toLowerCase() + resource.slice(1) + methodKey.charAt(0).toUpperCase() + methodKey.slice(1);
+  return (
+    resource.charAt(0).toLowerCase() +
+    resource.slice(1) +
+    methodKey.charAt(0).toUpperCase() +
+    methodKey.slice(1)
+  );
 }
 
 /** Page OpenAPI publique dans tous les environnements : décision n° 5 de docs/open-questions.md. */

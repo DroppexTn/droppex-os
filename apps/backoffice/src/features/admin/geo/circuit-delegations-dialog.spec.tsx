@@ -21,7 +21,6 @@ const circuit = (id: string, code: string, delegationCount = 0): Circuit => ({
   openDays: [1, 2, 3, 4, 5, 6],
   delegationCount,
   version: 3,
-  archivedAt: null,
 });
 const MINE = circuit('019a0000-0000-7000-8000-0000000000c1', 'SFX-01', 1);
 const OTHER = circuit('019a0000-0000-7000-8000-0000000000c2', 'SFX-02', 1);

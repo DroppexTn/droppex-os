@@ -20,7 +20,12 @@ import {
  * en bas de l'écran sur téléphone (même menu que la fiche d'un compte).
  */
 async function circuitAction(page: Page, testInfo: TestInfo, code: string, name: string) {
-  await page.getByRole('button', { name: `Actions du circuit ${code}` }).click();
+  await sheetAction(page, testInfo, `Actions du circuit ${code}`, name);
+}
+
+/** Action du menu « Actions » d'une fiche (circuit, agence), nommé par `menu`. */
+async function sheetAction(page: Page, testInfo: TestInfo, menu: string, name: string) {
+  await page.getByRole('button', { name: menu }).click();
   const item =
     testInfo.project.name === 'mobile'
       ? page.getByRole('dialog', { name: 'Actions' }).getByRole('button', { name })
@@ -116,7 +121,9 @@ test('gouvernorat : renommer sans changer son code (décision n° 64)', async ({
   await expect(page).toHaveURL(new RegExp(`/geo/governorates/${governorate.code}`));
 });
 
-test('agences : créer, ouvrir et modifier une agence', async ({ page }, testInfo) => {
+test('agences : créer, ouvrir, modifier puis supprimer une agence (décision n° 68)', async ({
+  page,
+}, testInfo) => {
   const suffix = uniqueSuffix(testInfo);
   const code = `E2E_${suffix}`;
   const name = `Agence ${suffix}`;
@@ -139,7 +146,8 @@ test('agences : créer, ouvrir et modifier une agence', async ({ page }, testInf
   await expectToast(page, `Agence ${name} créée`);
   // La création ouvre la fiche de l'agence
   await expectScreen(page, name);
-  await page.getByRole('button', { name: `Modifier l’agence ${name}` }).click();
+  // Menu « Actions » de la fiche, le même que celui d'un compte
+  await sheetAction(page, testInfo, `Actions de l’agence ${name}`, 'Modifier l’agence');
   const edit = page.getByRole('dialog');
   // Le code n'est plus modifiable après la création
   await expect(edit.getByRole('textbox', { name: 'Code' })).not.toBeEditable();
@@ -148,6 +156,19 @@ test('agences : créer, ouvrir et modifier une agence', async ({ page }, testInf
   await expectToast(page, `Agence ${name} B enregistrée`);
   await expectScreen(page, `${name} B`);
   await capture(page, testInfo, '44-agence-fiche');
+
+  // Suppression douce, confirmée par le code affiché : l'agence disparaît de la liste
+  await sheetAction(page, testInfo, `Actions de l’agence ${name} B`, 'Supprimer l’agence');
+  const remove = page.getByRole('alertdialog', { name: 'Supprimer cette agence ?' });
+  const confirmDelete = remove.getByRole('button', { name: 'Supprimer l’agence' });
+  await expect(confirmDelete).toBeDisabled();
+  const deleteCode = (await remove.getByTestId('delete-code').textContent())!.trim();
+  await remove.getByRole('textbox', { name: 'Code de confirmation' }).fill(deleteCode);
+  await capture(page, testInfo, '44a-agence-suppression');
+  await confirmDelete.click();
+  await expectToast(page, `Agence ${name} B supprimée`);
+  await expectScreen(page, 'Agences');
+  await expect(rowLink(page, `${name} B`)).toBeHidden();
 });
 
 test('agence : ses circuits dans le même tableau, la ligne ouvre la fiche du circuit', async ({
@@ -187,7 +208,7 @@ test('agence : ses circuits dans le même tableau, la ligne ouvre la fiche du ci
   await expect(page).toHaveURL(/\/circuits\/[0-9a-f-]+$/);
 });
 
-test('circuits : créer, puis modifier les jours et archiver depuis la fiche, puis retrouver', async ({
+test('circuits : créer, modifier les jours puis supprimer depuis la fiche (décision n° 69)', async ({
   page,
 }, testInfo) => {
   const suffix = uniqueSuffix(testInfo);
@@ -210,7 +231,7 @@ test('circuits : créer, puis modifier les jours et archiver depuis la fiche, pu
   await expectToast(page, `Circuit ${code} créé`);
   await expect(visibleText(page, code)).toBeVisible();
   await expectNoClippedTable(page);
-  // La liste n'a plus d'actions : modifier et archiver se font sur la fiche du circuit
+  // La liste n'a plus d'actions : modifier et supprimer se font sur la fiche du circuit
   await expect(page.getByRole('button', { name: `Actions du circuit ${code}` })).toHaveCount(0);
 
   await rowLink(page, code).click();
@@ -224,20 +245,20 @@ test('circuits : créer, puis modifier les jours et archiver depuis la fiche, pu
   await edit.getByRole('button', { name: 'Enregistrer' }).click();
   await expectToast(page, `Circuit ${code} enregistré`);
 
-  await circuitAction(page, testInfo, code, 'Archiver le circuit');
-  const confirm = page.getByRole('alertdialog');
-  await expect(confirm).toContainText(code);
-  await confirm.getByRole('button', { name: 'Archiver' }).click();
-  await expectToast(page, `Circuit ${code} archivé`);
-  await expect(page.getByRole('button', { name: `Actions du circuit ${code}` })).toHaveCount(0);
-
-  await navigate(page, 'Circuits');
-  await page.getByRole('switch', { name: 'Afficher les archivés' }).click();
-  await expect(page).toHaveURL(/archived=1/);
-  await expect(visibleText(page, code)).toBeVisible();
-  await expect(visibleText(page, 'Archivé')).toBeVisible();
+  // Suppression douce, confirmée par le code affiché : retour à la liste, le circuit n'y est plus
+  await circuitAction(page, testInfo, code, 'Supprimer le circuit');
+  const remove = page.getByRole('alertdialog', { name: 'Supprimer ce circuit ?' });
+  await expect(remove).toContainText(code);
+  const confirmDelete = remove.getByRole('button', { name: 'Supprimer le circuit' });
+  await expect(confirmDelete).toBeDisabled();
+  const deleteCode = (await remove.getByTestId('delete-code').textContent())!.trim();
+  await remove.getByRole('textbox', { name: 'Code de confirmation' }).fill(deleteCode);
+  await capture(page, testInfo, '46-circuit-suppression');
+  await confirmDelete.click();
+  await expectToast(page, `Circuit ${code} supprimé`);
   await expectScreen(page, 'Circuits');
-  await capture(page, testInfo, '46-circuits-archives');
+  await expect(page.getByRole('switch', { name: /archivés/ })).toHaveCount(0);
+  await expect(rowLink(page, code)).toHaveCount(0);
 });
 
 /** Gouvernorat où chaque taille d'écran rattache une délégation depuis sa fenêtre */

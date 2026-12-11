@@ -26,13 +26,14 @@ const circuitInclude = {
 type CircuitRow = Prisma.CircuitGetPayload<{ include: typeof circuitInclude }>;
 /** Délégation avec l'agence de son circuit, seul rattachement (décision n° 65) */
 const delegationInclude = {
-  defaultCircuit: { select: { branchId: true, archivedAt: true } },
+  defaultCircuit: { select: { branchId: true, deletedAt: true } },
 } satisfies Prisma.DelegationInclude;
 type DelegationRow = Prisma.DelegationGetPayload<{ include: typeof delegationInclude }>;
 
 export const toBranchDto = (row: BranchRow): BranchDto => ({
   id: row.id,
-  code: row.code,
+  // Vide seulement pour une agence supprimée, jamais lue (décision n° 68)
+  code: row.code ?? '',
   name: row.name,
   kind: row.kind,
   address: row.address,
@@ -45,13 +46,13 @@ export const toBranchDto = (row: BranchRow): BranchDto => ({
 export const toCircuitDto = (row: CircuitRow): CircuitDto => ({
   id: row.id,
   branchId: row.branchId,
-  code: row.code,
+  // Vide seulement pour un circuit supprimé, jamais lu (décision n° 69)
+  code: row.code ?? '',
   name: row.name,
   zone: row.zone,
   openDays: row.openDays.map((d) => d.weekday).sort((a, b) => a - b),
   delegationCount: row._count.delegations,
   version: row.version,
-  archivedAt: row.archivedAt?.toISOString() ?? null,
 });
 
 export const toDelegationDto = (row: DelegationRow): DelegationDto => ({
@@ -188,19 +189,52 @@ export class GeoRepository {
       : null;
   }
 
+  /** Agences non supprimées (décision n° 68), archivées comprises ou non. */
   listBranches(includeArchived: boolean) {
     return this.db.branch.findMany({
-      where: includeArchived ? {} : { archivedAt: null },
+      where: includeArchived ? { deletedAt: null } : { archivedAt: null, deletedAt: null },
       orderBy: { code: 'asc' },
     });
   }
 
+  /** Agence non supprimée (décision n° 68) ; `null` sinon. */
   findBranch(id: string) {
-    return this.db.branch.findUnique({ where: { id } });
+    return this.db.branch.findFirst({ where: { id, deletedAt: null } });
   }
 
-  countActiveBranches(ids: readonly string[]) {
-    return this.db.branch.count({ where: { id: { in: [...ids] }, archivedAt: null } });
+  /**
+   * Agences actives parmi `ids`, sous verrou partagé : une suppression en cours (verrou exclusif,
+   * `lockBranch`) attend la fin de l'attribution, et inversement (décision n° 68).
+   */
+  async countActiveBranches(ids: readonly string[]): Promise<number> {
+    const rows = await this.db.$queryRaw<{ id: string }[]>`
+      SELECT id FROM geo.branches
+      WHERE id = ANY(${[...ids]}::uuid[]) AND archived_at IS NULL AND deleted_at IS NULL
+      FOR SHARE`;
+    return rows.length;
+  }
+
+  /** Verrou exclusif de la ligne de l'agence, avant les contrôles de sa suppression. */
+  async lockBranch(id: string): Promise<void> {
+    await this.db.$queryRaw`SELECT id FROM geo.branches WHERE id = ${id}::uuid FOR UPDATE`;
+  }
+
+  /** Circuits non supprimés de l'agence (décision n° 69). */
+  countActiveCircuits(branchId: string): Promise<number> {
+    return this.db.circuit.count({ where: { branchId, deletedAt: null } });
+  }
+
+  /**
+   * Suppression douce (décisions n° 67 et 68) : la ligne reste pour l'historique, le code est libéré.
+   * Conditionnée par `version` (409 sinon).
+   */
+  async softDeleteBranch(id: string, version: number, at: Date): Promise<void> {
+    await this.bumpVersion(
+      this.db.branch.updateMany({
+        where: { id, version, deletedAt: null },
+        data: { deletedAt: at, code: null, version: { increment: 1 } },
+      }),
+    );
   }
 
   createBranch(data: Prisma.BranchUncheckedCreateInput) {
@@ -214,23 +248,25 @@ export class GeoRepository {
   ): Promise<BranchRow> {
     await this.bumpVersion(
       this.db.branch.updateMany({
-        where: { id, version },
+        where: { id, version, deletedAt: null },
         data: { ...data, version: { increment: 1 } },
       }),
     );
     return this.db.branch.findUniqueOrThrow({ where: { id } });
   }
 
+  /** Circuits non supprimés (décision n° 69). */
   listCircuits(where: Prisma.CircuitWhereInput) {
     return this.db.circuit.findMany({
-      where,
+      where: { ...where, deletedAt: null },
       include: circuitInclude,
       orderBy: [{ branchId: 'asc' }, { code: 'asc' }],
     });
   }
 
+  /** Circuit non supprimé (décision n° 69) ; `null` sinon. */
   findCircuit(id: string) {
-    return this.db.circuit.findUnique({ where: { id }, include: circuitInclude });
+    return this.db.circuit.findFirst({ where: { id, deletedAt: null }, include: circuitInclude });
   }
 
   createCircuit(data: Prisma.CircuitUncheckedCreateInput, weekdays: number[]) {
@@ -247,7 +283,7 @@ export class GeoRepository {
   ): Promise<CircuitRow> {
     await this.bumpVersion(
       this.db.circuit.updateMany({
-        where: { id, version },
+        where: { id, version, deletedAt: null },
         data: { ...data, version: { increment: 1 } },
       }),
     );
@@ -256,7 +292,10 @@ export class GeoRepository {
 
   async replaceOpenDays(id: string, version: number, weekdays: number[]): Promise<CircuitRow> {
     await this.bumpVersion(
-      this.db.circuit.updateMany({ where: { id, version }, data: { version: { increment: 1 } } }),
+      this.db.circuit.updateMany({
+        where: { id, version, deletedAt: null },
+        data: { version: { increment: 1 } },
+      }),
     );
     await this.db.circuitOpenDay.deleteMany({ where: { circuitId: id } });
     await this.db.circuitOpenDay.createMany({
@@ -306,9 +345,25 @@ export class GeoRepository {
   /** Version du circuit vérifiée et augmentée (409 sinon), sans autre changement. */
   async touchCircuit(id: string, version: number): Promise<CircuitRow> {
     await this.bumpVersion(
-      this.db.circuit.updateMany({ where: { id, version }, data: { version: { increment: 1 } } }),
+      this.db.circuit.updateMany({
+        where: { id, version, deletedAt: null },
+        data: { version: { increment: 1 } },
+      }),
     );
     return this.db.circuit.findUniqueOrThrow({ where: { id }, include: circuitInclude });
+  }
+
+  /**
+   * Suppression douce (décisions n° 67 et 69) : la ligne reste pour l'historique, le code est libéré
+   * dans l'agence. Conditionnée par `version` (409 sinon).
+   */
+  async softDeleteCircuit(id: string, version: number, at: Date): Promise<void> {
+    await this.bumpVersion(
+      this.db.circuit.updateMany({
+        where: { id, version, deletedAt: null },
+        data: { deletedAt: at, code: null, version: { increment: 1 } },
+      }),
+    );
   }
 
   /** Version d'un circuit augmentée sans contrôle : sa liste de délégations a changé. */

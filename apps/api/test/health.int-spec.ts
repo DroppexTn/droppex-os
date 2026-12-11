@@ -116,10 +116,7 @@ describe('santé de l’API avec les vrais services', () => {
         (doc.paths[path].get.parameters as { name: string; in: string; required: boolean }[])
           .filter((p) => p.in === 'query')
           .map((p) => [p.name, p.required]);
-      expect(params('/api/v1/circuits')).toEqual([
-        ['branchId', false],
-        ['includeArchived', false],
-      ]);
+      expect(params('/api/v1/circuits')).toEqual([['branchId', false]]);
       expect(params('/api/v1/geo/delegations')).toEqual(
         expect.arrayContaining([
           ['q', true],

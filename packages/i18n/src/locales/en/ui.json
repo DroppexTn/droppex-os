@@ -88,5 +88,11 @@
       "TOO_COMMON": "too simple",
       "CONTAINS_IDENTIFIER": "contains the identifier"
     }
+  },
+  "deleteCode": {
+    "irreversible": "This action cannot be undone.",
+    "label": "To confirm, type this code",
+    "input": "Confirmation code",
+    "mismatch": "The code does not match."
   }
 }

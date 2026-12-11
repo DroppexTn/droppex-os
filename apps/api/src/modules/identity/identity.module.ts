@@ -25,15 +25,17 @@ import { SessionIssuer } from './application/session-issuer.js';
 import { AccessAdminRepository } from './infrastructure/access-admin.repository.js';
 import { IdentityRepository } from './infrastructure/identity.repository.js';
 import { PasswordHasher } from './infrastructure/password-hasher.js';
+import { IdentityPortsModule } from './identity-ports.module.js';
 import { IdentityFacade } from './public/identity.facade.js';
 
 /**
  * Identité, droits et périmètres (DAT §5 `identity`, §10). Fournit au socle le port
- * `PRINCIPAL_RESOLVER` (garde HTTP) et l'authentificateur temps réel.
+ * `PRINCIPAL_RESOLVER` (garde HTTP), l'authentificateur temps réel et, par `IdentityPortsModule`,
+ * `BRANCH_ACCOUNT_USAGE` (comptes rattachés à une agence, décision n° 68).
  */
 @Module({
   // Agences des périmètres vérifiées par la façade de `geo` (couche basse, sans dépendance en retour)
-  imports: [GeoModule],
+  imports: [GeoModule, IdentityPortsModule],
   controllers: [AuthController, AdminUsersController, AdminRolesController],
   providers: [
     IdentityRepository,

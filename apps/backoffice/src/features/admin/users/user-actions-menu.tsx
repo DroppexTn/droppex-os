@@ -15,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@droppex/ui/components/dialog';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@droppex/ui/components/input-otp';
 import { Label } from '@droppex/ui/components/label';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -35,22 +34,15 @@ import { toast } from 'sonner';
 import { API_PATHS } from '@/shared/api/invalidate';
 import { ActionsMenu, LockedActionsButton } from '@/shared/components/actions-menu';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
+import { DeleteCodeConfirm } from '@/shared/components/delete-code-confirm';
 import { problemCode } from '@/shared/errors';
 import { formatPhone } from '@/shared/format';
+import { useDeleteCode } from '@/shared/hooks/use-delete-code';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { useUserCache } from './use-user-cache';
 
 type Pending = 'email' | 'copy' | 'status' | 'delete' | null;
-
-const CODE_LENGTH = 6;
-const DIGITS = '^\\d+$';
-
-/** Code de confirmation de la suppression, tiré au hasard à chaque ouverture (décision n° 61). */
-function randomCode(): string {
-  const values = crypto.getRandomValues(new Uint32Array(CODE_LENGTH));
-  return Array.from(values, (value) => String(value % 10)).join('');
-}
 
 /**
  * Menu « Actions » de la fiche d'un compte (décision n° 61) : accès envoyés par e-mail ou copiés
@@ -65,9 +57,8 @@ export function UserActionsMenu({ user }: { user: AdminUser }) {
   const navigate = useNavigate();
   const [pending, setPending] = useState<Pending>(null);
   const [shared, setShared] = useState<{ password: string; user: AdminUser } | null>(null);
-  const [deleteCode, setDeleteCode] = useState('');
-  const [typedCode, setTypedCode] = useState('');
-  const codeId = useId();
+  // Code de confirmation de la suppression, tiré au hasard à chaque ouverture (décision n° 61)
+  const deleteCode = useDeleteCode();
   const active = user.status === 'ACTIVE';
   const close = () => setPending(null);
 
@@ -78,8 +69,7 @@ export function UserActionsMenu({ user }: { user: AdminUser }) {
   }
 
   const openDelete = () => {
-    setDeleteCode(randomCode());
-    setTypedCode('');
+    deleteCode.reset();
     setPending('delete');
   };
 
@@ -211,7 +201,7 @@ export function UserActionsMenu({ user }: { user: AdminUser }) {
         description={t('users.actions.deleteDialog.description', { name: user.displayName })}
         confirmLabel={t('users.actions.deleteDialog.confirm')}
         pendingLabel={t('users.actions.deleteDialog.pending')}
-        confirmDisabled={typedCode !== deleteCode}
+        confirmDisabled={!deleteCode.matches}
         onReload={() => void cache.reload(user.id)}
         onConfirm={async () => {
           await adminUsersDelete(user.id, { version: user.version });
@@ -224,49 +214,11 @@ export function UserActionsMenu({ user }: { user: AdminUser }) {
           void navigate('/admin/users');
         }}
       >
-        <div className="space-y-3">
-          <p className="flex items-center gap-2 text-sm font-medium text-destructive">
-            <TriangleAlertIcon className="size-4 shrink-0" aria-hidden />
-            {t('users.actions.deleteDialog.irreversible')}
-          </p>
-          <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
-            <p className="text-sm text-muted-foreground">
-              {t('users.actions.deleteDialog.codeLabel')}
-            </p>
-            <p
-              className="font-mono text-2xl font-semibold tracking-[0.4em] select-none"
-              dir="ltr"
-              data-testid="delete-code"
-            >
-              {deleteCode}
-            </p>
-            <Label htmlFor={codeId} className="sr-only">
-              {t('users.actions.deleteDialog.codeInput')}
-            </Label>
-            <InputOTP
-              id={codeId}
-              maxLength={CODE_LENGTH}
-              pattern={DIGITS}
-              inputMode="numeric"
-              autoComplete="off"
-              value={typedCode}
-              onChange={setTypedCode}
-              aria-label={t('users.actions.deleteDialog.codeInput')}
-              aria-invalid={typedCode.length === CODE_LENGTH && typedCode !== deleteCode}
-            >
-              <InputOTPGroup dir="ltr">
-                {Array.from({ length: CODE_LENGTH }, (_, index) => (
-                  <InputOTPSlot key={index} index={index} />
-                ))}
-              </InputOTPGroup>
-            </InputOTP>
-            {typedCode.length === CODE_LENGTH && typedCode !== deleteCode && (
-              <p className="text-xs text-destructive" role="alert">
-                {t('users.actions.deleteDialog.codeMismatch')}
-              </p>
-            )}
-          </div>
-        </div>
+        <DeleteCodeConfirm
+          code={deleteCode.code}
+          typed={deleteCode.typed}
+          onTypedChange={deleteCode.setTyped}
+        />
       </ConfirmDialog>
 
       <CredentialsShareDialog shared={shared} onClose={() => setShared(null)} />
