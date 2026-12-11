@@ -31,8 +31,6 @@ export const GovernorateSchema = z.object({
   id: uuid,
   /** Nom complet en MAJUSCULES et tiret bas (BEN_AROUS) */
   code: z.string(),
-  /** Code INS (13) */
-  insCode: z.string(),
   name: z.string(),
 });
 

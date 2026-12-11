@@ -29,6 +29,7 @@ import { Field } from '@/shared/components/field';
 import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { problemCode, problemMessage } from '@/shared/errors';
+import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { coordinateInput, coordinateText } from './geo-forms';
 
 const ZoneSchema = z.object({
@@ -89,6 +90,7 @@ function ZoneForm({
   const [error, setError] = useState<unknown>(null);
   const form = useForm<ZoneInput, unknown, ZoneOutput>({
     resolver: zodResolver(ZoneSchema),
+    shouldFocusError: false,
     defaultValues: {
       branchId: zone.branchId,
       defaultCircuitId: zone.defaultCircuitId,
@@ -96,6 +98,7 @@ function ZoneForm({
       centerLng: coordinateText(zone.centerLng),
     },
   });
+  const { formRef, focusFirstError } = useFormErrorFocus();
   const { errors } = form.formState;
 
   const branchName = new Map(branches.map((b) => [b.id, b.name]));
@@ -148,11 +151,12 @@ function ZoneForm({
       } else if (code === 'CIRCUIT_NOT_FOUND') {
         form.setError('defaultCircuitId', { type: 'server', message: problemMessage(t, caught) });
       } else setError(caught);
+      focusFirstError();
     }
-  });
+  }, focusFirstError);
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+    <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
       {error !== null && (
         <ProblemAlert
           error={error}

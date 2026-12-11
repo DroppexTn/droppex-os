@@ -44,6 +44,7 @@ import { StatusPill } from '@/shared/components/status-pill';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes';
 import { problemCode, problemMessage } from '@/shared/errors';
+import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { SCOPE_KIND_ICONS, ScopeKindPill } from '@/shared/components/scope-kind-pill';
 import { LockableButton } from '@/shared/permissions/guards';
 import { FEATURES } from '@/shared/permissions/permissions';
@@ -127,6 +128,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
   const initialPermissions: PermissionMap = role?.permissions ?? {};
   const [name, setName] = useState(role?.name ?? '');
   const [nameError, setNameError] = useState<string>();
+  const { formRef, focusFirstError } = useFormErrorFocus();
   const [audience, setAudience] = useState<Audience>(role?.audience ?? 'STAFF');
   const [mfaRequired, setMfaRequired] = useState(role?.mfaRequired ?? false);
   const initialScopeKind: RoleScopeKind = role?.scopeKind ?? 'SINGLE_BRANCH';
@@ -216,15 +218,20 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
       void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
       toast.success(t('roles.saved', { name: updated.name }));
     } catch (caught) {
-      if (problemCode(caught) === 'ROLE_NAME_TAKEN') setNameError(problemMessage(t, caught));
-      else setError(caught);
+      if (problemCode(caught) === 'ROLE_NAME_TAKEN') {
+        setNameError(problemMessage(t, caught));
+        focusFirstError();
+      } else setError(caught);
     } finally {
       setPending(false);
     }
   };
 
   const submit = () => {
-    if (!validateName()) return;
+    if (!validateName()) {
+      focusFirstError();
+      return;
+    }
     void save();
   };
 
@@ -318,6 +325,7 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
       )}
 
       <form
+        ref={formRef}
         id="role-form"
         noValidate
         onSubmit={(event) => {

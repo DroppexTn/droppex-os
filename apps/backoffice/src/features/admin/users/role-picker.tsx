@@ -44,7 +44,7 @@ export function RolePicker({
     return <p className="text-sm text-muted-foreground">{t('roles.noneForAudience')}</p>;
   }
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
+    <ul className="grid gap-2 sm:grid-cols-2" data-invalid={invalid || undefined}>
       {roles.map((role) => {
         const id = `${baseId}-${role.id}`;
         const checked = value.includes(role.id);

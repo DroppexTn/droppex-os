@@ -15,7 +15,6 @@
     "title": "Governorates and zones",
     "description": "Tunisian governorates and their delivery zones.",
     "listTitle": "Governorates",
-    "ins": "INS code {{code}}",
     "notFound": {
       "title": "Governorate not found",
       "description": "This code matches no governorate."

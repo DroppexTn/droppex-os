@@ -50,6 +50,8 @@
     "DRIVER_SCOPE_SINGLE_BRANCH": "A driver belongs to exactly one branch",
     "USER_IDENTIFIER_TAKEN": "E-mail or phone already used by another account",
     "USER_IDENTIFIER_REQUIRED": "E-mail or phone required",
+    "USER_EMAIL_TAKEN": "E-mail already used by another account",
+    "USER_PHONE_TAKEN": "Phone already used by another account",
     "SCOPE_NOT_ALLOWED_BY_ROLES": "Scope differs from the one required by the roles",
     "CREDENTIALS_EMAIL_MISSING": "This account has no e-mail address: copy the access details instead",
     "CREDENTIALS_EMAIL_FAILED": "The e-mail could not be sent and nothing changed: try again or copy the access details"

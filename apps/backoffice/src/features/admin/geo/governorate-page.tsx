@@ -48,10 +48,10 @@ export function GovernoratePage() {
       />
     );
   }
-  return <Zones code={governorate.code} name={governorate.name} insCode={governorate.insCode} />;
+  return <Zones code={governorate.code} name={governorate.name} />;
 }
 
-function Zones({ code, name, insCode }: { code: string; name: string; insCode: string }) {
+function Zones({ code, name }: { code: string; name: string }) {
   const { t } = useTranslation('geo');
   const zones = useGeoDelegationsOf(code, { query: { staleTime: 60_000 } });
   const canEdit = useCan(FEATURES.geoReferential, 'APPROVE');
@@ -166,8 +166,6 @@ function Zones({ code, name, insCode }: { code: string; name: string; insCode: s
         badges={
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             <CodeText>{code}</CodeText>
-            <span aria-hidden>·</span>
-            {t('governorates.ins', { code: insCode })}
           </span>
         }
         breadcrumbs={[

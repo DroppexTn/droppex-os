@@ -15,7 +15,6 @@
     "title": "Gouvernorats et zones",
     "description": "Gouvernorats de Tunisie et leurs zones de livraison.",
     "listTitle": "Gouvernorats",
-    "ins": "Code INS {{code}}",
     "notFound": {
       "title": "Gouvernorat introuvable",
       "description": "Ce code ne correspond à aucun gouvernorat."

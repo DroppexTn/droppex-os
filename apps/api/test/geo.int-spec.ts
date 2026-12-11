@@ -211,20 +211,21 @@ describe('circuits (DS-08 §5.1, décision n° 38)', () => {
 });
 
 describe('décision n° 44 : codes en nom complet', () => {
-  it('renvoie le code lisible et le code INS, et refuse un code d’agence abrégé', async () => {
+  it('renvoie le code lisible sans code INS (décision n° 63), et refuse un code d’agence abrégé', async () => {
     const admin = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
     const token = await api.app
       .get((await import('../src/core/auth/token.service.js')).TokenService)
       .signAccess({ userId: admin.id, sessionId: crypto.randomUUID(), authVersion: 1 }, 600);
-    const governorates = await call<{ code: string; insCode: string }[]>(
+    const governorates = await call<{ code: string; insCode?: string }[]>(
       api,
       'GET',
       '/geo/governorates',
       { token },
     );
     expect(governorates.body).toContainEqual(
-      expect.objectContaining({ code: 'BEN_AROUS', insCode: '13' }),
+      expect.objectContaining({ code: 'BEN_AROUS', name: 'Ben Arous' }),
     );
+    expect(governorates.body.every((g) => g.insCode === undefined)).toBe(true);
     const zones = await call<unknown[]>(api, 'GET', '/geo/governorates/BEN_AROUS/delegations', {
       token,
     });

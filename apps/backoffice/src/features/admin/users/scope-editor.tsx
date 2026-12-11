@@ -57,7 +57,7 @@ export function ScopeEditor({
   const globalLocked = kind === 'GLOBAL' && !canGrantGlobal(me);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-invalid={Boolean(error) || undefined}>
       {/* Ce que les rôles imposent, en une ligne */}
       <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">

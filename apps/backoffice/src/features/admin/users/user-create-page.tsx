@@ -22,6 +22,7 @@ import { SubmitButton } from '@/shared/components/submit-button';
 import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
 import { useMe } from '@/shared/auth/use-me';
+import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { passwordHints } from '@/shared/forms/password-hints';
 import { fitScopeToKind, scopeMatchesKind } from '@/shared/scope-kind';
 import {
@@ -37,16 +38,15 @@ import { RolePicker } from './role-picker';
 import { isWeakPasswordRefusal, usePasswordPolicy } from './weak-password';
 import { WeakPasswordCard } from './weak-password-option';
 import { ScopeEditor } from './scope-editor';
+import { useIdentifierErrors } from './use-identifier-errors';
 
 const AUDIENCES: { value: Audience; icon: typeof UserRoundIcon }[] = [
   { value: 'STAFF', icon: UserRoundIcon },
   { value: 'DRIVER', icon: TruckIcon },
 ];
 
-/** Codes d'erreur du serveur qui concernent un champ précis */
+/** Codes d'erreur du serveur qui concernent un champ précis (sans `errors[]` : e-mail ou téléphone pris arrivent avec leur champ) */
 const CODE_TO_FIELD: Record<string, 'email' | 'roleIds' | 'scope'> = {
-  USER_IDENTIFIER_TAKEN: 'email',
-  USER_IDENTIFIER_REQUIRED: 'email',
   MFA_EMAIL_REQUIRED: 'email',
   GRANT_EXCEEDS_OWN_RIGHTS: 'roleIds',
   ROLE_AUDIENCE_MISMATCH: 'roleIds',
@@ -92,11 +92,14 @@ export function UserCreatePage() {
         .superRefine((values, ctx) => {
           // Décision n° 50 : un compte a un e-mail ou un téléphone
           if (!values.email && !values.phone) {
-            ctx.addIssue({
-              code: 'custom',
-              path: ['email'],
-              message: t('users.form.identifierRequired'),
-            });
+            // Les deux champs en rouge : l'un ou l'autre suffit
+            for (const path of ['email', 'phone'] as const) {
+              ctx.addIssue({
+                code: 'custom',
+                path: [path],
+                message: t('users.form.identifierRequired'),
+              });
+            }
           }
           // Décision n° 59 : le périmètre est imposé par les rôles choisis (contrôlé aussi par le serveur)
           const { kind } = scopeRuleOf(roles.data ?? [], values.roleIds);
@@ -126,6 +129,8 @@ export function UserCreatePage() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
+    // Premier champ en erreur dans l'ordre de la page (`useFormErrorFocus`), groupes compris
+    shouldFocusError: false,
     defaultValues: {
       audience: 'STAFF',
       displayName: '',
@@ -141,6 +146,7 @@ export function UserCreatePage() {
     },
   });
   const { errors, isSubmitting, isDirty } = form.formState;
+  const { formRef, focusFirstError } = useFormErrorFocus();
   // Fiche du compte créé : la navigation attend que le garde de saisie soit levé
   const [createdId, setCreatedId] = useState<string | null>(null);
   // Décision n° 60 : refus du serveur porté par la carte « mot de passe faible » (un seul message)
@@ -163,6 +169,7 @@ export function UserCreatePage() {
     control: form.control,
     name: ['password', 'email', 'phone'],
   });
+  useIdentifierErrors(form, email, phone);
   // Décision n° 60 : un mot de passe faible tapé fait apparaître l'avertissement et la case, en ligne
   const hints = policy
     ? passwordHints(password, { recommendedLength: policy.minLength, identifiers: [email, phone] })
@@ -188,14 +195,14 @@ export function UserCreatePage() {
       toast.success(t('users.created', { name: user.displayName }));
       setCreatedId(user.id);
     } catch (caught) {
-      const field = CODE_TO_FIELD[problemCode(caught)];
-      if (field) {
-        form.setError(field, { type: 'server', message: problemMessage(t, caught) });
-        form.setFocus(field === 'scope' ? 'scope.mode' : field);
-        return;
-      }
-      if (!applyServerFieldErrors(t, caught, form.setError, FORM_FIELDS, { scopes: 'scope' })) {
-        setError(caught);
+      // Chaque erreur sous son champ (e-mail ou téléphone pris : `errors[]` nomme le champ), puis on y va
+      if (applyServerFieldErrors(t, caught, form.setError, FORM_FIELDS, { scopes: 'scope' })) {
+        focusFirstError();
+      } else {
+        const field = CODE_TO_FIELD[problemCode(caught)];
+        if (field) form.setError(field, { type: 'server', message: problemMessage(t, caught) });
+        else setError(caught);
+        focusFirstError();
         return;
       }
       // Décision n° 60 : mot de passe faible refusé ? La carte porte le seul message et propose la case
@@ -211,7 +218,7 @@ export function UserCreatePage() {
         }
       }
     }
-  });
+  }, focusFirstError);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -226,7 +233,7 @@ export function UserCreatePage() {
           { label: t('users.createTitle') },
         ]}
       />
-      <form onSubmit={(event) => void submit(event)} noValidate className="space-y-6">
+      <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate className="space-y-6">
         {error !== null && <ProblemAlert error={error} />}
 
         <FormSection title={t('users.form.identity')} description={t('users.form.identityHelp')}>

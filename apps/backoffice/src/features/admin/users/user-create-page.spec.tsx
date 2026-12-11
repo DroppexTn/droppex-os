@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { makeMe, makeRole } from '@/test/fixtures';
 import { renderPage } from '@/test/render';
 import { api, problem, server } from '@/test/server';
@@ -52,7 +52,8 @@ describe('Décision n° 50 : création d’un compte', () => {
     renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
     await user.click(await screen.findByRole('button', { name: 'Créer le compte' }));
 
-    expect(await screen.findByText('Renseigner un e-mail ou un téléphone')).toBeInTheDocument();
+    // L'un ou l'autre : le message sous l'e-mail et sous le téléphone
+    expect(await screen.findAllByText('Renseigner un e-mail ou un téléphone')).toHaveLength(2);
     expect(screen.getAllByText('Champ obligatoire').length).toBeGreaterThan(0);
     // Décision n° 59 : sans rôle, pas encore de périmètre à choisir
     expect(
@@ -66,7 +67,9 @@ describe('Décision n° 50 : création d’un compte', () => {
     server.use(
       http.post(api('/admin/users'), async ({ request }) => {
         sent = (await request.json()) as Record<string, unknown>;
-        return problem(409, 'USER_IDENTIFIER_TAKEN');
+        return problem(409, 'USER_IDENTIFIER_TAKEN', {
+          errors: [{ path: 'email', code: 'USER_EMAIL_TAKEN', message: 'E-mail déjà utilisé' }],
+        });
       }),
     );
     const user = userEvent.setup();
@@ -78,9 +81,7 @@ describe('Décision n° 50 : création d’un compte', () => {
     await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
 
-    expect(
-      await screen.findByText('E-mail ou téléphone déjà utilisé par un autre compte'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('E-mail déjà utilisé par un autre compte')).toBeInTheDocument();
     expect(sent).toMatchObject({
       audience: 'STAFF',
       displayName: 'Karim Trabelsi',
@@ -90,6 +91,48 @@ describe('Décision n° 50 : création d’un compte', () => {
       mfaEnabled: true,
     });
     expect(screen.getByLabelText(/^E-mail/)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/^Téléphone/)).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('téléphone déjà pris : seul le téléphone passe en rouge et reçoit le focus', async () => {
+    serveLists();
+    server.use(
+      http.post(api('/admin/users'), () =>
+        problem(409, 'USER_IDENTIFIER_TAKEN', {
+          errors: [{ path: 'phone', code: 'USER_PHONE_TAKEN', message: 'Téléphone déjà utilisé' }],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+
+    await user.type(await screen.findByLabelText(/^Nom affiché/), 'Wassim');
+    await user.type(screen.getByLabelText(/^Téléphone/), '53877262');
+    await user.type(screen.getByLabelText(/^Mot de passe provisoire/), 'Provisoire-2026!');
+    await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    expect(
+      await screen.findByText('Téléphone déjà utilisé par un autre compte'),
+    ).toBeInTheDocument();
+    const phone = screen.getByLabelText(/^Téléphone/);
+    expect(phone).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/^E-mail/)).not.toHaveAttribute('aria-invalid', 'true');
+    await vi.waitFor(() => expect(phone).toHaveFocus());
+  });
+
+  it('envoi incomplet : le focus va au premier champ en erreur dans l’ordre de la page', async () => {
+    serveLists();
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+    await user.type(await screen.findByLabelText(/^E-mail/), 'karim@droppex.com');
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    const displayName = screen.getByLabelText(/^Nom affiché/);
+    await vi.waitFor(() => expect(displayName).toHaveFocus());
+    expect(displayName).toHaveAttribute('aria-invalid', 'true');
+    // Un des deux identifiants suffit : le téléphone n'est pas en erreur
+    expect(screen.getByLabelText(/^Téléphone/)).not.toHaveAttribute('aria-invalid', 'true');
   });
 });
 

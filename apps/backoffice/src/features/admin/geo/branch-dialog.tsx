@@ -26,6 +26,7 @@ import { Field, FieldSet } from '@/shared/components/field';
 import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
+import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { coordinateInput, coordinateText, upperCode } from './geo-forms';
 
 const KINDS = [
@@ -89,6 +90,7 @@ function BranchForm({ branch, onClose, onCreated }: Omit<BranchDialogProps, 'ope
   const [error, setError] = useState<unknown>(null);
   const form = useForm<BranchInput, unknown, BranchOutput>({
     resolver: zodResolver(branch ? BranchSchema : CreateSchema),
+    shouldFocusError: false,
     defaultValues: {
       code: branch?.code ?? '',
       name: branch?.name ?? '',
@@ -98,6 +100,7 @@ function BranchForm({ branch, onClose, onCreated }: Omit<BranchDialogProps, 'ope
       lng: coordinateText(branch?.lng),
     },
   });
+  const { formRef, focusFirstError } = useFormErrorFocus();
   const { errors } = form.formState;
 
   const submit = form.handleSubmit(async (values) => {
@@ -136,15 +139,15 @@ function BranchForm({ branch, onClose, onCreated }: Omit<BranchDialogProps, 'ope
     } catch (caught) {
       if (problemCode(caught) === 'BRANCH_CODE_TAKEN') {
         form.setError('code', { type: 'server', message: problemMessage(t, caught) });
-        form.setFocus('code');
       } else if (!applyServerFieldErrors(t, caught, form.setError, FIELDS)) {
         setError(caught);
       }
+      focusFirstError();
     }
-  });
+  }, focusFirstError);
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+    <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
       {error !== null && (
         <ProblemAlert
           error={error}

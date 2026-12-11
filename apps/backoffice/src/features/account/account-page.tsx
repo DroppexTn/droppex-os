@@ -29,6 +29,7 @@ import { WeakPasswordWarning } from '@/shared/components/weak-password-warning';
 import { passwordHints, passwordReasons } from '@/shared/forms/password-hints';
 import { MfaStatus } from '@/shared/components/mfa-status';
 import { applyServerFieldErrors, problemCode } from '@/shared/errors';
+import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { formatPhone } from '@/shared/format';
 import { useLanguageChange } from '@/shared/hooks/use-language';
 import { APP_NAME } from '@/shared/i18n';
@@ -138,9 +139,11 @@ function PasswordCard() {
   const form = useForm<PasswordFormValues>({
     resolver: zodResolver(PasswordFormSchema),
     mode: 'onTouched',
+    shouldFocusError: false,
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
   });
   const { errors, isSubmitting } = form.formState;
+  const { formRef, focusFirstError } = useFormErrorFocus();
   const newPassword = useWatch({ control: form.control, name: 'newPassword' });
   const hints = policy.weakAllowed
     ? passwordHints(newPassword, {
@@ -164,12 +167,12 @@ function PasswordCard() {
     } catch (caught) {
       if (problemCode(caught) === 'AUTH_INVALID_CREDENTIALS') {
         form.setError('currentPassword', { message: t('password.wrongCurrent') });
-        form.setFocus('currentPassword');
-        return;
+      } else if (!applyServerFieldErrors(t, caught, form.setError, PASSWORD_FIELDS)) {
+        setError(caught);
       }
-      if (!applyServerFieldErrors(t, caught, form.setError, PASSWORD_FIELDS)) setError(caught);
+      focusFirstError();
     }
-  });
+  }, focusFirstError);
 
   const confirmError = errors.confirmPassword
     ? errors.confirmPassword.type === 'custom'
@@ -178,7 +181,7 @@ function PasswordCard() {
     : undefined;
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate>
+    <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate>
       <FormSection title={t('password.title')} description={t('password.description')}>
         {error !== null && <ProblemAlert error={error} />}
         {/* Même grille pour les trois champs : largeurs et boutons alignés */}

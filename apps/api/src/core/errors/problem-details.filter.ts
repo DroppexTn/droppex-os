@@ -48,7 +48,10 @@ export function localize(problem: ProblemDetails, locale: Locale): ProblemDetail
       ? {
           errors: problem.errors.map((e) => ({
             ...e,
-            message: (e.code && detailMessage(kind, e.code, locale)) || e.message,
+            // Détail métier (USER_PHONE_TAKEN…) : traduit comme un code d'erreur
+            message:
+              (e.code && (detailMessage(kind, e.code, locale) ?? errorTitle(e.code, locale))) ||
+              e.message,
           })),
         }
       : {}),

@@ -1,5 +1,13 @@
 import { DomainError, type FieldProblem } from '../../../../core/errors/domain-error.js';
 
+/** Identifiant de connexion d'un compte (e-mail ou téléphone) */
+export type IdentifierField = 'email' | 'phone';
+
+const IDENTIFIER_TAKEN: Record<IdentifierField, FieldProblem> = {
+  email: { path: 'email', code: 'USER_EMAIL_TAKEN', message: 'E-mail déjà utilisé' },
+  phone: { path: 'phone', code: 'USER_PHONE_TAKEN', message: 'Téléphone déjà utilisé' },
+};
+
 /** Erreurs de l'administration des accès (décision n° 50) ; traduites dans `errors.json`. */
 export const AccessErrors = {
   /** Garde-fou (2) : pas d'action sur son propre compte par `/admin` */
@@ -74,14 +82,30 @@ export const AccessErrors = {
       [{ path: 'scopes', code: expected, message: expected }],
     ),
   branchNotFound: () => new DomainError('BRANCH_NOT_FOUND', 422, 'Agence inconnue ou archivée'),
-  identifierTaken: () =>
-    new DomainError('USER_IDENTIFIER_TAKEN', 409, 'E-mail ou téléphone déjà utilisé'),
+  /** `errors[]` nomme le ou les identifiants pris, pour placer l'erreur sous le bon champ */
+  identifierTaken: (fields: readonly IdentifierField[]) =>
+    new DomainError(
+      'USER_IDENTIFIER_TAKEN',
+      409,
+      'E-mail ou téléphone déjà utilisé',
+      fields.map((path) => IDENTIFIER_TAKEN[path]),
+    ),
   /** Décision n° 61 : les accès partent à l'adresse e-mail du compte */
   credentialsEmailMissing: () =>
     new DomainError('CREDENTIALS_EMAIL_MISSING', 422, 'Compte sans adresse e-mail'),
   /** Décision n° 61 : e-mail non parti, transaction annulée (le mot de passe ne change pas) */
   credentialsEmailFailed: () =>
     new DomainError('CREDENTIALS_EMAIL_FAILED', 503, 'L’e-mail des accès n’a pas pu être envoyé'),
+  /** Il faut l'un ou l'autre : les deux champs sont signalés */
   identifierRequired: () =>
-    new DomainError('USER_IDENTIFIER_REQUIRED', 422, 'E-mail ou téléphone obligatoire'),
+    new DomainError(
+      'USER_IDENTIFIER_REQUIRED',
+      422,
+      'E-mail ou téléphone obligatoire',
+      (['email', 'phone'] as const).map((path) => ({
+        path,
+        code: 'USER_IDENTIFIER_REQUIRED',
+        message: 'E-mail ou téléphone obligatoire',
+      })),
+    ),
 } as const;

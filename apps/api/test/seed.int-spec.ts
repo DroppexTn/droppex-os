@@ -83,8 +83,8 @@ describe('décision n° 40 : les 8 agences Droppex', () => {
   it('refuse un fichier où un gouvernorat est sans agence, couvert deux fois ou mal rattaché', () => {
     const zones = {
       governorates: [
-        { insCode: '11', name: 'Tunis', depot: 'TUNIS', zones: [] },
-        { insCode: '51', name: 'Sfax', depot: 'SFAX', zones: [] },
+        { name: 'Tunis', depot: 'TUNIS', zones: [] },
+        { name: 'Sfax', depot: 'SFAX', zones: [] },
       ],
     };
     const agency = (code: string, governorates: string[]) => ({

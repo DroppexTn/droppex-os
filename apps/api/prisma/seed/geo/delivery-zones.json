@@ -2,7 +2,6 @@
   "source": "Liste officielle Droppex des dépôts, gouvernorats, zones et délais de livraison, version corrigée (docs/livraison-ste-corrige-format-original (1).xlsx, 08/12/2026), décision n° 42. Reprise telle quelle : 24 gouvernorats, 323 zones.",
   "governorates": [
     {
-      "insCode": "11",
       "name": "Tunis",
       "depot": "TUNIS",
       "zones": [
@@ -197,7 +196,6 @@
       ]
     },
     {
-      "insCode": "12",
       "name": "Ariana",
       "depot": "TUNIS",
       "zones": [
@@ -284,7 +282,6 @@
       ]
     },
     {
-      "insCode": "13",
       "name": "Ben Arous",
       "depot": "TUNIS",
       "zones": [
@@ -391,7 +388,6 @@
       ]
     },
     {
-      "insCode": "14",
       "name": "Manouba",
       "depot": "TUNIS",
       "zones": [
@@ -458,7 +454,6 @@
       ]
     },
     {
-      "insCode": "21",
       "name": "Nabeul",
       "depot": "NABEUL",
       "zones": [
@@ -529,7 +524,6 @@
       ]
     },
     {
-      "insCode": "22",
       "name": "Zaghouan",
       "depot": "SOUSSE",
       "zones": [
@@ -564,7 +558,6 @@
       ]
     },
     {
-      "insCode": "23",
       "name": "Bizerte",
       "depot": "TUNIS",
       "zones": [
@@ -627,7 +620,6 @@
       ]
     },
     {
-      "insCode": "31",
       "name": "Béja",
       "depot": "JENDOUBA",
       "zones": [
@@ -670,7 +662,6 @@
       ]
     },
     {
-      "insCode": "32",
       "name": "Jendouba",
       "depot": "JENDOUBA",
       "zones": [
@@ -713,7 +704,6 @@
       ]
     },
     {
-      "insCode": "33",
       "name": "Le Kef",
       "depot": "JENDOUBA",
       "zones": [
@@ -768,7 +758,6 @@
       ]
     },
     {
-      "insCode": "34",
       "name": "Siliana",
       "depot": "JENDOUBA",
       "zones": [
@@ -823,7 +812,6 @@
       ]
     },
     {
-      "insCode": "41",
       "name": "Sousse",
       "depot": "SOUSSE",
       "zones": [
@@ -886,7 +874,6 @@
       ]
     },
     {
-      "insCode": "42",
       "name": "Monastir",
       "depot": "SOUSSE",
       "zones": [
@@ -949,7 +936,6 @@
       ]
     },
     {
-      "insCode": "43",
       "name": "Mahdia",
       "depot": "SOUSSE",
       "zones": [
@@ -1000,7 +986,6 @@
       ]
     },
     {
-      "insCode": "51",
       "name": "Sfax",
       "depot": "SFAX",
       "zones": [
@@ -1071,7 +1056,6 @@
       ]
     },
     {
-      "insCode": "61",
       "name": "Kairouan",
       "depot": "SOUSSE",
       "zones": [
@@ -1122,7 +1106,6 @@
       ]
     },
     {
-      "insCode": "62",
       "name": "Kasserine",
       "depot": "BOUZID",
       "zones": [
@@ -1181,7 +1164,6 @@
       ]
     },
     {
-      "insCode": "63",
       "name": "Bouzid",
       "depot": "BOUZID",
       "zones": [
@@ -1236,7 +1218,6 @@
       ]
     },
     {
-      "insCode": "71",
       "name": "Gabès",
       "depot": "MEDENINE",
       "zones": [
@@ -1279,7 +1260,6 @@
       ]
     },
     {
-      "insCode": "72",
       "name": "Médenine",
       "depot": "MEDENINE",
       "zones": [
@@ -1322,7 +1302,6 @@
       ]
     },
     {
-      "insCode": "73",
       "name": "Tataouine",
       "depot": "MEDENINE",
       "zones": [
@@ -1357,7 +1336,6 @@
       ]
     },
     {
-      "insCode": "81",
       "name": "Gafsa",
       "depot": "GAFSA",
       "zones": [
@@ -1408,7 +1386,6 @@
       ]
     },
     {
-      "insCode": "82",
       "name": "Tozeur",
       "depot": "GAFSA",
       "zones": [
@@ -1435,7 +1412,6 @@
       ]
     },
     {
-      "insCode": "83",
       "name": "Kébili",
       "depot": "GAFSA",
       "zones": [

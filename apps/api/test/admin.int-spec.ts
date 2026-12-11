@@ -216,6 +216,53 @@ describe('décision n° 50 : comptes', () => {
     expect(noIdentifier.status).toBe(400);
   });
 
+  it('nomme le champ de l’identifiant déjà pris (e-mail, téléphone ou les deux), en création et en modification', async () => {
+    const phone = () => `2${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
+    const takenEmail = email();
+    const takenPhone = phone();
+    const owner = await createViaApi({ email: takenEmail, phone: takenPhone });
+    expect(owner.status, JSON.stringify(owner.body)).toBe(201);
+
+    const phoneTaken = await createViaApi({ email: undefined, phone: takenPhone });
+    expect(phoneTaken.status).toBe(409);
+    expect(phoneTaken.body).toMatchObject({
+      code: 'USER_IDENTIFIER_TAKEN',
+      errors: [{ path: 'phone', code: 'USER_PHONE_TAKEN' }],
+    });
+
+    const emailTaken = await createViaApi({ email: takenEmail, phone: phone() });
+    expect(emailTaken.body).toMatchObject({
+      errors: [{ path: 'email', code: 'USER_EMAIL_TAKEN', message: expect.any(String) }],
+    });
+    expect((emailTaken.body as { errors?: unknown[] }).errors).toHaveLength(1);
+
+    const bothTaken = await createViaApi({ email: takenEmail, phone: takenPhone });
+    expect(bothTaken.body).toMatchObject({
+      errors: [
+        { path: 'email', code: 'USER_EMAIL_TAKEN' },
+        { path: 'phone', code: 'USER_PHONE_TAKEN' },
+      ],
+    });
+
+    const other = await createViaApi({});
+    const update = await call(api, 'PATCH', `/admin/users/${other.body.id}`, {
+      token: superAdmin.token,
+      body: { version: other.body.version, phone: takenPhone },
+    });
+    expect(update.status).toBe(409);
+    expect(update.body).toMatchObject({ errors: [{ path: 'phone', code: 'USER_PHONE_TAKEN' }] });
+
+    const noIdentifier = await call(api, 'PATCH', `/admin/users/${other.body.id}`, {
+      token: superAdmin.token,
+      body: { version: other.body.version, email: null },
+    });
+    expect(noIdentifier.status).toBe(422);
+    expect(noIdentifier.body).toMatchObject({
+      code: 'USER_IDENTIFIER_REQUIRED',
+      errors: [{ path: 'email' }, { path: 'phone' }],
+    });
+  });
+
   it('refuse un rôle d’un autre public, un périmètre indisponible, une agence inconnue', async () => {
     const driverRole = await createViaApi({ roleIds: [await roleId('LIVREUR')] });
     expect(driverRole.body).toMatchObject({ code: 'ROLE_AUDIENCE_MISMATCH' });

@@ -31,8 +31,6 @@ enum DeliveryDelayKind {
 model Governorate {
   id          String       @id @default(uuid(7)) @db.Uuid
   code        String       @unique
-  /// Code INS (51, 13…), pour les imports et les échanges avec l'administration
-  insCode     String       @unique @map("ins_code")
   name        String
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)

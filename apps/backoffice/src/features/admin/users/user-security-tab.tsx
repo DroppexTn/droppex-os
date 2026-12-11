@@ -26,6 +26,7 @@ import { SubmitButton } from '@/shared/components/submit-button';
 import { WeakPasswordWarning } from '@/shared/components/weak-password-warning';
 import { passwordHints, passwordReasons } from '@/shared/forms/password-hints';
 import { applyServerFieldErrors } from '@/shared/errors';
+import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { LockableButton } from '@/shared/permissions/guards';
 import { useCan } from '@/shared/permissions/use-can';
@@ -225,8 +226,10 @@ function PasswordSection({ user, lockedReason }: { user: AdminUser; lockedReason
   const [error, setError] = useState<unknown>(null);
   const form = useForm<z.infer<typeof ResetSchema>>({
     resolver: zodResolver(ResetSchema),
+    shouldFocusError: false,
     defaultValues: { password: '' },
   });
+  const { formRef, focusFirstError } = useFormErrorFocus();
   const password = useWatch({ control: form.control, name: 'password' });
   const hints =
     weak && policy
@@ -257,15 +260,16 @@ function PasswordSection({ user, lockedReason }: { user: AdminUser; lockedReason
       }
     } catch (caught) {
       if (!applyServerFieldErrors(t, caught, form.setError, ['password'])) setError(caught);
+      focusFirstError();
     }
-  });
+  }, focusFirstError);
   return (
     <FormSection
       title={t('users.security.password')}
       description={t('users.security.passwordHelp')}
     >
       {error !== null && <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />}
-      <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+      <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
         <div className="space-y-2">
           <Field
             label={t('users.form.newPassword')}

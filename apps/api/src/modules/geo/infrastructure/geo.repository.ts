@@ -71,7 +71,7 @@ export class GeoRepository {
   listGovernorates() {
     return this.db.governorate.findMany({
       orderBy: { code: 'asc' },
-      select: { id: true, code: true, insCode: true, name: true },
+      select: { id: true, code: true, name: true },
     });
   }
 

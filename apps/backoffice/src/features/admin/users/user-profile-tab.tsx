@@ -4,7 +4,7 @@ import { Input } from '@droppex/ui/components/input';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { SaveIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -13,9 +13,11 @@ import { FormSection } from '@/shared/components/form-section';
 import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
+import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { PhoneInput } from './phone-input';
+import { useIdentifierErrors } from './use-identifier-errors';
 import { useUserCache } from './use-user-cache';
 
 /**
@@ -37,9 +39,16 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
           email: z.union([z.literal(''), z.email()]),
           phone: z.union([z.literal(''), z.string().regex(/^\d{8}$/)]),
         })
-        .refine((values) => values.email || values.phone, {
-          path: ['email'],
-          message: t('users.form.identifierRequired'),
+        .superRefine((values, ctx) => {
+          // Décision n° 50 : l'un ou l'autre ; les deux champs en rouge
+          if (values.email || values.phone) return;
+          for (const path of ['email', 'phone'] as const) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [path],
+              message: t('users.form.identifierRequired'),
+            });
+          }
         }),
     [t],
   );
@@ -52,9 +61,13 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
+    shouldFocusError: false,
     defaultValues: defaults(user),
   });
   const { errors, isSubmitting, isDirty, dirtyFields } = form.formState;
+  const { formRef, focusFirstError } = useFormErrorFocus();
+  const [email, phone] = useWatch({ control: form.control, name: ['email', 'phone'] });
+  useIdentifierErrors(form, email, phone);
 
   // Nouvelle version reçue (autre onglet, autre personne) : formulaire remis à jour s'il est intact
   useEffect(() => {
@@ -75,23 +88,18 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
       form.reset(defaults(updated));
       toast.success(t('users.saved'));
     } catch (caught) {
-      const code = problemCode(caught);
-      if (
-        code === 'USER_IDENTIFIER_TAKEN' ||
-        code === 'MFA_EMAIL_REQUIRED' ||
-        code === 'USER_IDENTIFIER_REQUIRED'
-      ) {
-        form.setError('email', { type: 'server', message: problemMessage(t, caught) });
-        return;
-      }
+      // E-mail ou téléphone pris, identifiant manquant : `errors[]` nomme le champ
       if (!applyServerFieldErrors(t, caught, form.setError, ['displayName', 'email', 'phone'])) {
-        setError(caught);
+        if (problemCode(caught) === 'MFA_EMAIL_REQUIRED') {
+          form.setError('email', { type: 'server', message: problemMessage(t, caught) });
+        } else setError(caught);
       }
+      focusFirstError();
     }
-  });
+  }, focusFirstError);
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="max-w-4xl">
+    <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate className="max-w-4xl">
       <FormSection
         title={t('users.form.identity')}
         description={

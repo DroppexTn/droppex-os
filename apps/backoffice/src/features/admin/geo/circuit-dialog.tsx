@@ -40,6 +40,7 @@ import { Field, FieldSet } from '@/shared/components/field';
 import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
+import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { ISO_WEEKDAYS, upperCode, weekdayName } from './geo-forms';
 
 const ZONES = ['A', 'B', 'C'] as const satisfies readonly CircuitZone[];
@@ -123,6 +124,7 @@ function CircuitForm({
     '';
   const form = useForm<CircuitValues>({
     resolver: zodResolver(CircuitSchema),
+    shouldFocusError: false,
     defaultValues: {
       branchId: initialBranch,
       code: circuit?.code ?? '',
@@ -131,6 +133,7 @@ function CircuitForm({
       openDays: circuit?.openDays ?? [],
     },
   });
+  const { formRef, focusFirstError } = useFormErrorFocus();
   const { errors } = form.formState;
   const branchName = branches.find((b) => b.id === circuit?.branchId)?.name;
 
@@ -175,7 +178,6 @@ function CircuitForm({
       void invalidatePaths(queryClient, API_PATHS.circuits);
       if (problemCode(caught) === 'CIRCUIT_CODE_TAKEN') {
         form.setError('code', { type: 'server', message: problemMessage(t, caught) });
-        form.setFocus('code');
       } else if (
         problemCode(caught) === 'BRANCH_NOT_FOUND' ||
         problemCode(caught) === 'BRANCH_ARCHIVED'
@@ -186,11 +188,12 @@ function CircuitForm({
       ) {
         setError(caught);
       }
+      focusFirstError();
     }
-  });
+  }, focusFirstError);
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+    <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
       {error !== null && <ProblemAlert error={error} onReload={onClose} />}
       {circuit ? (
         <p className="text-sm text-muted-foreground">

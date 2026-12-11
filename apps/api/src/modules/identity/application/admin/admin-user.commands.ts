@@ -26,9 +26,17 @@ import {
 } from '../../infrastructure/access-admin.repository.js';
 import { IdentityRepository } from '../../infrastructure/identity.repository.js';
 import { PasswordHasher } from '../../infrastructure/password-hasher.js';
-import { AccessErrors } from './access-errors.js';
+import { AccessErrors, type IdentifierField } from './access-errors.js';
 import { CredentialsMailer } from './credentials-mailer.js';
 import { AccessAdminSupport, isActiveSuperAdmin, toAdminUserDto } from './access-admin.support.js';
+
+/** Identifiants renseignés, signalés quand l'index unique refuse sans dire lequel */
+function given(identifiers: { email?: string | null; phone?: string | null }): IdentifierField[] {
+  const fields: IdentifierField[] = [];
+  if (identifiers.email) fields.push('email');
+  if (identifiers.phone) fields.push('phone');
+  return fields;
+}
 
 const roleRefs = (user: AdminUserRow) =>
   user.roles.map((ur) => ({ id: ur.role.id, code: ur.role.code }));
@@ -90,8 +98,8 @@ export class AdminUserCommands {
     // Décision n° 55 : choisie à la création, proposée selon la sensibilité des rôles
     const mfaEnabled = body.mfaEnabled ?? defaultMfaFor(roles);
     this.support.assertMfaReachable(email, mfaEnabled);
-    if (await this.repository.identifierTaken({ email, phone }))
-      throw AccessErrors.identifierTaken();
+    const taken = await this.repository.takenIdentifiers({ email, phone });
+    if (taken.length > 0) throw AccessErrors.identifierTaken(taken);
     const user = await this.repository
       .createUser({
         audience: body.audience,
@@ -107,7 +115,10 @@ export class AdminUserCommands {
         scopes,
       })
       .catch((error: unknown) => {
-        throw isUniqueViolation(error) ? AccessErrors.identifierTaken() : error;
+        // Course avec un autre compte : transaction interrompue, on signale les champs envoyés
+        throw isUniqueViolation(error)
+          ? AccessErrors.identifierTaken(given({ email, phone }))
+          : error;
       });
     // Ni adresse, ni téléphone, ni mot de passe dans l'audit (DAT §11)
     await this.audit.record({
@@ -136,8 +147,8 @@ export class AdminUserCommands {
     const phone = body.phone === undefined ? user.phone : body.phone;
     if (!email && !phone) throw AccessErrors.identifierRequired();
     this.support.assertMfaReachable(email, user.mfaEnabled);
-    if (await this.repository.identifierTaken({ email, phone }, userId))
-      throw AccessErrors.identifierTaken();
+    const taken = await this.repository.takenIdentifiers({ email, phone }, userId);
+    if (taken.length > 0) throw AccessErrors.identifierTaken(taken);
     const changes = {
       ...(body.displayName !== undefined ? { displayName: body.displayName } : {}),
       ...(body.email !== undefined ? { email: body.email } : {}),
@@ -145,7 +156,9 @@ export class AdminUserCommands {
       ...(body.locale !== undefined ? { locale: body.locale } : {}),
     };
     await this.repository.updateUser(userId, body.version, changes).catch((error: unknown) => {
-      throw isUniqueViolation(error) ? AccessErrors.identifierTaken() : error;
+      throw isUniqueViolation(error)
+        ? AccessErrors.identifierTaken(given({ email: body.email, phone: body.phone }))
+        : error;
     });
     await this.audit.record({
       action: 'identity.user.updated',

@@ -120,20 +120,24 @@ export class AccessAdminRepository {
     });
   }
 
-  /** Un autre compte porte-t-il déjà cet e-mail ou ce téléphone ? */
-  async identifierTaken(
+  /** Identifiants (e-mail, téléphone) déjà portés par un autre compte ; vide si aucun */
+  async takenIdentifiers(
     identifiers: { email?: string | null; phone?: string | null },
     exceptUserId?: string,
-  ): Promise<boolean> {
+  ): Promise<('email' | 'phone')[]> {
     const or: Prisma.UserWhereInput[] = [];
     if (identifiers.email) or.push({ email: identifiers.email });
     if (identifiers.phone) or.push({ phone: identifiers.phone });
-    if (or.length === 0) return false;
-    const found = await this.db.user.findFirst({
+    if (or.length === 0) return [];
+    const found = await this.db.user.findMany({
       where: { OR: or, ...(exceptUserId ? { id: { not: exceptUserId } } : {}) },
-      select: { id: true },
+      select: { email: true, phone: true },
+      take: 2,
     });
-    return found !== null;
+    const taken: ('email' | 'phone')[] = [];
+    if (identifiers.email && found.some((u) => u.email === identifiers.email)) taken.push('email');
+    if (identifiers.phone && found.some((u) => u.phone === identifiers.phone)) taken.push('phone');
+    return taken;
   }
 
   createUser(data: {

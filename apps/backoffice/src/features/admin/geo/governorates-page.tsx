@@ -69,8 +69,6 @@ export function GovernoratesPage() {
                     <span className="block truncate font-semibold">{governorate.name}</span>
                     <span className="flex items-center gap-2 text-xs text-muted-foreground">
                       <CodeText>{governorate.code}</CodeText>
-                      <span aria-hidden>·</span>
-                      <span>{t('governorates.ins', { code: governorate.insCode })}</span>
                     </span>
                   </span>
                   <ChevronRightIcon

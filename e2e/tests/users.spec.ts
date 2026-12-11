@@ -41,6 +41,9 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await capture(page, testInfo, '20-compte-creation');
   await page.getByRole('button', { name: 'Créer le compte' }).click();
   await expect(page.getByText('Champ obligatoire').first()).toBeVisible();
+  // Le premier champ en erreur reçoit le focus et reste à l'écran
+  await expect(page.getByRole('textbox', { name: 'Nom affiché' })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Nom affiché' })).toBeInViewport();
   await capture(page, testInfo, '21-compte-creation-erreurs');
 
   await page.getByRole('textbox', { name: 'Nom affiché' }).fill(name);
@@ -167,6 +170,45 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await expectScreen(page, 'Comptes');
   await page.getByRole('searchbox', { name: 'Rechercher un compte' }).fill(suffix);
   await expect(rowLink(page, renamed)).toBeHidden();
+});
+
+test('décision n° 50 : téléphone déjà utilisé, l’erreur va sous le téléphone et la page y défile', async ({
+  page,
+}, testInfo) => {
+  const suffix = uniqueSuffix(testInfo);
+  // Numéro propre à chaque taille d'écran et à chaque lancement
+  const project = ['desktop', 'tablet', 'mobile'].indexOf(testInfo.project.name) + 1;
+  const phone = `2${project}${String(Date.now() % 1e6).padStart(6, '0')}`;
+
+  async function createWithPhone(name: string) {
+    await page.goto('/admin/users/new');
+    await expectScreen(page, 'Nouveau compte');
+    await page.getByRole('textbox', { name: 'Nom affiché' }).fill(name);
+    await page.getByRole('textbox', { name: 'Téléphone' }).fill(phone);
+    await page
+      .getByRole('textbox', { name: 'Mot de passe provisoire' })
+      .fill(`Provisoire-${suffix}-2026!`);
+    await page.getByRole('checkbox', { name: /^Chef Dépôt/ }).check();
+    await page.getByRole('combobox', { name: 'Choisir l’agence' }).click();
+    await page.getByRole('option', { name: /Sousse/ }).click();
+    await page.getByRole('button', { name: 'Créer le compte' }).click();
+  }
+
+  await signIn(page, ACCOUNTS.admin);
+  await createWithPhone(`Tel ${suffix}`);
+  await expectScreen(page, `Tel ${suffix}`);
+
+  await createWithPhone(`Tel bis ${suffix}`);
+  const phoneField = page.getByRole('textbox', { name: 'Téléphone' });
+  await expect(page.getByText('Téléphone déjà utilisé par un autre compte')).toBeVisible();
+  await expect(phoneField).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('textbox', { name: 'E-mail' })).not.toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await expect(phoneField).toBeFocused();
+  await expect(phoneField).toBeInViewport();
+  await capture(page, testInfo, '21c-compte-telephone-pris');
 });
 
 test('décision n° 50 garde-fou 2 : son propre compte est en lecture seule', async ({

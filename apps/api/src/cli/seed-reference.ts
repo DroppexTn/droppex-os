@@ -9,8 +9,7 @@ import { SYSTEM_ROLES } from '../modules/identity/public/system-roles.js';
 
 export interface DeliveryZones {
   governorates: {
-    /** Code INS ; le code lisible se déduit du nom (toCode, décision n° 44) */
-    insCode: string;
+    /** Le code lisible se déduit du nom (toCode, décision n° 44) */
     name: string;
     /** Code de l'agence (dépôt) qui dessert le gouvernorat */
     depot: string;
@@ -82,9 +81,9 @@ export async function seedReference(
   for (const governorate of zones.governorates) {
     const code = toCode(governorate.name);
     const row = await prisma.governorate.upsert({
-      where: { insCode: governorate.insCode },
-      create: { code, insCode: governorate.insCode, name: governorate.name },
-      update: { code, name: governorate.name },
+      where: { code },
+      create: { code, name: governorate.name },
+      update: { name: governorate.name },
     });
     for (const zone of governorate.zones) {
       const delay = parseDelay(zone.delay);
