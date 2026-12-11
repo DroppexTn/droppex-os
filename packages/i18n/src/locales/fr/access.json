@@ -347,7 +347,6 @@
       "lessSecure": "Moins sûr"
     },
     "actions": {
-      "trigger": "Actions",
       "menuLabel": "Actions sur le compte {{name}}",
       "sendEmail": "Envoyer les accès par e-mail",
       "noEmail": "Aucun e-mail sur ce compte",

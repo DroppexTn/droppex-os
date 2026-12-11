@@ -160,12 +160,10 @@
       "branchValue": "Agence : {{name}}"
     },
     "edit": {
-      "action": "Modifier le circuit {{code}}",
       "title": "Modifier le circuit {{code}}",
       "description": "Code, nom, zone et jours de passage."
     },
     "archive": {
-      "action": "Archiver le circuit {{code}}",
       "short": "Archiver",
       "title": "Archiver ce circuit ?",
       "description": "Le circuit {{code}} de {{branch}} ne sera plus proposé. Cet écran ne permet pas de le rétablir.",
@@ -231,7 +229,22 @@
         "noneInGovernorate": "Aucune délégation dans ce gouvernorat",
         "noMatch": "Aucune délégation ne correspond à « {{query}} »",
         "pickGovernorateFirst": "Choisissez d’abord un gouvernorat."
+      },
+      "removeDialog": {
+        "title": "Retirer {{name}} du circuit ?",
+        "description": "{{name}} ({{governorate}}) ne sera plus desservie par le circuit {{code}} : elle n’aura plus d’agence ni de délai de livraison tant qu’un autre circuit ne la reprend pas.",
+        "confirm": "Retirer",
+        "pending": "Retrait…"
       }
+    },
+    "actions": {
+      "menuLabel": "Actions du circuit {{code}}",
+      "edit": "Modifier le circuit",
+      "editHint": "Code, nom, zone et jours de passage",
+      "editLocked": "Demande le droit « Circuits » en édition",
+      "archive": "Archiver le circuit",
+      "archiveHint": "Ne sera plus proposé, sans retour possible",
+      "archiveLocked": "Demande le droit « Circuits » en validation"
     }
   }
 }

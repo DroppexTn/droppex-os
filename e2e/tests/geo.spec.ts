@@ -1,4 +1,5 @@
 // Référentiel géographique et circuits (module geo) à chaque taille d'écran.
+import type { Page, TestInfo } from '@playwright/test';
 import { ACCOUNTS } from '../support/env.ts';
 import {
   capture,
@@ -13,6 +14,19 @@ import {
   uniqueSuffix,
   visibleText,
 } from '../support/fixtures.ts';
+
+/**
+ * Action du menu « Actions » de la fiche d'un circuit : menu déroulant à partir de 640 px, feuille
+ * en bas de l'écran sur téléphone (même menu que la fiche d'un compte).
+ */
+async function circuitAction(page: Page, testInfo: TestInfo, code: string, name: string) {
+  await page.getByRole('button', { name: `Actions du circuit ${code}` }).click();
+  const item =
+    testInfo.project.name === 'mobile'
+      ? page.getByRole('dialog', { name: 'Actions' }).getByRole('button', { name })
+      : page.getByRole('menuitem', { name });
+  await item.click();
+}
 
 /** Gouvernorat modifié par chaque taille d'écran (les trois tournent en parallèle) */
 const GOVERNORATE = { desktop: 'Kairouan', tablet: 'Gabès', mobile: 'Gafsa' } as const;
@@ -197,22 +211,25 @@ test('circuits : créer, puis modifier les jours et archiver depuis la fiche, pu
   await expect(visibleText(page, code)).toBeVisible();
   await expectNoClippedTable(page);
   // La liste n'a plus d'actions : modifier et archiver se font sur la fiche du circuit
-  await expect(page.getByRole('button', { name: `Modifier le circuit ${code}` })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: `Actions du circuit ${code}` })).toHaveCount(0);
 
   await rowLink(page, code).click();
   await expectScreen(page, `Circuit ${suffix}`);
-  await page.getByRole('button', { name: `Modifier le circuit ${code}` }).click();
+  await page.getByRole('button', { name: `Actions du circuit ${code}` }).click();
+  await capture(page, testInfo, '45b-circuit-actions');
+  await page.keyboard.press('Escape');
+  await circuitAction(page, testInfo, code, 'Modifier le circuit');
   const edit = page.getByRole('dialog');
   await edit.getByRole('button', { name: 'vendredi' }).click();
   await edit.getByRole('button', { name: 'Enregistrer' }).click();
   await expectToast(page, `Circuit ${code} enregistré`);
 
-  await page.getByRole('button', { name: `Archiver le circuit ${code}` }).click();
+  await circuitAction(page, testInfo, code, 'Archiver le circuit');
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toContainText(code);
   await confirm.getByRole('button', { name: 'Archiver' }).click();
   await expectToast(page, `Circuit ${code} archivé`);
-  await expect(page.getByRole('button', { name: `Modifier le circuit ${code}` })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: `Actions du circuit ${code}` })).toHaveCount(0);
 
   await navigate(page, 'Circuits');
   await page.getByRole('switch', { name: 'Afficher les archivés' }).click();
@@ -319,6 +336,10 @@ test('circuit : rattacher puis retirer des délégations (décision n° 65)', as
   );
   await capture(page, testInfo, '50-circuit-fiche');
   await remove.first().click();
+  const confirm = page.getByRole('alertdialog', { name: `Retirer ${removed} du circuit ?` });
+  await expect(confirm).toContainText(code);
+  await capture(page, testInfo, '50b-circuit-retrait-confirmation');
+  await confirm.getByRole('button', { name: 'Retirer' }).click();
   await expectToast(page, `Délégation ${removed} retirée du circuit`);
   await expect(remove).toHaveCount(1);
 

@@ -160,12 +160,10 @@
       "branchValue": "Branch: {{name}}"
     },
     "edit": {
-      "action": "Edit circuit {{code}}",
       "title": "Edit circuit {{code}}",
       "description": "Code, name, zone and open days."
     },
     "archive": {
-      "action": "Archive circuit {{code}}",
       "short": "Archive",
       "title": "Archive this circuit?",
       "description": "Circuit {{code}} of {{branch}} will no longer be offered. This screen cannot restore it.",
@@ -231,7 +229,22 @@
         "noneInGovernorate": "No delegation in this governorate",
         "noMatch": "No delegation matches “{{query}}”",
         "pickGovernorateFirst": "Choose a governorate first."
+      },
+      "removeDialog": {
+        "title": "Remove {{name}} from the circuit?",
+        "description": "{{name}} ({{governorate}}) will no longer be served by circuit {{code}}: it will have no branch and no delivery time until another circuit takes it.",
+        "confirm": "Remove",
+        "pending": "Removing…"
       }
+    },
+    "actions": {
+      "menuLabel": "Actions for circuit {{code}}",
+      "edit": "Edit circuit",
+      "editHint": "Code, name, zone and service days",
+      "editLocked": "Requires the “Circuits” right at Edit level",
+      "archive": "Archive circuit",
+      "archiveHint": "No longer offered, cannot be undone",
+      "archiveLocked": "Requires the “Circuits” right at Approve level"
     }
   }
 }

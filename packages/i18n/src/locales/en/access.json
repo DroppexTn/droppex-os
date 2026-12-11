@@ -347,7 +347,6 @@
       "lessSecure": "Less secure"
     },
     "actions": {
-      "trigger": "Actions",
       "menuLabel": "Actions on account {{name}}",
       "sendEmail": "Send access details by e-mail",
       "noEmail": "No e-mail on this account",

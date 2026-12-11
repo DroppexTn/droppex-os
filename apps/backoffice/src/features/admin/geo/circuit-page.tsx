@@ -12,6 +12,7 @@ import {
   ArchiveIcon,
   InfoIcon,
   MapPinIcon,
+  MapPinOffIcon,
   MapPinPlusIcon,
   PencilIcon,
   RouteOffIcon,
@@ -23,13 +24,14 @@ import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { API_PATHS, invalidatePaths } from '@/shared/api/invalidate';
 import { useMe } from '@/shared/auth/use-me';
+import { ActionsMenu, LockedActionsButton } from '@/shared/components/actions-menu';
 import { CodeText } from '@/shared/components/code-text';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { DataTable, type DataColumn } from '@/shared/components/data-table';
 import { FormSection } from '@/shared/components/form-section';
 import { PageHeader } from '@/shared/components/page-header';
 import { DetailSkeleton, EmptyState, ErrorState } from '@/shared/components/states';
-import { problemCode, problemMessage } from '@/shared/errors';
+import { problemCode } from '@/shared/errors';
 import { useActiveBranch, useBranchLookup } from '@/shared/hooks/use-branches';
 import { LockableButton } from '@/shared/permissions/guards';
 import { FEATURES } from '@/shared/permissions/permissions';
@@ -101,33 +103,42 @@ function CircuitDetail({ circuit }: { circuit: Circuit }) {
           { label: t('circuits.title'), to: '/circuits' },
           { label: circuit.code },
         ]}
+        inlineActions
         actions={
-          !archived &&
-          (canWrite || canArchive) && (
-            <>
-              {canWrite && (
-                <Button
-                  variant="outline"
-                  className="max-md:h-11"
-                  aria-label={t('circuits.edit.action', { code: circuit.code })}
-                  onClick={() => setEditing(true)}
-                >
-                  <PencilIcon aria-hidden />
-                  {t('ui:actions.edit')}
-                </Button>
-              )}
-              {canArchive && (
-                <Button
-                  variant="outline"
-                  className="max-md:h-11"
-                  aria-label={t('circuits.archive.action', { code: circuit.code })}
-                  onClick={() => setArchiving(true)}
-                >
-                  <ArchiveIcon aria-hidden />
-                  {t('circuits.archive.short')}
-                </Button>
-              )}
-            </>
+          archived ? null : canWrite || canArchive ? (
+            <ActionsMenu
+              label={t('circuits.actions.menuLabel', { code: circuit.code })}
+              name={`${circuit.code} · ${circuit.name}`}
+              groups={[
+                [
+                  {
+                    key: 'edit',
+                    icon: PencilIcon,
+                    label: t('circuits.actions.edit'),
+                    hint: canWrite
+                      ? t('circuits.actions.editHint')
+                      : t('circuits.actions.editLocked'),
+                    disabled: !canWrite,
+                    onSelect: () => setEditing(true),
+                  },
+                ],
+                [
+                  {
+                    key: 'archive',
+                    icon: ArchiveIcon,
+                    label: t('circuits.actions.archive'),
+                    hint: canArchive
+                      ? t('circuits.actions.archiveHint')
+                      : t('circuits.actions.archiveLocked'),
+                    disabled: !canArchive,
+                    destructive: true,
+                    onSelect: () => setArchiving(true),
+                  },
+                ],
+              ]}
+            />
+          ) : (
+            <LockedActionsButton lockedReason={t('circuits.actions.editLocked')} />
           )
         }
       />
@@ -224,7 +235,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
-/** Délégations desservies, avec retrait immédiat (le rattachement se refait en un clic) */
+/** Délégations desservies ; un retrait est confirmé : la délégation perd son agence (décision n° 65) */
 function CircuitDelegations({
   circuit,
   canWrite,
@@ -237,26 +248,18 @@ function CircuitDelegations({
   const { t } = useTranslation('geo');
   const queryClient = useQueryClient();
   const delegations = useCircuitsDelegations(circuit.id, { query: { staleTime: 30_000 } });
-  const [removing, setRemoving] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<CircuitDelegation | null>(null);
   const archived = circuit.archivedAt !== null;
   const editable = canWrite && !archived;
 
   const remove = async (delegation: CircuitDelegation) => {
-    if (!delegations.data) return;
-    setRemoving(delegation.id);
-    try {
-      await circuitsSetDelegations(circuit.id, {
-        version: circuit.version,
-        delegationIds: delegations.data.filter((d) => d.id !== delegation.id).map((d) => d.id),
-      });
-      await invalidatePaths(queryClient, API_PATHS.circuits, API_PATHS.delegations);
-      toast.success(t('circuits.delegations.removed', { name: delegation.name }));
-    } catch (caught) {
-      toast.error(problemMessage(t, caught));
-      void invalidatePaths(queryClient, API_PATHS.circuits);
-    } finally {
-      setRemoving(null);
-    }
+    const current = delegations.data ?? [];
+    await circuitsSetDelegations(circuit.id, {
+      version: circuit.version,
+      delegationIds: current.filter((d) => d.id !== delegation.id).map((d) => d.id),
+    });
+    await invalidatePaths(queryClient, API_PATHS.circuits, API_PATHS.delegations);
+    toast.success(t('circuits.delegations.removed', { name: delegation.name }));
   };
 
   const columns: DataColumn<CircuitDelegation>[] = [
@@ -287,9 +290,8 @@ function CircuitDelegations({
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={removing !== null}
                 aria-label={t('circuits.delegations.remove', { name: d.name })}
-                onClick={() => void remove(d)}
+                onClick={() => setConfirming(d)}
               >
                 <XIcon aria-hidden />
                 {t('circuits.delegations.removeShort')}
@@ -345,9 +347,8 @@ function CircuitDelegations({
                 variant="outline"
                 size="sm"
                 className="max-md:h-11"
-                disabled={removing !== null}
                 aria-label={t('circuits.delegations.remove', { name: d.name })}
-                onClick={() => void remove(d)}
+                onClick={() => setConfirming(d)}
               >
                 <XIcon aria-hidden />
                 {t('circuits.delegations.removeShort')}
@@ -366,6 +367,24 @@ function CircuitDelegations({
           />
         }
       />
+      {confirming && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setConfirming(null)}
+          destructive
+          icon={MapPinOffIcon}
+          title={t('circuits.delegations.removeDialog.title', { name: confirming.name })}
+          description={t('circuits.delegations.removeDialog.description', {
+            name: confirming.name,
+            governorate: confirming.governorateName,
+            code: circuit.code,
+          })}
+          confirmLabel={t('circuits.delegations.removeDialog.confirm')}
+          pendingLabel={t('circuits.delegations.removeDialog.pending')}
+          onReload={() => void invalidatePaths(queryClient, API_PATHS.circuits)}
+          onConfirm={() => remove(confirming)}
+        />
+      )}
     </FormSection>
   );
 }
