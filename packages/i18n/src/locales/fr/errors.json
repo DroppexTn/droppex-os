@@ -29,6 +29,7 @@
     "BRANCH_NOT_FOUND": "Agence inconnue ou archivée",
     "BRANCH_ARCHIVED": "Agence archivée",
     "CIRCUIT_CODE_TAKEN": "Code de circuit déjà utilisé dans cette agence",
+    "DELEGATION_NAME_TAKEN": "Nom déjà utilisé par une autre zone de ce gouvernorat",
     "CIRCUIT_NOT_FOUND": "Circuit inconnu ou archivé",
     "CIRCUIT_ARCHIVED": "Circuit déjà archivé",
     "NETWORK_ERROR": "Serveur injoignable, vérifier la connexion",
@@ -75,5 +76,10 @@
     "invalid_key": "Clé incorrecte",
     "invalid_element": "Élément incorrect",
     "custom": "Valeur incorrecte"
+  },
+  "scopeKind": {
+    "GLOBAL": "Les rôles choisis imposent un périmètre global",
+    "MULTI_BRANCH": "Les rôles choisis imposent une ou plusieurs agences",
+    "SINGLE_BRANCH": "Les rôles choisis imposent une seule agence"
   }
 }

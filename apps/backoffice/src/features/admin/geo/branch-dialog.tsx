@@ -27,6 +27,7 @@ import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
 import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
+import { trimmed } from '@/shared/forms/trimmed';
 import { coordinateInput, coordinateText, upperCode } from './geo-forms';
 
 const KINDS = [
@@ -36,7 +37,7 @@ const KINDS = [
 
 const BranchSchema = z.object({
   code: z.string(),
-  name: BranchesCreateBody.shape.name,
+  name: trimmed(BranchesCreateBody.shape.name),
   kind: BranchesCreateBody.shape.kind,
   address: z.string().trim().max(250),
   lat: coordinateInput(BranchesUpdateBody.shape.lat),

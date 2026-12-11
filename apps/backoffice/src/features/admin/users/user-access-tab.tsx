@@ -11,10 +11,13 @@ import { Skeleton } from '@droppex/ui/components/skeleton';
 import { SaveIcon, TriangleAlertIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isApiProblem } from '@droppex/api-client/http';
 import { toast } from 'sonner';
 import { useMe } from '@/shared/auth/use-me';
 import { FormSection, FormSubsection } from '@/shared/components/form-section';
 import { ProblemAlert } from '@/shared/components/states';
+import { fieldErrorMessage, problemCode, problemMessage } from '@/shared/errors';
+import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
@@ -36,6 +39,18 @@ import { useUserCache } from './use-user-cache';
  * niveau Validation (décision n° 50) ; le changement s'applique sans déconnexion (`auth_version`). Le
  * périmètre est imposé par les rôles (décision n° 59) : rôles et périmètre s'enregistrent ensemble.
  */
+/** Codes du serveur qui concernent les rôles ou le périmètre (décisions n° 50, 58, 59) */
+const ACCESS_FIELD_BY_CODE: Record<string, 'roles' | 'scope'> = {
+  GRANT_EXCEEDS_OWN_RIGHTS: 'roles',
+  ROLE_AUDIENCE_MISMATCH: 'roles',
+  ROLE_NOT_FOUND: 'roles',
+  SCOPE_NOT_ALLOWED_BY_ROLES: 'scope',
+  SCOPE_EXCEEDS_OWN_SCOPE: 'scope',
+  SCOPE_TYPE_NOT_SUPPORTED: 'scope',
+  BRANCH_NOT_FOUND: 'scope',
+  DRIVER_SCOPE_SINGLE_BRANCH: 'scope',
+};
+
 export function UserAccessTab({ user, self }: { user: AdminUser; self: boolean }) {
   const { t } = useTranslation('access');
   const canApprove = useCan(FEATURES.access, 'APPROVE');
@@ -75,6 +90,9 @@ function AccessSection({
   const [scope, setScope] = useState<ScopeValue>(initialScope);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // Erreurs du serveur qui concernent les rôles ou le périmètre : sous la liste concernée
+  const [fieldErrors, setFieldErrors] = useState<{ roles?: string; scope?: string }>({});
+  const { formRef, focusFirstError } = useFormErrorFocus<HTMLDivElement>();
 
   const rule = scopeRuleOf(audienceRoles, roleIds);
   const initialRule = scopeRuleOf(audienceRoles, initialRoles);
@@ -98,6 +116,7 @@ function AccessSection({
           : null;
 
   const changeRoles = (ids: string[]) => {
+    setFieldErrors({});
     setRoleIds(ids);
     setScope((current) => fitScopeToKind(current, scopeRuleOf(audienceRoles, ids).kind));
   };
@@ -105,6 +124,7 @@ function AccessSection({
   const save = async () => {
     setPending(true);
     setError(null);
+    setFieldErrors({});
     try {
       const saved = rolesDirty
         ? await adminUsersSetRoles(user.id, {
@@ -116,7 +136,18 @@ function AccessSection({
       cache.store(saved);
       toast.success(t('users.accessSaved'));
     } catch (caught) {
-      setError(caught);
+      const field = ACCESS_FIELD_BY_CODE[problemCode(caught)];
+      if (field) {
+        // SCOPE_NOT_ALLOWED_BY_ROLES : le détail donne le type de périmètre attendu
+        const detail =
+          isApiProblem(caught) && caught.code === 'SCOPE_NOT_ALLOWED_BY_ROLES'
+            ? caught.errors[0]
+            : undefined;
+        setFieldErrors({
+          [field]: detail ? fieldErrorMessage(t, detail) : problemMessage(t, caught),
+        });
+      } else setError(caught);
+      focusFirstError();
     } finally {
       setPending(false);
     }
@@ -127,35 +158,49 @@ function AccessSection({
       title={t('users.form.accessTitle')}
       description={t(self ? 'users.self.short' : 'users.form.rolesLiveHelp')}
     >
-      {error !== null && <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />}
-      {mismatch && (
-        <Alert className="border-warning/40 bg-warning/5 text-foreground">
-          <TriangleAlertIcon aria-hidden className="text-warning" />
-          <AlertTitle>{t('users.scopeMismatch.title')}</AlertTitle>
-          <AlertDescription>
-            {t('users.scopeMismatch.description', {
-              kind: t(`scopeKind.${initialRule.kind}.label`),
-            })}
-          </AlertDescription>
-        </Alert>
-      )}
-      <RolePicker
-        roles={audienceRoles}
-        isLoading={roles.isPending}
-        value={roleIds}
-        onChange={changeRoles}
-        disabled={readOnly}
-      />
-      <FormSubsection title={t('scope.title')} description={t('scope.description')}>
-        <ScopeEditor
-          value={scope}
-          onChange={setScope}
-          kind={rule.kind}
-          imposedBy={rule.imposedBy}
-          mixed={rule.mixed}
+      <div ref={formRef} className="space-y-4">
+        {error !== null && (
+          <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />
+        )}
+        {mismatch && (
+          <Alert className="border-warning/40 bg-warning/5 text-foreground">
+            <TriangleAlertIcon aria-hidden className="text-warning" />
+            <AlertTitle>{t('users.scopeMismatch.title')}</AlertTitle>
+            <AlertDescription>
+              {t('users.scopeMismatch.description', {
+                kind: t(`scopeKind.${initialRule.kind}.label`),
+              })}
+            </AlertDescription>
+          </Alert>
+        )}
+        <RolePicker
+          roles={audienceRoles}
+          isLoading={roles.isPending}
+          value={roleIds}
+          onChange={changeRoles}
           disabled={readOnly}
+          invalid={Boolean(fieldErrors.roles)}
         />
-      </FormSubsection>
+        {fieldErrors.roles && (
+          <p className="text-xs text-destructive" role="alert">
+            {fieldErrors.roles}
+          </p>
+        )}
+        <FormSubsection title={t('scope.title')} description={t('scope.description')}>
+          <ScopeEditor
+            value={scope}
+            onChange={(next) => {
+              setFieldErrors({});
+              setScope(next);
+            }}
+            kind={rule.kind}
+            imposedBy={rule.imposedBy}
+            mixed={rule.mixed}
+            disabled={readOnly}
+            error={fieldErrors.scope}
+          />
+        </FormSubsection>
+      </div>
       {!readOnly && (
         <SectionActions
           dirty={dirty}

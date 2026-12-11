@@ -5103,7 +5103,7 @@
                             "type": "string"
                           },
                           "label": {
-                            "description": "libellé exact de la liste officielle",
+                            "description": "libellé exact de la liste officielle ; null après une modification (décision n° 64)",
                             "nullable": true,
                             "type": "string"
                           },
@@ -5227,6 +5227,94 @@
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string"
                   },
+                  "delivery": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "HOURS"
+                            ],
+                            "type": "string"
+                          },
+                          "maxHours": {
+                            "maximum": 720,
+                            "minimum": 1,
+                            "nullable": true,
+                            "type": "integer"
+                          },
+                          "minHours": {
+                            "maximum": 720,
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "minHours"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "WEEKLY"
+                            ],
+                            "type": "string"
+                          },
+                          "perWeek": {
+                            "description": "passages par semaine (0,5 = toutes les deux semaines)",
+                            "maximum": 7,
+                            "minimum": 0.1,
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "perWeek"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "OUT_OF_ZONE"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "UNDEFINED"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 2,
+                    "type": "string"
+                  },
                   "version": {
                     "exclusiveMinimum": true,
                     "maximum": 9007199254740991,
@@ -5283,7 +5371,7 @@
                           "type": "string"
                         },
                         "label": {
-                          "description": "libellé exact de la liste officielle",
+                          "description": "libellé exact de la liste officielle ; null après une modification (décision n° 64)",
                           "nullable": true,
                           "type": "string"
                         },
@@ -5356,7 +5444,7 @@
             "bearer": []
           }
         ],
-        "summary": "Rattachement d'une délégation : agence, circuit par défaut, centre",
+        "summary": "Zone de livraison : nom, délai, agence, circuit par défaut, centre (décision n° 64)",
         "tags": [
           "geo"
         ]
@@ -5384,12 +5472,25 @@
                       },
                       "name": {
                         "type": "string"
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      "zoneCount": {
+                        "description": "zones de livraison non archivées",
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
                       }
                     },
                     "required": [
                       "id",
                       "code",
-                      "name"
+                      "name",
+                      "zoneCount",
+                      "version"
                     ],
                     "type": "object"
                   },
@@ -5405,7 +5506,103 @@
             "bearer": []
           }
         ],
-        "summary": "Les 24 gouvernorats",
+        "summary": "Les 24 gouvernorats et leur nombre de zones",
+        "tags": [
+          "geo"
+        ]
+      }
+    },
+    "/api/v1/geo/governorates/{code}": {
+      "patch": {
+        "operationId": "geoRenameGovernorate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 2,
+                    "type": "string"
+                  },
+                  "version": {
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "zoneCount": {
+                      "description": "zones de livraison non archivées",
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "name",
+                    "zoneCount",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Renommer un gouvernorat (le code ne change pas, décision n° 64)",
         "tags": [
           "geo"
         ]
@@ -5465,7 +5662,7 @@
                             "type": "string"
                           },
                           "label": {
-                            "description": "libellé exact de la liste officielle",
+                            "description": "libellé exact de la liste officielle ; null après une modification (décision n° 64)",
                             "nullable": true,
                             "type": "string"
                           },

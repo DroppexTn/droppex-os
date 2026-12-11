@@ -44,3 +44,15 @@ export function coordinateText(value: number | null | undefined): string {
 export function upperCode(value: string): string {
   return value.toUpperCase().replace(/\s+/g, '_');
 }
+
+/**
+ * Passages réguliers lus comme « N passages toutes les W semaines » (décision n° 64) : la plus
+ * petite période de 1 à 4 semaines qui donne un nombre entier de passages ; null sinon.
+ */
+export function weeklyRounds(perWeek: number): { passes: number; weeks: number } | null {
+  for (const weeks of [1, 2, 3, 4]) {
+    const passes = Math.round(perWeek * weeks);
+    if (passes >= 1 && Math.abs(perWeek * weeks - passes) < 0.02) return { passes, weeks };
+  }
+  return null;
+}

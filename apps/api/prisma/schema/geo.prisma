@@ -27,11 +27,13 @@ enum DeliveryDelayKind {
   @@schema("geo")
 }
 
-/// Les 24 gouvernorats. code : nom complet en MAJUSCULES et tiret bas (BEN_AROUS, décision n° 44)
+/// Les 24 gouvernorats. code : nom complet en MAJUSCULES et tiret bas (BEN_AROUS, décision n° 44),
+/// inchangé quand le nom est modifié (décision n° 64)
 model Governorate {
   id          String       @id @default(uuid(7)) @db.Uuid
   code        String       @unique
   name        String
+  version     Int          @default(1)
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   delegations Delegation[]
@@ -45,6 +47,9 @@ model Delegation {
   id                 String            @id @default(uuid(7)) @db.Uuid
   governorateId      String            @map("governorate_id") @db.Uuid
   name               String
+  /// Nom de la zone dans la liste officielle, jamais modifié : le seed retrouve la zone par lui
+  /// même après un renommage (décision n° 64)
+  sourceName         String            @map("source_name")
   /// Centre de la délégation (contrôle de distance, AV-10 ouverte) : à fournir
   centerLat          Decimal?          @map("center_lat") @db.Decimal(9, 6)
   centerLng          Decimal?          @map("center_lng") @db.Decimal(9, 6)
@@ -52,12 +57,14 @@ model Delegation {
   branchId           String?           @map("branch_id") @db.Uuid
   /// Circuit principal par défaut (DS-08 §5.1)
   defaultCircuitId   String?           @map("default_circuit_id") @db.Uuid
-  /// Délai de livraison (liste officielle, décision n° 42) : heures min-max, ou passages par semaine
+  /// Délai de livraison (liste officielle, décision n° 42 ; modifiable, décision n° 64) : heures
+  /// min-max, ou passages par semaine
   deliveryDelayKind  DeliveryDelayKind @default(UNDEFINED) @map("delivery_delay_kind")
   deliveryMinHours   Int?              @map("delivery_min_hours")
   deliveryMaxHours   Int?              @map("delivery_max_hours")
   deliveriesPerWeek  Decimal?          @map("deliveries_per_week") @db.Decimal(4, 2)
-  /// Libellé exact de la liste officielle (« 24h /48 h », « 2 fois/semaine »…)
+  /// Libellé exact de la liste officielle (« 24h /48 h », « 2 fois/semaine »…) ; null après une
+  /// modification par l'administrateur
   deliveryDelayLabel String?           @map("delivery_delay_label")
   /// Zone retirée de la liste officielle : archivée, jamais supprimée (DAT §7)
   archivedAt         DateTime?         @map("archived_at") @db.Timestamptz(3)
@@ -71,6 +78,7 @@ model Delegation {
   localities         Locality[]
 
   @@unique([governorateId, name])
+  @@unique([governorateId, sourceName])
   /// Recherche tolérante aux fautes (pg_trgm, DAT §4)
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "delegations_name_trgm_idx")
   @@map("delegations")

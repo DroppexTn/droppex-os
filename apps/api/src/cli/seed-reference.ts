@@ -63,12 +63,14 @@ export function checkCoverage(zones: DeliveryZones, { branches }: Branches): voi
  * leurs zones de livraison avec délai (liste officielle Droppex, décision n° 42), les 8 agences et le
  * rattachement des zones (décision n° 40), les rôles livrés et leurs droits (création seule : un rôle
  * modifié par l'administration des accès n'est jamais remplacé, décision n° 50). Idempotent.
- * Ne supprime jamais rien : une zone retirée de la liste est archivée. Le délai suit la liste
- * officielle ; une adresse d'agence ou un rattachement saisis par l'administrateur ne sont jamais remplacés.
+ * Gouvernorats et zones : création seule, la base fait foi une fois chargée (décision n° 64). Un nom
+ * ou un délai modifiés par l'administrateur ne sont jamais remis, une zone absente de la liste n'est
+ * pas archivée ; la zone est retrouvée par son nom d'origine (`sourceName`) même renommée. Une
+ * adresse d'agence ou un rattachement saisis par l'administrateur ne sont jamais remplacés.
  */
 export async function seedReference(
   prisma: PrismaClient,
-  { zonesFile = 'geo/delivery-zones.json', now = new Date() } = {},
+  { zonesFile = 'geo/delivery-zones.json' } = {},
 ): Promise<string[]> {
   const report: string[] = [];
   const zones = readJson<DeliveryZones>(zonesFile);
@@ -77,49 +79,46 @@ export async function seedReference(
 
   let created = 0;
   let total = 0;
-  let archived = 0;
+  const skipped: string[] = [];
   for (const governorate of zones.governorates) {
     const code = toCode(governorate.name);
     const row = await prisma.governorate.upsert({
       where: { code },
       create: { code, name: governorate.name },
-      update: { name: governorate.name },
+      update: {},
     });
     for (const zone of governorate.zones) {
-      const delay = parseDelay(zone.delay);
-      const data = {
-        deliveryDelayKind: delay.kind,
-        deliveryMinHours: delay.minHours,
-        deliveryMaxHours: delay.maxHours,
-        deliveriesPerWeek: delay.perWeek,
-        deliveryDelayLabel: delay.label,
-        archivedAt: null,
-      };
-      const where = { governorateId_name: { governorateId: row.id, name: zone.name } };
-      if (await prisma.delegation.findUnique({ where, select: { id: true } })) {
-        await prisma.delegation.update({ where, data });
-      } else {
-        await prisma.delegation.create({
-          data: { governorateId: row.id, name: zone.name, ...data },
-        });
-        created++;
-      }
       total++;
+      const bySource = {
+        governorateId_sourceName: { governorateId: row.id, sourceName: zone.name },
+      };
+      if (await prisma.delegation.findUnique({ where: bySource, select: { id: true } })) continue;
+      // Nom déjà donné par l'administrateur à une autre zone : signalé, jamais écrasé
+      const byName = { governorateId_name: { governorateId: row.id, name: zone.name } };
+      if (await prisma.delegation.findUnique({ where: byName, select: { id: true } })) {
+        skipped.push(`${governorate.name} / ${zone.name}`);
+        continue;
+      }
+      const delay = parseDelay(zone.delay);
+      await prisma.delegation.create({
+        data: {
+          governorateId: row.id,
+          name: zone.name,
+          sourceName: zone.name,
+          deliveryDelayKind: delay.kind,
+          deliveryMinHours: delay.minHours,
+          deliveryMaxHours: delay.maxHours,
+          deliveriesPerWeek: delay.perWeek,
+          deliveryDelayLabel: delay.label,
+        },
+      });
+      created++;
     }
-    // Zone absente de la liste officielle : archivée, jamais supprimée (DAT §7)
-    const { count } = await prisma.delegation.updateMany({
-      where: {
-        governorateId: row.id,
-        name: { notIn: governorate.zones.map((z) => z.name) },
-        archivedAt: null,
-      },
-      data: { archivedAt: now },
-    });
-    archived += count;
   }
-  report.push(
-    `${zones.governorates.length} gouvernorats, ${total} zones (${created} créées, ${archived} archivées)`,
-  );
+  report.push(`${zones.governorates.length} gouvernorats, ${total} zones (${created} créées)`);
+  if (skipped.length > 0) {
+    report.push(`zones non créées, nom déjà pris : ${skipped.join(' ; ')}`);
+  }
 
   let attached = 0;
   for (const branch of branches) {

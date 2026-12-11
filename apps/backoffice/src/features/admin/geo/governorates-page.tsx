@@ -63,12 +63,16 @@ export function GovernoratesPage() {
               <li key={governorate.id}>
                 <Link
                   to={`/geo/governorates/${governorate.code}`}
-                  className="group flex items-center justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs transition-colors duration-150 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="group flex h-full items-center justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs transition-colors duration-150 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
-                  <span className="min-w-0 space-y-1">
+                  <span className="min-w-0 space-y-1.5">
                     <span className="block truncate font-semibold">{governorate.name}</span>
-                    <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       <CodeText>{governorate.code}</CodeText>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPinIcon className="size-3.5" aria-hidden />
+                        {t('zones.count', { count: governorate.zoneCount })}
+                      </span>
                     </span>
                   </span>
                   <ChevronRightIcon

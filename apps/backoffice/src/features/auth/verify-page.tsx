@@ -13,7 +13,7 @@ import {
   RotateCwIcon,
   ShieldCheckIcon,
 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -45,6 +45,7 @@ function VerifyForm({ challenge }: { challenge: MfaChallenge }) {
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const codeInput = useRef<HTMLInputElement>(null);
   const [resendBlockedUntil, setResendBlockedUntil] = useState<number | null>(null);
   const [resendExhausted, setResendExhausted] = useState(false);
   const resendSeconds = useCountdown(resendBlockedUntil);
@@ -75,6 +76,8 @@ function VerifyForm({ challenge }: { challenge: MfaChallenge }) {
       }
     } finally {
       setVerifying(false);
+      // Le champ était désactivé pendant la vérification : le curseur y revient pour retaper le code
+      requestAnimationFrame(() => codeInput.current?.focus());
     }
   };
 
@@ -149,8 +152,13 @@ function VerifyForm({ challenge }: { challenge: MfaChallenge }) {
             inputMode="numeric"
             autoComplete="one-time-code"
             autoFocus
+            ref={codeInput}
             value={code}
-            onChange={setCode}
+            onChange={(value: string) => {
+              setCode(value);
+              // Mauvais code : l'erreur part dès la nouvelle saisie (le blocage RATE_LIMITED reste)
+              if (value && problemCode(error) === 'MFA_CODE_INVALID') setError(null);
+            }}
             onComplete={(value: string) => void verify(value)}
             disabled={verifying || expired}
             aria-invalid={error !== null && !expired}

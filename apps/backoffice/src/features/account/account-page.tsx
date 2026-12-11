@@ -11,7 +11,7 @@ import {
 } from '@droppex/ui/components/select';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { KeyRoundIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -145,6 +145,12 @@ function PasswordCard() {
   const { errors, isSubmitting } = form.formState;
   const { formRef, focusFirstError } = useFormErrorFocus();
   const newPassword = useWatch({ control: form.control, name: 'newPassword' });
+  // La confirmation déjà saisie suit le nouveau mot de passe : « ne correspond pas » part dès qu'ils concordent
+  useEffect(() => {
+    if (form.getFieldState('confirmPassword').isTouched || form.formState.isSubmitted) {
+      void form.trigger('confirmPassword');
+    }
+  }, [newPassword, form]);
   const hints = policy.weakAllowed
     ? passwordHints(newPassword, {
         recommendedLength: policy.recommendedLength,

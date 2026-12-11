@@ -238,3 +238,159 @@ describe('décision n° 44 : codes en nom complet', () => {
     expect(abbreviated.status).toBe(400);
   });
 });
+
+describe('décision n° 64 : gouvernorats et zones modifiables', () => {
+  type Governorate = { id: string; code: string; name: string; zoneCount: number; version: number };
+  type Zone = {
+    id: string;
+    name: string;
+    version: number;
+    delivery: {
+      kind: string;
+      minHours: number | null;
+      maxHours: number | null;
+      perWeek: number | null;
+      label: string | null;
+    };
+  };
+
+  async function adminToken(): Promise<string> {
+    // Super Admin : 2FA obligatoire, jeton signé directement
+    const admin = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+    return api.app
+      .get((await import('../src/core/auth/token.service.js')).TokenService)
+      .signAccess({ userId: admin.id, sessionId: crypto.randomUUID(), authVersion: 1 }, 600);
+  }
+  const governorate = async (token: string, code: string) =>
+    (await call<Governorate[]>(api, 'GET', '/geo/governorates', { token })).body.find(
+      (g) => g.code === code,
+    )!;
+  const zoneOf = async (token: string, code: string, name: string) =>
+    (await call<Zone[]>(api, 'GET', `/geo/governorates/${code}/delegations`, { token })).body.find(
+      (z) => z.name === name,
+    )!;
+
+  it('donne le nombre de zones non archivées de chaque gouvernorat', async () => {
+    const token = await userToken(['MARCHAND_LITE'], []);
+    const list = await call<Governorate[]>(api, 'GET', '/geo/governorates', { token });
+    const total = list.body.reduce((sum, g) => sum + g.zoneCount, 0);
+    expect(total).toBe(await api.prisma.delegation.count({ where: { archivedAt: null } }));
+    const zones = await call<unknown[]>(api, 'GET', '/geo/governorates/SFAX/delegations', {
+      token,
+    });
+    expect(list.body.find((g) => g.code === 'SFAX')?.zoneCount).toBe(zones.body.length);
+  });
+
+  it('renomme un gouvernorat sans changer son code, trace l’audit, 409 sur une version périmée', async () => {
+    const token = await adminToken();
+    const before = await governorate(token, 'SFAX');
+    const renamed = await call<Governorate>(api, 'PATCH', '/geo/governorates/SFAX', {
+      token,
+      body: { version: before.version, name: '  Sfax Ville  ' },
+    });
+    try {
+      expect(renamed.status).toBe(200);
+      expect(renamed.body).toMatchObject({ code: 'SFAX', name: 'Sfax Ville' });
+      expect((await governorate(token, 'SFAX')).name).toBe('Sfax Ville');
+      const audit = await api.prisma.auditLog.findFirstOrThrow({
+        where: { action: 'geo.governorate.updated', targetId: before.id },
+        orderBy: { at: 'desc' },
+      });
+      expect(audit).toMatchObject({ before: { name: before.name }, after: { name: 'Sfax Ville' } });
+      const stale = await call(api, 'PATCH', '/geo/governorates/SFAX', {
+        token,
+        body: { version: before.version, name: 'Autre' },
+      });
+      expect(stale.status).toBe(409);
+      expect(stale.body).toMatchObject({ code: 'VERSION_CONFLICT' });
+      expect(
+        (
+          await call(api, 'PATCH', '/geo/governorates/INCONNU', {
+            token,
+            body: { version: 1, name: 'X Y' },
+          })
+        ).status,
+      ).toBe(404);
+    } finally {
+      await call(api, 'PATCH', '/geo/governorates/SFAX', {
+        token,
+        body: { version: renamed.body.version, name: before.name },
+      });
+    }
+  });
+
+  it('renomme une zone et change son délai (sans libellé), 409 sous le nom s’il est déjà pris', async () => {
+    const token = await adminToken();
+    const kerkennah = await zoneOf(token, 'SFAX', 'Kerkennah');
+    const updated = await call<Zone>(api, 'PATCH', `/geo/delegations/${kerkennah.id}`, {
+      token,
+      body: {
+        version: kerkennah.version,
+        name: 'Îles Kerkennah',
+        delivery: { kind: 'HOURS', minHours: 48, maxHours: 72 },
+      },
+    });
+    try {
+      expect(updated.status).toBe(200);
+      expect(updated.body).toMatchObject({
+        name: 'Îles Kerkennah',
+        delivery: { kind: 'HOURS', minHours: 48, maxHours: 72, perWeek: null, label: null },
+      });
+      const row = await api.prisma.delegation.findUniqueOrThrow({ where: { id: kerkennah.id } });
+      expect(row.sourceName).toBe('Kerkennah');
+
+      const weekly = await call<Zone>(api, 'PATCH', `/geo/delegations/${kerkennah.id}`, {
+        token,
+        body: { version: updated.body.version, delivery: { kind: 'WEEKLY', perWeek: 0.5 } },
+      });
+      expect(weekly.body.delivery).toMatchObject({ kind: 'WEEKLY', perWeek: 0.5, minHours: null });
+      updated.body.version = weekly.body.version;
+
+      const other = await zoneOf(token, 'SFAX', 'Sakiet Ezzit');
+      const taken = await call<{ code: string; errors: { path: string }[] }>(
+        api,
+        'PATCH',
+        `/geo/delegations/${other.id}`,
+        { token, body: { version: other.version, name: 'Îles Kerkennah' } },
+      );
+      expect(taken.status).toBe(409);
+      expect(taken.body.code).toBe('DELEGATION_NAME_TAKEN');
+      expect(taken.body.errors.map((e) => e.path)).toEqual(['name']);
+    } finally {
+      await call(api, 'PATCH', `/geo/delegations/${kerkennah.id}`, {
+        token,
+        body: {
+          version: updated.body.version,
+          name: kerkennah.name,
+          delivery: { kind: 'WEEKLY', perWeek: kerkennah.delivery.perWeek },
+        },
+      });
+      await api.prisma.delegation.update({
+        where: { id: kerkennah.id },
+        data: { deliveryDelayLabel: kerkennah.delivery.label },
+      });
+    }
+  });
+
+  it('refuse un délai incohérent, avec l’erreur sous le champ', async () => {
+    const token = await adminToken();
+    const zone = await zoneOf(token, 'SFAX', 'Kerkennah');
+    const cases = [
+      [{ kind: 'HOURS', minHours: 72, maxHours: 24 }, 'delivery.maxHours'],
+      [{ kind: 'HOURS', minHours: 0 }, 'delivery.minHours'],
+      [{ kind: 'WEEKLY', perWeek: 8 }, 'delivery.perWeek'],
+      [{ kind: 'OUT_OF_ZONE', minHours: 24 }, 'delivery'],
+    ] as const;
+    for (const [delivery, path] of cases) {
+      const response = await call<{ code: string; errors: { path: string }[] }>(
+        api,
+        'PATCH',
+        `/geo/delegations/${zone.id}`,
+        { token, body: { version: zone.version, delivery } },
+      );
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe('VALIDATION_FAILED');
+      expect(response.body.errors.map((e) => e.path)).toContain(path);
+    }
+  });
+});

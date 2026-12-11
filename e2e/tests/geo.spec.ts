@@ -16,6 +16,12 @@ import {
 
 /** Gouvernorat modifié par chaque taille d'écran (les trois tournent en parallèle) */
 const GOVERNORATE = { desktop: 'Kairouan', tablet: 'Gabès', mobile: 'Gafsa' } as const;
+/** Gouvernorat renommé par chaque taille d'écran */
+const RENAMED = {
+  desktop: { name: 'Monastir', code: 'MONASTIR' },
+  tablet: { name: 'Mahdia', code: 'MAHDIA' },
+  mobile: { name: 'Tozeur', code: 'TOZEUR' },
+} as const;
 
 test('gouvernorats : recherche de zone puis zone mise en avant', async ({ page }, testInfo) => {
   await signIn(page, ACCOUNTS.admin);
@@ -36,24 +42,58 @@ test('gouvernorats : recherche de zone puis zone mise en avant', async ({ page }
   await capture(page, testInfo, '41-gouvernorat');
 });
 
-test('zone : changer son agence', async ({ page }, testInfo) => {
+test('zone : renommer, changer le délai et l’agence (décision n° 64)', async ({
+  page,
+}, testInfo) => {
   const governorate = GOVERNORATE[testInfo.project.name as keyof typeof GOVERNORATE];
+  const suffix = uniqueSuffix(testInfo);
   await signIn(page, ACCOUNTS.admin);
   await navigate(page, 'Gouvernorats et zones');
+  await expect(rowLink(page, governorate)).toContainText(/\d+ zones/);
   await rowLink(page, governorate).click();
   await expectScreen(page, governorate);
 
   const edit = page.getByRole('button', { name: /^Modifier la zone / }).first();
   const zoneName = (await edit.getAttribute('aria-label'))!.replace('Modifier la zone ', '');
+  const newName = `${zoneName} ${suffix}`;
   await edit.click();
-  const dialog = page.getByRole('dialog', { name: `Zone ${zoneName}` });
+  const dialog = page.getByRole('dialog', { name: `Modifier la zone ${zoneName}` });
   await expect(dialog).toBeVisible();
+  await dialog.getByRole('textbox', { name: /Nom de la zone/ }).fill(newName);
+  await dialog.getByRole('radio', { name: /Passages réguliers/ }).click();
+  await dialog.getByRole('textbox', { name: /Nombre de passages/ }).fill('2');
+  await expect(dialog.getByText('2 passages par semaine')).toBeVisible();
   await dialog.getByRole('combobox', { name: 'Agence' }).click();
   await page.getByRole('option', { name: 'Agence Sfax' }).click();
   await capture(page, testInfo, '42-zone-fenetre');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
-  await expectToast(page, `Zone ${zoneName} enregistrée`);
+  await expectToast(page, `Zone ${newName} enregistrée`);
   await expect(dialog).toBeHidden();
+  await expect(visibleText(page, newName)).toBeVisible();
+  await expect(visibleText(page, '2 passages par semaine')).toBeVisible();
+});
+
+test('gouvernorat : renommer sans changer son code (décision n° 64)', async ({
+  page,
+}, testInfo) => {
+  const governorate = RENAMED[testInfo.project.name as keyof typeof RENAMED];
+  const newName = `${governorate.name} ${uniqueSuffix(testInfo)}`;
+  await signIn(page, ACCOUNTS.admin);
+  await navigate(page, 'Gouvernorats et zones');
+  await rowLink(page, governorate.name).click();
+  await expectScreen(page, governorate.name);
+
+  await page.getByRole('button', { name: `Renommer le gouvernorat ${governorate.name}` }).click();
+  const dialog = page.getByRole('dialog', { name: 'Renommer le gouvernorat' });
+  await expect(
+    dialog.getByText(`Le code ${governorate.code} ne change pas`, { exact: false }),
+  ).toBeVisible();
+  await dialog.getByRole('textbox', { name: /Nom du gouvernorat/ }).fill(newName);
+  await capture(page, testInfo, '43-gouvernorat-renommer');
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expectToast(page, `Gouvernorat renommé en ${newName}`);
+  await expectScreen(page, newName);
+  await expect(page).toHaveURL(new RegExp(`/geo/governorates/${governorate.code}`));
 });
 
 test('agences : créer, ouvrir et modifier une agence', async ({ page }, testInfo) => {

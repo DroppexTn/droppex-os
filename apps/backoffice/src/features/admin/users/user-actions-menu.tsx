@@ -284,6 +284,7 @@ export function UserActionsMenu({ user }: { user: AdminUser }) {
               value={typedCode}
               onChange={setTypedCode}
               aria-label={t('users.actions.deleteDialog.codeInput')}
+              aria-invalid={typedCode.length === CODE_LENGTH && typedCode !== deleteCode}
             >
               <InputOTPGroup dir="ltr">
                 {Array.from({ length: CODE_LENGTH }, (_, index) => (

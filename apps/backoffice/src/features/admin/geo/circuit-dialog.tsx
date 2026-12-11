@@ -41,6 +41,7 @@ import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
 import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
+import { trimmed } from '@/shared/forms/trimmed';
 import { ISO_WEEKDAYS, upperCode, weekdayName } from './geo-forms';
 
 const ZONES = ['A', 'B', 'C'] as const satisfies readonly CircuitZone[];
@@ -48,7 +49,7 @@ const ZONES = ['A', 'B', 'C'] as const satisfies readonly CircuitZone[];
 const CircuitSchema = z.object({
   branchId: z.string().min(1),
   code: CircuitsCreateBody.shape.code,
-  name: CircuitsCreateBody.shape.name,
+  name: trimmed(CircuitsCreateBody.shape.name),
   zone: CircuitsCreateBody.shape.zone,
   openDays: z.array(z.number().int().min(1).max(7)).max(7),
 });
@@ -296,14 +297,15 @@ function CircuitForm({
               variant="outline"
               value={field.value.map(String)}
               onValueChange={(value: string[]) => field.onChange(value.map(Number))}
-              className="flex flex-wrap gap-1.5"
+              spacing={2}
+              className="grid w-full grid-cols-7 gap-1.5"
             >
               {ISO_WEEKDAYS.map((day) => (
                 <ToggleGroupItem
                   key={day}
                   value={String(day)}
                   aria-label={weekdayName(day, i18n.language, 'long')}
-                  className="h-11 min-w-12 rounded-lg capitalize md:h-9"
+                  className="h-11 w-full rounded-lg px-0 text-xs capitalize sm:text-sm md:h-10"
                 >
                   {weekdayName(day, i18n.language, 'short')}
                 </ToggleGroupItem>
@@ -312,7 +314,7 @@ function CircuitForm({
           )}
         />
       </FieldSet>
-      <DialogFooter>
+      <DialogFooter className="pt-2">
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('ui:actions.cancel')}
         </Button>

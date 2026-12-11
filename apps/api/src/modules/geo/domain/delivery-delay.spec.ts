@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseDelay } from './delivery-delay.js';
+import { delayFromInput, parseDelay } from './delivery-delay.js';
 
 describe('décision n° 42 : délais de la liste officielle', () => {
   it.each([
@@ -57,6 +57,50 @@ describe('décision n° 42 : délais de la liste officielle', () => {
     ) as { governorates: { zones: { delay: string | null }[] }[] };
     for (const zone of file.governorates.flatMap((g) => g.zones)) {
       expect(() => parseDelay(zone.delay)).not.toThrow();
+    }
+  });
+});
+
+describe('décision n° 64 : délai saisi par l’administrateur', () => {
+  it('heures : le maximum vaut le minimum s’il est absent, sans libellé', () => {
+    expect(delayFromInput({ kind: 'HOURS', minHours: 48 })).toEqual({
+      kind: 'HOURS',
+      minHours: 48,
+      maxHours: 48,
+      perWeek: null,
+      label: null,
+    });
+    expect(delayFromInput({ kind: 'HOURS', minHours: 24, maxHours: 72 })).toMatchObject({
+      minHours: 24,
+      maxHours: 72,
+    });
+  });
+
+  it('heures : refuse un maximum inférieur au minimum', () => {
+    expect(() => delayFromInput({ kind: 'HOURS', minHours: 48, maxHours: 24 })).toThrow(
+      /incohérent/,
+    );
+  });
+
+  it('passages : arrondis au centième, les heures à null', () => {
+    expect(delayFromInput({ kind: 'WEEKLY', perWeek: 1 / 3 })).toEqual({
+      kind: 'WEEKLY',
+      minHours: null,
+      maxHours: null,
+      perWeek: 0.33,
+      label: null,
+    });
+  });
+
+  it('hors zone et non défini : aucune valeur', () => {
+    for (const kind of ['OUT_OF_ZONE', 'UNDEFINED'] as const) {
+      expect(delayFromInput({ kind })).toEqual({
+        kind,
+        minHours: null,
+        maxHours: null,
+        perWeek: null,
+        label: null,
+      });
     }
   });
 });

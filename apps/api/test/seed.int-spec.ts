@@ -72,7 +72,7 @@ describe('décision n° 40 : les 8 agences Droppex', () => {
 
     const report = await seedReference(api.prisma);
     expect(report).toContain('8 agences, 0 zones rattachées');
-    expect(report[0]).toMatch(/0 créées, 0 archivées/);
+    expect(report[0]).toMatch(/\(0 créées\)$/);
     expect(await api.prisma.branch.count()).toBe(8);
     expect((await zone('KAIROUAN', 'Kairouan Nord')).branchId).toBe(sfax.id);
     expect((await api.prisma.branch.findUniqueOrThrow({ where: { code: 'SOUSSE' } })).address).toBe(
@@ -155,18 +155,69 @@ describe('décision n° 42 : zones et délais de la liste officielle', () => {
     expect(await count('Montplaisir')).toBe(1);
   });
 
-  it('archive une zone qui n’est plus dans la liste, sans la supprimer', async () => {
+  it('décision n° 64 : ne touche pas une zone absente de la liste', async () => {
     await seedReference(api.prisma);
     const tunis = await api.prisma.governorate.findUniqueOrThrow({ where: { code: 'TUNIS' } });
-    const old = await api.prisma.delegation.create({
-      data: { governorateId: tunis.id, name: `Zone retirée ${randomUUID()}` },
+    const name = `Zone ajoutée ${randomUUID()}`;
+    const added = await api.prisma.delegation.create({
+      data: { governorateId: tunis.id, name, sourceName: name },
     });
     const report = await seedReference(api.prisma);
-    expect(report[0]).toMatch(/1 archivées/);
-    const archived = await api.prisma.delegation.findUniqueOrThrow({ where: { id: old.id } });
-    expect(archived.archivedAt).not.toBeNull();
+    expect(report[0]).toMatch(/\(0 créées\)$/);
+    const kept = await api.prisma.delegation.findUniqueOrThrow({ where: { id: added.id } });
+    expect(kept.archivedAt).toBeNull();
     // Base de test seulement : la zone créée pour ce test ne reste pas
-    await api.prisma.delegation.delete({ where: { id: old.id } });
+    await api.prisma.delegation.delete({ where: { id: added.id } });
+  });
+
+  it('décision n° 64 : garde le nom et le délai modifiés par l’administrateur', async () => {
+    await seedReference(api.prisma);
+    const kerkennah = await zone('SFAX', 'Kerkennah');
+    const sfax = await api.prisma.governorate.findUniqueOrThrow({ where: { code: 'SFAX' } });
+    await api.prisma.governorate.update({ where: { id: sfax.id }, data: { name: 'Sfax Ville' } });
+    await api.prisma.delegation.update({
+      where: { id: kerkennah.id },
+      data: {
+        name: 'Îles Kerkennah',
+        deliveryDelayKind: 'HOURS',
+        deliveryMinHours: 72,
+        deliveryMaxHours: 72,
+        deliveriesPerWeek: null,
+        deliveryDelayLabel: null,
+      },
+    });
+    try {
+      const report = await seedReference(api.prisma);
+      expect(report[0]).toMatch(/\(0 créées\)$/);
+      expect(
+        await api.prisma.delegation.count({ where: { governorateId: sfax.id, name: 'Kerkennah' } }),
+      ).toBe(0);
+      expect(
+        await api.prisma.delegation.findUniqueOrThrow({ where: { id: kerkennah.id } }),
+      ).toMatchObject({
+        name: 'Îles Kerkennah',
+        sourceName: 'Kerkennah',
+        deliveryDelayKind: 'HOURS',
+        deliveryMinHours: 72,
+        archivedAt: null,
+      });
+      expect(
+        (await api.prisma.governorate.findUniqueOrThrow({ where: { id: sfax.id } })).name,
+      ).toBe('Sfax Ville');
+    } finally {
+      await api.prisma.governorate.update({ where: { id: sfax.id }, data: { name: sfax.name } });
+      await api.prisma.delegation.update({
+        where: { id: kerkennah.id },
+        data: {
+          name: kerkennah.name,
+          deliveryDelayKind: kerkennah.deliveryDelayKind,
+          deliveryMinHours: kerkennah.deliveryMinHours,
+          deliveryMaxHours: kerkennah.deliveryMaxHours,
+          deliveriesPerWeek: kerkennah.deliveriesPerWeek,
+          deliveryDelayLabel: kerkennah.deliveryDelayLabel,
+        },
+      });
+    }
   });
 });
 

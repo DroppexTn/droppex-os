@@ -221,7 +221,10 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
       if (problemCode(caught) === 'ROLE_NAME_TAKEN') {
         setNameError(problemMessage(t, caught));
         focusFirstError();
-      } else setError(caught);
+      } else {
+        setError(caught);
+        focusFirstError();
+      }
     } finally {
       setPending(false);
     }
@@ -310,19 +313,6 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
           </Link>
         </p>
       )}
-      {error !== null && (
-        <ProblemAlert
-          error={error}
-          onReload={
-            role
-              ? () =>
-                  void queryClient.invalidateQueries({
-                    queryKey: getAdminRolesGetQueryKey(role.id),
-                  })
-              : undefined
-          }
-        />
-      )}
 
       <form
         ref={formRef}
@@ -334,13 +324,33 @@ function RoleEditor({ role, catalogue }: { role?: Role; catalogue: PermissionFea
         }}
         className="space-y-6"
       >
+        {error !== null && (
+          <ProblemAlert
+            error={error}
+            onReload={
+              role
+                ? () =>
+                    void queryClient.invalidateQueries({
+                      queryKey: getAdminRolesGetQueryKey(role.id),
+                    })
+                : undefined
+            }
+          />
+        )}
         <FormSection title={t('roles.form.general')}>
           <Field label={t('roles.form.name')} required error={nameError}>
             {(control) => (
               <Input
                 {...control}
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  // Erreur affichée : revérifiée à chaque frappe, elle part dès que le nom convient
+                  if (nameError) {
+                    const parsed = NameSchema.safeParse(event.target.value.trim());
+                    setNameError(parsed.success ? undefined : parsed.error.issues[0]?.message);
+                  }
+                }}
                 onBlur={() => name && validateName()}
                 maxLength={120}
                 disabled={readOnly}

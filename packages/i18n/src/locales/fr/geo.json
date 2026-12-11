@@ -1,10 +1,25 @@
 {
   "archived": "Archivé",
   "delivery": {
-    "HOURS": "Délai en heures",
-    "WEEKLY": "Passages hebdomadaires",
+    "HOURS": "En heures",
+    "WEEKLY": "Passages réguliers",
     "OUT_OF_ZONE": "Hors zone",
-    "UNDEFINED": "Non défini"
+    "UNDEFINED": "Non défini",
+    "help": {
+      "HOURS": "Livraison en un nombre d’heures, ex. 24 h ou 24 h à 48 h.",
+      "WEEKLY": "Zone desservie certains jours, ex. 2 fois par semaine.",
+      "OUT_OF_ZONE": "Zone non desservie par Droppex.",
+      "UNDEFINED": "Délai pas encore connu."
+    },
+    "format": {
+      "hours": "{{count}} h",
+      "hoursRange": "{{min}} h à {{max}} h",
+      "perWeek_one": "{{count}} passage par semaine",
+      "perWeek_other": "{{count}} passages par semaine",
+      "perWeeks_one": "{{count}} passage toutes les {{weeks}} semaines",
+      "perWeeks_other": "{{count}} passages toutes les {{weeks}} semaines",
+      "perWeekDecimal": "{{value}} passages par semaine"
+    }
   },
   "coordinates": {
     "title": "Coordonnées GPS",
@@ -13,33 +28,44 @@
   },
   "governorates": {
     "title": "Gouvernorats et zones",
-    "description": "Gouvernorats de Tunisie et leurs zones de livraison.",
+    "description": "Les 24 gouvernorats de Tunisie et leurs zones de livraison. Ouvrez un gouvernorat pour voir et modifier ses zones.",
     "listTitle": "Gouvernorats",
     "notFound": {
       "title": "Gouvernorat introuvable",
       "description": "Ce code ne correspond à aucun gouvernorat."
     },
-    "backToList": "Retour aux gouvernorats"
+    "backToList": "Retour aux gouvernorats",
+    "open": "Ouvrir le gouvernorat {{name}}",
+    "rename": {
+      "action": "Renommer",
+      "actionFor": "Renommer le gouvernorat {{name}}",
+      "title": "Renommer le gouvernorat",
+      "description": "Le nouveau nom s’affiche partout dans Droppex OS.",
+      "name": "Nom du gouvernorat",
+      "codeFixed": "Le code {{code}} ne change pas : les adresses des pages et le rattachement des agences restent les mêmes.",
+      "saved": "Gouvernorat renommé en {{name}}",
+      "locked": "Renommer un gouvernorat demande le droit « Référentiel géographique » en validation."
+    }
   },
   "zones": {
     "searchTitle": "Rechercher une zone de livraison",
-    "searchHelp": "Recherche tolérante aux fautes de frappe, dans tous les gouvernorats ou un seul.",
-    "searchPlaceholder": "Nom de la zone, ex. Regueb",
+    "searchHelp": "Les noms mal orthographiés sont aussi trouvés. Cherchez dans tous les gouvernorats ou dans un seul.",
+    "searchPlaceholder": "Nom de la zone, par ex. Regueb",
     "filterGovernorate": "Gouvernorat",
     "allGovernorates": "Tous les gouvernorats",
     "minQuery_one": "Saisir au moins {{count}} caractère",
     "minQuery_other": "Saisir au moins {{count}} caractères",
     "resultsCaption": "Zones trouvées pour « {{query}} »",
     "noResultsHelp": "Vérifier l’orthographe ou chercher dans tous les gouvernorats.",
-    "description": "Zones de livraison du gouvernorat : agence, circuit par défaut et délai.",
+    "description": "Zones de livraison du gouvernorat : délai, agence et circuit par défaut.",
     "caption": "Zones de livraison de {{name}}",
     "count_one": "{{count}} zone",
     "count_other": "{{count}} zones",
     "filterPlaceholder": "Filtrer les zones",
     "empty": "Aucune zone de livraison dans ce gouvernorat",
-    "noBranch": "Sans agence",
-    "circuitSet": "Défini",
-    "circuitHidden": "Voir le circuit demande le droit Circuits en lecture",
+    "noBranch": "Aucune agence",
+    "circuitSet": "Circuit défini",
+    "circuitHidden": "Le droit « Circuits » en lecture est nécessaire pour voir ce circuit",
     "columns": {
       "name": "Zone",
       "governorate": "Gouvernorat",
@@ -50,20 +76,37 @@
     },
     "edit": {
       "action": "Modifier la zone {{name}}",
-      "title": "Zone {{name}}",
-      "description": "Agence, circuit par défaut et centre de la zone. Le délai suit la liste officielle.",
+      "title": "Modifier la zone {{name}}",
+      "description": "Nom, délai de livraison, agence, circuit par défaut et centre GPS.",
       "saved": "Zone {{name}} enregistrée"
     },
     "form": {
       "noBranch": "Aucune agence",
       "noCircuit": "Aucun circuit",
-      "circuitHelp": "Circuits actifs de vos agences, regroupés par agence. Agence et circuit sont enregistrés tels quels, sans contrôle entre eux.",
-      "circuitLocked": "Modifier le circuit demande le droit Circuits en lecture.",
+      "circuitHelp": "Circuits actifs de vos agences, regroupés par agence. Le circuit n’est pas contrôlé par rapport à l’agence choisie.",
+      "circuitLocked": "Modifier le circuit demande le droit « Circuits » en lecture.",
       "otherBranch": "Autre agence",
       "unlistedCircuit": "Circuit archivé ou hors périmètre",
-      "center": "Centre de la zone"
+      "center": "Centre GPS de la zone",
+      "sectionZone": "Zone",
+      "sectionDelivery": "Délai de livraison",
+      "sectionLinks": "Agence et circuit",
+      "name": "Nom de la zone",
+      "delayKind": "Type de délai",
+      "minHours": "Minimum",
+      "maxHours": "Maximum",
+      "maxHoursHelp": "Laisser le maximum vide pour un délai fixe.",
+      "maxBelowMin": "Au moins égal au minimum",
+      "passes": "Nombre de passages",
+      "period": "Période",
+      "week": "par semaine",
+      "twoWeeks": "toutes les 2 semaines",
+      "hoursUnit": "h",
+      "previewLabel": "Affiché :"
     },
-    "open": "Ouvrir la zone {{name}}"
+    "open": "Ouvrir la zone {{name}}",
+    "countFiltered_one": "{{count}} zone sur {{total}}",
+    "countFiltered_other": "{{count}} zones sur {{total}}"
   },
   "branches": {
     "title": "Agences",

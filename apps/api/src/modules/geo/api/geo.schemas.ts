@@ -29,10 +29,20 @@ const name = z.string().trim().min(2).max(120);
 
 export const GovernorateSchema = z.object({
   id: uuid,
-  /** Nom complet en MAJUSCULES et tiret bas (BEN_AROUS) */
+  /** Nom complet en MAJUSCULES et tiret bas (BEN_AROUS) ; inchangé au renommage (décision n° 64) */
   code: z.string(),
   name: z.string(),
+  zoneCount: z.number().int().describe('zones de livraison non archivées'),
+  version: z.number().int(),
 });
+export type GovernorateDto = z.infer<typeof GovernorateSchema>;
+
+/** Renommage d'un gouvernorat (décision n° 64) : le code ne change pas */
+export const UpdateGovernorateBodySchema = z.strictObject({
+  version: z.number().int().positive(),
+  name,
+});
+export type UpdateGovernorateBody = z.infer<typeof UpdateGovernorateBodySchema>;
 
 export const DelegationSchema = z.object({
   id: uuid,
@@ -51,7 +61,12 @@ export const DelegationSchema = z.object({
       .number()
       .nullable()
       .describe('passages par semaine (0,5 = une fois toutes les deux semaines)'),
-    label: z.string().nullable().describe('libellé exact de la liste officielle'),
+    label: z
+      .string()
+      .nullable()
+      .describe(
+        'libellé exact de la liste officielle ; null après une modification (décision n° 64)',
+      ),
   }),
   version: z.number().int(),
 });
@@ -62,8 +77,35 @@ export const DelegationSearchQuerySchema = z.strictObject({
   governorateCode: ReadableCodeSchema.optional(),
 });
 
+const hours = z.number().int().min(1).max(720);
+/** Délai saisi (décision n° 64) : le type et ses seules valeurs utiles */
+export const DelayInputSchema = z.discriminatedUnion('kind', [
+  z
+    .strictObject({
+      kind: z.literal('HOURS'),
+      minHours: hours,
+      maxHours: hours.nullable().optional(),
+    })
+    .refine((d) => d.maxHours == null || d.maxHours >= d.minHours, {
+      path: ['maxHours'],
+      message: 'au moins égal au minimum',
+    }),
+  z.strictObject({
+    kind: z.literal('WEEKLY'),
+    perWeek: z
+      .number()
+      .min(0.1)
+      .max(7)
+      .describe('passages par semaine (0,5 = toutes les deux semaines)'),
+  }),
+  z.strictObject({ kind: z.literal('OUT_OF_ZONE') }),
+  z.strictObject({ kind: z.literal('UNDEFINED') }),
+]);
+
 export const UpdateDelegationBodySchema = z.strictObject({
   version: z.number().int().positive(),
+  name: name.optional(),
+  delivery: DelayInputSchema.optional(),
   branchId: uuid.nullable().optional(),
   defaultCircuitId: uuid.nullable().optional(),
   centerLat: latitude.nullable().optional(),

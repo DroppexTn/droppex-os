@@ -116,6 +116,20 @@ const ROUTES: RouteCase[] = [
   },
   {
     method: 'PATCH',
+    route: 'geo/governorates/:code',
+    request: async () => {
+      // Même nom : rien ne change hormis la version
+      const governorate = await api.prisma.governorate.findUniqueOrThrow({
+        where: { code: 'SFAX' },
+      });
+      return {
+        path: '/geo/governorates/SFAX',
+        body: { version: governorate.version, name: governorate.name },
+      };
+    },
+  },
+  {
+    method: 'PATCH',
     route: 'geo/delegations/:id',
     request: async (c) => {
       const delegation = await c.delegation();

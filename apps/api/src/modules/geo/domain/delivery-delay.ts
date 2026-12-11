@@ -52,3 +52,37 @@ export function parseDelay(raw: string | null | undefined): DeliveryDelay {
   }
   throw new Error(`Délai de livraison non reconnu : « ${label} »`);
 }
+
+/** Délai saisi par l'administrateur (décision n° 64) : le type et ses seules valeurs utiles */
+export type DelayInput =
+  | { kind: 'HOURS'; minHours: number; maxHours?: number | null }
+  | { kind: 'WEEKLY'; perWeek: number }
+  | { kind: 'OUT_OF_ZONE' }
+  | { kind: 'UNDEFINED' };
+
+/**
+ * Délai à enregistrer depuis une saisie déjà validée (bornes vérifiées par le schéma de la route).
+ * Le maximum vaut le minimum s'il est absent ; les passages sont arrondis au centième (colonne
+ * DECIMAL(4,2)). Sans libellé : la saisie n'est plus celle de la liste officielle.
+ */
+export function delayFromInput(input: DelayInput): DeliveryDelay {
+  switch (input.kind) {
+    case 'HOURS': {
+      const max = input.maxHours ?? input.minHours;
+      if (max < input.minHours) throw new Error('Délai incohérent : maximum inférieur au minimum');
+      return { kind: 'HOURS', minHours: input.minHours, maxHours: max, perWeek: null, label: null };
+    }
+    case 'WEEKLY':
+      return {
+        kind: 'WEEKLY',
+        minHours: null,
+        maxHours: null,
+        perWeek: Math.round(input.perWeek * 100) / 100,
+        label: null,
+      };
+    case 'OUT_OF_ZONE':
+      return { kind: 'OUT_OF_ZONE', minHours: null, maxHours: null, perWeek: null, label: null };
+    case 'UNDEFINED':
+      return UNDEFINED_DELAY;
+  }
+}

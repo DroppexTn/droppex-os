@@ -21,3 +21,9 @@ export function isWeakPasswordRefusal(error: unknown): boolean {
     )
   );
 }
+
+/** Codes des refus du mot de passe renvoyés par le serveur (`TOO_SHORT`, `TOO_COMMON`…) */
+export function passwordViolations(error: unknown): string[] {
+  if (!isApiProblem(error)) return [];
+  return error.errors.flatMap((e) => (e.path === 'password' && e.code ? [e.code] : []));
+}

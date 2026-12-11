@@ -14,6 +14,7 @@ import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
 import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
+import { trimmed } from '@/shared/forms/trimmed';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { PhoneInput } from './phone-input';
@@ -35,7 +36,7 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
     () =>
       z
         .object({
-          displayName: AdminUsersUpdateBody.shape.displayName.unwrap(),
+          displayName: trimmed(AdminUsersUpdateBody.shape.displayName.unwrap()),
           email: z.union([z.literal(''), z.email()]),
           phone: z.union([z.literal(''), z.string().regex(/^\d{8}$/)]),
         })
@@ -107,11 +108,19 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
         }
       >
         {error !== null && (
-          <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />
+          <ProblemAlert
+            error={error}
+            onReload={() => {
+              // VERSION_CONFLICT : saisie abandonnée, le formulaire suit la version relue
+              setError(null);
+              form.reset(defaults(user));
+              void cache.reload(user.id);
+            }}
+          />
         )}
         <fieldset disabled={readOnly} className="space-y-4">
           <Field label={t('users.form.displayName')} required error={errors.displayName?.message}>
-            {(control) => <Input {...control} {...form.register('displayName')} />}
+            {(control) => <Input {...control} {...form.register('displayName')} maxLength={120} />}
           </Field>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Field
@@ -120,7 +129,13 @@ export function UserProfileTab({ user, self }: { user: AdminUser; self: boolean 
               help={t('users.form.emailHelp')}
             >
               {(control) => (
-                <Input {...control} {...form.register('email')} type="email" spellCheck={false} />
+                <Input
+                  {...control}
+                  {...form.register('email')}
+                  type="email"
+                  spellCheck={false}
+                  maxLength={254}
+                />
               )}
             </Field>
             <Field

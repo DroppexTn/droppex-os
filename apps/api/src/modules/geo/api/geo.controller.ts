@@ -6,6 +6,7 @@ import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
 import { ZodBody, ZodQuery } from '../../../core/validation/zod-params.js';
 import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
 import { DelegationCommands } from '../application/delegation.commands.js';
+import { GovernorateCommands } from '../application/governorate.commands.js';
 import { ReferentialQueries } from '../application/referential.queries.js';
 import {
   DelegationSchema,
@@ -14,7 +15,9 @@ import {
   IdParamSchema,
   ReadableCodeSchema,
   UpdateDelegationBodySchema,
+  UpdateGovernorateBodySchema,
   type UpdateDelegationBody,
+  type UpdateGovernorateBody,
 } from './geo.schemas.js';
 
 /** Gouvernorats et délégations (DS-02 §2.1). Lecture : connecté ; modification : administrateur (DAT §8). */
@@ -25,13 +28,25 @@ export class GeoController {
   constructor(
     @Inject(ReferentialQueries) private readonly queries: ReferentialQueries,
     @Inject(DelegationCommands) private readonly delegations: DelegationCommands,
+    @Inject(GovernorateCommands) private readonly governorateCommands: GovernorateCommands,
   ) {}
 
   @Get('governorates')
-  @ApiOperation({ summary: 'Les 24 gouvernorats' })
+  @ApiOperation({ summary: 'Les 24 gouvernorats et leur nombre de zones' })
   @ApiOkResponse({ schema: zodToOpenApi(z.array(GovernorateSchema)) })
   governorates() {
     return this.queries.governorates();
+  }
+
+  @Patch('governorates/:code')
+  @Permission('geo.referential', 'APPROVE')
+  @ApiOperation({ summary: 'Renommer un gouvernorat (le code ne change pas, décision n° 64)' })
+  @ApiOkResponse({ schema: zodToOpenApi(GovernorateSchema) })
+  renameGovernorate(
+    @Param('code', new ZodValidationPipe(ReadableCodeSchema)) code: string,
+    @ZodBody(UpdateGovernorateBodySchema) body: UpdateGovernorateBody,
+  ) {
+    return this.governorateCommands.rename(code, body);
   }
 
   @Get('governorates/:code/delegations')
@@ -53,7 +68,9 @@ export class GeoController {
 
   @Patch('delegations/:id')
   @Permission('geo.referential', 'APPROVE')
-  @ApiOperation({ summary: "Rattachement d'une délégation : agence, circuit par défaut, centre" })
+  @ApiOperation({
+    summary: 'Zone de livraison : nom, délai, agence, circuit par défaut, centre (décision n° 64)',
+  })
   @ApiOkResponse({ schema: zodToOpenApi(DelegationSchema) })
   updateDelegation(
     @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,

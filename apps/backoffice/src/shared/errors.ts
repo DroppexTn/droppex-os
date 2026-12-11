@@ -25,6 +25,9 @@ export function fieldErrorMessage(t: TFunction, error: ProblemFieldError): strin
     if (password) return password;
     const code = t(`errors:codes.${error.code}`, { defaultValue: '' });
     if (code) return code;
+    // SCOPE_NOT_ALLOWED_BY_ROLES : le détail porte le type de périmètre attendu (décision n° 59)
+    const scopeKind = t(`errors:scopeKind.${error.code}`, { defaultValue: '' });
+    if (scopeKind) return scopeKind;
   }
   return error.message;
 }
@@ -43,12 +46,18 @@ export function applyServerFieldErrors<T extends FieldValues>(
   pathMap: Record<string, string> = {},
 ): boolean {
   if (!isApiProblem(error)) return false;
-  let placed = false;
+  // Plusieurs détails sur un même champ (mot de passe trop court ET trop courant) : tous affichés
+  const messages = new Map<string, string[]>();
   for (const fieldError of error.errors) {
     const field = pathMap[fieldError.path] ?? fieldError.path;
     if (!fields.includes(field)) continue;
-    setError(field as Path<T>, { type: 'server', message: fieldErrorMessage(t, fieldError) });
-    placed = true;
+    const message = fieldErrorMessage(t, fieldError);
+    const list = messages.get(field) ?? [];
+    if (!list.includes(message)) list.push(message);
+    messages.set(field, list);
   }
-  return placed;
+  for (const [field, list] of messages) {
+    setError(field as Path<T>, { type: 'server', message: list.join(' · ') });
+  }
+  return messages.size > 0;
 }

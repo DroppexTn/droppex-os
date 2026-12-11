@@ -24,6 +24,7 @@ import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/er
 import { useMe } from '@/shared/auth/use-me';
 import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { passwordHints } from '@/shared/forms/password-hints';
+import { trimmed } from '@/shared/forms/trimmed';
 import { fitScopeToKind, scopeMatchesKind } from '@/shared/scope-kind';
 import {
   canGrantGlobal,
@@ -35,7 +36,7 @@ import {
 import { MfaSwitch } from './mfa-switch';
 import { PhoneInput } from './phone-input';
 import { RolePicker } from './role-picker';
-import { isWeakPasswordRefusal, usePasswordPolicy } from './weak-password';
+import { isWeakPasswordRefusal, passwordViolations, usePasswordPolicy } from './weak-password';
 import { WeakPasswordCard } from './weak-password-option';
 import { ScopeEditor } from './scope-editor';
 import { useIdentifierErrors } from './use-identifier-errors';
@@ -74,7 +75,7 @@ export function UserCreatePage() {
       z
         .object({
           audience: z.enum(['STAFF', 'DRIVER']),
-          displayName: AdminUsersCreateBody.shape.displayName,
+          displayName: trimmed(AdminUsersCreateBody.shape.displayName),
           email: z.union([z.literal(''), z.email()]),
           phone: z.union([z.literal(''), z.string().regex(/^\d{8}$/)]),
           password: AdminUsersCreateBody.shape.password,
@@ -210,10 +211,18 @@ export function UserCreatePage() {
         if (showWeakOption) {
           form.clearErrors('password');
           setWeakRefused(true);
-        } else {
+        } else if (passwordViolations(caught).includes('TOO_SHORT')) {
+          // « Trop court » précisé avec la longueur attendue ; les autres raisons (trop courant…) gardées
           form.setError('password', {
             type: 'server',
-            message: t('users.form.passwordTooShort', { min: policy.minLength }),
+            message: passwordViolations(caught)
+              .map((code) =>
+                code === 'TOO_SHORT'
+                  ? t('users.form.passwordTooShort', { min: policy.minLength })
+                  : t(`errors:password.${code}`, { defaultValue: '' }),
+              )
+              .filter(Boolean)
+              .join(' · '),
           });
         }
       }
@@ -263,7 +272,12 @@ export function UserCreatePage() {
           </FieldSet>
           <Field label={t('users.form.displayName')} required error={errors.displayName?.message}>
             {(control) => (
-              <Input {...control} {...form.register('displayName')} autoComplete="off" />
+              <Input
+                {...control}
+                {...form.register('displayName')}
+                autoComplete="off"
+                maxLength={120}
+              />
             )}
           </Field>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -276,6 +290,7 @@ export function UserCreatePage() {
                 <Input
                   {...control}
                   {...form.register('email')}
+                  maxLength={254}
                   type="email"
                   autoComplete="off"
                   spellCheck={false}

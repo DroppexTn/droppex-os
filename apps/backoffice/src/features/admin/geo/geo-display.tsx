@@ -4,6 +4,7 @@ import { ArchiveIcon, Building2Icon, WarehouseIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { StatusPill } from '@/shared/components/status-pill';
 import { formatCoordinates } from '@/shared/format';
+import { formatDeliveryDelay } from './delivery-delay';
 import { ISO_WEEKDAYS, weekdayName } from './geo-forms';
 
 export function BranchKindPill({ kind }: { kind: BranchKind }) {
@@ -34,13 +35,13 @@ export function ArchivedPill() {
   );
 }
 
-/** Délai de livraison : libellé de la liste officielle tel quel (question n° 43) */
+/** Délai de livraison dans la langue de l'écran (décision n° 64) */
 export function DeliveryDelayText({ delivery }: { delivery: DeliveryDelay }) {
-  const { t } = useTranslation('geo');
+  const { t, i18n } = useTranslation('geo');
   const unknown = delivery.kind === 'UNDEFINED' || delivery.kind === 'OUT_OF_ZONE';
   return (
     <span className={cn('text-sm', unknown && 'text-muted-foreground')}>
-      {delivery.label ?? t(`delivery.${delivery.kind}`)}
+      {formatDeliveryDelay(t, delivery, i18n.language)}
     </span>
   );
 }

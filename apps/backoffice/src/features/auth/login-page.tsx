@@ -18,12 +18,15 @@ import { PasswordInput } from '@/shared/components/password-input';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { useLocalizedErrors } from '@/shared/forms/use-localized-errors';
 import { problemCode, problemMessage } from '@/shared/errors';
+import { trimmed } from '@/shared/forms/trimmed';
 import { formatDuration, useCountdown } from '@/shared/hooks/use-countdown';
 import { deadlineIn } from '@/shared/hooks/use-now';
 import { AuthCard } from './auth-card';
 import { setChallenge } from './login-flow';
 
-type LoginValues = z.input<typeof AuthSignInBody>;
+// Identifiant nettoyé comme sur le serveur (« ␣␣␣ » refusé sous le champ)
+const LoginSchema = AuthSignInBody.extend({ identifier: trimmed(AuthSignInBody.shape.identifier) });
+type LoginValues = z.input<typeof LoginSchema>;
 
 /**
  * Connexion du personnel (DAT §10) : e-mail ou téléphone + mot de passe (la connexion par
@@ -40,7 +43,7 @@ export function LoginPage() {
   const redirect = safeRedirect(params.get('redirect'));
 
   const form = useForm<LoginValues>({
-    resolver: zodResolver(AuthSignInBody),
+    resolver: zodResolver(LoginSchema),
     // Pas d'erreur avant le premier envoi (le champ a le focus à l'ouverture : quitter le champ
     // pour changer de langue ou de thème ne doit pas afficher « Champ obligatoire ») ; ensuite,
     // l'erreur disparaît dès la saisie.

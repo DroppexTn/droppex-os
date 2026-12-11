@@ -106,7 +106,15 @@ function MfaSection({ user, lockedReason }: { user: AdminUser; lockedReason: str
       description={t('mfa.description')}
       aside={<MfaStatus enabled={user.mfaEnabled} />}
     >
-      {error !== null && <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />}
+      {error !== null && (
+        <ProblemAlert
+          error={error}
+          onReload={() => {
+            setError(null);
+            void cache.reload(user.id);
+          }}
+        />
+      )}
       <MfaSwitch
         checked={value}
         onCheckedChange={setValue}
@@ -190,7 +198,15 @@ function WeakPasswordSection({
         )
       }
     >
-      {error !== null && <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />}
+      {error !== null && (
+        <ProblemAlert
+          error={error}
+          onReload={() => {
+            setError(null);
+            void cache.reload(user.id);
+          }}
+        />
+      )}
       <WeakPasswordSwitch
         checked={value}
         onCheckedChange={setValue}
@@ -268,8 +284,16 @@ function PasswordSection({ user, lockedReason }: { user: AdminUser; lockedReason
       title={t('users.security.password')}
       description={t('users.security.passwordHelp')}
     >
-      {error !== null && <ProblemAlert error={error} onReload={() => void cache.reload(user.id)} />}
       <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+        {error !== null && (
+          <ProblemAlert
+            error={error}
+            onReload={() => {
+              setError(null);
+              void cache.reload(user.id);
+            }}
+          />
+        )}
         <div className="space-y-2">
           <Field
             label={t('users.form.newPassword')}

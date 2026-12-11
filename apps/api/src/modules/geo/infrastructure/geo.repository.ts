@@ -5,7 +5,7 @@ import {
 } from '../../../core/database/transactions.js';
 import { Errors } from '../../../core/errors/domain-error.js';
 import type { Prisma } from '../../../generated/prisma/client.js';
-import type { BranchDto, CircuitDto, DelegationDto } from '../api/geo.schemas.js';
+import type { BranchDto, CircuitDto, DelegationDto, GovernorateDto } from '../api/geo.schemas.js';
 import type { DeliveryDelay } from '../domain/delivery-delay.js';
 import type { DelegationRouting } from '../domain/geo.js';
 
@@ -59,6 +59,23 @@ export const toDeliveryDelay = (row: DelegationRow): DeliveryDelay => ({
   label: row.deliveryDelayLabel,
 });
 
+const governorateSelect = {
+  id: true,
+  code: true,
+  name: true,
+  version: true,
+  _count: { select: { delegations: { where: { archivedAt: null } } } },
+} satisfies Prisma.GovernorateSelect;
+type GovernorateRow = Prisma.GovernorateGetPayload<{ select: typeof governorateSelect }>;
+
+const toGovernorateDto = (row: GovernorateRow): GovernorateDto => ({
+  id: row.id,
+  code: row.code,
+  name: row.name,
+  zoneCount: row._count.delegations,
+  version: row.version,
+});
+
 /** Seul accès à la base du module `geo` (DAT §6 « infrastructure »). */
 @Injectable()
 export class GeoRepository {
@@ -68,11 +85,36 @@ export class GeoRepository {
     return this.txHost.tx;
   }
 
-  listGovernorates() {
-    return this.db.governorate.findMany({
+  async listGovernorates(): Promise<GovernorateDto[]> {
+    const rows = await this.db.governorate.findMany({
       orderBy: { code: 'asc' },
-      select: { id: true, code: true, name: true },
+      select: governorateSelect,
     });
+    return rows.map(toGovernorateDto);
+  }
+
+  async findGovernorate(code: string): Promise<GovernorateDto | null> {
+    const row = await this.db.governorate.findUnique({
+      where: { code },
+      select: governorateSelect,
+    });
+    return row && toGovernorateDto(row);
+  }
+
+  async updateGovernorate(
+    id: string,
+    version: number,
+    data: { name: string },
+  ): Promise<GovernorateDto> {
+    await this.bumpVersion(
+      this.db.governorate.updateMany({
+        where: { id, version },
+        data: { ...data, version: { increment: 1 } },
+      }),
+    );
+    return toGovernorateDto(
+      await this.db.governorate.findUniqueOrThrow({ where: { id }, select: governorateSelect }),
+    );
   }
 
   async listDelegations(governorateCode: string): Promise<DelegationDto[] | null> {

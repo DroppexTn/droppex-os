@@ -29,6 +29,7 @@
     "BRANCH_NOT_FOUND": "Unknown or archived branch",
     "BRANCH_ARCHIVED": "Branch archived",
     "CIRCUIT_CODE_TAKEN": "Circuit code already in use in this branch",
+    "DELEGATION_NAME_TAKEN": "Name already used by another zone in this governorate",
     "CIRCUIT_NOT_FOUND": "Unknown or archived circuit",
     "CIRCUIT_ARCHIVED": "Circuit already archived",
     "NETWORK_ERROR": "Server unreachable, check the connection",
@@ -75,5 +76,10 @@
     "invalid_key": "Incorrect key",
     "invalid_element": "Incorrect item",
     "custom": "Incorrect value"
+  },
+  "scopeKind": {
+    "GLOBAL": "The selected roles require a global scope",
+    "MULTI_BRANCH": "The selected roles require one or more branches",
+    "SINGLE_BRANCH": "The selected roles require a single branch"
   }
 }
