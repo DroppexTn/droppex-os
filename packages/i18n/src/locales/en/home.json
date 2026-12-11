@@ -10,7 +10,7 @@
   "tiles": {
     "users": "Accounts",
     "roles": "Roles and permissions",
-    "governorates": "Governorates and zones",
+    "governorates": "Governorates and delegations",
     "branches": "Branches",
     "circuits": "Circuits"
   }

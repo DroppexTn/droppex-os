@@ -3,10 +3,17 @@ import { AuditService } from '../../../core/audit/audit.service.js';
 import { CLOCK, type Clock } from '../../../core/clock/clock.js';
 import { Transactional } from '../../../core/database/transactions.js';
 import { DomainError, Errors } from '../../../core/errors/domain-error.js';
-import { assertBranchInScope, branchFilter, type ScopeContext } from '../../../core/scope/scope.js';
+import {
+  assertBranchInScope,
+  branchFilter,
+  canSeeBranch,
+  type ScopeContext,
+} from '../../../core/scope/scope.js';
 import type {
+  CircuitDelegationDto,
   CircuitDto,
   CreateCircuitBody,
+  SetCircuitDelegationsBody,
   SetOpenDaysBody,
   UpdateCircuitBody,
 } from '../api/geo.schemas.js';
@@ -15,6 +22,10 @@ import { isUniqueViolation } from '../../../core/database/prisma-errors.js';
 import { GeoRepository, toCircuitDto } from '../infrastructure/geo.repository.js';
 import { GeoCache } from './geo-cache.js';
 
+/** Erreur rangée sous le champ `delegationIds` du formulaire */
+const delegationsProblem = (code: string, message: string) =>
+  new DomainError(code, 422, message, [{ path: 'delegationIds', code, message }]);
+
 const codeTaken = () =>
   new DomainError('CIRCUIT_CODE_TAKEN', 409, 'Code de circuit déjà utilisé dans cette agence');
 
@@ -22,6 +33,8 @@ const codeTaken = () =>
  * Matrice des circuits d'une agence (DS-08 §5.1 ; ligne 2.4 de la matrice Ops, DS-08 §1 ;
  * décision n° 38) : lecture, création et modification dans le périmètre de l'agence (404 hors périmètre,
  * DAT §10). Les droits (READ, WRITE, APPROVE) sont vérifiés par la route.
+ * Le circuit est le seul rattachement d'une délégation à une agence, et sa zone A/B/C porte le délai
+ * (DS-02 §2.1, DS-08 §5.1 ; décision n° 65).
  */
 @Injectable()
 export class CircuitCommands {
@@ -70,7 +83,27 @@ export class CircuitCommands {
     return circuit;
   }
 
-  /** Archivage (jamais de suppression) : « Complet » de la ligne 2.4, donc APPROVE sur la route. */
+  /** Délégations du circuit (404 hors périmètre). */
+  async listDelegations(scope: ScopeContext, id: string): Promise<CircuitDelegationDto[]> {
+    await this.get(scope, id);
+    return this.repository.listCircuitDelegations(id);
+  }
+
+  /** Délégations du circuit, liste complète : ajout, retrait, déplacement (décision n° 65). */
+  async setDelegations(
+    scope: ScopeContext,
+    id: string,
+    body: SetCircuitDelegationsBody,
+  ): Promise<CircuitDto> {
+    const circuit = await this.setDelegationsInTransaction(scope, id, body);
+    await this.cache.invalidate();
+    return circuit;
+  }
+
+  /**
+   * Archivage (jamais de suppression) : « Complet » de la ligne 2.4, donc APPROVE sur la route. Les
+   * délégations du circuit sont détachées : un circuit archivé ne rattache plus rien (décision n° 65).
+   */
   async archive(scope: ScopeContext, id: string, version: number): Promise<CircuitDto> {
     const circuit = await this.archiveInTransaction(scope, id, version);
     await this.cache.invalidate();
@@ -152,6 +185,49 @@ export class CircuitCommands {
   }
 
   @Transactional()
+  private async setDelegationsInTransaction(
+    scope: ScopeContext,
+    id: string,
+    { version, delegationIds }: SetCircuitDelegationsBody,
+  ): Promise<CircuitDto> {
+    const before = await this.get(scope, id);
+    if (before.archivedAt) throw new DomainError('CIRCUIT_ARCHIVED', 422, 'Circuit archivé');
+    const rows = await this.repository.findDelegationsWithCircuit(delegationIds);
+    if (rows.length !== delegationIds.length || rows.some((r) => r.archivedAt)) {
+      throw delegationsProblem('DELEGATION_NOT_FOUND', 'Délégation inconnue ou archivée');
+    }
+    // Une délégation d'un circuit d'une autre agence hors périmètre ne se prend pas
+    const moved = rows.filter((r) => r.defaultCircuitId !== null && r.defaultCircuitId !== id);
+    if (moved.some((r) => r.defaultCircuit && !canSeeBranch(scope, r.defaultCircuit.branchId))) {
+      throw delegationsProblem(
+        'DELEGATION_IN_FOREIGN_CIRCUIT',
+        "Délégation déjà rattachée au circuit d'une autre agence",
+      );
+    }
+    await this.repository.touchCircuit(id, version);
+    const current = new Set(await this.repository.circuitDelegationIds(id));
+    const wanted = new Set(delegationIds);
+    const added = rows.filter((r) => r.defaultCircuitId !== id).map((r) => r.id);
+    const removed = [...current].filter((d) => !wanted.has(d));
+    await this.repository.setDelegationsCircuit(added, id);
+    await this.repository.setDelegationsCircuit(removed, null);
+    const circuit = toCircuitDto((await this.repository.findCircuit(id))!);
+    await this.audit.record({
+      action: 'geo.circuit.delegations_changed',
+      targetType: 'circuit',
+      targetId: id,
+      before: { delegationIds: [...current] },
+      after: {
+        delegationIds,
+        added,
+        removed,
+        moved: moved.map((r) => ({ id: r.id, fromCircuitId: r.defaultCircuitId })),
+      },
+    });
+    return circuit;
+  }
+
+  @Transactional()
   private async archiveInTransaction(
     scope: ScopeContext,
     id: string,
@@ -159,15 +235,16 @@ export class CircuitCommands {
   ): Promise<CircuitDto> {
     const before = await this.get(scope, id);
     if (before.archivedAt) throw new DomainError('CIRCUIT_ARCHIVED', 422, 'Circuit déjà archivé');
-    const circuit = toCircuitDto(
-      await this.repository.updateCircuit(id, version, { archivedAt: this.clock.now() }),
-    );
+    const detached = await this.repository.circuitDelegationIds(id);
+    await this.repository.updateCircuit(id, version, { archivedAt: this.clock.now() });
+    await this.repository.setDelegationsCircuit(detached, null);
+    const circuit = toCircuitDto((await this.repository.findCircuit(id))!);
     await this.audit.record({
       action: 'geo.circuit.archived',
       targetType: 'circuit',
       targetId: id,
       before,
-      after: circuit,
+      after: { ...circuit, detachedDelegationIds: detached },
     });
     return circuit;
   }

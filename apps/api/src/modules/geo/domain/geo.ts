@@ -1,5 +1,3 @@
-import type { DeliveryDelay } from './delivery-delay.js';
-
 /**
  * Référentiel géographique (DS-02 §2.1 « Table Maîtresse de Découpage Territorial Tunisien »,
  * DS-08 §5.1 « Paramétrage de la Matrice des Circuits », DAT §7 « geo »).
@@ -11,8 +9,10 @@ export const BRANCH_KINDS = ['HUB', 'AGENCY'] as const;
 export type BranchKind = (typeof BRANCH_KINDS)[number];
 
 /**
- * Zone du circuit (DS-02 §2.1, niveau 4) : A urbaine, B périurbaine, C rurale isolée à jours fixes.
- * Le blocage « zone C fermée » s'applique à l'affectation d'un Runsheet (étape 1), pas ici.
+ * Zone du circuit (DS-02 §2.1, niveau 4), qui porte le délai (décision n° 65) : A urbaine quotidienne
+ * (J+1, passage 6 j/7), B périurbaine (J+1 / J+2, passage 3 j/7), C rurale éloignée à jours fixes.
+ * Le blocage « zone C fermée » s'applique à l'affectation d'un Runsheet (étape 1), pas ici. Jours
+ * des zones A et B : question n° 35, donc aucun contrôle des jours par rapport à la zone.
  */
 export const CIRCUIT_ZONES = ['A', 'B', 'C'] as const;
 export type CircuitZone = (typeof CIRCUIT_ZONES)[number];
@@ -25,16 +25,25 @@ export function normalizeWeekdays(weekdays: readonly number[]): number[] {
   return [...new Set(weekdays)].sort((a, b) => a - b);
 }
 
-/** Rattachement stocké d'une délégation (DAT §7). Cohérence agence / circuit : question ouverte n° 32. */
+/**
+ * Rattachement d'une délégation : son circuit principal (DS-08 §5.1) et l'agence de ce circuit, seul
+ * lien vers une agence (décision n° 65). Circuit archivé : aucun rattachement.
+ */
 export interface DelegationRouting {
   delegationId: string;
   governorateId: string;
-  branchId: string | null;
   defaultCircuitId: string | null;
-  /** Délai de livraison de la zone (liste officielle, décision n° 42) */
-  delivery: DeliveryDelay;
-  /** Zone retirée de la liste officielle */
+  /** Agence du circuit principal ; null sans circuit actif */
+  branchId: string | null;
+  /** Délégation retirée de la liste officielle */
   archived: boolean;
+}
+
+/** Agence d'une délégation : celle de son circuit principal, s'il n'est pas archivé (décision n° 65). */
+export function branchOfCircuit(
+  circuit: { branchId: string; archivedAt: Date | null } | null,
+): string | null {
+  return circuit && circuit.archivedAt === null ? circuit.branchId : null;
 }
 
 /**

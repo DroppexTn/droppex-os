@@ -11,9 +11,18 @@ import {
 import { Switch } from '@droppex/ui/components/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@droppex/ui/components/tooltip';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArchiveIcon, PencilIcon, PlusIcon, RouteIcon, SearchIcon } from 'lucide-react';
+import {
+  ArchiveIcon,
+  ChevronRightIcon,
+  MapPinIcon,
+  PencilIcon,
+  PlusIcon,
+  RouteIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { API_PATHS, invalidatePaths } from '@/shared/api/invalidate';
 import { useMe } from '@/shared/auth/use-me';
@@ -33,7 +42,8 @@ const ANY = 'all';
 
 /**
  * Matrice des circuits d'une agence (DS-08 §5.1, `ops.circuits`, décision n° 38) : création et
- * modification (Édition), archivage (Validation).
+ * modification (Édition), archivage (Validation). Chaque ligne ouvre la fiche du circuit, où se
+ * gèrent ses délégations (décision n° 65).
  */
 export function CircuitsPage() {
   const { t } = useTranslation('geo');
@@ -87,6 +97,11 @@ export function CircuitsPage() {
         id: 'days',
         header: t('circuits.columns.openDays'),
         cell: (circuit) => <OpenDays days={circuit.openDays} />,
+      },
+      {
+        id: 'delegations',
+        header: t('circuits.columns.delegations'),
+        cell: (circuit) => <DelegationCount circuit={circuit} />,
       },
       {
         id: 'actions',
@@ -171,20 +186,35 @@ export function CircuitsPage() {
         columns={columns}
         data={circuits.data}
         rowKey={(circuit) => circuit.id}
+        rowHref={(circuit) => `/circuits/${circuit.id}`}
+        rowLabel={(circuit) => t('circuits.open', { code: circuit.code })}
         isLoading={circuits.isPending}
         error={circuits.error}
         onRetry={() => void circuits.refetch()}
         muted={(circuit) => circuit.archivedAt !== null}
         mobileCard={(circuit) => (
           <div className="space-y-2 rounded-2xl border bg-card p-4 shadow-xs">
-            <div className="flex items-start justify-between gap-2">
+            <Link
+              to={`/circuits/${circuit.id}`}
+              aria-label={t('circuits.open', { code: circuit.code })}
+              className="-m-1 flex items-start justify-between gap-2 rounded-xl p-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
               <span className="min-w-0">
                 <CodeText className="font-semibold">{circuit.code}</CodeText>
                 <span className="block truncate text-sm text-muted-foreground">{circuit.name}</span>
               </span>
-              {circuit.archivedAt ? <ArchivedPill /> : <CircuitZonePill zone={circuit.zone} />}
+              <span className="flex shrink-0 items-center gap-1">
+                {circuit.archivedAt ? <ArchivedPill /> : <CircuitZonePill zone={circuit.zone} />}
+                <ChevronRightIcon
+                  className="size-4 text-muted-foreground rtl:rotate-180"
+                  aria-hidden
+                />
+              </span>
+            </Link>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <OpenDays days={circuit.openDays} />
+              <DelegationCount circuit={circuit} />
             </div>
-            <OpenDays days={circuit.openDays} />
             {!circuit.archivedAt && (canWrite || canArchive) && (
               <div className="flex flex-wrap gap-2 pt-1">
                 {canWrite && (
@@ -268,6 +298,27 @@ export function CircuitsPage() {
         />
       )}
     </div>
+  );
+}
+
+/** Nombre de délégations du circuit ; « Aucune » en avertissement pour un circuit actif */
+function DelegationCount({ circuit }: { circuit: Circuit }) {
+  const { t } = useTranslation('geo');
+  if (circuit.delegationCount === 0) {
+    return circuit.archivedAt ? (
+      <span className="text-sm text-muted-foreground">{t('circuits.noDelegations')}</span>
+    ) : (
+      <span className="inline-flex items-center gap-1 text-sm font-medium text-warning">
+        <MapPinIcon className="size-3.5" aria-hidden />
+        {t('circuits.noDelegations')}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-sm">
+      <MapPinIcon className="size-3.5 text-muted-foreground" aria-hidden />
+      {t('circuits.delegationsCount', { count: circuit.delegationCount })}
+    </span>
   );
 }
 

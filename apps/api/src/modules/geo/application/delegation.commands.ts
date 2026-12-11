@@ -4,11 +4,10 @@ import { isUniqueViolation } from '../../../core/database/prisma-errors.js';
 import { Transactional } from '../../../core/database/transactions.js';
 import { DomainError, Errors } from '../../../core/errors/domain-error.js';
 import type { DelegationDto, UpdateDelegationBody } from '../api/geo.schemas.js';
-import { delayFromInput } from '../domain/delivery-delay.js';
 import { GeoRepository, toDelegationDto } from '../infrastructure/geo.repository.js';
 import { GeoCache } from './geo-cache.js';
 
-/** Nom déjà porté par une autre zone du gouvernorat : l'erreur va sous le champ Nom */
+/** Nom déjà porté par une autre délégation du gouvernorat : l'erreur va sous le champ Nom */
 const nameTaken = () =>
   new DomainError('DELEGATION_NAME_TAKEN', 409, 'Nom déjà utilisé dans ce gouvernorat', [
     {
@@ -19,9 +18,9 @@ const nameTaken = () =>
   ]);
 
 /**
- * Zone de livraison : nom et délai (décision n° 64 ; le nom d'origine `sourceName` ne change pas),
- * agence, circuit principal par défaut (DS-08 §5.1), centre (AV-10).
- * Aucune règle de cohérence entre l'agence et l'agence du circuit : question ouverte n° 32.
+ * Délégation : nom (décision n° 64 ; le nom d'origine `sourceName` ne change pas) et centre (AV-10).
+ * Ni délai ni agence propres : le circuit principal, choisi depuis le circuit, porte les deux
+ * (décision n° 65).
  */
 @Injectable()
 export class DelegationCommands {
@@ -40,33 +39,13 @@ export class DelegationCommands {
   @Transactional()
   private async updateInTransaction(
     id: string,
-    { version, delivery, ...changes }: UpdateDelegationBody,
+    { version, ...changes }: UpdateDelegationBody,
   ): Promise<DelegationDto> {
     const current = await this.repository.findDelegation(id);
     if (!current) throw Errors.notFound();
-    if (changes.branchId) {
-      const branch = await this.repository.findBranch(changes.branchId);
-      if (!branch || branch.archivedAt)
-        throw new DomainError('BRANCH_NOT_FOUND', 422, 'Agence inconnue ou archivée');
-    }
-    if (changes.defaultCircuitId) {
-      const circuit = await this.repository.findCircuit(changes.defaultCircuitId);
-      if (!circuit || circuit.archivedAt)
-        throw new DomainError('CIRCUIT_NOT_FOUND', 422, 'Circuit inconnu ou archivé');
-    }
-    const delay = delivery && delayFromInput(delivery);
     let row;
     try {
-      row = await this.repository.updateDelegation(id, version, {
-        ...changes,
-        ...(delay && {
-          deliveryDelayKind: delay.kind,
-          deliveryMinHours: delay.minHours,
-          deliveryMaxHours: delay.maxHours,
-          deliveriesPerWeek: delay.perWeek,
-          deliveryDelayLabel: delay.label,
-        }),
-      });
+      row = await this.repository.updateDelegation(id, version, changes);
     } catch (error) {
       if (isUniqueViolation(error)) throw nameTaken();
       throw error;

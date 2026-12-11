@@ -161,6 +161,13 @@ export const routes: RouteObject[] = [
                             Component: m.CircuitsPage,
                           })),
                       },
+                      {
+                        path: ':id',
+                        lazy: () =>
+                          import('@/features/admin/geo/circuit-page').then((m) => ({
+                            Component: m.CircuitPage,
+                          })),
+                      },
                     ],
                   },
                   { path: '*', element: <NotFoundPage /> },

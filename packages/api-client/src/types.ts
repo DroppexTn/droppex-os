@@ -12,6 +12,7 @@ import type {
   AuthProfile200Scope,
   AuthSignIn200,
   BranchesGet200,
+  CircuitsDelegations200Item,
   CircuitsGet200,
   CircuitsListParams,
   GeoDelegationsOf200Item,
@@ -47,12 +48,14 @@ export type PermissionFeature = AdminRolesCatalogue200FeaturesItem;
 
 export type Governorate = GeoGovernorates200Item;
 export type Delegation = GeoDelegationsOf200Item;
-export type DeliveryDelay = Delegation['delivery'];
-export type ZoneSearchResult = GeoSearch200Item;
+/** Délégation trouvée par la recherche ; agence déduite de son circuit (décision n° 65) */
+export type DelegationSearchResult = GeoSearch200Item;
 export type Branch = BranchesGet200;
 export type BranchKind = Branch['kind'];
 export type Circuit = CircuitsGet200;
 export type CircuitZone = Circuit['zone'];
 export type CircuitFilters = CircuitsListParams;
+/** Délégation d'un circuit (fiche du circuit, décision n° 65) */
+export type CircuitDelegation = CircuitsDelegations200Item;
 
 export type HealthReport = HealthCheck200;

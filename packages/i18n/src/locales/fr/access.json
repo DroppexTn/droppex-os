@@ -39,7 +39,7 @@
     "ops_tools": "Outils de correction",
     "ops_linehaul": "Linehaul",
     "ops_inventory": "Inventaire",
-    "geo_referential": "Référentiel géographique (gouvernorats, zones, agences)",
+    "geo_referential": "Référentiel géographique (gouvernorats, délégations, agences)",
     "finance": "Finance",
     "finance_cheques": "Circuit des chèques",
     "fleet_vehicles": "Flotte : véhicules",

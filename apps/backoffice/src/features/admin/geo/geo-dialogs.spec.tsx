@@ -1,4 +1,4 @@
-import type { Delegation, Governorate } from '@droppex/api-client';
+import type { Circuit, Delegation, Governorate } from '@droppex/api-client';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -13,20 +13,31 @@ const GOVERNORATE: Governorate = {
   id: '019a0000-0000-7000-8000-000000000001',
   code: 'SFAX',
   name: 'Sfax',
-  zoneCount: 12,
+  delegationCount: 12,
   version: 3,
 };
 
-const ZONE: Delegation = {
+const DELEGATION: Delegation = {
   id: '019a0000-0000-7000-8000-000000000002',
   governorateId: GOVERNORATE.id,
   name: 'Kerkennah',
   centerLat: null,
   centerLng: null,
-  branchId: null,
   defaultCircuitId: null,
-  delivery: { kind: 'WEEKLY', minHours: null, maxHours: null, perWeek: 0.5, label: null },
+  branchId: null,
   version: 4,
+};
+
+const CIRCUIT: Circuit = {
+  id: '019a0000-0000-7000-8000-000000000003',
+  branchId: '019a0000-0000-7000-8000-000000000009',
+  code: 'SFX-01',
+  name: 'Sfax Nord',
+  zone: 'B',
+  openDays: [1, 3, 5],
+  delegationCount: 1,
+  version: 2,
+  archivedAt: null,
 };
 
 const noop = () => undefined;
@@ -63,74 +74,75 @@ describe('Décision n° 64 : renommer un gouvernorat', () => {
   });
 });
 
-describe('Décision n° 64 : nom et délai d’une zone', () => {
-  it('reprend les passages toutes les 2 semaines, puis envoie un délai en heures', async () => {
+describe('Décisions n° 64 et 65 : fenêtre d’une délégation', () => {
+  const withBranches = () => server.use(http.get(api('/branches'), () => HttpResponse.json([])));
+
+  it('envoie seulement le nom changé ; ni délai, ni agence, ni circuit dans la fenêtre', async () => {
+    withBranches();
     let sent: unknown;
     server.use(
-      http.patch(api(`/geo/delegations/${ZONE.id}`), async ({ request }) => {
+      http.patch(api(`/geo/delegations/${DELEGATION.id}`), async ({ request }) => {
         sent = await request.json();
-        return HttpResponse.json({ ...ZONE, version: 5 });
+        return HttpResponse.json({ ...DELEGATION, name: 'Îles Kerkennah', version: 5 });
       }),
     );
     const user = userEvent.setup();
-    renderPage(<DelegationDialog zone={ZONE} onClose={noop} branches={[]} circuits={[]} />, {
+    renderPage(<DelegationDialog delegation={DELEGATION} onClose={noop} circuits={[]} />, {
       me: me(),
     });
 
-    expect(await screen.findByRole('textbox', { name: /Nombre de passages/ })).toHaveValue('1');
-    expect(screen.getByText('1 passage toutes les 2 semaines')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('radio', { name: /En heures/ }));
-    await user.type(screen.getByRole('textbox', { name: /^Minimum/ }), '24');
-    await user.type(screen.getByRole('textbox', { name: /^Maximum/ }), '48');
-    expect(screen.getByText('24 h à 48 h')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() =>
-      expect(sent).toEqual({
-        version: 4,
-        delivery: { kind: 'HOURS', minHours: 24, maxHours: 48 },
-      }),
+    const name = await screen.findByRole('textbox', { name: /Nom de la délégation/ });
+    expect(screen.queryByText(/Délai de livraison/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Aucun circuit : la délégation n’est rattachée à aucune agence.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Choisir le circuit/ })).toHaveAttribute(
+      'href',
+      '/circuits',
     );
+
+    await user.clear(name);
+    await user.type(name, '  Îles Kerkennah ');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toEqual({ version: 4, name: 'Îles Kerkennah' }));
   });
 
-  it('refuse un maximum inférieur au minimum sous le champ, sans appel', async () => {
-    let called = false;
-    server.use(
-      http.patch(api(`/geo/delegations/${ZONE.id}`), () => {
-        called = true;
-        return HttpResponse.json(ZONE);
-      }),
+  it('montre le circuit et sa zone en lecture seule, avec un lien vers sa fiche', async () => {
+    withBranches();
+    renderPage(
+      <DelegationDialog
+        delegation={{ ...DELEGATION, defaultCircuitId: CIRCUIT.id, branchId: CIRCUIT.branchId }}
+        onClose={noop}
+        circuits={[CIRCUIT]}
+      />,
+      { me: me() },
     );
-    const user = userEvent.setup();
-    renderPage(<DelegationDialog zone={ZONE} onClose={noop} branches={[]} circuits={[]} />, {
-      me: me(),
-    });
-    await user.click(await screen.findByRole('radio', { name: /En heures/ }));
-    await user.type(screen.getByRole('textbox', { name: /^Minimum/ }), '48');
-    await user.type(screen.getByRole('textbox', { name: /^Maximum/ }), '24');
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(await screen.findByText('Au moins égal au minimum')).toBeInTheDocument();
-    expect(called).toBe(false);
+    expect(await screen.findByText('Circuit SFX-01 · Sfax Nord')).toBeInTheDocument();
+    expect(screen.getByText('Zone B')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Choisir le circuit/ })).toHaveAttribute(
+      'href',
+      `/circuits/${CIRCUIT.id}`,
+    );
   });
 
   it('nom déjà pris : l’erreur du serveur s’affiche sous le nom', async () => {
+    withBranches();
     server.use(
-      http.patch(api(`/geo/delegations/${ZONE.id}`), () =>
+      http.patch(api(`/geo/delegations/${DELEGATION.id}`), () =>
         problem(409, 'DELEGATION_NAME_TAKEN', {
           errors: [{ path: 'name', code: 'DELEGATION_NAME_TAKEN', message: 'pris' }],
         }),
       ),
     );
     const user = userEvent.setup();
-    renderPage(<DelegationDialog zone={ZONE} onClose={noop} branches={[]} circuits={[]} />, {
-      me: me(),
-    });
-    const name = await screen.findByRole('textbox', { name: /Nom de la zone/ });
+    renderPage(<DelegationDialog delegation={DELEGATION} onClose={noop} />, { me: me() });
+    const name = await screen.findByRole('textbox', { name: /Nom de la délégation/ });
     await user.clear(name);
     await user.type(name, 'Sakiet Ezzit');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(
-      await screen.findByText('Nom déjà utilisé par une autre zone de ce gouvernorat'),
+      await screen.findByText('Nom déjà utilisé par une autre délégation de ce gouvernorat'),
     ).toBeInTheDocument();
     expect(name).toHaveAttribute('aria-invalid', 'true');
   });

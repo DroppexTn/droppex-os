@@ -4385,6 +4385,12 @@
                       "code": {
                         "type": "string"
                       },
+                      "delegationCount": {
+                        "description": "délégations rattachées (DS-08 §5.1)",
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
                       "id": {
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -4422,6 +4428,7 @@
                       "name",
                       "zone",
                       "openDays",
+                      "delegationCount",
                       "version",
                       "archivedAt"
                     ],
@@ -4521,6 +4528,12 @@
                     "code": {
                       "type": "string"
                     },
+                    "delegationCount": {
+                      "description": "délégations rattachées (DS-08 §5.1)",
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "id": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -4558,6 +4571,7 @@
                     "name",
                     "zone",
                     "openDays",
+                    "delegationCount",
                     "version",
                     "archivedAt"
                   ],
@@ -4612,6 +4626,12 @@
                     "code": {
                       "type": "string"
                     },
+                    "delegationCount": {
+                      "description": "délégations rattachées (DS-08 §5.1)",
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "id": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -4649,6 +4669,7 @@
                     "name",
                     "zone",
                     "openDays",
+                    "delegationCount",
                     "version",
                     "archivedAt"
                   ],
@@ -4742,6 +4763,12 @@
                     "code": {
                       "type": "string"
                     },
+                    "delegationCount": {
+                      "description": "délégations rattachées (DS-08 §5.1)",
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "id": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -4779,6 +4806,7 @@
                     "name",
                     "zone",
                     "openDays",
+                    "delegationCount",
                     "version",
                     "archivedAt"
                   ],
@@ -4855,6 +4883,12 @@
                     "code": {
                       "type": "string"
                     },
+                    "delegationCount": {
+                      "description": "délégations rattachées (DS-08 §5.1)",
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "id": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -4892,6 +4926,7 @@
                     "name",
                     "zone",
                     "openDays",
+                    "delegationCount",
                     "version",
                     "archivedAt"
                   ],
@@ -4907,6 +4942,204 @@
             "bearer": []
           }
         ],
+        "summary": "Archiver le circuit ; ses délégations sont détachées (décision n° 65)",
+        "tags": [
+          "geo"
+        ]
+      }
+    },
+    "/api/v1/circuits/{id}/delegations": {
+      "get": {
+        "operationId": "circuitsDelegations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "governorateCode": {
+                        "type": "string"
+                      },
+                      "governorateName": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "governorateCode",
+                      "governorateName",
+                      "version"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Délégations du circuit (DS-08 §5.1)",
+        "tags": [
+          "geo"
+        ]
+      },
+      "put": {
+        "operationId": "circuitsSetDelegations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "delegationIds": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 400,
+                    "type": "array"
+                  },
+                  "version": {
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "delegationIds"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "archivedAt": {
+                      "format": "date-time",
+                      "nullable": true,
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "branchId": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "delegationCount": {
+                      "description": "délégations rattachées (DS-08 §5.1)",
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "openDays": {
+                      "items": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    },
+                    "version": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "zone": {
+                      "enum": [
+                        "A",
+                        "B",
+                        "C"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "branchId",
+                    "code",
+                    "name",
+                    "zone",
+                    "openDays",
+                    "delegationCount",
+                    "version",
+                    "archivedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Délégations du circuit, liste complète : ajout, retrait, déplacement depuis un autre circuit du périmètre (décision n° 65)",
         "tags": [
           "geo"
         ]
@@ -4978,6 +5211,12 @@
                     "code": {
                       "type": "string"
                     },
+                    "delegationCount": {
+                      "description": "délégations rattachées (DS-08 §5.1)",
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "id": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -5015,6 +5254,7 @@
                     "name",
                     "zone",
                     "openDays",
+                    "delegationCount",
                     "version",
                     "archivedAt"
                   ],
@@ -5071,6 +5311,7 @@
                     "additionalProperties": false,
                     "properties": {
                       "branchId": {
+                        "description": "agence du circuit principal, en lecture seule ; null sans circuit (décision n° 65)",
                         "format": "uuid",
                         "nullable": true,
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -5085,54 +5326,11 @@
                         "type": "number"
                       },
                       "defaultCircuitId": {
+                        "description": "circuit principal (DS-08 §5.1)",
                         "format": "uuid",
                         "nullable": true,
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                         "type": "string"
-                      },
-                      "delivery": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "kind": {
-                            "enum": [
-                              "HOURS",
-                              "WEEKLY",
-                              "OUT_OF_ZONE",
-                              "UNDEFINED"
-                            ],
-                            "type": "string"
-                          },
-                          "label": {
-                            "description": "libellé exact de la liste officielle ; null après une modification (décision n° 64)",
-                            "nullable": true,
-                            "type": "string"
-                          },
-                          "maxHours": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "nullable": true,
-                            "type": "integer"
-                          },
-                          "minHours": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "nullable": true,
-                            "type": "integer"
-                          },
-                          "perWeek": {
-                            "description": "passages par semaine (0,5 = une fois toutes les deux semaines)",
-                            "nullable": true,
-                            "type": "number"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "minHours",
-                          "maxHours",
-                          "perWeek",
-                          "label"
-                        ],
-                        "type": "object"
                       },
                       "governorateId": {
                         "format": "uuid",
@@ -5159,9 +5357,8 @@
                       "name",
                       "centerLat",
                       "centerLng",
-                      "branchId",
                       "defaultCircuitId",
-                      "delivery",
+                      "branchId",
                       "version"
                     ],
                     "type": "object"
@@ -5203,12 +5400,6 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "branchId": {
-                    "format": "uuid",
-                    "nullable": true,
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "type": "string"
-                  },
                   "centerLat": {
                     "maximum": 90,
                     "minimum": -90,
@@ -5220,95 +5411,6 @@
                     "minimum": -180,
                     "nullable": true,
                     "type": "number"
-                  },
-                  "defaultCircuitId": {
-                    "format": "uuid",
-                    "nullable": true,
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "type": "string"
-                  },
-                  "delivery": {
-                    "oneOf": [
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "kind": {
-                            "enum": [
-                              "HOURS"
-                            ],
-                            "type": "string"
-                          },
-                          "maxHours": {
-                            "maximum": 720,
-                            "minimum": 1,
-                            "nullable": true,
-                            "type": "integer"
-                          },
-                          "minHours": {
-                            "maximum": 720,
-                            "minimum": 1,
-                            "type": "integer"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "minHours"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "kind": {
-                            "enum": [
-                              "WEEKLY"
-                            ],
-                            "type": "string"
-                          },
-                          "perWeek": {
-                            "description": "passages par semaine (0,5 = toutes les deux semaines)",
-                            "maximum": 7,
-                            "minimum": 0.1,
-                            "type": "number"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "perWeek"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "kind": {
-                            "enum": [
-                              "OUT_OF_ZONE"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "kind"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "kind": {
-                            "enum": [
-                              "UNDEFINED"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "kind"
-                        ],
-                        "type": "object"
-                      }
-                    ]
                   },
                   "name": {
                     "maxLength": 120,
@@ -5339,6 +5441,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "branchId": {
+                      "description": "agence du circuit principal, en lecture seule ; null sans circuit (décision n° 65)",
                       "format": "uuid",
                       "nullable": true,
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -5353,54 +5456,11 @@
                       "type": "number"
                     },
                     "defaultCircuitId": {
+                      "description": "circuit principal (DS-08 §5.1)",
                       "format": "uuid",
                       "nullable": true,
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
-                    },
-                    "delivery": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "kind": {
-                          "enum": [
-                            "HOURS",
-                            "WEEKLY",
-                            "OUT_OF_ZONE",
-                            "UNDEFINED"
-                          ],
-                          "type": "string"
-                        },
-                        "label": {
-                          "description": "libellé exact de la liste officielle ; null après une modification (décision n° 64)",
-                          "nullable": true,
-                          "type": "string"
-                        },
-                        "maxHours": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
-                          "nullable": true,
-                          "type": "integer"
-                        },
-                        "minHours": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
-                          "nullable": true,
-                          "type": "integer"
-                        },
-                        "perWeek": {
-                          "description": "passages par semaine (0,5 = une fois toutes les deux semaines)",
-                          "nullable": true,
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "kind",
-                        "minHours",
-                        "maxHours",
-                        "perWeek",
-                        "label"
-                      ],
-                      "type": "object"
                     },
                     "governorateId": {
                       "format": "uuid",
@@ -5427,9 +5487,8 @@
                     "name",
                     "centerLat",
                     "centerLng",
-                    "branchId",
                     "defaultCircuitId",
-                    "delivery",
+                    "branchId",
                     "version"
                   ],
                   "type": "object"
@@ -5444,7 +5503,7 @@
             "bearer": []
           }
         ],
-        "summary": "Zone de livraison : nom, délai, agence, circuit par défaut, centre (décision n° 64)",
+        "summary": "Délégation : nom et centre (décisions n° 64 et 65 ; le circuit se choisit depuis le circuit)",
         "tags": [
           "geo"
         ]
@@ -5465,6 +5524,12 @@
                       "code": {
                         "type": "string"
                       },
+                      "delegationCount": {
+                        "description": "délégations non archivées",
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
                       "id": {
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -5477,19 +5542,13 @@
                         "maximum": 9007199254740991,
                         "minimum": -9007199254740991,
                         "type": "integer"
-                      },
-                      "zoneCount": {
-                        "description": "zones de livraison non archivées",
-                        "maximum": 9007199254740991,
-                        "minimum": -9007199254740991,
-                        "type": "integer"
                       }
                     },
                     "required": [
                       "id",
                       "code",
                       "name",
-                      "zoneCount",
+                      "delegationCount",
                       "version"
                     ],
                     "type": "object"
@@ -5506,7 +5565,7 @@
             "bearer": []
           }
         ],
-        "summary": "Les 24 gouvernorats et leur nombre de zones",
+        "summary": "Les 24 gouvernorats et leur nombre de délégations",
         "tags": [
           "geo"
         ]
@@ -5563,6 +5622,12 @@
                     "code": {
                       "type": "string"
                     },
+                    "delegationCount": {
+                      "description": "délégations non archivées",
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "id": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -5575,19 +5640,13 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
-                    },
-                    "zoneCount": {
-                      "description": "zones de livraison non archivées",
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer"
                     }
                   },
                   "required": [
                     "id",
                     "code",
                     "name",
-                    "zoneCount",
+                    "delegationCount",
                     "version"
                   ],
                   "type": "object"
@@ -5630,6 +5689,7 @@
                     "additionalProperties": false,
                     "properties": {
                       "branchId": {
+                        "description": "agence du circuit principal, en lecture seule ; null sans circuit (décision n° 65)",
                         "format": "uuid",
                         "nullable": true,
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -5644,54 +5704,11 @@
                         "type": "number"
                       },
                       "defaultCircuitId": {
+                        "description": "circuit principal (DS-08 §5.1)",
                         "format": "uuid",
                         "nullable": true,
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                         "type": "string"
-                      },
-                      "delivery": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "kind": {
-                            "enum": [
-                              "HOURS",
-                              "WEEKLY",
-                              "OUT_OF_ZONE",
-                              "UNDEFINED"
-                            ],
-                            "type": "string"
-                          },
-                          "label": {
-                            "description": "libellé exact de la liste officielle ; null après une modification (décision n° 64)",
-                            "nullable": true,
-                            "type": "string"
-                          },
-                          "maxHours": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "nullable": true,
-                            "type": "integer"
-                          },
-                          "minHours": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "nullable": true,
-                            "type": "integer"
-                          },
-                          "perWeek": {
-                            "description": "passages par semaine (0,5 = une fois toutes les deux semaines)",
-                            "nullable": true,
-                            "type": "number"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "minHours",
-                          "maxHours",
-                          "perWeek",
-                          "label"
-                        ],
-                        "type": "object"
                       },
                       "governorateId": {
                         "format": "uuid",
@@ -5718,9 +5735,8 @@
                       "name",
                       "centerLat",
                       "centerLng",
-                      "branchId",
                       "defaultCircuitId",
-                      "delivery",
+                      "branchId",
                       "version"
                     ],
                     "type": "object"

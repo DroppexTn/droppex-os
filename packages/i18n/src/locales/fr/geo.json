@@ -1,34 +1,13 @@
 {
   "archived": "Archivé",
-  "delivery": {
-    "HOURS": "En heures",
-    "WEEKLY": "Passages réguliers",
-    "OUT_OF_ZONE": "Hors zone",
-    "UNDEFINED": "Non défini",
-    "help": {
-      "HOURS": "Livraison en un nombre d’heures, ex. 24 h ou 24 h à 48 h.",
-      "WEEKLY": "Zone desservie certains jours, ex. 2 fois par semaine.",
-      "OUT_OF_ZONE": "Zone non desservie par Droppex.",
-      "UNDEFINED": "Délai pas encore connu."
-    },
-    "format": {
-      "hours": "{{count}} h",
-      "hoursRange": "{{min}} h à {{max}} h",
-      "perWeek_one": "{{count}} passage par semaine",
-      "perWeek_other": "{{count}} passages par semaine",
-      "perWeeks_one": "{{count}} passage toutes les {{weeks}} semaines",
-      "perWeeks_other": "{{count}} passages toutes les {{weeks}} semaines",
-      "perWeekDecimal": "{{value}} passages par semaine"
-    }
-  },
   "coordinates": {
     "title": "Coordonnées GPS",
     "lat": "Latitude",
     "lng": "Longitude"
   },
   "governorates": {
-    "title": "Gouvernorats et zones",
-    "description": "Les 24 gouvernorats de Tunisie et leurs zones de livraison. Ouvrez un gouvernorat pour voir et modifier ses zones.",
+    "title": "Gouvernorats et délégations",
+    "description": "Les 24 gouvernorats de Tunisie et leurs délégations. Ouvrez un gouvernorat pour voir ses délégations et leur circuit.",
     "listTitle": "Gouvernorats",
     "notFound": {
       "title": "Gouvernorat introuvable",
@@ -47,66 +26,56 @@
       "locked": "Renommer un gouvernorat demande le droit « Référentiel géographique » en validation."
     }
   },
-  "zones": {
-    "searchTitle": "Rechercher une zone de livraison",
+  "delegations": {
+    "searchTitle": "Rechercher une délégation",
     "searchHelp": "Les noms mal orthographiés sont aussi trouvés. Cherchez dans tous les gouvernorats ou dans un seul.",
-    "searchPlaceholder": "Nom de la zone, par ex. Regueb",
+    "searchPlaceholder": "Nom de la délégation, par ex. Regueb",
     "filterGovernorate": "Gouvernorat",
     "allGovernorates": "Tous les gouvernorats",
     "minQuery_one": "Saisir au moins {{count}} caractère",
     "minQuery_other": "Saisir au moins {{count}} caractères",
-    "resultsCaption": "Zones trouvées pour « {{query}} »",
+    "resultsCaption": "Délégations trouvées pour « {{query}} »",
     "noResultsHelp": "Vérifier l’orthographe ou chercher dans tous les gouvernorats.",
-    "description": "Zones de livraison du gouvernorat : délai, agence et circuit par défaut.",
-    "caption": "Zones de livraison de {{name}}",
-    "count_one": "{{count}} zone",
-    "count_other": "{{count}} zones",
-    "filterPlaceholder": "Filtrer les zones",
-    "empty": "Aucune zone de livraison dans ce gouvernorat",
-    "noBranch": "Aucune agence",
+    "description": "Délégations du gouvernorat et leur circuit. Le circuit donne l’agence et, par sa zone, le délai de livraison.",
+    "caption": "Délégations de {{name}}",
+    "count_one": "{{count}} délégation",
+    "count_other": "{{count}} délégations",
+    "withoutCircuit_one": "{{count}} sans circuit",
+    "withoutCircuit_other": "{{count}} sans circuit",
+    "filterPlaceholder": "Filtrer les délégations",
+    "empty": "Aucune délégation dans ce gouvernorat",
+    "noCircuit": "Sans circuit",
+    "noBranch": "—",
     "circuitSet": "Circuit défini",
     "circuitHidden": "Le droit « Circuits » en lecture est nécessaire pour voir ce circuit",
+    "unlistedCircuit": "Circuit hors de votre périmètre",
     "columns": {
-      "name": "Zone",
+      "name": "Délégation",
       "governorate": "Gouvernorat",
+      "circuit": "Circuit",
       "branch": "Agence",
-      "circuit": "Circuit par défaut",
-      "delay": "Délai de livraison",
       "center": "Centre GPS"
     },
     "edit": {
-      "action": "Modifier la zone {{name}}",
-      "title": "Modifier la zone {{name}}",
-      "description": "Nom, délai de livraison, agence, circuit par défaut et centre GPS.",
-      "saved": "Zone {{name}} enregistrée"
+      "action": "Modifier la délégation {{name}}",
+      "title": "Modifier la délégation {{name}}",
+      "description": "Nom et centre GPS. Le circuit, qui donne l’agence et le délai, se choisit dans l’écran Circuits.",
+      "saved": "Délégation {{name}} enregistrée"
     },
     "form": {
-      "noBranch": "Aucune agence",
-      "noCircuit": "Aucun circuit",
-      "circuitHelp": "Circuits actifs de vos agences, regroupés par agence. Le circuit n’est pas contrôlé par rapport à l’agence choisie.",
-      "circuitLocked": "Modifier le circuit demande le droit « Circuits » en lecture.",
-      "otherBranch": "Autre agence",
-      "unlistedCircuit": "Circuit archivé ou hors périmètre",
-      "center": "Centre GPS de la zone",
-      "sectionZone": "Zone",
-      "sectionDelivery": "Délai de livraison",
-      "sectionLinks": "Agence et circuit",
-      "name": "Nom de la zone",
-      "delayKind": "Type de délai",
-      "minHours": "Minimum",
-      "maxHours": "Maximum",
-      "maxHoursHelp": "Laisser le maximum vide pour un délai fixe.",
-      "maxBelowMin": "Au moins égal au minimum",
-      "passes": "Nombre de passages",
-      "period": "Période",
-      "week": "par semaine",
-      "twoWeeks": "toutes les 2 semaines",
-      "hoursUnit": "h",
-      "previewLabel": "Affiché :"
+      "sectionDelegation": "Délégation",
+      "name": "Nom de la délégation",
+      "center": "Centre GPS de la délégation",
+      "sectionCircuit": "Circuit et agence",
+      "circuitHelp": "Une délégation est rattachée à une agence par son seul circuit, dont la zone donne le délai de livraison.",
+      "noCircuitHelp": "Aucun circuit : la délégation n’est rattachée à aucune agence.",
+      "circuitValue": "Circuit {{code}} · {{name}}",
+      "branchValue": "Agence : {{name}}",
+      "manageCircuits": "Choisir le circuit dans l’écran Circuits"
     },
-    "open": "Ouvrir la zone {{name}}",
-    "countFiltered_one": "{{count}} zone sur {{total}}",
-    "countFiltered_other": "{{count}} zones sur {{total}}"
+    "open": "Ouvrir la délégation {{name}}",
+    "countFiltered_one": "{{count}} délégation sur {{total}}",
+    "countFiltered_other": "{{count}} délégations sur {{total}}"
   },
   "branches": {
     "title": "Agences",
@@ -155,7 +124,7 @@
   },
   "circuits": {
     "title": "Circuits",
-    "description": "Circuits des agences : zone et jours de passage.",
+    "description": "Circuits des agences : zone, jours de passage et délégations desservies.",
     "caption": "Liste des circuits",
     "captionBranch": "Circuits de {{name}}",
     "create": "Nouveau circuit",
@@ -172,7 +141,8 @@
       "name": "Nom",
       "branch": "Agence",
       "zone": "Zone",
-      "openDays": "Jours de passage"
+      "openDays": "Jours de passage",
+      "delegations": "Délégations"
     },
     "filters": {
       "branch": "Agence",
@@ -188,7 +158,7 @@
     "edit": {
       "action": "Modifier le circuit {{code}}",
       "title": "Modifier le circuit {{code}}",
-      "description": "Code, nom, zone et jours de passage. L’agence ne change pas."
+      "description": "Code, nom, zone et jours de passage. L’agence ne change pas ; les délégations se gèrent depuis la fiche du circuit."
     },
     "archive": {
       "action": "Archiver le circuit {{code}}",
@@ -201,7 +171,65 @@
     "empty": {
       "title": "Aucun circuit",
       "branch": "Aucun circuit pour {{name}}",
-      "description": "Créer un circuit pour définir sa zone et ses jours de passage."
+      "description": "Créer un circuit pour définir sa zone, ses jours de passage et ses délégations."
+    },
+    "zoneHelp": {
+      "A": "Urbaine quotidienne · J+1 · passage 6 j/7",
+      "B": "Périurbaine · J+1 / J+2 · passage 3 j/7",
+      "C": "Rurale éloignée · jours fixes · affectation bloquée les jours fermés"
+    },
+    "zoneSource": "Zones et délais de livraison : cahier DS-02 §2.1.",
+    "daysHint": "La zone {{zone}} prévoit un passage {{expected}} jours sur 7. Vous pouvez enregistrer d’autres jours.",
+    "delegationsCount_one": "{{count}} délégation",
+    "delegationsCount_other": "{{count}} délégations",
+    "noDelegations": "Aucune délégation",
+    "open": "Ouvrir le circuit {{code}}",
+    "backToList": "Retour aux circuits",
+    "details": "Informations",
+    "archivedNotice": "Circuit archivé : il ne rattache plus aucune délégation.",
+    "notFound": {
+      "title": "Circuit introuvable",
+      "description": "Ce circuit n’existe pas ou est hors de votre périmètre."
+    },
+    "delegations": {
+      "title": "Délégations desservies",
+      "description": "Chaque délégation n’a qu’un circuit : il lui donne son agence et son délai de livraison.",
+      "caption": "Délégations du circuit {{code}}",
+      "add": "Ajouter des délégations",
+      "remove": "Retirer la délégation {{name}}",
+      "removeShort": "Retirer",
+      "removed": "Délégation {{name}} retirée du circuit",
+      "locked": "Modifier les délégations demande le droit « Circuits » en édition.",
+      "archivedLocked": "Un circuit archivé ne reçoit plus de délégations.",
+      "empty": {
+        "title": "Aucune délégation",
+        "description": "Ajoutez les délégations que ce circuit dessert : elles seront rattachées à l’agence du circuit."
+      },
+      "picker": {
+        "title": "Ajouter des délégations au circuit {{code}}",
+        "description": "Choisissez un gouvernorat, puis cochez les délégations. Une délégation d’un autre circuit de vos agences y sera déplacée.",
+        "governorate": "Gouvernorat",
+        "chooseGovernorate": "Choisir un gouvernorat",
+        "filter": "Filtrer les délégations",
+        "list": "Délégations de {{name}}",
+        "free": "Sans circuit",
+        "inThisCircuit": "Déjà dans ce circuit",
+        "inOtherCircuit": "Circuit {{code}} : sera déplacée",
+        "inUnlistedCircuit": "Autre circuit : sera déplacée",
+        "foreign": "Circuit d’une autre agence ({{branch}})",
+        "selectFree": "Cocher les délégations sans circuit",
+        "selected_one": "{{count}} sélectionnée",
+        "selected_other": "{{count}} sélectionnées",
+        "moveWarning_one": "{{count}} délégation changera de circuit.",
+        "moveWarning_other": "{{count}} délégations changeront de circuit.",
+        "submit_one": "Ajouter {{count}} délégation",
+        "submit_other": "Ajouter {{count}} délégations",
+        "saved_one": "{{count}} délégation ajoutée au circuit {{code}}",
+        "saved_other": "{{count}} délégations ajoutées au circuit {{code}}",
+        "noneInGovernorate": "Aucune délégation dans ce gouvernorat",
+        "noMatch": "Aucune délégation ne correspond à « {{query}} »",
+        "pickGovernorateFirst": "Choisissez d’abord un gouvernorat."
+      }
     }
   }
 }

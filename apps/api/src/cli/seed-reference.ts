@@ -1,144 +1,94 @@
 import { readFileSync } from 'node:fs';
 import { hash } from '@node-rs/argon2';
 import type { PrismaClient } from '../generated/prisma/client.js';
-import { parseDelay } from '../modules/geo/domain/delivery-delay.js';
 import { READABLE_CODE, toCode } from '../modules/geo/domain/geo.js';
 import { defaultMfaFor } from '../modules/identity/domain/mfa-default.js';
 import { FEATURE_KEYS } from '../modules/identity/public/permissions.js';
 import { SYSTEM_ROLES } from '../modules/identity/public/system-roles.js';
 
-export interface DeliveryZones {
+export interface ReferenceDelegations {
   governorates: {
     /** Le code lisible se déduit du nom (toCode, décision n° 44) */
     name: string;
-    /** Code de l'agence (dépôt) qui dessert le gouvernorat */
-    depot: string;
-    zones: { name: string; delay: string | null }[];
+    delegations: string[];
   }[];
 }
 export interface Branches {
-  branches: { code: string; name: string; kind: 'HUB' | 'AGENCY'; governorates: string[] }[];
+  branches: { code: string; name: string; kind: 'HUB' | 'AGENCY' }[];
 }
 
 const readJson = <T>(path: string): T =>
   JSON.parse(readFileSync(new URL(`../../prisma/seed/${path}`, import.meta.url), 'utf8')) as T;
 
-/**
- * Chaque gouvernorat est couvert par exactement une agence (décision n° 40), la même que le dépôt de
- * la liste officielle des zones (décision n° 42) ; sinon, erreur.
- */
-export function checkCoverage(zones: DeliveryZones, { branches }: Branches): void {
-  const owners = new Map<string, string[]>();
-  for (const branch of branches) {
-    for (const code of branch.governorates) {
-      owners.set(code, [...(owners.get(code) ?? []), branch.code]);
-    }
-  }
-  const known = new Set(zones.governorates.map((g) => toCode(g.name)));
-  const problems: string[] = [];
-  for (const g of zones.governorates) {
-    const code = toCode(g.name);
-    const owner = owners.get(code);
-    if (owner?.length !== 1) {
-      problems.push(`${g.name} (${code}) : ${owner?.join(', ') ?? 'aucune agence'}`);
-    } else if (owner[0] !== g.depot) {
-      problems.push(`${g.name} (${code}) : dépôt ${g.depot} mais agence ${owner[0]}`);
-    }
-  }
-  for (const code of owners.keys()) if (!known.has(code)) problems.push(`code inconnu ${code}`);
-  for (const branch of branches) {
-    if (!READABLE_CODE.test(branch.code)) {
-      problems.push(
-        `code d'agence ${branch.code} : nom complet en MAJUSCULES et tiret bas attendu`,
-      );
-    }
-  }
-  if (problems.length > 0) {
-    throw new Error(`Rattachement des gouvernorats invalide : ${problems.join(' ; ')}`);
+/** Codes d'agence en nom complet (décision n° 44) ; sinon, erreur. */
+export function checkBranchCodes({ branches }: Branches): void {
+  const invalid = branches.filter((b) => !READABLE_CODE.test(b.code)).map((b) => b.code);
+  if (invalid.length > 0) {
+    throw new Error(
+      `Codes d'agence invalides (nom complet en MAJUSCULES et tiret bas attendu) : ${invalid.join(', ')}`,
+    );
   }
 }
 
 /**
  * Données de référence (DAT §6 « prisma/seed »), dans tous les environnements : 24 gouvernorats et
- * leurs zones de livraison avec délai (liste officielle Droppex, décision n° 42), les 8 agences et le
- * rattachement des zones (décision n° 40), les rôles livrés et leurs droits (création seule : un rôle
- * modifié par l'administration des accès n'est jamais remplacé, décision n° 50). Idempotent.
- * Gouvernorats et zones : création seule, la base fait foi une fois chargée (décision n° 64). Un nom
- * ou un délai modifiés par l'administrateur ne sont jamais remis, une zone absente de la liste n'est
- * pas archivée ; la zone est retrouvée par son nom d'origine (`sourceName`) même renommée. Une
- * adresse d'agence ou un rattachement saisis par l'administrateur ne sont jamais remplacés.
+ * leurs délégations (liste officielle Droppex, décision n° 42), les 8 agences (décision n° 40), les
+ * rôles livrés et leurs droits (création seule : un rôle modifié par l'administration des accès n'est
+ * jamais remplacé, décision n° 50). Idempotent.
+ * Gouvernorats et délégations : création seule, la base fait foi une fois chargée (décision n° 64).
+ * Un nom modifié par l'administrateur n'est jamais remis, une délégation absente de la liste n'est pas
+ * archivée ; elle est retrouvée par son nom d'origine (`sourceName`) même renommée. Les délégations
+ * naissent sans circuit : leur agence vient du circuit choisi ensuite (décision n° 65). Une adresse
+ * d'agence saisie par l'administrateur n'est jamais remplacée.
  */
 export async function seedReference(
   prisma: PrismaClient,
-  { zonesFile = 'geo/delivery-zones.json' } = {},
+  { delegationsFile = 'geo/delegations.json' } = {},
 ): Promise<string[]> {
   const report: string[] = [];
-  const zones = readJson<DeliveryZones>(zonesFile);
+  const reference = readJson<ReferenceDelegations>(delegationsFile);
   const { branches } = readJson<Branches>('geo/branches.json');
-  checkCoverage(zones, { branches });
+  checkBranchCodes({ branches });
 
   let created = 0;
   let total = 0;
   const skipped: string[] = [];
-  for (const governorate of zones.governorates) {
+  for (const governorate of reference.governorates) {
     const code = toCode(governorate.name);
     const row = await prisma.governorate.upsert({
       where: { code },
       create: { code, name: governorate.name },
       update: {},
     });
-    for (const zone of governorate.zones) {
+    for (const name of governorate.delegations) {
       total++;
-      const bySource = {
-        governorateId_sourceName: { governorateId: row.id, sourceName: zone.name },
-      };
+      const bySource = { governorateId_sourceName: { governorateId: row.id, sourceName: name } };
       if (await prisma.delegation.findUnique({ where: bySource, select: { id: true } })) continue;
-      // Nom déjà donné par l'administrateur à une autre zone : signalé, jamais écrasé
-      const byName = { governorateId_name: { governorateId: row.id, name: zone.name } };
+      // Nom déjà donné par l'administrateur à une autre délégation : signalé, jamais écrasé
+      const byName = { governorateId_name: { governorateId: row.id, name } };
       if (await prisma.delegation.findUnique({ where: byName, select: { id: true } })) {
-        skipped.push(`${governorate.name} / ${zone.name}`);
+        skipped.push(`${governorate.name} / ${name}`);
         continue;
       }
-      const delay = parseDelay(zone.delay);
-      await prisma.delegation.create({
-        data: {
-          governorateId: row.id,
-          name: zone.name,
-          sourceName: zone.name,
-          deliveryDelayKind: delay.kind,
-          deliveryMinHours: delay.minHours,
-          deliveryMaxHours: delay.maxHours,
-          deliveriesPerWeek: delay.perWeek,
-          deliveryDelayLabel: delay.label,
-        },
-      });
+      await prisma.delegation.create({ data: { governorateId: row.id, name, sourceName: name } });
       created++;
     }
   }
-  report.push(`${zones.governorates.length} gouvernorats, ${total} zones (${created} créées)`);
+  report.push(
+    `${reference.governorates.length} gouvernorats, ${total} délégations (${created} créées)`,
+  );
   if (skipped.length > 0) {
-    report.push(`zones non créées, nom déjà pris : ${skipped.join(' ; ')}`);
+    report.push(`délégations non créées, nom déjà pris : ${skipped.join(' ; ')}`);
   }
 
-  let attached = 0;
   for (const branch of branches) {
-    const saved = await prisma.branch.upsert({
+    await prisma.branch.upsert({
       where: { code: branch.code },
       create: { code: branch.code, name: branch.name, kind: branch.kind },
       update: { name: branch.name, kind: branch.kind },
     });
-    // Rattachement par défaut par gouvernorat, seulement pour une zone encore sans agence
-    const { count } = await prisma.delegation.updateMany({
-      where: {
-        governorate: { code: { in: branch.governorates } },
-        branchId: null,
-        archivedAt: null,
-      },
-      data: { branchId: saved.id },
-    });
-    attached += count;
   }
-  report.push(`${branches.length} agences, ${attached} zones rattachées`);
+  report.push(`${branches.length} agences`);
 
   // Rôles livrés : création seule (décision n° 50). Nom, double authentification et droits sont ensuite
   // gérés par l'administration des accès (`/admin/roles`) et ne sont jamais remplacés ici. Une fonction

@@ -1,53 +1,45 @@
 {
-  "source": "Document Droppex « Tunisie : Nos 8 Agences de Livraison » (fourni le 08/12/2026), décisions n° 40 et 44 (codes en nom complet) de docs/open-questions.md. Adresses, GPS et circuits non fournis (question n° 36).",
+  "source": "Document Droppex « Tunisie : Nos 8 Agences de Livraison » (fourni le 08/12/2026), décisions n° 40 et 44 (codes en nom complet) de docs/open-questions.md. Les délégations sont rattachées aux agences par les circuits (décision n° 65). Adresses, GPS et circuits non fournis (question n° 36).",
   "branches": [
     {
       "code": "TUNIS",
       "name": "Agence Tunis",
-      "kind": "AGENCY",
-      "governorates": ["BIZERTE", "TUNIS", "BEN_AROUS", "MANOUBA", "ARIANA"]
+      "kind": "AGENCY"
     },
     {
       "code": "SOUSSE",
       "name": "Agence Sousse (Hub Central)",
-      "kind": "HUB",
-      "governorates": ["SOUSSE", "ZAGHOUAN", "MAHDIA", "MONASTIR", "KAIROUAN"]
+      "kind": "HUB"
     },
     {
       "code": "JENDOUBA",
       "name": "Agence Jendouba",
-      "kind": "AGENCY",
-      "governorates": ["JENDOUBA", "BEJA", "LE_KEF", "SILIANA"]
+      "kind": "AGENCY"
     },
     {
       "code": "GAFSA",
       "name": "Agence Gafsa",
-      "kind": "AGENCY",
-      "governorates": ["GAFSA", "TOZEUR", "KEBILI"]
+      "kind": "AGENCY"
     },
     {
       "code": "MEDENINE",
       "name": "Agence Médenine",
-      "kind": "AGENCY",
-      "governorates": ["MEDENINE", "TATAOUINE", "GABES"]
+      "kind": "AGENCY"
     },
     {
       "code": "BOUZID",
       "name": "Agence Bouzid",
-      "kind": "AGENCY",
-      "governorates": ["KASSERINE", "BOUZID"]
+      "kind": "AGENCY"
     },
     {
       "code": "NABEUL",
       "name": "Agence Nabeul",
-      "kind": "AGENCY",
-      "governorates": ["NABEUL"]
+      "kind": "AGENCY"
     },
     {
       "code": "SFAX",
       "name": "Agence Sfax",
-      "kind": "AGENCY",
-      "governorates": ["SFAX"]
+      "kind": "AGENCY"
     }
   ]
 }

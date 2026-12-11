@@ -1,0 +1,436 @@
+{
+  "source": "Liste officielle Droppex des gouvernorats et zones (docs/livraison-ste-corrige-format-original (1).xlsx, 08/12/2026), décision n° 42 : 24 gouvernorats, 323 délégations, reprises telles quelles. Sans délai ni dépôt : une délégation est rattachée à une agence par son circuit, dont la zone A/B/C donne le délai (décision n° 65).",
+  "governorates": [
+    {
+      "name": "Tunis",
+      "delegations": [
+        "Cité Ibn Khaldoun",
+        "Les Berges du Lac 1",
+        "Ezzouhour",
+        "Bab Mnara",
+        "La Marsa",
+        "Bab Bhar",
+        "El Menzah 4",
+        "El Menzah",
+        "Le Bardo",
+        "Carthage",
+        "El Aouina",
+        "Montplaisir",
+        "Sidi Hassine",
+        "Cité El Khadra",
+        "El Ouerdia",
+        "El Omrane Supérieur",
+        "Les Berges du Lac 2",
+        "El Manar 1",
+        "El Kabbaria",
+        "El Omrane",
+        "El Agba",
+        "Sidi Bou Saïd",
+        "Gammarth",
+        "El Kram",
+        "Jardins de Carthage",
+        "Sidi El Béchir",
+        "Cité Hlel",
+        "La Goulette",
+        "Cité Intilaka",
+        "El Manar 3",
+        "Belvédère",
+        "Ettahrir",
+        "Hafsia",
+        "Bab El Fella",
+        "Bab El Khadra",
+        "Bab Saadoun",
+        "Cité Er-Rommana",
+        "El Manar 2",
+        "Cité El Mahrajène",
+        "Sijoumi",
+        "La Médina",
+        "Bab Souika",
+        "El Menzah 9",
+        "Cité Ibn Sina",
+        "El Hrairia",
+        "Jebel Jelloud",
+        "Bab Bnet"
+      ]
+    },
+    {
+      "name": "Ariana",
+      "delegations": [
+        "Ariana Ville",
+        "Ennasr 1",
+        "Ennasr 2",
+        "El Menzah 5",
+        "El Menzah 6",
+        "El Menzah 7",
+        "El Menzah 8",
+        "Ennkhilet",
+        "Riadh El Andalous",
+        "Cité El Ghazala",
+        "Jardins d'El Menzah",
+        "La Soukra",
+        "Chotrana",
+        "Dar Fadhal",
+        "Borj Louzir",
+        "Raoued",
+        "Mnihla",
+        "Ettadhamen",
+        "Kalaat El Andalous",
+        "Sidi Thabet"
+      ]
+    },
+    {
+      "name": "Ben Arous",
+      "delegations": [
+        "Mohamedia",
+        "Mourouj 5",
+        "Rades",
+        "Hammam Lif",
+        "Nouvelle Medina",
+        "Hammam Chott",
+        "Boumhel El Bassatine",
+        "Ezzahra",
+        "Mourouj 1",
+        "Mornag",
+        "Fouchana",
+        "El Yasminette",
+        "El Mourouj",
+        "Ben Arous",
+        "Boukornine",
+        "Borj Cedria",
+        "Mourouj 4",
+        "Mourouj 3",
+        "Megrine",
+        "Mourouj 6",
+        "Khelidia",
+        "Naassen",
+        "Bir El Kassaa",
+        "Bir El Bey",
+        "Mourouj 2"
+      ]
+    },
+    {
+      "name": "Manouba",
+      "delegations": [
+        "Borj El Amri",
+        "Oued Ellil",
+        "Manouba",
+        "Denden",
+        "Douar Hicher",
+        "Jedaida",
+        "Tebourba",
+        "Mornaguia",
+        "Ed Dkhila",
+        "Chaouat",
+        "El Battan",
+        "Complexe Universitaire",
+        "Borj El Toumi",
+        "Chabbaou",
+        "El Fejja"
+      ]
+    },
+    {
+      "name": "Nabeul",
+      "delegations": [
+        "Menzel Bouzelfa",
+        "Nabeul",
+        "El Haouaria",
+        "Korba",
+        "Grombalia",
+        "Menzel Temime",
+        "Kelibia",
+        "Beni Khalled",
+        "Hammamet",
+        "Beni Khiar",
+        "Takelsa",
+        "Soliman",
+        "Hammam Ghezaz",
+        "Dar Chaabane El Fehri",
+        "El Mida",
+        "Bou Argoub"
+      ]
+    },
+    {
+      "name": "Zaghouan",
+      "delegations": [
+        "Hammam Zriba",
+        "El Fahs",
+        "Zaghouan",
+        "Bir Mcherga",
+        "En Nadhour",
+        "Saouef",
+        "Jebel Oust"
+      ]
+    },
+    {
+      "name": "Bizerte",
+      "delegations": [
+        "Ras Jebel",
+        "Bizerte Nord",
+        "Sejnane",
+        "Bizerte Sud",
+        "Menzel Bourguiba",
+        "Zarzouna",
+        "El Alia",
+        "Tinja",
+        "Mateur",
+        "Menzel Jemil",
+        "Ghar El Melh",
+        "Ghezala",
+        "Joumine",
+        "Utique"
+      ]
+    },
+    {
+      "name": "Béja",
+      "delegations": [
+        "Béja Nord",
+        "Béja Sud",
+        "Medjez El Bab",
+        "Testour",
+        "Téboursouk",
+        "Goubellat",
+        "Thibar",
+        "Nefza",
+        "Amdoun"
+      ]
+    },
+    {
+      "name": "Jendouba",
+      "delegations": [
+        "Jendouba",
+        "Ain Draham",
+        "Fernana",
+        "Jendouba Nord",
+        "Ghardimaou",
+        "Tabarka",
+        "Bou Salem",
+        "Oued Mliz",
+        "Balta Bou Aouane"
+      ]
+    },
+    {
+      "name": "Le Kef",
+      "delegations": [
+        "Le Kef Ouest",
+        "Le Kef Est",
+        "Dahmani",
+        "Touiref",
+        "Kalaat Senan",
+        "Nebeur",
+        "Tajerouine",
+        "Sakiet Sidi Youssef",
+        "El Ksour",
+        "Jerissa",
+        "Kalaat Khasba",
+        "Es Sers"
+      ]
+    },
+    {
+      "name": "Siliana",
+      "delegations": [
+        "Siliana Nord",
+        "Makthar",
+        "Le Krib",
+        "Gaafour",
+        "El Aroussa",
+        "Kesra",
+        "Bou Arada",
+        "Bargou",
+        "Siliana Sud",
+        "El Mansoura",
+        "Bou Rouis",
+        "Er Rouhia"
+      ]
+    },
+    {
+      "name": "Sousse",
+      "delegations": [
+        "Msaken",
+        "Sousse Ville",
+        "Akouda",
+        "Sousse Jaouhara",
+        "Hammam Sousse",
+        "Hergla",
+        "Sousse Riadh",
+        "Kalaa Kebira",
+        "Enfidha",
+        "Kalaa Seghira",
+        "Sidi El Heni",
+        "Sidi Bou Ali",
+        "Bou Ficha",
+        "Kondar"
+      ]
+    },
+    {
+      "name": "Monastir",
+      "delegations": [
+        "Jemmal",
+        "Moknine",
+        "Monastir",
+        "Bekalta",
+        "Teboulba",
+        "Bembla",
+        "Ksar Helal",
+        "Sahline",
+        "Zeramdine",
+        "Ouerdanine",
+        "Sayada-Lamta-Bou Hajar",
+        "Ksibet El Mediouni",
+        "Beni Hassen",
+        "Skanes"
+      ]
+    },
+    {
+      "name": "Mahdia",
+      "delegations": [
+        "La Chebba",
+        "Mahdia",
+        "El Jem",
+        "Bou Merdes",
+        "Melloulech",
+        "Chorbane",
+        "Souassi",
+        "Ksour Essaf",
+        "Ouled Chamakh",
+        "Sidi Alouane",
+        "Hebira"
+      ]
+    },
+    {
+      "name": "Sfax",
+      "delegations": [
+        "Sfax Ville",
+        "Sakiet Ezzit",
+        "Sfax Est",
+        "Jebiniana",
+        "Kerkennah",
+        "Sfax Sud",
+        "Skhira",
+        "El Hencha",
+        "Mahrès",
+        "Ghraiba",
+        "Bir Ali Ben Khalifa",
+        "Sakiet Eddaier",
+        "Agareb",
+        "El Amra",
+        "Route Menzel Chaker",
+        "Menzel Chaker"
+      ]
+    },
+    {
+      "name": "Kairouan",
+      "delegations": [
+        "Kairouan Nord",
+        "Kairouan Sud",
+        "Hajeb El Ayoun",
+        "Bou Hajla",
+        "Oueslatia",
+        "Nasrallah",
+        "Haffouz",
+        "Chebika",
+        "Sbikha",
+        "El Ala",
+        "Cherarda"
+      ]
+    },
+    {
+      "name": "Kasserine",
+      "delegations": [
+        "Sbeitla",
+        "Kasserine Sud",
+        "Feriana",
+        "Foussana",
+        "Ezzouhour (Kasserine)",
+        "Kasserine Nord",
+        "El Ayoun",
+        "Thala",
+        "Haidra",
+        "Majel Bel Abbès",
+        "Sbiba",
+        "Hassi El Ferid",
+        "Jedeliane"
+      ]
+    },
+    {
+      "name": "Bouzid",
+      "delegations": [
+        "Bouzid Est",
+        "Bir El Hafey",
+        "Souk Jedid",
+        "Sidi Ali Ben Aoun",
+        "Regueb",
+        "Bouzid Ouest",
+        "Mezzouna",
+        "Meknassy",
+        "Menzel Bouzaiane",
+        "Jilma",
+        "Sebbala Ouled Asker",
+        "Ouled Haffouz"
+      ]
+    },
+    {
+      "name": "Gabès",
+      "delegations": [
+        "Gabès Médina",
+        "Gabès Ouest",
+        "Mareth",
+        "El Metouia",
+        "Gabès Sud",
+        "Ghannouche",
+        "Nouvelle Matmata",
+        "El Hamma",
+        "Matmata"
+      ]
+    },
+    {
+      "name": "Médenine",
+      "delegations": [
+        "Zarzis",
+        "Midoun",
+        "Ajim",
+        "Houmt Souk",
+        "Médenine Nord",
+        "Ben Guerdane",
+        "Médenine Sud",
+        "Beni Khedache",
+        "Sidi Makhlouf"
+      ]
+    },
+    {
+      "name": "Tataouine",
+      "delegations": [
+        "Smar",
+        "Tataouine Nord",
+        "Remada",
+        "Ghomrassen",
+        "Dehiba",
+        "Tataouine Sud",
+        "Bir Lahmar"
+      ]
+    },
+    {
+      "name": "Gafsa",
+      "delegations": [
+        "Gafsa Sud",
+        "Gafsa Nord",
+        "Metlaoui",
+        "Redeyef",
+        "Sned",
+        "Om Larayes",
+        "Sidi Aich",
+        "El Guettar",
+        "El Mdhilla",
+        "El Ksar",
+        "Belkhir"
+      ]
+    },
+    {
+      "name": "Tozeur",
+      "delegations": ["Tozeur", "Degache", "Nefta", "Tamerza", "Hazoua"]
+    },
+    {
+      "name": "Kébili",
+      "delegations": ["Kebili Nord", "El Faouar", "Souk El Ahad", "Douz", "Kebili Sud"]
+    }
+  ]
+}

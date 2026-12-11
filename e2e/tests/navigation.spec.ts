@@ -14,8 +14,8 @@ const SCREENS = [
   { menu: 'Comptes', title: 'Comptes', url: /\/admin\/users$/, shot: '10-comptes' },
   { menu: 'Rôles et droits', title: 'Rôles et droits', url: /\/admin\/roles$/, shot: '11-roles' },
   {
-    menu: 'Gouvernorats et zones',
-    title: 'Gouvernorats et zones',
+    menu: 'Gouvernorats et délégations',
+    title: 'Gouvernorats et délégations',
     url: /\/geo\/governorates$/,
     shot: '12-gouvernorats',
   },

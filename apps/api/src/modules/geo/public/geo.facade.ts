@@ -3,7 +3,6 @@ import type { DelegationRouting } from '../domain/geo.js';
 import { GeoRepository, toBranchDto } from '../infrastructure/geo.repository.js';
 
 export type { DelegationRouting } from '../domain/geo.js';
-export type { DeliveryDelay, DeliveryDelayKind } from '../domain/delivery-delay.js';
 
 /** Résumé d'une agence pour les autres modules. */
 export interface BranchSummary {
@@ -36,7 +35,7 @@ export class GeoFacade {
     return { id, code, name, kind, archived: archivedAt !== null };
   }
 
-  /** Rattachement stocké d'une délégation : agence, circuit par défaut (sans arbitrage, question n° 32). */
+  /** Rattachement d'une délégation : circuit principal et agence de ce circuit (décision n° 65). */
   resolveDelegation(delegationId: string): Promise<DelegationRouting | null> {
     return this.repository.delegationRouting(delegationId);
   }

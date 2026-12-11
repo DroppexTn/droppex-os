@@ -29,9 +29,9 @@ import { ToggleGroup, ToggleGroupItem } from '@droppex/ui/components/toggle-grou
 import { cn } from '@droppex/ui/lib/utils';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { SaveIcon } from 'lucide-react';
+import { InfoIcon, SaveIcon } from 'lucide-react';
 import { useId, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -45,6 +45,11 @@ import { trimmed } from '@/shared/forms/trimmed';
 import { ISO_WEEKDAYS, upperCode, weekdayName } from './geo-forms';
 
 const ZONES = ['A', 'B', 'C'] as const satisfies readonly CircuitZone[];
+/**
+ * Passages par semaine que DS-02 §2.1 donne aux zones A (6 j/7) et B (3 j/7) ; la zone C passe à
+ * jours fixes. Indication seulement : les jours ne sont pas contrôlés (question n° 35).
+ */
+const EXPECTED_DAYS: Partial<Record<CircuitZone, number>> = { A: 6, B: 3 };
 
 const CircuitSchema = z.object({
   branchId: z.string().min(1),
@@ -72,7 +77,8 @@ interface CircuitDialogProps {
 
 /**
  * Création ou modification d'un circuit (`ops.circuits` Édition, DS-08 §5.1) : code, nom, zone
- * A/B/C et jours de passage (jour ISO 1 = lundi).
+ * A/B/C, qui porte le délai (DS-02 §2.1, décision n° 65), et jours de passage (jour ISO 1 = lundi).
+ * Les délégations se gèrent depuis la fiche du circuit.
  */
 export function CircuitDialog({
   open,
@@ -136,6 +142,8 @@ function CircuitForm({
   });
   const { formRef, focusFirstError } = useFormErrorFocus();
   const { errors } = form.formState;
+  const [zone, openDays] = useWatch({ control: form.control, name: ['zone', 'openDays'] });
+  const expectedDays = EXPECTED_DAYS[zone];
   const branchName = branches.find((b) => b.id === circuit?.branchId)?.name;
 
   const submit = form.handleSubmit(async (values) => {
@@ -264,20 +272,34 @@ function CircuitForm({
             <RadioGroup
               value={field.value}
               onValueChange={field.onChange}
-              className="grid grid-cols-3 gap-2"
+              className="grid gap-2 sm:grid-cols-3"
             >
-              {ZONES.map((zone) => (
+              {ZONES.map((option) => (
                 <label
-                  key={zone}
-                  htmlFor={`${zoneId}-${zone}`}
+                  key={option}
+                  htmlFor={`${zoneId}-${option}`}
                   className={cn(
-                    'flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border bg-card px-2.5 py-2 transition-colors duration-150 hover:bg-muted/50 sm:gap-2 sm:p-3',
-                    field.value === zone && 'border-primary ring-2 ring-primary/20',
+                    'flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border bg-card p-3 transition-colors duration-150 hover:bg-muted/50',
+                    field.value === option &&
+                      'border-primary bg-brand-50/60 ring-2 ring-primary/20 dark:bg-brand-500/10',
                   )}
                 >
-                  <RadioGroupItem id={`${zoneId}-${zone}`} value={zone} />
-                  <span className="text-sm font-medium whitespace-nowrap">
-                    {t('circuits.zone', { zone })}
+                  <RadioGroupItem
+                    id={`${zoneId}-${option}`}
+                    value={option}
+                    aria-describedby={`${zoneId}-${option}-help`}
+                    className="mt-0.5"
+                  />
+                  <span className="min-w-0 space-y-0.5">
+                    <span className="block text-sm font-semibold">
+                      {t('circuits.zone', { zone: option })}
+                    </span>
+                    <span
+                      id={`${zoneId}-${option}-help`}
+                      className="block text-xs leading-snug text-muted-foreground"
+                    >
+                      {t(`circuits.zoneHelp.${option}`)}
+                    </span>
                   </span>
                 </label>
               ))}
@@ -315,7 +337,17 @@ function CircuitForm({
             </ToggleGroup>
           )}
         />
+        {expectedDays !== undefined && openDays.length > 0 && openDays.length !== expectedDays && (
+          <p
+            className="mt-2 flex items-start gap-2 rounded-xl border border-info/30 bg-info/10 px-3 py-2 text-xs text-info"
+            aria-live="polite"
+          >
+            <InfoIcon className="mt-px size-4 shrink-0" aria-hidden />
+            {t('circuits.daysHint', { zone, expected: expectedDays })}
+          </p>
+        )}
       </FieldSet>
+      <p className="text-xs text-muted-foreground">{t('circuits.zoneSource')}</p>
       <DialogFooter className="pt-2">
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('ui:actions.cancel')}

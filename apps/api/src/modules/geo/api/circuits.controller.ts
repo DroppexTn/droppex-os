@@ -8,14 +8,17 @@ import { ZodBody, ZodQuery } from '../../../core/validation/zod-params.js';
 import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
 import { CircuitCommands } from '../application/circuit.commands.js';
 import {
+  CircuitDelegationSchema,
   CircuitListQuerySchema,
   CircuitSchema,
   CreateCircuitBodySchema,
   IdParamSchema,
+  SetCircuitDelegationsBodySchema,
   SetOpenDaysBodySchema,
   UpdateCircuitBodySchema,
   VersionBodySchema,
   type CreateCircuitBody,
+  type SetCircuitDelegationsBody,
   type SetOpenDaysBody,
   type UpdateCircuitBody,
 } from './geo.schemas.js';
@@ -24,6 +27,7 @@ import {
  * Circuits d'une agence (DS-08 §5.1). Droits : fonction `ops.circuits` (ligne 2.4 de la matrice Ops,
  * DS-08 §1 ; décision n° 38) : READ pour lire, WRITE pour créer et modifier (Agent Dispatch
  * « Création & Édition »), APPROVE pour archiver (Chef Dépôt « Complet »). Périmètre : agence.
+ * Les délégations se rattachent depuis le circuit, seul lien vers l'agence (décision n° 65).
  */
 @ApiTags('geo')
 @ApiBearerAuth()
@@ -86,9 +90,38 @@ export class CircuitsController {
     return this.circuits.setOpenDays(user.scope, id, body);
   }
 
+  @Get(':id/delegations')
+  @Permission('ops.circuits', 'READ')
+  @ApiOperation({ summary: 'Délégations du circuit (DS-08 §5.1)' })
+  @ApiOkResponse({ schema: zodToOpenApi(z.array(CircuitDelegationSchema)) })
+  delegations(
+    @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
+    @CurrentUser() user: Principal,
+  ) {
+    return this.circuits.listDelegations(user.scope, id);
+  }
+
+  @Put(':id/delegations')
+  @Permission('ops.circuits', 'WRITE')
+  @ApiOperation({
+    summary:
+      'Délégations du circuit, liste complète : ajout, retrait, déplacement depuis un autre circuit du périmètre (décision n° 65)',
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(CircuitSchema) })
+  setDelegations(
+    @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
+    @ZodBody(SetCircuitDelegationsBodySchema) body: SetCircuitDelegationsBody,
+    @CurrentUser() user: Principal,
+  ) {
+    return this.circuits.setDelegations(user.scope, id, body);
+  }
+
   @Post(':id/archive')
   @HttpCode(200)
   @Permission('ops.circuits', 'APPROVE')
+  @ApiOperation({
+    summary: 'Archiver le circuit ; ses délégations sont détachées (décision n° 65)',
+  })
   @ApiOkResponse({ schema: zodToOpenApi(CircuitSchema) })
   archive(
     @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,

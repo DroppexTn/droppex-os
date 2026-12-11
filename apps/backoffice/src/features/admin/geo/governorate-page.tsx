@@ -8,24 +8,35 @@ import {
 import { Button } from '@droppex/ui/components/button';
 import { Input } from '@droppex/ui/components/input';
 import { cn } from '@droppex/ui/lib/utils';
-import { MapIcon, MapPinIcon, MapPinOffIcon, PencilIcon, SearchIcon } from 'lucide-react';
+import {
+  MapIcon,
+  MapPinIcon,
+  MapPinOffIcon,
+  PencilIcon,
+  RouteOffIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { CodeText } from '@/shared/components/code-text';
 import { DataTable, type DataColumn } from '@/shared/components/data-table';
 import { PageHeader } from '@/shared/components/page-header';
+import { StatusPill } from '@/shared/components/status-pill';
 import { DetailSkeleton, EmptyState, ErrorState } from '@/shared/components/states';
-import { useBranches, useBranchLookup } from '@/shared/hooks/use-branches';
+import { useBranchLookup } from '@/shared/hooks/use-branches';
 import { useUrlState } from '@/shared/hooks/use-url-state';
 import { LockableButton } from '@/shared/permissions/guards';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { DelegationDialog } from './delegation-dialog';
 import { GovernorateDialog } from './governorate-dialog';
-import { Coordinates, DeliveryDelayText } from './geo-display';
+import { CircuitZonePill, Coordinates } from './geo-display';
 
-/** Zones de livraison d'un gouvernorat (`GET /geo/governorates/{code}/delegations`). */
+/**
+ * Délégations d'un gouvernorat (`GET /geo/governorates/{code}/delegations`) et leur circuit, seul
+ * lien vers l'agence et porteur du délai par sa zone (décision n° 65).
+ */
 export function GovernoratePage() {
   const { t } = useTranslation('geo');
   const { code = '' } = useParams();
@@ -51,21 +62,20 @@ export function GovernoratePage() {
       />
     );
   }
-  return <Zones governorate={governorate} />;
+  return <Delegations governorate={governorate} />;
 }
 
-function Zones({ governorate }: { governorate: Governorate }) {
+function Delegations({ governorate }: { governorate: Governorate }) {
   const { code, name } = governorate;
   const { t } = useTranslation('geo');
-  const zones = useGeoDelegationsOf(code, { query: { staleTime: 60_000 } });
+  const delegations = useGeoDelegationsOf(code, { query: { staleTime: 60_000 } });
   const canEdit = useCan(FEATURES.geoReferential, 'APPROVE');
   const canReadCircuits = useCan(FEATURES.circuits, 'READ');
   const circuits = useCircuitsList(undefined, {
     query: { enabled: canReadCircuits, staleTime: 60_000 },
   });
-  const branches = useBranches();
   const branchOf = useBranchLookup();
-  const [{ zone: highlighted }] = useUrlState(['zone'] as const);
+  const [{ delegation: highlighted }] = useUrlState(['delegation'] as const);
   const [filter, setFilter] = useState('');
   const [editing, setEditing] = useState<Delegation | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -76,72 +86,88 @@ function Zones({ governorate }: { governorate: Governorate }) {
   );
   const rows = useMemo(() => {
     const needle = filter.trim().toLocaleLowerCase();
-    return (zones.data ?? []).filter((z) => !needle || z.name.toLocaleLowerCase().includes(needle));
-  }, [zones.data, filter]);
+    return (delegations.data ?? []).filter(
+      (d) => !needle || d.name.toLocaleLowerCase().includes(needle),
+    );
+  }, [delegations.data, filter]);
+  const withoutCircuit = (delegations.data ?? []).filter((d) => !d.defaultCircuitId).length;
 
-  // Zone choisie depuis la recherche : amenée à l'écran
+  // Délégation choisie depuis la recherche : amenée à l'écran
   useEffect(() => {
-    if (highlighted && zones.data) {
-      document.getElementById(`zone-${highlighted}`)?.scrollIntoView({ block: 'center' });
+    if (highlighted && delegations.data) {
+      document.getElementById(`delegation-${highlighted}`)?.scrollIntoView({ block: 'center' });
     }
-  }, [highlighted, zones.data]);
+  }, [highlighted, delegations.data]);
 
   const circuitCell = useCallback(
-    (zone: Delegation) => {
-      if (!zone.defaultCircuitId) return <span className="text-muted-foreground">—</span>;
-      if (!canReadCircuits) {
+    (delegation: Delegation) => {
+      if (!delegation.defaultCircuitId) {
         return (
-          <span className="text-muted-foreground" title={t('zones.circuitHidden')}>
-            {t('zones.circuitSet')}
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <RouteOffIcon className="size-3.5" aria-hidden />
+            {t('delegations.noCircuit')}
           </span>
         );
       }
-      const circuit = circuitById.get(zone.defaultCircuitId);
-      return circuit ? (
-        <CodeText>{circuit.code}</CodeText>
-      ) : (
-        <span className="text-muted-foreground">{t('zones.form.unlistedCircuit')}</span>
+      if (!canReadCircuits) {
+        return (
+          <span className="text-muted-foreground" title={t('delegations.circuitHidden')}>
+            {t('delegations.circuitSet')}
+          </span>
+        );
+      }
+      const circuit = circuitById.get(delegation.defaultCircuitId);
+      if (!circuit) {
+        return <span className="text-muted-foreground">{t('delegations.unlistedCircuit')}</span>;
+      }
+      return (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <Link
+            to={`/circuits/${circuit.id}`}
+            className="rounded-sm font-mono text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            aria-label={t('circuits.open', { code: circuit.code })}
+          >
+            {circuit.code}
+          </Link>
+          <CircuitZonePill zone={circuit.zone} />
+        </span>
       );
     },
     [t, canReadCircuits, circuitById],
+  );
+
+  const branchCell = useCallback(
+    (delegation: Delegation) =>
+      branchOf(delegation.branchId)?.name ?? (
+        <span className="text-muted-foreground">{t('delegations.noBranch')}</span>
+      ),
+    [t, branchOf],
   );
 
   const columns = useMemo<DataColumn<Delegation>[]>(() => {
     return [
       {
         id: 'name',
-        header: t('zones.columns.name'),
-        cell: (zone) => (
+        header: t('delegations.columns.name'),
+        cell: (delegation) => (
           <span
-            id={`zone-${zone.id}`}
+            id={`delegation-${delegation.id}`}
             className={cn(
               'font-semibold',
-              zone.id === highlighted &&
+              delegation.id === highlighted &&
                 'rounded-md bg-brand-50 px-1.5 py-0.5 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300',
             )}
           >
-            {zone.name}
+            {delegation.name}
           </span>
         ),
       },
-      {
-        id: 'branch',
-        header: t('zones.columns.branch'),
-        cell: (zone) =>
-          branchOf(zone.branchId)?.name ?? (
-            <span className="text-muted-foreground">{t('zones.noBranch')}</span>
-          ),
-      },
-      { id: 'circuit', header: t('zones.columns.circuit'), cell: circuitCell },
-      {
-        id: 'delay',
-        header: t('zones.columns.delay'),
-        cell: (zone) => <DeliveryDelayText delivery={zone.delivery} />,
-      },
+      { id: 'circuit', header: t('delegations.columns.circuit'), cell: circuitCell },
+      { id: 'branch', header: t('delegations.columns.branch'), cell: branchCell },
       {
         id: 'center',
-        header: t('zones.columns.center'),
-        cell: (zone) => <Coordinates lat={zone.centerLat} lng={zone.centerLng} />,
+        header: t('delegations.columns.center'),
+        cell: (delegation) => <Coordinates lat={delegation.centerLat} lng={delegation.centerLng} />,
         hideBelow: 'xl',
       },
       ...(canEdit
@@ -150,12 +176,12 @@ function Zones({ governorate }: { governorate: Governorate }) {
               id: 'edit',
               header: <span className="sr-only">{t('ui:actions.edit')}</span>,
               className: 'w-12 text-end',
-              cell: (zone: Delegation) => (
+              cell: (delegation: Delegation) => (
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  onClick={() => setEditing(zone)}
-                  aria-label={t('zones.edit.action', { name: zone.name })}
+                  onClick={() => setEditing(delegation)}
+                  aria-label={t('delegations.edit.action', { name: delegation.name })}
                 >
                   <PencilIcon aria-hidden />
                 </Button>
@@ -164,21 +190,26 @@ function Zones({ governorate }: { governorate: Governorate }) {
           ]
         : []),
     ];
-  }, [t, canEdit, circuitCell, branchOf, highlighted]);
+  }, [t, canEdit, circuitCell, branchCell, highlighted]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={name}
         documentTitle={name}
-        description={t('zones.description')}
+        description={t('delegations.description')}
         badges={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <CodeText>{code}</CodeText>
             <span className="inline-flex items-center gap-1">
               <MapPinIcon className="size-3.5" aria-hidden />
-              {t('zones.count', { count: governorate.zoneCount })}
+              {t('delegations.count', { count: governorate.delegationCount })}
             </span>
+            {withoutCircuit > 0 && (
+              <StatusPill tone="warning" icon={<RouteOffIcon aria-hidden />}>
+                {t('delegations.withoutCircuit', { count: withoutCircuit })}
+              </StatusPill>
+            )}
           </span>
         }
         actions={
@@ -209,58 +240,54 @@ function Zones({ governorate }: { governorate: Governorate }) {
             type="search"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder={t('zones.filterPlaceholder')}
-            aria-label={t('zones.filterPlaceholder')}
+            placeholder={t('delegations.filterPlaceholder')}
+            aria-label={t('delegations.filterPlaceholder')}
             className="ps-9"
           />
         </div>
         {/* Le total est dans l'en-tête : ici, seulement le résultat du filtre */}
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          {zones.data && filter.trim()
-            ? t('zones.countFiltered', { count: rows.length, total: zones.data.length })
+          {delegations.data && filter.trim()
+            ? t('delegations.countFiltered', { count: rows.length, total: delegations.data.length })
             : null}
         </p>
       </div>
       <DataTable
-        caption={t('zones.caption', { name })}
+        caption={t('delegations.caption', { name })}
         columns={columns}
         data={rows}
-        rowKey={(zone) => zone.id}
-        isLoading={zones.isPending}
-        error={zones.error}
-        onRetry={() => void zones.refetch()}
-        mobileCard={(zone) => (
+        rowKey={(delegation) => delegation.id}
+        isLoading={delegations.isPending}
+        error={delegations.error}
+        onRetry={() => void delegations.refetch()}
+        mobileCard={(delegation) => (
           <div
-            id={`zone-${zone.id}`}
+            id={`delegation-${delegation.id}`}
             className={cn(
               'space-y-2 rounded-2xl border bg-card p-4 shadow-xs',
-              zone.id === highlighted && 'border-primary bg-brand-50 dark:bg-brand-500/10',
+              delegation.id === highlighted && 'border-primary bg-brand-50 dark:bg-brand-500/10',
             )}
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="font-semibold">{zone.name}</span>
+              <span className="min-w-0 font-semibold break-words">{delegation.name}</span>
               {canEdit && (
                 <Button
                   variant="outline"
                   size="sm"
                   className="max-md:h-11"
-                  aria-label={t('zones.edit.action', { name: zone.name })}
-                  onClick={() => setEditing(zone)}
+                  aria-label={t('delegations.edit.action', { name: delegation.name })}
+                  onClick={() => setEditing(delegation)}
                 >
                   <PencilIcon aria-hidden />
                   {t('ui:actions.edit')}
                 </Button>
               )}
             </div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-              <dt className="text-muted-foreground">{t('zones.columns.delay')}</dt>
-              <dd>
-                <DeliveryDelayText delivery={zone.delivery} />
-              </dd>
-              <dt className="text-muted-foreground">{t('zones.columns.branch')}</dt>
-              <dd>{branchOf(zone.branchId)?.name ?? t('zones.noBranch')}</dd>
-              <dt className="text-muted-foreground">{t('zones.columns.circuit')}</dt>
-              <dd>{circuitCell(zone)}</dd>
+            <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-sm">
+              <dt className="text-muted-foreground">{t('delegations.columns.circuit')}</dt>
+              <dd className="min-w-0">{circuitCell(delegation)}</dd>
+              <dt className="text-muted-foreground">{t('delegations.columns.branch')}</dt>
+              <dd className="min-w-0">{branchCell(delegation)}</dd>
             </dl>
           </div>
         )}
@@ -268,7 +295,7 @@ function Zones({ governorate }: { governorate: Governorate }) {
           filter ? (
             <EmptyState icon={SearchIcon} title={t('ui:noResultsFor', { query: filter })} />
           ) : (
-            <EmptyState icon={MapIcon} title={t('zones.empty')} />
+            <EmptyState icon={MapIcon} title={t('delegations.empty')} />
           )
         }
       />
@@ -280,9 +307,8 @@ function Zones({ governorate }: { governorate: Governorate }) {
       )}
       {canEdit && (
         <DelegationDialog
-          zone={editing}
+          delegation={editing}
           onClose={() => setEditing(null)}
-          branches={branches.data ?? []}
           circuits={canReadCircuits ? (circuits.data ?? []) : undefined}
         />
       )}

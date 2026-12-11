@@ -83,6 +83,7 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 - Périmètre `SELF` (« soi-même ») retiré du type `ScopeType`, de l'API et du back-office (décision n° 57, écart au DAT §1, §7, §10).
 - Colonne `roles.scope_kind` : chaque rôle impose le type de périmètre de ses comptes (Global, plusieurs agences, une seule agence ; le plus large s'applique ; décision n° 59, écart au DAT §7, §10).
 - Colonne `users.deleted_at` : suppression douce d’un compte (e-mail et téléphone libérés) ; accès envoyés par e-mail ou copiés depuis la fiche (mot de passe provisoire généré par le serveur, e-mail direct par SMTP ; décision n° 61, écart au DAT §7, §9).
+- Table `delegations` sans lien direct vers l'agence ni délai (décision n° 65, écart au DAT §7) : l'agence d'une délégation est celle de son circuit (`default_circuit_id`), le délai vient de la zone A/B/C du circuit (DS-02 §2.1) ; délégations d'un circuit par `PUT /circuits/{id}/delegations`.
 - Connexion par matricule absente (question n° 31). Comptes, rôles et droits gérés par l'API `/admin` (décision n° 50, fonction `access`, écrans du back-office sous `/admin`) ; comptes de départ créés par le seed (`admin@droppex.com` et un compte par rôle du personnel, mot de passe `Admin123??`, décision n° 41) ou par `user:create`.
 
 ## Commandes

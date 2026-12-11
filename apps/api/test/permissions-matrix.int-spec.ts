@@ -27,7 +27,7 @@ import {
 interface Context {
   branchA: string;
   freshCircuit(): Promise<{ id: string; version: number }>;
-  delegation(): Promise<{ id: string; version: number }>;
+  delegation(): Promise<{ id: string; version: number; name: string }>;
   /** Compte cible neuf (Chef Dépôt de l'agence A), jamais celui qui appelle */
   freshUser(): Promise<{ id: string; version: number }>;
   /** Rôle personnalisé neuf, sans titulaire */
@@ -88,6 +88,22 @@ const ROUTES: RouteCase[] = [
     },
   },
   {
+    method: 'GET',
+    route: 'circuits/:id/delegations',
+    request: async (c) => ({ path: `/circuits/${(await c.freshCircuit()).id}/delegations` }),
+  },
+  {
+    method: 'PUT',
+    route: 'circuits/:id/delegations',
+    request: async (c) => {
+      const circuit = await c.freshCircuit();
+      return {
+        path: `/circuits/${circuit.id}/delegations`,
+        body: { version: circuit.version, delegationIds: [] },
+      };
+    },
+  },
+  {
     method: 'POST',
     route: 'circuits/:id/archive',
     request: async (c) => {
@@ -135,7 +151,8 @@ const ROUTES: RouteCase[] = [
       const delegation = await c.delegation();
       return {
         path: `/geo/delegations/${delegation.id}`,
-        body: { version: delegation.version, branchId: c.branchA },
+        // Même nom : rien ne change hormis la version
+        body: { version: delegation.version, name: delegation.name },
       };
     },
   },
@@ -380,7 +397,7 @@ beforeAll(async () => {
     },
     delegation: async () => {
       const delegation = await api.prisma.delegation.findFirstOrThrow({ orderBy: { name: 'asc' } });
-      return { id: delegation.id, version: delegation.version };
+      return { id: delegation.id, version: delegation.version, name: delegation.name };
     },
   };
   const tokenService = api.app.get(TokenService);

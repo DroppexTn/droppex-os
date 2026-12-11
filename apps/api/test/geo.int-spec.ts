@@ -27,6 +27,26 @@ async function userToken(roles: string[], branchIds: string[]): Promise<string> 
   return login(api, user.email);
 }
 
+async function adminToken(): Promise<string> {
+  // Super Admin : 2FA obligatoire, jeton signé directement
+  const admin = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
+  return api.app
+    .get((await import('../src/core/auth/token.service.js')).TokenService)
+    .signAccess({ userId: admin.id, sessionId: crypto.randomUUID(), authVersion: 1 }, 600);
+}
+
+type DelegationRow = {
+  id: string;
+  name: string;
+  version: number;
+  defaultCircuitId: string | null;
+  branchId: string | null;
+};
+const delegationOf = async (token: string, code: string, name: string) =>
+  (
+    await call<DelegationRow[]>(api, 'GET', `/geo/governorates/${code}/delegations`, { token })
+  ).body.find((d) => d.name === name)!;
+
 describe('référentiel (lecture : connecté, DAT §8)', () => {
   it('liste les 24 gouvernorats et les délégations d’un gouvernorat', async () => {
     const token = await userToken(['MARCHAND_LITE'], []);
@@ -226,11 +246,14 @@ describe('décision n° 44 : codes en nom complet', () => {
       expect.objectContaining({ code: 'BEN_AROUS', name: 'Ben Arous' }),
     );
     expect(governorates.body.every((g) => g.insCode === undefined)).toBe(true);
-    const zones = await call<unknown[]>(api, 'GET', '/geo/governorates/BEN_AROUS/delegations', {
-      token,
-    });
-    expect(zones.status).toBe(200);
-    expect(zones.body.length).toBeGreaterThan(0);
+    const delegations = await call<unknown[]>(
+      api,
+      'GET',
+      '/geo/governorates/BEN_AROUS/delegations',
+      { token },
+    );
+    expect(delegations.status).toBe(200);
+    expect(delegations.body.length).toBeGreaterThan(0);
     const abbreviated = await call(api, 'POST', '/branches', {
       token,
       body: { code: 'TUN-2', name: 'Agence abrégée', kind: 'AGENCY' },
@@ -239,46 +262,30 @@ describe('décision n° 44 : codes en nom complet', () => {
   });
 });
 
-describe('décision n° 64 : gouvernorats et zones modifiables', () => {
-  type Governorate = { id: string; code: string; name: string; zoneCount: number; version: number };
-  type Zone = {
+describe('décision n° 64 : gouvernorats et délégations modifiables', () => {
+  type Governorate = {
     id: string;
+    code: string;
     name: string;
+    delegationCount: number;
     version: number;
-    delivery: {
-      kind: string;
-      minHours: number | null;
-      maxHours: number | null;
-      perWeek: number | null;
-      label: string | null;
-    };
   };
+  type Delegation = { id: string; name: string; version: number };
 
-  async function adminToken(): Promise<string> {
-    // Super Admin : 2FA obligatoire, jeton signé directement
-    const admin = await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true } });
-    return api.app
-      .get((await import('../src/core/auth/token.service.js')).TokenService)
-      .signAccess({ userId: admin.id, sessionId: crypto.randomUUID(), authVersion: 1 }, 600);
-  }
   const governorate = async (token: string, code: string) =>
     (await call<Governorate[]>(api, 'GET', '/geo/governorates', { token })).body.find(
       (g) => g.code === code,
     )!;
-  const zoneOf = async (token: string, code: string, name: string) =>
-    (await call<Zone[]>(api, 'GET', `/geo/governorates/${code}/delegations`, { token })).body.find(
-      (z) => z.name === name,
-    )!;
 
-  it('donne le nombre de zones non archivées de chaque gouvernorat', async () => {
+  it('donne le nombre de délégations non archivées de chaque gouvernorat', async () => {
     const token = await userToken(['MARCHAND_LITE'], []);
     const list = await call<Governorate[]>(api, 'GET', '/geo/governorates', { token });
-    const total = list.body.reduce((sum, g) => sum + g.zoneCount, 0);
+    const total = list.body.reduce((sum, g) => sum + g.delegationCount, 0);
     expect(total).toBe(await api.prisma.delegation.count({ where: { archivedAt: null } }));
-    const zones = await call<unknown[]>(api, 'GET', '/geo/governorates/SFAX/delegations', {
+    const delegations = await call<unknown[]>(api, 'GET', '/geo/governorates/SFAX/delegations', {
       token,
     });
-    expect(list.body.find((g) => g.code === 'SFAX')?.zoneCount).toBe(zones.body.length);
+    expect(list.body.find((g) => g.code === 'SFAX')?.delegationCount).toBe(delegations.body.length);
   });
 
   it('renomme un gouvernorat sans changer son code, trace l’audit, 409 sur une version périmée', async () => {
@@ -319,34 +326,20 @@ describe('décision n° 64 : gouvernorats et zones modifiables', () => {
     }
   });
 
-  it('renomme une zone et change son délai (sans libellé), 409 sous le nom s’il est déjà pris', async () => {
+  it('renomme une délégation, 409 sous le nom s’il est déjà pris', async () => {
     const token = await adminToken();
-    const kerkennah = await zoneOf(token, 'SFAX', 'Kerkennah');
-    const updated = await call<Zone>(api, 'PATCH', `/geo/delegations/${kerkennah.id}`, {
+    const kerkennah = await delegationOf(token, 'SFAX', 'Kerkennah');
+    const updated = await call<Delegation>(api, 'PATCH', `/geo/delegations/${kerkennah.id}`, {
       token,
-      body: {
-        version: kerkennah.version,
-        name: 'Îles Kerkennah',
-        delivery: { kind: 'HOURS', minHours: 48, maxHours: 72 },
-      },
+      body: { version: kerkennah.version, name: 'Îles Kerkennah' },
     });
     try {
       expect(updated.status).toBe(200);
-      expect(updated.body).toMatchObject({
-        name: 'Îles Kerkennah',
-        delivery: { kind: 'HOURS', minHours: 48, maxHours: 72, perWeek: null, label: null },
-      });
+      expect(updated.body).toMatchObject({ name: 'Îles Kerkennah' });
       const row = await api.prisma.delegation.findUniqueOrThrow({ where: { id: kerkennah.id } });
       expect(row.sourceName).toBe('Kerkennah');
 
-      const weekly = await call<Zone>(api, 'PATCH', `/geo/delegations/${kerkennah.id}`, {
-        token,
-        body: { version: updated.body.version, delivery: { kind: 'WEEKLY', perWeek: 0.5 } },
-      });
-      expect(weekly.body.delivery).toMatchObject({ kind: 'WEEKLY', perWeek: 0.5, minHours: null });
-      updated.body.version = weekly.body.version;
-
-      const other = await zoneOf(token, 'SFAX', 'Sakiet Ezzit');
+      const other = await delegationOf(token, 'SFAX', 'Sakiet Ezzit');
       const taken = await call<{ code: string; errors: { path: string }[] }>(
         api,
         'PATCH',
@@ -359,38 +352,151 @@ describe('décision n° 64 : gouvernorats et zones modifiables', () => {
     } finally {
       await call(api, 'PATCH', `/geo/delegations/${kerkennah.id}`, {
         token,
-        body: {
-          version: updated.body.version,
-          name: kerkennah.name,
-          delivery: { kind: 'WEEKLY', perWeek: kerkennah.delivery.perWeek },
-        },
-      });
-      await api.prisma.delegation.update({
-        where: { id: kerkennah.id },
-        data: { deliveryDelayLabel: kerkennah.delivery.label },
+        body: { version: updated.body.version, name: kerkennah.name },
       });
     }
   });
 
-  it('refuse un délai incohérent, avec l’erreur sous le champ', async () => {
+  it('décision n° 65 : refuse un délai, une agence ou un circuit dans la délégation', async () => {
     const token = await adminToken();
-    const zone = await zoneOf(token, 'SFAX', 'Kerkennah');
-    const cases = [
-      [{ kind: 'HOURS', minHours: 72, maxHours: 24 }, 'delivery.maxHours'],
-      [{ kind: 'HOURS', minHours: 0 }, 'delivery.minHours'],
-      [{ kind: 'WEEKLY', perWeek: 8 }, 'delivery.perWeek'],
-      [{ kind: 'OUT_OF_ZONE', minHours: 24 }, 'delivery'],
-    ] as const;
-    for (const [delivery, path] of cases) {
-      const response = await call<{ code: string; errors: { path: string }[] }>(
+    const kerkennah = await delegationOf(token, 'SFAX', 'Kerkennah');
+    for (const extra of [
+      { delivery: { kind: 'UNDEFINED' } },
+      { branchId: crypto.randomUUID() },
+      { defaultCircuitId: crypto.randomUUID() },
+    ]) {
+      const response = await call<{ code: string }>(
         api,
         'PATCH',
-        `/geo/delegations/${zone.id}`,
-        { token, body: { version: zone.version, delivery } },
+        `/geo/delegations/${kerkennah.id}`,
+        { token, body: { version: kerkennah.version, ...extra } },
       );
       expect(response.status).toBe(400);
       expect(response.body.code).toBe('VALIDATION_FAILED');
-      expect(response.body.errors.map((e) => e.path)).toContain(path);
     }
+  });
+});
+
+describe('décision n° 65 : délégations rattachées par le circuit seul', () => {
+  type Circuit = {
+    id: string;
+    version: number;
+    delegationCount: number;
+    archivedAt: string | null;
+  };
+  type Problem = { code: string; errors?: { path: string }[] };
+
+  async function circuitIn(branchId: string, code: string) {
+    return api.prisma.circuit.create({ data: { branchId, code, name: code, zone: 'A' } });
+  }
+  const put = (token: string, circuit: { id: string }, version: number, delegationIds: string[]) =>
+    call<Circuit & Problem>(api, 'PUT', `/circuits/${circuit.id}/delegations`, {
+      token,
+      body: { version, delegationIds },
+    });
+
+  it('ajoute, retire et liste les délégations ; l’agence de la délégation vient du circuit', async () => {
+    const branchA = await createBranch(api, 'T_A');
+    const circuit = await circuitIn(branchA, 'A-01');
+    const token = await userToken(['AGENT_DISPATCH'], [branchA]);
+    const admin = await adminToken();
+    const kerkennah = await delegationOf(admin, 'SFAX', 'Kerkennah');
+    const sakiet = await delegationOf(admin, 'SFAX', 'Sakiet Ezzit');
+    expect(kerkennah).toMatchObject({ defaultCircuitId: null, branchId: null });
+
+    const added = await put(token, circuit, 1, [kerkennah.id, sakiet.id]);
+    expect(added.status).toBe(200);
+    expect(added.body).toMatchObject({ version: 2, delegationCount: 2 });
+    const list = await call<{ name: string; governorateCode: string }[]>(
+      api,
+      'GET',
+      `/circuits/${circuit.id}/delegations`,
+      { token },
+    );
+    expect(list.body.map((d) => d.name)).toEqual(['Kerkennah', 'Sakiet Ezzit']);
+    expect(list.body[0]?.governorateCode).toBe('SFAX');
+    expect(await delegationOf(admin, 'SFAX', 'Kerkennah')).toMatchObject({
+      defaultCircuitId: circuit.id,
+      branchId: branchA,
+    });
+    const search = await call<{ id: string; branchId: string | null }[]>(
+      api,
+      'GET',
+      '/geo/delegations?q=Kerkennah',
+      { token },
+    );
+    expect(search.body.find((d) => d.id === kerkennah.id)?.branchId).toBe(branchA);
+
+    const removed = await put(token, circuit, 2, [sakiet.id]);
+    expect(removed.body.delegationCount).toBe(1);
+    expect((await delegationOf(admin, 'SFAX', 'Kerkennah')).branchId).toBeNull();
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'geo.circuit.delegations_changed', targetId: circuit.id },
+      orderBy: { at: 'desc' },
+    });
+    expect(audit.after).toMatchObject({ added: [], removed: [kerkennah.id] });
+  });
+
+  it('déplace une délégation depuis un autre circuit du périmètre', async () => {
+    const branchA = await createBranch(api, 'T_A');
+    const first = await circuitIn(branchA, 'A-01');
+    const second = await circuitIn(branchA, 'A-02');
+    const token = await userToken(['CHEF_DEPOT'], [branchA]);
+    const kerkennah = await delegationOf(token, 'SFAX', 'Kerkennah');
+    await put(token, first, 1, [kerkennah.id]);
+    const moved = await put(token, second, 1, [kerkennah.id]);
+    expect(moved.status).toBe(200);
+    expect((await delegationOf(token, 'SFAX', 'Kerkennah')).defaultCircuitId).toBe(second.id);
+    const firstNow = await call<Circuit>(api, 'GET', `/circuits/${first.id}`, { token });
+    expect(firstNow.body.delegationCount).toBe(0);
+  });
+
+  it('refuse une délégation d’un circuit d’une agence hors périmètre (422), une inconnue, une version périmée', async () => {
+    const branchA = await createBranch(api, 'T_A');
+    const branchB = await createBranch(api, 'T_B');
+    const mine = await circuitIn(branchA, 'A-01');
+    const foreign = await circuitIn(branchB, 'B-01');
+    const kerkennah = await delegationOf(await adminToken(), 'SFAX', 'Kerkennah');
+    await api.prisma.delegation.update({
+      where: { id: kerkennah.id },
+      data: { defaultCircuitId: foreign.id },
+    });
+    const token = await userToken(['AGENT_DISPATCH'], [branchA]);
+
+    const taken = await put(token, mine, 1, [kerkennah.id]);
+    expect(taken.status).toBe(422);
+    expect(taken.body.code).toBe('DELEGATION_IN_FOREIGN_CIRCUIT');
+    expect(taken.body.errors?.map((e) => e.path)).toEqual(['delegationIds']);
+
+    const unknown = await put(token, mine, 1, [crypto.randomUUID()]);
+    expect(unknown.status).toBe(422);
+    expect(unknown.body.code).toBe('DELEGATION_NOT_FOUND');
+
+    expect((await put(token, mine, 7, [])).status).toBe(409);
+    expect((await put(token, foreign, 1, [])).status).toBe(404);
+    expect((await call(api, 'GET', `/circuits/${foreign.id}/delegations`, { token })).status).toBe(
+      404,
+    );
+  });
+
+  it('l’archivage détache les délégations ; un circuit archivé n’en reçoit plus', async () => {
+    const branchA = await createBranch(api, 'T_A');
+    const circuit = await circuitIn(branchA, 'A-01');
+    const token = await userToken(['CHEF_DEPOT'], [branchA]);
+    const kerkennah = await delegationOf(token, 'SFAX', 'Kerkennah');
+    await put(token, circuit, 1, [kerkennah.id]);
+    const archived = await call<Circuit>(api, 'POST', `/circuits/${circuit.id}/archive`, {
+      token,
+      body: { version: 2 },
+    });
+    expect(archived.status).toBe(200);
+    expect(archived.body.delegationCount).toBe(0);
+    expect(await delegationOf(token, 'SFAX', 'Kerkennah')).toMatchObject({
+      defaultCircuitId: null,
+      branchId: null,
+    });
+    const refused = await put(token, circuit, archived.body.version, [kerkennah.id]);
+    expect(refused.status).toBe(422);
+    expect(refused.body.code).toBe('CIRCUIT_ARCHIVED');
   });
 });

@@ -1,34 +1,13 @@
 {
   "archived": "Archived",
-  "delivery": {
-    "HOURS": "In hours",
-    "WEEKLY": "Regular rounds",
-    "OUT_OF_ZONE": "Out of zone",
-    "UNDEFINED": "Not set",
-    "help": {
-      "HOURS": "Delivery within a number of hours, e.g. 24 h or 24 h to 48 h.",
-      "WEEKLY": "Zone served on some days, e.g. twice a week.",
-      "OUT_OF_ZONE": "Zone not served by Droppex.",
-      "UNDEFINED": "Lead time not known yet."
-    },
-    "format": {
-      "hours": "{{count}} h",
-      "hoursRange": "{{min}} h to {{max}} h",
-      "perWeek_one": "{{count}} round a week",
-      "perWeek_other": "{{count}} rounds a week",
-      "perWeeks_one": "{{count}} round every {{weeks}} weeks",
-      "perWeeks_other": "{{count}} rounds every {{weeks}} weeks",
-      "perWeekDecimal": "{{value}} rounds a week"
-    }
-  },
   "coordinates": {
     "title": "GPS coordinates",
     "lat": "Latitude",
     "lng": "Longitude"
   },
   "governorates": {
-    "title": "Governorates and zones",
-    "description": "The 24 governorates of Tunisia and their delivery zones. Open a governorate to view and edit its zones.",
+    "title": "Governorates and delegations",
+    "description": "The 24 governorates of Tunisia and their delegations. Open a governorate to see its delegations and their circuit.",
     "listTitle": "Governorates",
     "notFound": {
       "title": "Governorate not found",
@@ -47,66 +26,56 @@
       "locked": "Renaming a governorate requires the “Geographic referential” right at approve level."
     }
   },
-  "zones": {
-    "searchTitle": "Search a delivery zone",
+  "delegations": {
+    "searchTitle": "Search a delegation",
     "searchHelp": "Misspelled names are found too. Search all governorates or just one.",
-    "searchPlaceholder": "Zone name, e.g. Regueb",
+    "searchPlaceholder": "Delegation name, e.g. Regueb",
     "filterGovernorate": "Governorate",
     "allGovernorates": "All governorates",
     "minQuery_one": "Type at least {{count}} character",
     "minQuery_other": "Type at least {{count}} characters",
-    "resultsCaption": "Zones found for “{{query}}”",
+    "resultsCaption": "Delegations found for “{{query}}”",
     "noResultsHelp": "Check the spelling or search all governorates.",
-    "description": "Delivery zones of the governorate: lead time, branch and default circuit.",
-    "caption": "Delivery zones of {{name}}",
-    "count_one": "{{count}} zone",
-    "count_other": "{{count}} zones",
-    "filterPlaceholder": "Filter zones",
-    "empty": "No delivery zone in this governorate",
-    "noBranch": "No branch",
+    "description": "Delegations of the governorate and their circuit. The circuit gives the branch and, through its zone, the delivery lead time.",
+    "caption": "Delegations of {{name}}",
+    "count_one": "{{count}} delegation",
+    "count_other": "{{count}} delegations",
+    "withoutCircuit_one": "{{count}} without circuit",
+    "withoutCircuit_other": "{{count}} without circuit",
+    "filterPlaceholder": "Filter delegations",
+    "empty": "No delegation in this governorate",
+    "noCircuit": "No circuit",
+    "noBranch": "—",
     "circuitSet": "Circuit set",
     "circuitHidden": "The “Circuits” read right is required to see this circuit",
+    "unlistedCircuit": "Circuit outside your scope",
     "columns": {
-      "name": "Zone",
+      "name": "Delegation",
       "governorate": "Governorate",
+      "circuit": "Circuit",
       "branch": "Branch",
-      "circuit": "Default circuit",
-      "delay": "Delivery delay",
-      "center": "GPS center"
+      "center": "GPS centre"
     },
     "edit": {
-      "action": "Edit zone {{name}}",
-      "title": "Edit zone {{name}}",
-      "description": "Name, delivery lead time, branch, default circuit and GPS centre.",
-      "saved": "Zone {{name}} saved"
+      "action": "Edit delegation {{name}}",
+      "title": "Edit delegation {{name}}",
+      "description": "Name and GPS centre. The circuit, which gives the branch and lead time, is chosen on the Circuits screen.",
+      "saved": "Delegation {{name}} saved"
     },
     "form": {
-      "noBranch": "No branch",
-      "noCircuit": "No circuit",
-      "circuitHelp": "Active circuits of your branches, grouped by branch. The circuit is not checked against the selected branch.",
-      "circuitLocked": "Changing the circuit requires the “Circuits” read right.",
-      "otherBranch": "Other branch",
-      "unlistedCircuit": "Archived or out-of-scope circuit",
-      "center": "GPS centre of the zone",
-      "sectionZone": "Zone",
-      "sectionDelivery": "Delivery lead time",
-      "sectionLinks": "Branch and circuit",
-      "name": "Zone name",
-      "delayKind": "Lead time type",
-      "minHours": "Minimum",
-      "maxHours": "Maximum",
-      "maxHoursHelp": "Leave the maximum empty for a fixed lead time.",
-      "maxBelowMin": "At least the minimum",
-      "passes": "Number of rounds",
-      "period": "Period",
-      "week": "a week",
-      "twoWeeks": "every 2 weeks",
-      "hoursUnit": "h",
-      "previewLabel": "Shown as:"
+      "sectionDelegation": "Delegation",
+      "name": "Delegation name",
+      "center": "GPS centre of the delegation",
+      "sectionCircuit": "Circuit and branch",
+      "circuitHelp": "A delegation is attached to a branch only through its circuit, whose zone gives the delivery lead time.",
+      "noCircuitHelp": "No circuit: the delegation is not attached to any branch.",
+      "circuitValue": "Circuit {{code}} · {{name}}",
+      "branchValue": "Branch: {{name}}",
+      "manageCircuits": "Choose the circuit on the Circuits screen"
     },
-    "open": "Open zone {{name}}",
-    "countFiltered_one": "{{count}} zone of {{total}}",
-    "countFiltered_other": "{{count}} zones of {{total}}"
+    "open": "Open delegation {{name}}",
+    "countFiltered_one": "{{count}} delegation of {{total}}",
+    "countFiltered_other": "{{count}} delegations of {{total}}"
   },
   "branches": {
     "title": "Branches",
@@ -155,7 +124,7 @@
   },
   "circuits": {
     "title": "Circuits",
-    "description": "Branch circuits: zone and service days.",
+    "description": "Branch circuits: zone, service days and delegations served.",
     "caption": "Circuit list",
     "captionBranch": "Circuits of {{name}}",
     "create": "New circuit",
@@ -172,7 +141,8 @@
       "name": "Name",
       "branch": "Branch",
       "zone": "Zone",
-      "openDays": "Service days"
+      "openDays": "Service days",
+      "delegations": "Delegations"
     },
     "filters": {
       "branch": "Branch",
@@ -188,7 +158,7 @@
     "edit": {
       "action": "Edit circuit {{code}}",
       "title": "Edit circuit {{code}}",
-      "description": "Code, name, zone and service days. The branch does not change."
+      "description": "Code, name, zone and service days. The branch does not change; delegations are managed from the circuit page."
     },
     "archive": {
       "action": "Archive circuit {{code}}",
@@ -201,7 +171,65 @@
     "empty": {
       "title": "No circuits",
       "branch": "No circuit for {{name}}",
-      "description": "Create a circuit to set its zone and service days."
+      "description": "Create a circuit to set its zone, service days and delegations."
+    },
+    "zoneHelp": {
+      "A": "Daily urban · D+1 · served 6 days a week",
+      "B": "Suburban · D+1 / D+2 · served 3 days a week",
+      "C": "Remote rural · fixed days · assignment blocked on closed days"
+    },
+    "zoneSource": "Zones and delivery lead times: specification DS-02 §2.1.",
+    "daysHint": "Zone {{zone}} plans service {{expected}} days a week. You can still save other days.",
+    "delegationsCount_one": "{{count}} delegation",
+    "delegationsCount_other": "{{count}} delegations",
+    "noDelegations": "No delegation",
+    "open": "Open circuit {{code}}",
+    "backToList": "Back to circuits",
+    "details": "Details",
+    "archivedNotice": "Archived circuit: it no longer attaches any delegation.",
+    "notFound": {
+      "title": "Circuit not found",
+      "description": "This circuit does not exist or is outside your scope."
+    },
+    "delegations": {
+      "title": "Delegations served",
+      "description": "Each delegation has a single circuit: it gives the delegation its branch and delivery lead time.",
+      "caption": "Delegations of circuit {{code}}",
+      "add": "Add delegations",
+      "remove": "Remove delegation {{name}}",
+      "removeShort": "Remove",
+      "removed": "Delegation {{name}} removed from the circuit",
+      "locked": "Changing delegations requires the “Circuits” edit right.",
+      "archivedLocked": "An archived circuit no longer takes delegations.",
+      "empty": {
+        "title": "No delegation",
+        "description": "Add the delegations this circuit serves: they will be attached to the circuit’s branch."
+      },
+      "picker": {
+        "title": "Add delegations to circuit {{code}}",
+        "description": "Choose a governorate, then tick the delegations. A delegation from another circuit of your branches will be moved here.",
+        "governorate": "Governorate",
+        "chooseGovernorate": "Choose a governorate",
+        "filter": "Filter delegations",
+        "list": "Delegations of {{name}}",
+        "free": "No circuit",
+        "inThisCircuit": "Already in this circuit",
+        "inOtherCircuit": "Circuit {{code}}: will be moved",
+        "inUnlistedCircuit": "Other circuit: will be moved",
+        "foreign": "Another branch’s circuit ({{branch}})",
+        "selectFree": "Tick delegations without circuit",
+        "selected_one": "{{count}} selected",
+        "selected_other": "{{count}} selected",
+        "moveWarning_one": "{{count}} delegation will change circuit.",
+        "moveWarning_other": "{{count}} delegations will change circuit.",
+        "submit_one": "Add {{count}} delegation",
+        "submit_other": "Add {{count}} delegations",
+        "saved_one": "{{count}} delegation added to circuit {{code}}",
+        "saved_other": "{{count}} delegations added to circuit {{code}}",
+        "noneInGovernorate": "No delegation in this governorate",
+        "noMatch": "No delegation matches “{{query}}”",
+        "pickGovernorateFirst": "Choose a governorate first."
+      }
     }
   }
 }

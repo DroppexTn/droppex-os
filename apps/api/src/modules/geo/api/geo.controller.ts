@@ -32,7 +32,7 @@ export class GeoController {
   ) {}
 
   @Get('governorates')
-  @ApiOperation({ summary: 'Les 24 gouvernorats et leur nombre de zones' })
+  @ApiOperation({ summary: 'Les 24 gouvernorats et leur nombre de délégations' })
   @ApiOkResponse({ schema: zodToOpenApi(z.array(GovernorateSchema)) })
   governorates() {
     return this.queries.governorates();
@@ -69,7 +69,8 @@ export class GeoController {
   @Patch('delegations/:id')
   @Permission('geo.referential', 'APPROVE')
   @ApiOperation({
-    summary: 'Zone de livraison : nom, délai, agence, circuit par défaut, centre (décision n° 64)',
+    summary:
+      'Délégation : nom et centre (décisions n° 64 et 65 ; le circuit se choisit depuis le circuit)',
   })
   @ApiOkResponse({ schema: zodToOpenApi(DelegationSchema) })
   updateDelegation(

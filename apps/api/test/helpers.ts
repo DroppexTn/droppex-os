@@ -86,7 +86,7 @@ export async function resetData(api: TestApi): Promise<void> {
   await api.prisma.$executeRawUnsafe('DELETE FROM identity.roles WHERE is_system = false');
   // Pas de TRUNCATE CASCADE ici : il viderait aussi les délégations, qui pointent vers circuits et agences
   await api.prisma.$executeRawUnsafe(
-    'UPDATE geo.delegations SET branch_id = NULL, default_circuit_id = NULL, version = 1',
+    'UPDATE geo.delegations SET default_circuit_id = NULL, version = 1',
   );
   await api.prisma.$executeRawUnsafe('DELETE FROM geo.circuit_open_days');
   await api.prisma.$executeRawUnsafe('DELETE FROM geo.circuits');

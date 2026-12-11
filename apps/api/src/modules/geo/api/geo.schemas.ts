@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { DELIVERY_DELAY_KINDS } from '../domain/delivery-delay.js';
 import { BRANCH_KINDS, CIRCUIT_ZONES, READABLE_CODE, WEEKDAYS } from '../domain/geo.js';
 
 // Formats des routes du référentiel géographique (règle d'or n° 8). Entrées : z.strictObject.
@@ -32,7 +31,7 @@ export const GovernorateSchema = z.object({
   /** Nom complet en MAJUSCULES et tiret bas (BEN_AROUS) ; inchangé au renommage (décision n° 64) */
   code: z.string(),
   name: z.string(),
-  zoneCount: z.number().int().describe('zones de livraison non archivées'),
+  delegationCount: z.number().int().describe('délégations non archivées'),
   version: z.number().int(),
 });
 export type GovernorateDto = z.infer<typeof GovernorateSchema>;
@@ -44,30 +43,17 @@ export const UpdateGovernorateBodySchema = z.strictObject({
 });
 export type UpdateGovernorateBody = z.infer<typeof UpdateGovernorateBodySchema>;
 
+/** Délégation (décision n° 65) : sans délai propre, rattachée à une agence par son seul circuit */
 export const DelegationSchema = z.object({
   id: uuid,
   governorateId: uuid,
   name: z.string(),
   centerLat: z.number().nullable(),
   centerLng: z.number().nullable(),
-  branchId: uuid.nullable(),
-  defaultCircuitId: uuid.nullable(),
-  /** Délai de livraison (liste officielle Droppex, décision n° 42) */
-  delivery: z.object({
-    kind: z.enum(DELIVERY_DELAY_KINDS),
-    minHours: z.number().int().nullable(),
-    maxHours: z.number().int().nullable(),
-    perWeek: z
-      .number()
-      .nullable()
-      .describe('passages par semaine (0,5 = une fois toutes les deux semaines)'),
-    label: z
-      .string()
-      .nullable()
-      .describe(
-        'libellé exact de la liste officielle ; null après une modification (décision n° 64)',
-      ),
-  }),
+  defaultCircuitId: uuid.nullable().describe('circuit principal (DS-08 §5.1)'),
+  branchId: uuid
+    .nullable()
+    .describe('agence du circuit principal, en lecture seule ; null sans circuit (décision n° 65)'),
   version: z.number().int(),
 });
 export type DelegationDto = z.infer<typeof DelegationSchema>;
@@ -77,37 +63,10 @@ export const DelegationSearchQuerySchema = z.strictObject({
   governorateCode: ReadableCodeSchema.optional(),
 });
 
-const hours = z.number().int().min(1).max(720);
-/** Délai saisi (décision n° 64) : le type et ses seules valeurs utiles */
-export const DelayInputSchema = z.discriminatedUnion('kind', [
-  z
-    .strictObject({
-      kind: z.literal('HOURS'),
-      minHours: hours,
-      maxHours: hours.nullable().optional(),
-    })
-    .refine((d) => d.maxHours == null || d.maxHours >= d.minHours, {
-      path: ['maxHours'],
-      message: 'au moins égal au minimum',
-    }),
-  z.strictObject({
-    kind: z.literal('WEEKLY'),
-    perWeek: z
-      .number()
-      .min(0.1)
-      .max(7)
-      .describe('passages par semaine (0,5 = toutes les deux semaines)'),
-  }),
-  z.strictObject({ kind: z.literal('OUT_OF_ZONE') }),
-  z.strictObject({ kind: z.literal('UNDEFINED') }),
-]);
-
+/** Nom et centre (décisions n° 64 et 65) ; le circuit se choisit depuis le circuit */
 export const UpdateDelegationBodySchema = z.strictObject({
   version: z.number().int().positive(),
   name: name.optional(),
-  delivery: DelayInputSchema.optional(),
-  branchId: uuid.nullable().optional(),
-  defaultCircuitId: uuid.nullable().optional(),
   centerLat: latitude.nullable().optional(),
   centerLng: longitude.nullable().optional(),
 });
@@ -153,6 +112,7 @@ export const CircuitSchema = z.object({
   name: z.string(),
   zone: z.enum(CIRCUIT_ZONES),
   openDays: z.array(z.number().int()),
+  delegationCount: z.number().int().describe('délégations rattachées (DS-08 §5.1)'),
   version: z.number().int(),
   archivedAt: z.iso.datetime().nullable(),
 });
@@ -185,6 +145,26 @@ export const SetOpenDaysBodySchema = z.strictObject({
   weekdays: z.array(weekday).max(7),
 });
 export type SetOpenDaysBody = z.infer<typeof SetOpenDaysBodySchema>;
+
+/** Délégation d'un circuit (fiche du circuit) */
+export const CircuitDelegationSchema = z.object({
+  id: uuid,
+  name: z.string(),
+  governorateCode: z.string(),
+  governorateName: z.string(),
+  version: z.number().int(),
+});
+export type CircuitDelegationDto = z.infer<typeof CircuitDelegationSchema>;
+
+/** Délégations du circuit, liste complète (décision n° 65) : celles absentes sont détachées */
+export const SetCircuitDelegationsBodySchema = z.strictObject({
+  version: z.number().int().positive(),
+  delegationIds: z
+    .array(uuid)
+    .max(400)
+    .refine((ids) => new Set(ids).size === ids.length, 'sans doublon'),
+});
+export type SetCircuitDelegationsBody = z.infer<typeof SetCircuitDelegationsBodySchema>;
 
 export const VersionBodySchema = z.strictObject({ version: z.number().int().positive() });
 

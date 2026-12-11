@@ -5,16 +5,30 @@ import {
 } from '../../../core/database/transactions.js';
 import { Errors } from '../../../core/errors/domain-error.js';
 import type { Prisma } from '../../../generated/prisma/client.js';
-import type { BranchDto, CircuitDto, DelegationDto, GovernorateDto } from '../api/geo.schemas.js';
-import type { DeliveryDelay } from '../domain/delivery-delay.js';
-import type { DelegationRouting } from '../domain/geo.js';
+import type {
+  BranchDto,
+  CircuitDelegationDto,
+  CircuitDto,
+  DelegationDto,
+  GovernorateDto,
+} from '../api/geo.schemas.js';
+import { branchOfCircuit, type DelegationRouting } from '../domain/geo.js';
 
 type Decimalish = Prisma.Decimal | null;
 const toNumber = (value: Decimalish) => (value === null ? null : value.toNumber());
 
 type BranchRow = Prisma.BranchGetPayload<object>;
-type CircuitRow = Prisma.CircuitGetPayload<{ include: { openDays: true } }>;
-type DelegationRow = Prisma.DelegationGetPayload<object>;
+/** Circuit avec ses jours et son nombre de délégations actives */
+const circuitInclude = {
+  openDays: true,
+  _count: { select: { delegations: { where: { archivedAt: null } } } },
+} satisfies Prisma.CircuitInclude;
+type CircuitRow = Prisma.CircuitGetPayload<{ include: typeof circuitInclude }>;
+/** Délégation avec l'agence de son circuit, seul rattachement (décision n° 65) */
+const delegationInclude = {
+  defaultCircuit: { select: { branchId: true, archivedAt: true } },
+} satisfies Prisma.DelegationInclude;
+type DelegationRow = Prisma.DelegationGetPayload<{ include: typeof delegationInclude }>;
 
 export const toBranchDto = (row: BranchRow): BranchDto => ({
   id: row.id,
@@ -35,6 +49,7 @@ export const toCircuitDto = (row: CircuitRow): CircuitDto => ({
   name: row.name,
   zone: row.zone,
   openDays: row.openDays.map((d) => d.weekday).sort((a, b) => a - b),
+  delegationCount: row._count.delegations,
   version: row.version,
   archivedAt: row.archivedAt?.toISOString() ?? null,
 });
@@ -45,18 +60,9 @@ export const toDelegationDto = (row: DelegationRow): DelegationDto => ({
   name: row.name,
   centerLat: toNumber(row.centerLat),
   centerLng: toNumber(row.centerLng),
-  branchId: row.branchId,
   defaultCircuitId: row.defaultCircuitId,
-  delivery: toDeliveryDelay(row),
+  branchId: branchOfCircuit(row.defaultCircuit),
   version: row.version,
-});
-
-export const toDeliveryDelay = (row: DelegationRow): DeliveryDelay => ({
-  kind: row.deliveryDelayKind,
-  minHours: row.deliveryMinHours,
-  maxHours: row.deliveryMaxHours,
-  perWeek: toNumber(row.deliveriesPerWeek),
-  label: row.deliveryDelayLabel,
 });
 
 const governorateSelect = {
@@ -72,7 +78,7 @@ const toGovernorateDto = (row: GovernorateRow): GovernorateDto => ({
   id: row.id,
   code: row.code,
   name: row.name,
-  zoneCount: row._count.delegations,
+  delegationCount: row._count.delegations,
   version: row.version,
 });
 
@@ -120,7 +126,13 @@ export class GeoRepository {
   async listDelegations(governorateCode: string): Promise<DelegationDto[] | null> {
     const governorate = await this.db.governorate.findUnique({
       where: { code: governorateCode },
-      include: { delegations: { where: { archivedAt: null }, orderBy: { name: 'asc' } } },
+      include: {
+        delegations: {
+          where: { archivedAt: null },
+          orderBy: { name: 'asc' },
+          include: delegationInclude,
+        },
+      },
     });
     return governorate ? governorate.delegations.map(toDelegationDto) : null;
   }
@@ -137,13 +149,16 @@ export class GeoRepository {
       ORDER BY similarity(d.name, ${query}) DESC, d.name
       LIMIT 20`;
     if (ids.length === 0) return [];
-    const rows = await this.db.delegation.findMany({ where: { id: { in: ids.map((r) => r.id) } } });
+    const rows = await this.db.delegation.findMany({
+      where: { id: { in: ids.map((r) => r.id) } },
+      include: delegationInclude,
+    });
     const order = new Map(ids.map((r, index) => [r.id, index]));
     return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!).map(toDelegationDto);
   }
 
   findDelegation(id: string) {
-    return this.db.delegation.findUnique({ where: { id } });
+    return this.db.delegation.findUnique({ where: { id }, include: delegationInclude });
   }
 
   async updateDelegation(
@@ -157,18 +172,17 @@ export class GeoRepository {
         data: { ...data, version: { increment: 1 } },
       }),
     );
-    return this.db.delegation.findUniqueOrThrow({ where: { id } });
+    return this.db.delegation.findUniqueOrThrow({ where: { id }, include: delegationInclude });
   }
 
   async delegationRouting(id: string): Promise<DelegationRouting | null> {
-    const row = await this.db.delegation.findUnique({ where: { id } });
+    const row = await this.findDelegation(id);
     return row
       ? {
           delegationId: row.id,
           governorateId: row.governorateId,
-          branchId: row.branchId,
           defaultCircuitId: row.defaultCircuitId,
-          delivery: toDeliveryDelay(row),
+          branchId: branchOfCircuit(row.defaultCircuit),
           archived: row.archivedAt !== null,
         }
       : null;
@@ -210,19 +224,19 @@ export class GeoRepository {
   listCircuits(where: Prisma.CircuitWhereInput) {
     return this.db.circuit.findMany({
       where,
-      include: { openDays: true },
+      include: circuitInclude,
       orderBy: [{ branchId: 'asc' }, { code: 'asc' }],
     });
   }
 
   findCircuit(id: string) {
-    return this.db.circuit.findUnique({ where: { id }, include: { openDays: true } });
+    return this.db.circuit.findUnique({ where: { id }, include: circuitInclude });
   }
 
   createCircuit(data: Prisma.CircuitUncheckedCreateInput, weekdays: number[]) {
     return this.db.circuit.create({
       data: { ...data, openDays: { create: weekdays.map((weekday) => ({ weekday })) } },
-      include: { openDays: true },
+      include: circuitInclude,
     });
   }
 
@@ -237,7 +251,7 @@ export class GeoRepository {
         data: { ...data, version: { increment: 1 } },
       }),
     );
-    return this.db.circuit.findUniqueOrThrow({ where: { id }, include: { openDays: true } });
+    return this.db.circuit.findUniqueOrThrow({ where: { id }, include: circuitInclude });
   }
 
   async replaceOpenDays(id: string, version: number, weekdays: number[]): Promise<CircuitRow> {
@@ -248,7 +262,62 @@ export class GeoRepository {
     await this.db.circuitOpenDay.createMany({
       data: weekdays.map((weekday) => ({ circuitId: id, weekday })),
     });
-    return this.db.circuit.findUniqueOrThrow({ where: { id }, include: { openDays: true } });
+    return this.db.circuit.findUniqueOrThrow({ where: { id }, include: circuitInclude });
+  }
+
+  /** Délégations actives d'un circuit, par gouvernorat puis par nom. */
+  async listCircuitDelegations(circuitId: string): Promise<CircuitDelegationDto[]> {
+    const rows = await this.db.delegation.findMany({
+      where: { defaultCircuitId: circuitId, archivedAt: null },
+      include: { governorate: { select: { code: true, name: true } } },
+      orderBy: [{ governorate: { name: 'asc' } }, { name: 'asc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      governorateCode: row.governorate.code,
+      governorateName: row.governorate.name,
+      version: row.version,
+    }));
+  }
+
+  /** Délégations demandées, avec le circuit qui les porte aujourd'hui. */
+  findDelegationsWithCircuit(ids: readonly string[]) {
+    return this.db.delegation.findMany({
+      where: { id: { in: [...ids] } },
+      select: {
+        id: true,
+        archivedAt: true,
+        defaultCircuitId: true,
+        defaultCircuit: { select: { branchId: true } },
+      },
+    });
+  }
+
+  /** Rattache des délégations à un circuit, ou les détache (null) ; chacune change de version. */
+  async setDelegationsCircuit(ids: readonly string[], circuitId: string | null): Promise<void> {
+    if (ids.length === 0) return;
+    await this.db.delegation.updateMany({
+      where: { id: { in: [...ids] } },
+      data: { defaultCircuitId: circuitId, version: { increment: 1 } },
+    });
+  }
+
+  /** Version du circuit vérifiée et augmentée (409 sinon), sans autre changement. */
+  async touchCircuit(id: string, version: number): Promise<CircuitRow> {
+    await this.bumpVersion(
+      this.db.circuit.updateMany({ where: { id, version }, data: { version: { increment: 1 } } }),
+    );
+    return this.db.circuit.findUniqueOrThrow({ where: { id }, include: circuitInclude });
+  }
+
+  /** Ids des délégations actives d'un circuit. */
+  async circuitDelegationIds(circuitId: string): Promise<string[]> {
+    const rows = await this.db.delegation.findMany({
+      where: { defaultCircuitId: circuitId, archivedAt: null },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
   }
 
   /** Mise à jour conditionnée par `version` : 0 ligne = modifié entre-temps (409, DAT §8). */

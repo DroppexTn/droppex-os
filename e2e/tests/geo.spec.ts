@@ -23,54 +23,57 @@ const RENAMED = {
   mobile: { name: 'Tozeur', code: 'TOZEUR' },
 } as const;
 
-test('gouvernorats : recherche de zone puis zone mise en avant', async ({ page }, testInfo) => {
+test('gouvernorats : recherche de délégation puis délégation mise en avant', async ({
+  page,
+}, testInfo) => {
   await signIn(page, ACCOUNTS.admin);
-  await navigate(page, 'Gouvernorats et zones');
-  await expectScreen(page, 'Gouvernorats et zones');
+  await navigate(page, 'Gouvernorats et délégations');
+  await expectScreen(page, 'Gouvernorats et délégations');
   await expect(page.getByRole('link', { name: /Bouzid/ }).first()).toBeVisible();
 
-  await page.getByRole('searchbox', { name: 'Rechercher une zone de livraison' }).fill('Regueb');
+  await page.getByRole('searchbox', { name: 'Rechercher une délégation' }).fill('Regueb');
   await expect(page).toHaveURL(/q=Regueb/);
   await expect(rowLink(page, 'Regueb')).toBeVisible();
   await expectNoClippedTable(page);
-  await capture(page, testInfo, '40-zones-recherche');
+  await capture(page, testInfo, '40-delegations-recherche');
 
   await rowLink(page, 'Regueb').click();
   await expectScreen(page, 'Bouzid');
-  await expect(page).toHaveURL(/\/geo\/governorates\/BOUZID\?zone=/);
+  await expect(page).toHaveURL(/\/geo\/governorates\/BOUZID\?delegation=/);
+  await expect(visibleText(page, 'Sans circuit')).toBeVisible();
   await expectNoClippedTable(page);
   await capture(page, testInfo, '41-gouvernorat');
 });
 
-test('zone : renommer, changer le délai et l’agence (décision n° 64)', async ({
+test('délégation : renommer, sans délai ni agence dans la fenêtre (décisions n° 64 et 65)', async ({
   page,
 }, testInfo) => {
   const governorate = GOVERNORATE[testInfo.project.name as keyof typeof GOVERNORATE];
   const suffix = uniqueSuffix(testInfo);
   await signIn(page, ACCOUNTS.admin);
-  await navigate(page, 'Gouvernorats et zones');
-  await expect(rowLink(page, governorate)).toContainText(/\d+ zones/);
+  await navigate(page, 'Gouvernorats et délégations');
+  await expect(rowLink(page, governorate)).toContainText(/\d+ délégations/);
   await rowLink(page, governorate).click();
   await expectScreen(page, governorate);
 
-  const edit = page.getByRole('button', { name: /^Modifier la zone / }).first();
-  const zoneName = (await edit.getAttribute('aria-label'))!.replace('Modifier la zone ', '');
-  const newName = `${zoneName} ${suffix}`;
+  const edit = page.getByRole('button', { name: /^Modifier la délégation / }).first();
+  const delegationName = (await edit.getAttribute('aria-label'))!.replace(
+    'Modifier la délégation ',
+    '',
+  );
+  const newName = `${delegationName} ${suffix}`;
   await edit.click();
-  const dialog = page.getByRole('dialog', { name: `Modifier la zone ${zoneName}` });
+  const dialog = page.getByRole('dialog', { name: `Modifier la délégation ${delegationName}` });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('textbox', { name: /Nom de la zone/ }).fill(newName);
-  await dialog.getByRole('radio', { name: /Passages réguliers/ }).click();
-  await dialog.getByRole('textbox', { name: /Nombre de passages/ }).fill('2');
-  await expect(dialog.getByText('2 passages par semaine')).toBeVisible();
-  await dialog.getByRole('combobox', { name: 'Agence' }).click();
-  await page.getByRole('option', { name: 'Agence Sfax' }).click();
-  await capture(page, testInfo, '42-zone-fenetre');
+  await expect(dialog.getByText(/Délai de livraison/)).toHaveCount(0);
+  await expect(dialog.getByRole('combobox')).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: /Choisir le circuit/ })).toBeVisible();
+  await dialog.getByRole('textbox', { name: /Nom de la délégation/ }).fill(newName);
+  await capture(page, testInfo, '42-delegation-fenetre');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
-  await expectToast(page, `Zone ${newName} enregistrée`);
+  await expectToast(page, `Délégation ${newName} enregistrée`);
   await expect(dialog).toBeHidden();
   await expect(visibleText(page, newName)).toBeVisible();
-  await expect(visibleText(page, '2 passages par semaine')).toBeVisible();
 });
 
 test('gouvernorat : renommer sans changer son code (décision n° 64)', async ({
@@ -79,7 +82,7 @@ test('gouvernorat : renommer sans changer son code (décision n° 64)', async ({
   const governorate = RENAMED[testInfo.project.name as keyof typeof RENAMED];
   const newName = `${governorate.name} ${uniqueSuffix(testInfo)}`;
   await signIn(page, ACCOUNTS.admin);
-  await navigate(page, 'Gouvernorats et zones');
+  await navigate(page, 'Gouvernorats et délégations');
   await rowLink(page, governorate.name).click();
   await expectScreen(page, governorate.name);
 
@@ -173,19 +176,84 @@ test('circuits : créer, modifier les jours, archiver puis retrouver', async ({
   await capture(page, testInfo, '46-circuits-archives');
 });
 
-test('gouvernorat et fenêtre de zone en thème sombre', async ({ page }, testInfo) => {
+/** Gouvernorat où chaque taille d'écran prend ses délégations */
+const CIRCUIT_GOVERNORATE = { desktop: 'Siliana', tablet: 'Kébili', mobile: 'Tataouine' } as const;
+
+test('circuit : rattacher puis retirer des délégations (décision n° 65)', async ({
+  page,
+}, testInfo) => {
+  const suffix = uniqueSuffix(testInfo);
+  const code = `DEL-${suffix}`;
+  const governorate =
+    CIRCUIT_GOVERNORATE[testInfo.project.name as keyof typeof CIRCUIT_GOVERNORATE];
+  await signIn(page, ACCOUNTS.admin);
+  await navigate(page, 'Circuits');
+  await page.getByRole('button', { name: 'Nouveau circuit' }).first().click();
+  const create = page.getByRole('dialog');
+  await create.getByRole('combobox', { name: 'Agence' }).click();
+  await page.getByRole('option', { name: 'Agence Tunis' }).click();
+  await create.getByRole('textbox', { name: 'Code' }).fill(code);
+  await create.getByRole('textbox', { name: 'Nom' }).fill(`Circuit ${suffix}`);
+  await expect(create.getByText('Urbaine quotidienne · J+1 · passage 6 j/7')).toBeVisible();
+  await create.getByRole('button', { name: 'lundi' }).click();
+  // Zone A : 6 passages par semaine prévus, simple indication
+  await expect(create.getByText(/La zone A prévoit un passage 6 jours sur 7/)).toBeVisible();
+  await create.getByRole('button', { name: 'Créer le circuit' }).click();
+  await expectToast(page, `Circuit ${code} créé`);
+
+  await rowLink(page, `Ouvrir le circuit ${code}`).click();
+  await expectScreen(page, `Circuit ${suffix}`);
+  await expect(page).toHaveURL(/\/circuits\/[0-9a-f-]+$/);
+  await expect(visibleText(page, 'Aucune délégation')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ajouter des délégations' }).first().click();
+  const picker = page.getByRole('dialog', { name: `Ajouter des délégations au circuit ${code}` });
+  await picker.getByRole('combobox', { name: 'Gouvernorat' }).click();
+  await page.getByRole('option', { name: new RegExp(`^${governorate}`) }).click();
+  const list = picker.getByRole('list', { name: `Délégations de ${governorate}` });
+  const boxes = list.getByRole('checkbox', { disabled: false });
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  await expect(picker.getByText('2 sélectionnées')).toBeVisible();
+  await capture(page, testInfo, '49-circuit-delegations-choix');
+  await picker.getByRole('button', { name: 'Ajouter 2 délégations' }).click();
+  await expectToast(page, `2 délégations ajoutées au circuit ${code}`);
+  await expect(picker).toBeHidden();
+  await expectNoClippedTable(page);
+
+  const remove = page
+    .getByRole('button', { name: /^Retirer la délégation / })
+    .filter({ visible: true });
+  await expect(remove).toHaveCount(2);
+  const removed = (await remove.first().getAttribute('aria-label'))!.replace(
+    'Retirer la délégation ',
+    '',
+  );
+  await capture(page, testInfo, '50-circuit-fiche');
+  await remove.first().click();
+  await expectToast(page, `Délégation ${removed} retirée du circuit`);
+  await expect(remove).toHaveCount(1);
+
+  // L'agence de la délégation restante vient du circuit
+  await navigate(page, 'Gouvernorats et délégations');
+  await rowLink(page, governorate).click();
+  await expect(visibleText(page, code)).toBeVisible();
+  await expect(visibleText(page, 'Agence Tunis')).toBeVisible();
+});
+
+test('gouvernorat et fenêtre de délégation en thème sombre', async ({ page }, testInfo) => {
   // Thème « système » par défaut : il suit le système, ici sombre
   await page.emulateMedia({ colorScheme: 'dark' });
   await signIn(page, ACCOUNTS.admin);
-  await navigate(page, 'Gouvernorats et zones');
+  await navigate(page, 'Gouvernorats et délégations');
   await expect(page.locator('html')).toHaveClass(/dark/);
   await rowLink(page, 'Sousse').click();
   await expectScreen(page, 'Sousse');
   await capture(page, testInfo, '47-gouvernorat-sombre');
   await page
-    .getByRole('button', { name: /^Modifier la zone / })
+    .getByRole('button', { name: /^Modifier la délégation / })
     .first()
     .click();
-  await expect(page.getByRole('dialog', { name: /^Modifier la zone / })).toBeVisible();
-  await capture(page, testInfo, '48-zone-fenetre-sombre');
+  await expect(page.getByRole('dialog', { name: /^Modifier la délégation / })).toBeVisible();
+  await capture(page, testInfo, '48-delegation-fenetre-sombre');
 });

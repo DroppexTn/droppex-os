@@ -1,10 +1,9 @@
-import type { BranchKind, CircuitZone, DeliveryDelay } from '@droppex/api-client';
+import type { BranchKind, CircuitZone } from '@droppex/api-client';
 import { cn } from '@droppex/ui/lib/utils';
 import { ArchiveIcon, Building2Icon, WarehouseIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { StatusPill } from '@/shared/components/status-pill';
 import { formatCoordinates } from '@/shared/format';
-import { formatDeliveryDelay } from './delivery-delay';
 import { ISO_WEEKDAYS, weekdayName } from './geo-forms';
 
 export function BranchKindPill({ kind }: { kind: BranchKind }) {
@@ -20,10 +19,25 @@ export function BranchKindPill({ kind }: { kind: BranchKind }) {
   );
 }
 
-/** Zone A, B ou C d'un circuit ; aucune description inventée (question n° 35) */
+/** Zone A, B ou C d'un circuit, qui porte le délai (DS-02 §2.1, décision n° 65) ; description en infobulle */
 export function CircuitZonePill({ zone }: { zone: CircuitZone }) {
   const { t } = useTranslation('geo');
-  return <StatusPill tone="info">{t('circuits.zone', { zone })}</StatusPill>;
+  return (
+    <span title={t(`circuits.zoneHelp.${zone}`)} className="inline-flex">
+      <StatusPill tone="info">{t('circuits.zone', { zone })}</StatusPill>
+    </span>
+  );
+}
+
+/** Zone et sa description du cahier DS-02 §2.1 (type de desserte, délai, fréquence) */
+export function CircuitZoneSummary({ zone }: { zone: CircuitZone }) {
+  const { t } = useTranslation('geo');
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <StatusPill tone="info">{t('circuits.zone', { zone })}</StatusPill>
+      <span className="text-sm text-muted-foreground">{t(`circuits.zoneHelp.${zone}`)}</span>
+    </span>
+  );
 }
 
 export function ArchivedPill() {
@@ -32,17 +46,6 @@ export function ArchivedPill() {
     <StatusPill tone="neutral" icon={<ArchiveIcon aria-hidden />}>
       {t('archived')}
     </StatusPill>
-  );
-}
-
-/** Délai de livraison dans la langue de l'écran (décision n° 64) */
-export function DeliveryDelayText({ delivery }: { delivery: DeliveryDelay }) {
-  const { t, i18n } = useTranslation('geo');
-  const unknown = delivery.kind === 'UNDEFINED' || delivery.kind === 'OUT_OF_ZONE';
-  return (
-    <span className={cn('text-sm', unknown && 'text-muted-foreground')}>
-      {formatDeliveryDelay(t, delivery, i18n.language)}
-    </span>
   );
 }
 
