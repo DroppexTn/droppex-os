@@ -23,9 +23,6 @@ interface Shortcut {
   visible: boolean;
 }
 
-/** Nombre de cartes d'indicateurs esquissées dans l'aperçu (décor seulement) */
-const PREVIEW_TILES = 4;
-
 /**
  * Tableau de bord : en attente des indicateurs des modules opérationnels (DAT §18),
  * avec des accès rapides vers les écrans permis par les droits.
@@ -51,12 +48,8 @@ export function HomePage() {
         description={t('greeting', { name: firstName })}
       />
 
-      <section
-        aria-labelledby="dashboard-soon"
-        className="relative overflow-hidden rounded-2xl border bg-card shadow-xs"
-      >
-        <PreviewBackdrop />
-        <div className="relative flex flex-col items-center gap-4 px-6 py-12 text-center sm:py-16">
+      <section aria-labelledby="dashboard-soon" className="rounded-2xl border bg-card shadow-xs">
+        <div className="flex flex-col items-center gap-4 px-6 py-12 text-center sm:py-16">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 ring-8 ring-brand-50/50 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/5">
             <LayoutDashboardIcon className="size-7" aria-hidden />
           </span>
@@ -99,23 +92,6 @@ export function HomePage() {
           </ul>
         </section>
       )}
-    </div>
-  );
-}
-
-/** Esquisse estompée de cartes d'indicateurs derrière le message (décor, ignorée des lecteurs d'écran) */
-function PreviewBackdrop() {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-0 grid grid-cols-2 content-start gap-3 p-4 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_75%)] lg:grid-cols-4"
-    >
-      {Array.from({ length: PREVIEW_TILES }, (_, index) => (
-        <div key={index} className="space-y-3 rounded-xl border border-dashed bg-muted/30 p-4">
-          <div className="h-2.5 w-1/2 rounded-full bg-muted" />
-          <div className="h-5 w-3/4 rounded-full bg-muted" />
-        </div>
-      ))}
     </div>
   );
 }
