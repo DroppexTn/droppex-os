@@ -129,7 +129,7 @@
     "captionBranch": "Circuits de {{name}}",
     "create": "Nouveau circuit",
     "createAction": "Créer le circuit",
-    "createDescription": "Un circuit appartient à une agence ; son code est unique dans l’agence.",
+    "createDescription": "Son code est unique dans l’agence.",
     "created": "Circuit {{code}} créé",
     "saved": "Circuit {{code}} enregistré",
     "zone": "Zone {{zone}}",
@@ -153,14 +153,13 @@
     },
     "form": {
       "chooseBranch": "Choisir une agence",
-      "codeHelp": "Majuscules, chiffres et tirets, ex. SOU-01",
       "openDaysHelp": "Jours où le circuit est desservi.",
       "branchValue": "Agence : {{name}}"
     },
     "edit": {
       "action": "Modifier le circuit {{code}}",
       "title": "Modifier le circuit {{code}}",
-      "description": "Code, nom, zone et jours de passage. L’agence ne change pas ; les délégations se gèrent depuis la fiche du circuit."
+      "description": "Code, nom, zone et jours de passage."
     },
     "archive": {
       "action": "Archiver le circuit {{code}}",

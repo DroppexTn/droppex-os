@@ -25,7 +25,7 @@ export function AudiencePill({ audience }: { audience: Audience }) {
   const { t } = useTranslation('access');
   return (
     <StatusPill
-      tone={audience === 'DRIVER' ? 'info' : 'neutral'}
+      tone="neutral"
       icon={audience === 'DRIVER' ? <TruckIcon aria-hidden /> : <UserRoundIcon aria-hidden />}
     >
       {t(`audience.${audience}`)}

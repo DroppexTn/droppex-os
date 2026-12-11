@@ -108,6 +108,8 @@ test('agences : créer, ouvrir et modifier une agence', async ({ page }, testInf
   await expectScreen(page, 'Agences');
   await expect(rowLink(page, 'Agence Sousse (Hub Central)')).toBeVisible();
   await expectNoClippedTable(page);
+  // La liste n'a pas d'action : la modification se fait sur la fiche de l'agence
+  await expect(page.getByRole('button', { name: /^Modifier l’agence/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Nouvelle agence' }).click();
   const dialog = page.getByRole('dialog');

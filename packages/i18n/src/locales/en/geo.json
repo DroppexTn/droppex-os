@@ -129,7 +129,7 @@
     "captionBranch": "Circuits of {{name}}",
     "create": "New circuit",
     "createAction": "Create circuit",
-    "createDescription": "A circuit belongs to one branch; its code is unique within the branch.",
+    "createDescription": "Its code is unique within the branch.",
     "created": "Circuit {{code}} created",
     "saved": "Circuit {{code}} saved",
     "zone": "Zone {{zone}}",
@@ -153,14 +153,13 @@
     },
     "form": {
       "chooseBranch": "Choose a branch",
-      "codeHelp": "Capitals, digits and dashes, e.g. SOU-01",
       "openDaysHelp": "Days when the circuit is served.",
       "branchValue": "Branch: {{name}}"
     },
     "edit": {
       "action": "Edit circuit {{code}}",
       "title": "Edit circuit {{code}}",
-      "description": "Code, name, zone and service days. The branch does not change; delegations are managed from the circuit page."
+      "description": "Code, name, zone and open days."
     },
     "archive": {
       "action": "Archive circuit {{code}}",

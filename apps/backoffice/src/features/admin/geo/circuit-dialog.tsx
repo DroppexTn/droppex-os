@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { API_PATHS, invalidatePaths } from '@/shared/api/invalidate';
 import { Field, FieldSet } from '@/shared/components/field';
+import { Hint } from '@/shared/components/hint';
 import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
@@ -233,12 +234,7 @@ function CircuitForm({
         </Field>
       )}
       <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
-        <Field
-          label={t('circuits.columns.code')}
-          required
-          help={t('circuits.form.codeHelp')}
-          error={errors.code?.message}
-        >
+        <Field label={t('circuits.columns.code')} required error={errors.code?.message}>
           {(control) => (
             <Controller
               control={form.control}
@@ -272,36 +268,31 @@ function CircuitForm({
             <RadioGroup
               value={field.value}
               onValueChange={field.onChange}
-              className="grid gap-2 sm:grid-cols-3"
+              className="grid grid-cols-3 gap-2"
             >
               {ZONES.map((option) => (
-                <label
-                  key={option}
-                  htmlFor={`${zoneId}-${option}`}
-                  className={cn(
-                    'flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border bg-card p-3 transition-colors duration-150 hover:bg-muted/50',
-                    field.value === option &&
-                      'border-primary bg-brand-50/60 ring-2 ring-primary/20 dark:bg-brand-500/10',
-                  )}
-                >
-                  <RadioGroupItem
-                    id={`${zoneId}-${option}`}
-                    value={option}
-                    aria-describedby={`${zoneId}-${option}-help`}
-                    className="mt-0.5"
-                  />
-                  <span className="min-w-0 space-y-0.5">
-                    <span className="block text-sm font-semibold">
+                <Hint key={option} label={t(`circuits.zoneHelp.${option}`)}>
+                  <label
+                    htmlFor={`${zoneId}-${option}`}
+                    className={cn(
+                      'flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border bg-card px-3 py-2 transition-colors duration-150 hover:bg-muted/50',
+                      field.value === option &&
+                        'border-primary bg-brand-50/60 ring-2 ring-primary/20 dark:bg-brand-500/10',
+                    )}
+                  >
+                    <RadioGroupItem
+                      id={`${zoneId}-${option}`}
+                      value={option}
+                      aria-describedby={`${zoneId}-${option}-help`}
+                    />
+                    <span className="text-sm font-semibold whitespace-nowrap">
                       {t('circuits.zone', { zone: option })}
                     </span>
-                    <span
-                      id={`${zoneId}-${option}-help`}
-                      className="block text-xs leading-snug text-muted-foreground"
-                    >
+                    <span id={`${zoneId}-${option}-help`} className="sr-only">
                       {t(`circuits.zoneHelp.${option}`)}
                     </span>
-                  </span>
-                </label>
+                  </label>
+                </Hint>
               ))}
             </RadioGroup>
           )}

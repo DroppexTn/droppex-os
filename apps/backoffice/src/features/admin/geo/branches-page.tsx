@@ -1,6 +1,6 @@
 import type { Branch } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
-import { Building2Icon, PencilIcon, PlusIcon } from 'lucide-react';
+import { Building2Icon, PlusIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -14,13 +14,16 @@ import { useCan } from '@/shared/permissions/use-can';
 import { BranchDialog } from './branch-dialog';
 import { BranchKindPill, Coordinates } from './geo-display';
 
-/** Hub et agences (`GET /branches`, lisible par tout utilisateur connecté). */
+/**
+ * Hub et agences (`GET /branches`, lisible par tout utilisateur connecté) : liste et création ;
+ * chaque ligne ouvre la fiche de l'agence, seule à la modifier.
+ */
 export function BranchesPage() {
   const { t } = useTranslation('geo');
   const navigate = useNavigate();
   const branches = useBranches();
   const canEdit = useCan(FEATURES.geoReferential, 'APPROVE');
-  const [dialog, setDialog] = useState<{ branch?: Branch } | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const columns = useMemo<DataColumn<Branch>[]>(
     () => [
@@ -56,29 +59,12 @@ export function BranchesPage() {
         cell: (branch) => <Coordinates lat={branch.lat} lng={branch.lng} />,
         hideBelow: 'xl',
       },
-      {
-        id: 'actions',
-        header: <span className="sr-only">{t('ui:actions.actions')}</span>,
-        className: 'w-12 text-end',
-        // Modifier sur place : le bouton garde son propre clic, la ligne ouvre la fiche
-        cell: (branch) =>
-          canEdit && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setDialog({ branch })}
-              aria-label={t('branches.edit.action', { name: branch.name })}
-            >
-              <PencilIcon aria-hidden />
-            </Button>
-          ),
-      },
     ],
-    [t, canEdit],
+    [t],
   );
 
   const createButton = canEdit && (
-    <Button onClick={() => setDialog({})}>
+    <Button onClick={() => setCreating(true)}>
       <PlusIcon aria-hidden />
       {t('branches.create')}
     </Button>
@@ -131,9 +117,8 @@ export function BranchesPage() {
       />
       {canEdit && (
         <BranchDialog
-          open={dialog !== null}
-          branch={dialog?.branch}
-          onClose={() => setDialog(null)}
+          open={creating}
+          onClose={() => setCreating(false)}
           onCreated={(created) => void navigate(`/geo/branches/${created.id}`)}
         />
       )}
