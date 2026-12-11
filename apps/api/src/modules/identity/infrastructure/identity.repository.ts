@@ -7,7 +7,11 @@ import type { Locale, Prisma } from '../../../generated/prisma/client.js';
 import type { LoginIdentifier } from '../domain/identifiers.js';
 
 const withRights = {
-  roles: { include: { role: { include: { permissions: true } } } },
+  // Un rôle supprimé ne donne plus aucun droit (décision n° 67)
+  roles: {
+    where: { role: { deletedAt: null } },
+    include: { role: { include: { permissions: true } } },
+  },
   scopes: true,
 } satisfies Prisma.UserInclude;
 

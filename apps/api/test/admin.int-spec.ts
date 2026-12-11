@@ -839,16 +839,94 @@ describe('décision n° 50 : rôles', () => {
     expect(refused.body).toMatchObject({ code: 'ROLE_SYSTEM' });
 
     const custom = await customRole({ 'ops.dock': 'READ' });
+    const stale = await call(api, 'DELETE', `/admin/roles/${custom.id}?version=9`, {
+      token: superAdmin.token,
+    });
+    expect(stale.body).toMatchObject({ code: 'VERSION_CONFLICT' });
     const deleted = await call(api, 'DELETE', `/admin/roles/${custom.id}?version=1`, {
       token: superAdmin.token,
     });
     expect(deleted.status).toBe(204);
-    expect(await api.prisma.role.findUnique({ where: { id: custom.id } })).toBeNull();
     expect(
       await api.prisma.auditLog.count({
         where: { action: 'identity.role.deleted', targetId: custom.id },
       }),
     ).toBe(1);
+  });
+
+  describe('Décision n° 67 : suppression douce d’un rôle', () => {
+    it('la ligne et ses droits restent ; le rôle disparaît, ne s’attribue plus, son nom est libéré', async () => {
+      const created = await call<{ id: string; name: string }>(api, 'POST', '/admin/roles', {
+        token: superAdmin.token,
+        body: { name: 'Rôle à supprimer', audience: 'STAFF', permissions: { 'ops.dock': 'READ' } },
+      });
+      expect(created.status).toBe(201);
+      const id = created.body.id;
+
+      const deleted = await call(api, 'DELETE', `/admin/roles/${id}?version=1`, {
+        token: superAdmin.token,
+      });
+      expect(deleted.status).toBe(204);
+
+      const row = await api.prisma.role.findUniqueOrThrow({
+        where: { id },
+        include: { permissions: true },
+      });
+      expect(row.deletedAt).toBeInstanceOf(Date);
+      expect(row.permissions.map((p) => p.featureKey)).toEqual(['ops.dock']);
+
+      expect(
+        (await call(api, 'GET', `/admin/roles/${id}`, { token: superAdmin.token })).status,
+      ).toBe(404);
+      const list = await call<{ id: string }[]>(api, 'GET', '/admin/roles', {
+        token: superAdmin.token,
+      });
+      expect(list.body.map((r) => r.id)).not.toContain(id);
+
+      const again = await call(api, 'DELETE', `/admin/roles/${id}?version=2`, {
+        token: superAdmin.token,
+      });
+      expect(again.status).toBe(404);
+
+      const assigned = await createViaApi({ roleIds: [id] });
+      expect(assigned.body).toMatchObject({ code: 'ROLE_NOT_FOUND' });
+
+      const reused = await call(api, 'POST', '/admin/roles', {
+        token: superAdmin.token,
+        body: { name: 'Rôle à supprimer', audience: 'STAFF' },
+      });
+      expect(reused.status, JSON.stringify(reused.body)).toBe(201);
+    });
+
+    it('un rôle porté seulement par des comptes supprimés se supprime ; il ne donne plus aucun droit', async () => {
+      const role = await customRole({ finance: 'READ' });
+      const holder = await createViaApi({ roleIds: [role.id] });
+      expect(holder.status, JSON.stringify(holder.body)).toBe(201);
+
+      const listed = await call<{ id: string; holders: number }[]>(api, 'GET', '/admin/roles', {
+        token: superAdmin.token,
+      });
+      expect(listed.body.find((r) => r.id === role.id)?.holders).toBe(1);
+
+      const removedUser = await call(api, 'DELETE', `/admin/users/${holder.body.id}?version=1`, {
+        token: superAdmin.token,
+      });
+      expect(removedUser.status).toBe(204);
+
+      const deleted = await call(api, 'DELETE', `/admin/roles/${role.id}?version=1`, {
+        token: superAdmin.token,
+      });
+      expect(deleted.status, JSON.stringify(deleted.body)).toBe(204);
+
+      // Un compte encore attaché au rôle supprimé (attribution concurrente) n'en reçoit aucun droit
+      const other = await createUser(api, { roles: ['MAGASINIER'] });
+      await api.prisma.userRole.create({ data: { userId: other.id, roleId: role.id } });
+      const me = await call<{ permissions: Record<string, string> }>(api, 'GET', '/me', {
+        token: await tokenFor(other.id),
+      });
+      expect(me.status).toBe(200);
+      expect(me.body.permissions.finance).toBeUndefined();
+    });
   });
 
   it('les droits d’un rôle livré changés par l’administration survivent au seed', async () => {

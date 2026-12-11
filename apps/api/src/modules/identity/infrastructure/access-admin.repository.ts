@@ -16,7 +16,11 @@ import type { UserScopeRow } from '../domain/effective-rights.js';
 import type { RoleScopeKind } from '../domain/role-scope.js';
 
 const withRights = {
-  roles: { include: { role: { include: { permissions: true } } } },
+  // Un rôle supprimé ne donne plus aucun droit (décision n° 67)
+  roles: {
+    where: { role: { deletedAt: null } },
+    include: { role: { include: { permissions: true } } },
+  },
   scopes: true,
 } satisfies Prisma.UserInclude;
 
@@ -24,7 +28,8 @@ export type AdminUserRow = Prisma.UserGetPayload<{ include: typeof withRights }>
 
 const roleDetail = {
   permissions: true,
-  _count: { select: { users: true } },
+  // Titulaires : comptes non supprimés seulement (décision n° 61)
+  _count: { select: { users: { where: { user: { deletedAt: null } } } } },
 } satisfies Prisma.RoleInclude;
 
 export type AdminRoleRow = Prisma.RoleGetPayload<{ include: typeof roleDetail }>;
@@ -39,9 +44,13 @@ export interface UserListFilter {
   cursor?: string;
 }
 
-/** Rôles administrables par `/admin` : personnel et livreurs, hors rôles d'un compte Pro (décision n° 50). */
+/**
+ * Rôles administrables par `/admin` : personnel et livreurs, hors rôles d'un compte Pro (décision n° 50),
+ * hors rôles supprimés (décision n° 67).
+ */
 const managedRoles = {
   accountId: null,
+  deletedAt: null,
   audience: { in: [...MANAGED_AUDIENCES] },
 } satisfies Prisma.RoleWhereInput;
 
@@ -232,14 +241,19 @@ export class AccessAdminRepository {
   }
 
   findRoles(ids: readonly string[]): Promise<AdminRoleRow[]> {
-    return this.db.role.findMany({ where: { id: { in: [...ids] } }, include: roleDetail });
+    // Un rôle supprimé ne s'attribue plus (décision n° 67)
+    return this.db.role.findMany({
+      where: { id: { in: [...ids] }, deletedAt: null },
+      include: roleDetail,
+    });
   }
 
-  /** Nom déjà pris par un autre rôle du personnel (comparaison sans casse). */
+  /** Nom déjà pris par un autre rôle du personnel (comparaison sans casse) ; libéré par la suppression. */
   async roleNameTaken(name: string, exceptRoleId?: string): Promise<boolean> {
     const found = await this.db.role.findFirst({
       where: {
         accountId: null,
+        deletedAt: null,
         name: { equals: name, mode: 'insensitive' },
         ...(exceptRoleId ? { id: { not: exceptRoleId } } : {}),
       },
@@ -294,8 +308,21 @@ export class AccessAdminRepository {
     }
   }
 
-  async deleteRole(id: string, version: number): Promise<void> {
-    const { count } = await this.db.role.deleteMany({ where: { id, version } });
+  /**
+   * Titulaires non supprimés du rôle, sous verrou de sa ligne : une attribution (clé étrangère de
+   * `user_roles`) attend la fin de la suppression, et inversement.
+   */
+  async lockAndCountRoleHolders(roleId: string): Promise<number> {
+    await this.db.$queryRaw`SELECT id FROM identity.roles WHERE id = ${roleId}::uuid FOR UPDATE`;
+    return this.db.userRole.count({ where: { roleId, user: { deletedAt: null } } });
+  }
+
+  /** Suppression douce (décision n° 67) : la ligne et ses droits sont gardés pour l'historique. */
+  async deleteRole(id: string, version: number, at: Date): Promise<void> {
+    const { count } = await this.db.role.updateMany({
+      where: { id, version, deletedAt: null },
+      data: { deletedAt: at, version: { increment: 1 } },
+    });
     if (count === 0) throw Errors.versionConflict();
   }
 

@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../../core/audit/audit.service.js';
 import type { Principal } from '../../../../core/auth/principal.js';
+import { CLOCK, type Clock } from '../../../../core/clock/clock.js';
 import { Transactional } from '../../../../core/database/transactions.js';
 import { Errors } from '../../../../core/errors/domain-error.js';
-import { Prisma } from '../../../../generated/prisma/client.js';
 import type { CreateRoleBody, RoleDto, UpdateRoleBody } from '../../api/admin.schemas.js';
 import { grantsBeyond, SUPER_ADMIN_ROLE } from '../../domain/access-guards.js';
 import {
@@ -39,6 +39,7 @@ export class AdminRoleCommands {
     @Inject(AccessAdminRepository) private readonly repository: AccessAdminRepository,
     @Inject(AccessAdminSupport) private readonly support: AccessAdminSupport,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   @Transactional()
@@ -131,17 +132,17 @@ export class AdminRoleCommands {
     return { role: toRoleDto(updated), holders };
   }
 
-  /** Un rôle livré n'est jamais supprimé ; un rôle personnalisé seulement sans titulaire. */
+  /**
+   * Un rôle livré n'est jamais supprimé ; un rôle personnalisé seulement sans titulaire (comptes supprimés
+   * exclus). Suppression douce (décision n° 67) : la ligne et ses droits restent pour l'historique.
+   */
   @Transactional()
   async delete(actor: Principal, roleId: string, version: number): Promise<void> {
     const role = await this.manageableRole(actor, roleId);
     if (role.isSystem) throw AccessErrors.roleSystem();
-    if (role._count.users > 0) throw AccessErrors.roleInUse();
-    await this.repository.deleteRole(roleId, version).catch((error: unknown) => {
-      // Attribué entre-temps : la clé étrangère de `user_roles` refuse
-      const inUse = error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003';
-      throw inUse ? AccessErrors.roleInUse() : error;
-    });
+    // Verrou de la ligne du rôle puis décompte : une attribution concurrente ne passe pas entre les deux
+    if ((await this.repository.lockAndCountRoleHolders(roleId)) > 0) throw AccessErrors.roleInUse();
+    await this.repository.deleteRole(roleId, version, this.clock.now());
     await this.audit.record({
       action: 'identity.role.deleted',
       targetType: 'role',
