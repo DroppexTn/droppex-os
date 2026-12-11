@@ -23,9 +23,9 @@ import { useTranslation } from 'react-i18next';
 import { PHONE_QUERY, useMediaQuery } from '@/shared/hooks/use-media-query';
 import { LockableButton } from '@/shared/permissions/guards';
 
-/** Même apparence que la cloche des notifications de l'en-tête (taille, cadre, couleurs) */
+/** Même contour que les champs de saisie (`border-input`), texte `foreground` : bien visible en en-tête de fiche */
 const TRIGGER_CLASS =
-  "size-11 shrink-0 gap-2 rounded-xl border-border bg-card text-muted-foreground shadow-none hover:bg-muted hover:text-foreground max-sm:p-0! sm:h-10 sm:w-auto sm:px-3 [&_svg:not([class*='size-'])]:size-5";
+  "size-11 shrink-0 gap-2 rounded-xl border-input bg-card text-foreground shadow-xs hover:bg-muted hover:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-muted max-sm:p-0! sm:h-10 sm:w-auto sm:px-3 [&_svg:not([class*='size-'])]:size-5";
 
 export interface MenuAction {
   key: string;
@@ -42,8 +42,8 @@ function TriggerButton({ label, ...props }: ComponentProps<typeof Button> & { la
   const { t } = useTranslation();
   return (
     <Button variant="outline" className={TRIGGER_CLASS} aria-label={label} {...props}>
-      <EllipsisVerticalIcon aria-hidden strokeWidth={1.75} />
-      <span className="text-sm font-medium max-sm:sr-only">{t('ui:actions.actions')}</span>
+      <EllipsisVerticalIcon aria-hidden strokeWidth={2} />
+      <span className="text-sm font-semibold max-sm:sr-only">{t('ui:actions.actions')}</span>
     </Button>
   );
 }
