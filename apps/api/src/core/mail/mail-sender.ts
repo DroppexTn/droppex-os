@@ -1,11 +1,20 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+/** Pièce jointe ; avec `cid`, image affichée dans le HTML par `src="cid:…"` (logo, `email-layout.ts`). */
+export interface MailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
+  cid?: string;
+}
+
 /** Message prêt à partir. */
 export interface MailMessage {
   to: string;
   subject: string;
   text: string;
   html: string;
+  attachments?: MailAttachment[];
 }
 
 /** Partie du transport SMTP utilisée ici (remplaçable dans les tests). */

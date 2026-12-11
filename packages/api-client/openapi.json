@@ -11,8 +11,8 @@
   },
   "info": {
     "contact": {},
-    "description": "API interne de Droppex OS. Montants en millimes, heures en Africa/Tunis.",
-    "title": "Droppex OS API",
+    "description": "API interne de Droppex. Montants en millimes, heures en Africa/Tunis.",
+    "title": "Droppex API",
     "version": "0.0.0"
   },
   "openapi": "3.0.0",

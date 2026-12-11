@@ -358,7 +358,7 @@
       "credentialsNote": "A new temporary password replaces the current one and every open session of the account is closed.",
       "email": {
         "title": "Send access details by e-mail?",
-        "description": "{{name}} will receive at {{email}} their identifier, a new temporary password and the sign-in link.",
+        "description": "{{name}} will receive at {{email}} their username, a new temporary password and the sign-in link.",
         "confirm": "Send access details",
         "pending": "Sending…",
         "sent": "Access details sent to {{email}}",
@@ -380,7 +380,7 @@
         "copyFailed": "Could not copy: select the text and copy it by hand.",
         "whatsapp": "Open WhatsApp",
         "done": "Done",
-        "message": "Hello {{name}},\n\nHere are your Droppex OS access details:\nIdentifier: {{identifier}}\nTemporary password: {{password}}\nSign in: {{url}}\n\nChange this password the first time you sign in, from “My account”."
+        "message": "Hello {{name}},\n\nHere are your Droppex access details:\nUsername: {{identifier}}\nTemporary password: {{password}}\nSign in: {{url}}\n\nChange this password the first time you sign in, from “My account”."
       },
       "deleteDialog": {
         "title": "Delete this account?",

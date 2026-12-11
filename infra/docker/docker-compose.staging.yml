@@ -30,7 +30,7 @@ x-server: &server
     # E-mails (codes de connexion, décision n° 48) : Mailpit par défaut, rien ne part réellement.
     # Pour un vrai fournisseur : SMTP_URL=smtps://utilisateur:motdepasse@hote:465 dans staging/.env
     SMTP_URL: ${SMTP_URL:-smtp://mail:1025}
-    MAIL_FROM: ${MAIL_FROM:-Droppex OS <no-reply@droppex.com>}
+    MAIL_FROM: ${MAIL_FROM:-Droppex <no-reply@droppex.com>}
     # Clé Firebase (FCM) : facultative, déposée dans staging/secrets/ (voir README)
     GOOGLE_APPLICATION_CREDENTIALS: ${FIREBASE_CREDENTIALS_FILE:+/run/secrets/firebase.json}
   volumes:

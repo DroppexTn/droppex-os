@@ -1,6 +1,6 @@
 # packages/api-client — CLAUDE.md
 
-Client de l'API Droppex OS pour les sites web (DAT §13, §17) : fonctions, hooks TanStack Query et schémas Zod **générés par Orval** depuis le document OpenAPI de l'API. Voir aussi le `CLAUDE.md` racine.
+Client de l'API Droppex pour les sites web (DAT §13, §17) : fonctions, hooks TanStack Query et schémas Zod **générés par Orval** depuis le document OpenAPI de l'API. Voir aussi le `CLAUDE.md` racine.
 
 ## Chaîne de génération
 

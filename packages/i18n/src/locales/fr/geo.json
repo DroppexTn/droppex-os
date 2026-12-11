@@ -19,7 +19,7 @@
       "action": "Modifier",
       "actionFor": "Modifier le gouvernorat {{name}}",
       "title": "Modifier le gouvernorat",
-      "description": "Le nouveau nom s’affiche partout dans Droppex OS.",
+      "description": "Le nouveau nom s’affiche partout dans Droppex.",
       "name": "Nom du gouvernorat",
       "codeFixed": "Le code {{code}} ne change pas : les adresses des pages et le rattachement des agences restent les mêmes.",
       "saved": "Gouvernorat renommé en {{name}}",

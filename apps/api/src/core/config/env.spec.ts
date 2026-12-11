@@ -67,7 +67,7 @@ describe('parseEnv', () => {
     const { SMTP_URL: _, ...rest } = valid;
     expect(() => parseEnv(rest)).toThrow(/SMTP_URL/);
     expect(() => parseEnv({ ...valid, SMTP_URL: 'http://mail' })).toThrow(/SMTP_URL/);
-    expect(parseEnv(valid).MAIL_FROM).toBe('Droppex OS <no-reply@droppex.com>');
+    expect(parseEnv(valid).MAIL_FROM).toBe('Droppex <no-reply@droppex.com>');
   });
 
   it('refuse une clé de signature qui n’est pas un PEM', () => {

@@ -29,19 +29,22 @@ describe('décision n° 48 : canal e-mail du code de connexion', () => {
     const [message] = sent;
     expect(message).toMatchObject({
       to: 'admin@droppex.com',
-      subject: 'Votre code de connexion à Droppex OS',
+      subject: 'Votre code de connexion à Droppex',
     });
     expect(message!.text).toMatch(/^012345$/m);
     expect(message!.text).toContain('valable 10 minutes');
     expect(message!.html).toContain('Ali &lt;b&gt;');
     expect(message!.html).not.toContain('<b>');
+    // Gabarit commun : logo joint et appelé par `cid:`
+    expect(message!.html).toContain('src="cid:droppex-logo"');
+    expect(message!.attachments?.map((a) => a.cid)).toContain('droppex-logo');
   });
 
   it('suit la langue de l’utilisateur, arabe de droite à gauche', async () => {
     const { email, sent } = channel();
     await email.send({ ...recipient, locale: 'ar' }, '012345', 600);
     expect(sent[0]!.html).toContain('dir="rtl"');
-    expect(sent[0]!.subject).toBe('رمز الدخول إلى Droppex OS');
+    expect(sent[0]!.subject).toBe('رمز الدخول إلى Droppex');
   });
 
   it('aucun canal pour un compte sans e-mail (le SMS viendra plus tard)', () => {

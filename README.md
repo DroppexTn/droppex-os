@@ -1,4 +1,4 @@
-# Droppex OS
+# Droppex
 
 Monorepo de la plateforme logistique interne Droppex : une API, deux applications web et une application mobile Livreur.
 

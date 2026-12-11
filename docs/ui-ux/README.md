@@ -1,6 +1,6 @@
-# Guide UI/UX Droppex OS
+# Guide UI/UX Droppex
 
-Charte visuelle et ergonomique des applications Droppex OS : `apps/portal`, `apps/backoffice` et, pour les principes, `apps/driver`. Elle est tirée de l'analyse de deux maquettes de référence, puis corrigée pour respecter l'accessibilité, le cahier technique (DAT) et les cahiers fonctionnels (SFD).
+Charte visuelle et ergonomique des applications Droppex : `apps/portal`, `apps/backoffice` et, pour les principes, `apps/driver`. Elle est tirée de l'analyse de deux maquettes de référence, puis corrigée pour respecter l'accessibilité, le cahier technique (DAT) et les cahiers fonctionnels (SFD).
 
 > **Statut : référence visuelle, à valider.** Ce guide ne définit aucune règle métier. En cas d'écart, l'ordre est : **SFD (`docs/spec/`) > DAT (`docs/technical/`) > ce guide > les maquettes**. Les décisions sur la charte (orange, bouton principal, couleurs d'état, polices, fonctions hors SFD) sont consignées dans [open-questions.md](../open-questions.md) (n° 6 à 10) : les maquettes ne servent que d'inspiration.
 

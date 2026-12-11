@@ -16,8 +16,8 @@ const { version } = JSON.parse(readFileSync(new URL('../../../package.json', imp
  */
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('Droppex OS API')
-    .setDescription('API interne de Droppex OS. Montants en millimes, heures en Africa/Tunis.')
+    .setTitle('Droppex API')
+    .setDescription('API interne de Droppex. Montants en millimes, heures en Africa/Tunis.')
     .setVersion(version)
     // Jeton d'accès renvoyé par POST /api/v1/auth/login (DAT §10)
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })

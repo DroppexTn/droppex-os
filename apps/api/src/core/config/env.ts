@@ -41,7 +41,7 @@ const envSchema = z.object({
   ),
   // Serveur d'envoi des e-mails (codes de connexion, décision n° 48). Développement : Mailpit (pnpm infra:up)
   SMTP_URL: url('smtp', 'smtps'),
-  MAIL_FROM: z.string().min(3).default('Droppex OS <no-reply@droppex.com>'),
+  MAIL_FROM: z.string().min(3).default('Droppex <no-reply@droppex.com>'),
   // Adresse du back-office, pour le lien de connexion des e-mails d'accès (décision n° 61)
   BACKOFFICE_URL: url('http', 'https').default('http://localhost:5174'),
   // Sites web autorisés à appeler l'API (CORS) et à ouvrir une connexion temps réel (liste séparée par des virgules)

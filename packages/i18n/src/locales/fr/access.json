@@ -380,7 +380,7 @@
         "copyFailed": "Copie impossible : sélectionnez le texte et copiez-le à la main.",
         "whatsapp": "Ouvrir WhatsApp",
         "done": "Terminé",
-        "message": "Bonjour {{name}},\n\nVoici vos accès à Droppex OS :\nIdentifiant : {{identifier}}\nMot de passe provisoire : {{password}}\nConnexion : {{url}}\n\nChangez ce mot de passe dès votre première connexion, depuis « Mon compte »."
+        "message": "Bonjour {{name}},\n\nVoici vos accès à Droppex :\nIdentifiant : {{identifier}}\nMot de passe provisoire : {{password}}\nConnexion : {{url}}\n\nChangez ce mot de passe dès votre première connexion, depuis « Mon compte »."
       },
       "deleteDialog": {
         "title": "Supprimer ce compte ?",

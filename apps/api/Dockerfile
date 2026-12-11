@@ -26,6 +26,8 @@ WORKDIR /app
 COPY --from=build /prod/node_modules ./node_modules
 COPY --from=build /prod/package.json ./
 COPY --from=build /repo/apps/api/dist ./dist
+# Images des e-mails (logo, prix), lues par `core/mail/email-layout.ts` depuis `dist/../assets`
+COPY --from=build /repo/apps/api/assets ./assets
 USER node
 EXPOSE 3000
 CMD ["node", "dist/main.api.js"]

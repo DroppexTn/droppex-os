@@ -1,21 +1,30 @@
 {
+  "layout": {
+    "closing": "Best regards,",
+    "signature": "The Droppex team",
+    "logoAlt": "Droppex",
+    "awardAlt": "Delivery Award Winner 2023",
+    "footerCompany": "Droppex – Sousse, Tunisia",
+    "footerPhone": "Tel: {{phone}}",
+    "footerAutomatic": "This email was sent automatically by Droppex. Please do not reply."
+  },
   "mfaCode": {
-    "subject": "Your Droppex OS sign-in code",
+    "subject": "Your Droppex sign-in code",
+    "title": "Your sign-in code",
     "greeting": "Hello {{name}},",
-    "intro": "Here is your code to finish signing in to Droppex OS:",
+    "intro": "Here is your code to finish signing in to Droppex:",
     "validity": "This code is valid for {{minutes}} minutes and can only be used once.",
-    "warning": "If you did not try to sign in, do not share this code with anyone and tell your manager: someone knows your password.",
-    "signature": "Droppex OS"
+    "warning": "If you did not try to sign in, do not share this code with anyone and tell your manager: someone knows your password."
   },
   "accessCredentials": {
-    "subject": "Your Droppex OS access details",
+    "subject": "Your Droppex access details",
+    "title": "Your Droppex access details",
     "greeting": "Hello {{name}},",
-    "intro": "Here are your access details for Droppex OS:",
-    "identifier": "Identifier",
+    "intro": "Here are your access details for Droppex:",
+    "identifier": "Username",
     "password": "Temporary password",
     "link": "Sign in",
     "change": "Change this password the first time you sign in, from “My account”. Your previous sessions have been closed.",
-    "warning": "Do not share this password with anyone. If you were not expecting this message, tell your manager.",
-    "signature": "Droppex OS"
+    "warning": "Do not share this password with anyone. If you were not expecting this message, tell your manager."
   }
 }

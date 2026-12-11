@@ -1,4 +1,4 @@
-# Documentation Droppex OS
+# Documentation Droppex
 
 | Emplacement | Contenu |
 | --- | --- |

@@ -126,7 +126,7 @@ describe('DAT §10, décision n° 48 : double authentification par code e-mail',
     expect(api.mailbox.messages).toHaveLength(1);
     expect(api.mailbox.messages[0]).toMatchObject({
       to: user.email,
-      subject: 'Votre code de connexion à Droppex OS',
+      subject: 'Votre code de connexion à Droppex',
     });
 
     const code = api.mailbox.lastCode(user.email);
@@ -155,7 +155,7 @@ describe('DAT §10, décision n° 48 : double authentification par code e-mail',
     const user = await createUser(api, { roles: ['FINANCE'], scope: { global: true } });
     await api.prisma.user.update({ where: { id: user.id }, data: { locale: 'en' } });
     await signIn(user.email);
-    expect(api.mailbox.messages[0]?.subject).toBe('Your Droppex OS sign-in code');
+    expect(api.mailbox.messages[0]?.subject).toBe('Your Droppex sign-in code');
     expect(api.mailbox.messages[0]?.text).toContain('valid for 10 minutes');
   });
 

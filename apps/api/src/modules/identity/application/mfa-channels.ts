@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { MfaChannelKind } from '../../../core/auth/token.service.js';
-import { emailTexts, escapeHtml } from '../../../core/i18n/emails.js';
+import { emailTexts } from '../../../core/i18n/emails.js';
 import type { Locale } from '../../../core/i18n/locale.js';
+import { renderEmail } from '../../../core/mail/email-layout.js';
 import { MailSender } from '../../../core/mail/mail-sender.js';
 
 /** Ce qu'un canal doit savoir du destinataire. */
@@ -45,35 +46,24 @@ export class EmailMfaChannel implements MfaCodeChannel {
   async send(recipient: MfaRecipient, code: string, validitySeconds: number): Promise<void> {
     const to = this.destinationOf(recipient);
     if (!to) throw new Error('Destinataire sans adresse e-mail');
-    const values = { name: recipient.displayName, minutes: Math.floor(validitySeconds / 60) };
-    const t = emailTexts('mfaCode', recipient.locale, values);
-    const h = emailTexts('mfaCode', recipient.locale, {
-      ...values,
-      name: escapeHtml(recipient.displayName),
+    const t = emailTexts('mfaCode', recipient.locale, {
+      name: recipient.displayName,
+      minutes: Math.floor(validitySeconds / 60),
     });
-    const dir = recipient.locale === 'ar' ? 'rtl' : 'ltr';
-    await this.mail.send({
-      to,
+    const email = renderEmail({
+      locale: recipient.locale,
       subject: t.subject!,
-      text: [
-        t.greeting,
-        '',
-        t.intro,
-        '',
-        code,
-        '',
-        t.validity,
-        '',
-        t.warning,
-        '',
-        t.signature,
-      ].join('\n'),
-      html:
-        `<div dir="${dir}" style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#1f2937">` +
-        `<p>${h.greeting}</p><p>${h.intro}</p>` +
-        `<p style="font-family:'JetBrains Mono',Consolas,monospace;font-size:28px;font-weight:600;letter-spacing:6px;color:#EA580C" dir="ltr">${code}</p>` +
-        `<p>${h.validity}</p><p style="color:#6b7280">${h.warning}</p><p>${h.signature}</p></div>`,
+      title: t.title!,
+      preheader: t.validity!,
+      blocks: [
+        { kind: 'paragraph', text: t.greeting! },
+        { kind: 'paragraph', text: t.intro! },
+        { kind: 'code', value: code },
+        { kind: 'paragraph', text: t.validity! },
+        { kind: 'notice', text: t.warning! },
+      ],
     });
+    await this.mail.send({ to, subject: t.subject!, ...email });
   }
 }
 
