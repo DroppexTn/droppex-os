@@ -131,7 +131,7 @@ test('agences : créer, ouvrir et modifier une agence', async ({ page }, testInf
   await capture(page, testInfo, '44-agence-fiche');
 });
 
-test('circuits : créer, modifier les jours, archiver puis retrouver', async ({
+test('circuits : créer, puis modifier les jours et archiver depuis la fiche, puis retrouver', async ({
   page,
 }, testInfo) => {
   const suffix = uniqueSuffix(testInfo);
@@ -154,7 +154,11 @@ test('circuits : créer, modifier les jours, archiver puis retrouver', async ({
   await expectToast(page, `Circuit ${code} créé`);
   await expect(visibleText(page, code)).toBeVisible();
   await expectNoClippedTable(page);
+  // La liste n'a plus d'actions : modifier et archiver se font sur la fiche du circuit
+  await expect(page.getByRole('button', { name: `Modifier le circuit ${code}` })).toHaveCount(0);
 
+  await rowLink(page, code).click();
+  await expectScreen(page, `Circuit ${suffix}`);
   await page.getByRole('button', { name: `Modifier le circuit ${code}` }).click();
   const edit = page.getByRole('dialog');
   await edit.getByRole('button', { name: 'vendredi' }).click();
@@ -168,6 +172,7 @@ test('circuits : créer, modifier les jours, archiver puis retrouver', async ({
   await expectToast(page, `Circuit ${code} archivé`);
   await expect(page.getByRole('button', { name: `Modifier le circuit ${code}` })).toHaveCount(0);
 
+  await navigate(page, 'Circuits');
   await page.getByRole('switch', { name: 'Afficher les archivés' }).click();
   await expect(page).toHaveURL(/archived=1/);
   await expect(visibleText(page, code)).toBeVisible();

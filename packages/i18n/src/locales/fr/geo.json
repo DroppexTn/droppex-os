@@ -134,6 +134,8 @@
     "saved": "Circuit {{code}} enregistré",
     "zone": "Zone {{zone}}",
     "noDays": "Aucun jour de passage",
+    "dayOpen": "{{day}} : passage",
+    "dayClosed": "{{day}} : pas de passage",
     "searchPlaceholder": "Rechercher un circuit",
     "noneForSearch": "Aucun circuit",
     "columns": {
@@ -178,7 +180,6 @@
       "B": "Périurbaine · J+1 / J+2 · passage 3 j/7",
       "C": "Rurale éloignée · jours fixes · affectation bloquée les jours fermés"
     },
-    "zoneSource": "Zones et délais de livraison : cahier DS-02 §2.1.",
     "daysHint": "La zone {{zone}} prévoit un passage {{expected}} jours sur 7. Vous pouvez enregistrer d’autres jours.",
     "delegationsCount_one": "{{count}} délégation",
     "delegationsCount_other": "{{count}} délégations",

@@ -1,4 +1,4 @@
-import { circuitsArchive, useCircuitsList, type Circuit } from '@droppex/api-client';
+import { useCircuitsList, type Circuit } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
 import { Label } from '@droppex/ui/components/label';
 import {
@@ -9,25 +9,12 @@ import {
   SelectValue,
 } from '@droppex/ui/components/select';
 import { Switch } from '@droppex/ui/components/switch';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@droppex/ui/components/tooltip';
-import { useQueryClient } from '@tanstack/react-query';
-import {
-  ArchiveIcon,
-  ChevronRightIcon,
-  MapPinIcon,
-  PencilIcon,
-  PlusIcon,
-  RouteIcon,
-  SearchIcon,
-} from 'lucide-react';
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { ChevronRightIcon, MapPinIcon, PlusIcon, RouteIcon, SearchIcon } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { toast } from 'sonner';
-import { API_PATHS, invalidatePaths } from '@/shared/api/invalidate';
 import { useMe } from '@/shared/auth/use-me';
 import { CodeText } from '@/shared/components/code-text';
-import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { DataTable, type DataColumn } from '@/shared/components/data-table';
 import { PageHeader } from '@/shared/components/page-header';
 import { EmptyState } from '@/shared/components/states';
@@ -41,22 +28,19 @@ import { ArchivedPill, CircuitZonePill, OpenDays } from './geo-display';
 const ANY = 'all';
 
 /**
- * Matrice des circuits d'une agence (DS-08 §5.1, `ops.circuits`, décision n° 38) : création et
- * modification (Édition), archivage (Validation). Chaque ligne ouvre la fiche du circuit, où se
- * gèrent ses délégations (décision n° 65).
+ * Matrice des circuits d'une agence (DS-08 §5.1, `ops.circuits`, décision n° 38) : liste et
+ * création (Édition). Chaque ligne ouvre la fiche du circuit, seule à le modifier, l'archiver
+ * (Validation) et gérer ses délégations (décision n° 65).
  */
 export function CircuitsPage() {
   const { t } = useTranslation('geo');
   const me = useMe();
-  const queryClient = useQueryClient();
   const archivedId = useId();
   const canWrite = useCan(FEATURES.circuits, 'WRITE');
-  const canArchive = useCan(FEATURES.circuits, 'APPROVE');
   const [filters, setFilters] = useUrlState(['branchId', 'archived'] as const);
   const { activeBranchId, options: branchOptions } = useActiveBranch(me);
   const branchOf = useBranchLookup();
-  const [dialog, setDialog] = useState<{ circuit?: Circuit } | null>(null);
-  const [archiving, setArchiving] = useState<Circuit | null>(null);
+  const [creating, setCreating] = useState(false);
 
   // Agence : celle de l'adresse, sinon l'agence active de l'en-tête (guide UI/UX §5.4)
   const branchId = filters.branchId || activeBranchId || ANY;
@@ -103,38 +87,12 @@ export function CircuitsPage() {
         header: t('circuits.columns.delegations'),
         cell: (circuit) => <DelegationCount circuit={circuit} />,
       },
-      {
-        id: 'actions',
-        header: <span className="sr-only">{t('ui:actions.actions')}</span>,
-        className: 'w-24 text-end',
-        cell: (circuit) =>
-          circuit.archivedAt ? null : (
-            <span className="inline-flex gap-1">
-              {canWrite && (
-                <IconAction
-                  label={t('circuits.edit.action', { code: circuit.code })}
-                  onClick={() => setDialog({ circuit })}
-                >
-                  <PencilIcon aria-hidden />
-                </IconAction>
-              )}
-              {canArchive && (
-                <IconAction
-                  label={t('circuits.archive.action', { code: circuit.code })}
-                  onClick={() => setArchiving(circuit)}
-                >
-                  <ArchiveIcon aria-hidden />
-                </IconAction>
-              )}
-            </span>
-          ),
-      },
     ],
-    [t, canWrite, canArchive, branchOf],
+    [t, branchOf],
   );
 
   const createButton = canWrite && branchOptions.length > 0 && (
-    <Button onClick={() => setDialog({})}>
+    <Button onClick={() => setCreating(true)}>
       <PlusIcon aria-hidden />
       {t('circuits.create')}
     </Button>
@@ -215,34 +173,6 @@ export function CircuitsPage() {
               <OpenDays days={circuit.openDays} />
               <DelegationCount circuit={circuit} />
             </div>
-            {!circuit.archivedAt && (canWrite || canArchive) && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {canWrite && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="max-md:h-11"
-                    aria-label={t('circuits.edit.action', { code: circuit.code })}
-                    onClick={() => setDialog({ circuit })}
-                  >
-                    <PencilIcon aria-hidden />
-                    {t('ui:actions.edit')}
-                  </Button>
-                )}
-                {canArchive && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="max-md:h-11"
-                    aria-label={t('circuits.archive.action', { code: circuit.code })}
-                    onClick={() => setArchiving(circuit)}
-                  >
-                    <ArchiveIcon aria-hidden />
-                    {t('circuits.archive.short')}
-                  </Button>
-                )}
-              </div>
-            )}
           </div>
         )}
         empty={
@@ -269,32 +199,10 @@ export function CircuitsPage() {
       />
       {canWrite && (
         <CircuitDialog
-          open={dialog !== null}
-          circuit={dialog?.circuit}
+          open={creating}
           branches={branchOptions}
           defaultBranchId={branchId === ANY ? null : branchId}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {archiving && (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => !open && setArchiving(null)}
-          destructive
-          icon={ArchiveIcon}
-          title={t('circuits.archive.title')}
-          description={t('circuits.archive.description', {
-            code: archiving.code,
-            branch: branchOf(archiving.branchId)?.name ?? '',
-          })}
-          confirmLabel={t('circuits.archive.short')}
-          pendingLabel={t('circuits.archive.pending')}
-          onReload={() => void invalidatePaths(queryClient, API_PATHS.circuits)}
-          onConfirm={async () => {
-            await circuitsArchive(archiving.id, { version: archiving.version });
-            await invalidatePaths(queryClient, API_PATHS.circuits, API_PATHS.delegations);
-            toast.success(t('circuits.archive.done', { code: archiving.code }));
-          }}
+          onClose={() => setCreating(false)}
         />
       )}
     </div>
@@ -319,26 +227,5 @@ function DelegationCount({ circuit }: { circuit: Circuit }) {
       <MapPinIcon className="size-3.5 text-muted-foreground" aria-hidden />
       {t('circuits.delegationsCount', { count: circuit.delegationCount })}
     </span>
-  );
-}
-
-function IconAction({
-  label,
-  onClick,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon-sm" onClick={onClick} aria-label={label}>
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
   );
 }

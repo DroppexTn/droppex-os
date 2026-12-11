@@ -134,6 +134,8 @@
     "saved": "Circuit {{code}} saved",
     "zone": "Zone {{zone}}",
     "noDays": "No service day",
+    "dayOpen": "{{day}}: open",
+    "dayClosed": "{{day}}: closed",
     "searchPlaceholder": "Search a circuit",
     "noneForSearch": "No circuit",
     "columns": {
@@ -178,7 +180,6 @@
       "B": "Suburban · D+1 / D+2 · served 3 days a week",
       "C": "Remote rural · fixed days · assignment blocked on closed days"
     },
-    "zoneSource": "Zones and delivery lead times: specification DS-02 §2.1.",
     "daysHint": "Zone {{zone}} plans service {{expected}} days a week. You can still save other days.",
     "delegationsCount_one": "{{count}} delegation",
     "delegationsCount_other": "{{count}} delegations",

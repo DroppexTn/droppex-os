@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { Hint } from '@/shared/components/hint';
 import { CodeText } from '@/shared/components/code-text';
 import { DataTable, type DataColumn } from '@/shared/components/data-table';
 import { PageHeader } from '@/shared/components/page-header';
@@ -111,9 +112,11 @@ function Delegations({ governorate }: { governorate: Governorate }) {
       }
       if (!canReadCircuits) {
         return (
-          <span className="text-muted-foreground" title={t('delegations.circuitHidden')}>
-            {t('delegations.circuitSet')}
-          </span>
+          <Hint label={t('delegations.circuitHidden')}>
+            <span className="cursor-default text-muted-foreground">
+              {t('delegations.circuitSet')}
+            </span>
+          </Hint>
         );
       }
       const circuit = circuitById.get(delegation.defaultCircuitId);

@@ -37,7 +37,6 @@ import { useCan } from '@/shared/permissions/use-can';
 import { CircuitDelegationsDialog } from './circuit-delegations-dialog';
 import { CircuitDialog } from './circuit-dialog';
 import { ArchivedPill, CircuitZoneSummary, OpenDays } from './geo-display';
-import { weekdayName } from './geo-forms';
 
 /**
  * Fiche d'un circuit (DS-08 §5.1, `ops.circuits`) : zone A/B/C qui porte le délai (DS-02 §2.1),
@@ -73,7 +72,7 @@ export function CircuitPage() {
 }
 
 function CircuitDetail({ circuit }: { circuit: Circuit }) {
-  const { t, i18n } = useTranslation('geo');
+  const { t } = useTranslation('geo');
   const me = useMe();
   const queryClient = useQueryClient();
   const canWrite = useCan(FEATURES.circuits, 'WRITE');
@@ -156,16 +155,11 @@ function CircuitDetail({ circuit }: { circuit: Circuit }) {
             <CircuitZoneSummary zone={circuit.zone} />
           </Detail>
           <Detail label={t('circuits.columns.openDays')}>
-            <span className="flex flex-col gap-1.5">
+            {circuit.openDays.length > 0 ? (
               <OpenDays days={circuit.openDays} />
-              <span className="text-xs text-muted-foreground capitalize">
-                {circuit.openDays.length > 0
-                  ? new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
-                      circuit.openDays.map((d) => weekdayName(d, i18n.language, 'long')),
-                    )
-                  : t('circuits.noDays')}
-              </span>
-            </span>
+            ) : (
+              <span className="text-muted-foreground">{t('circuits.noDays')}</span>
+            )}
           </Detail>
           <Detail label={t('circuits.columns.delegations')}>
             {circuit.delegationCount > 0
@@ -173,7 +167,6 @@ function CircuitDetail({ circuit }: { circuit: Circuit }) {
               : t('circuits.noDelegations')}
           </Detail>
         </dl>
-        <p className="text-xs text-muted-foreground">{t('circuits.zoneSource')}</p>
       </FormSection>
       <CircuitDelegations circuit={circuit} canWrite={canWrite} onAdd={() => setAdding(true)} />
       {canWrite && (

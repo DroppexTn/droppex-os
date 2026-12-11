@@ -2,6 +2,7 @@ import type { BranchKind, CircuitZone } from '@droppex/api-client';
 import { cn } from '@droppex/ui/lib/utils';
 import { ArchiveIcon, Building2Icon, WarehouseIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Hint } from '@/shared/components/hint';
 import { StatusPill } from '@/shared/components/status-pill';
 import { formatCoordinates } from '@/shared/format';
 import { ISO_WEEKDAYS, weekdayName } from './geo-forms';
@@ -23,9 +24,11 @@ export function BranchKindPill({ kind }: { kind: BranchKind }) {
 export function CircuitZonePill({ zone }: { zone: CircuitZone }) {
   const { t } = useTranslation('geo');
   return (
-    <span title={t(`circuits.zoneHelp.${zone}`)} className="inline-flex">
-      <StatusPill tone="info">{t('circuits.zone', { zone })}</StatusPill>
-    </span>
+    <Hint label={t(`circuits.zoneHelp.${zone}`)}>
+      <span className="inline-flex cursor-default">
+        <StatusPill tone="info">{t('circuits.zone', { zone })}</StatusPill>
+      </span>
+    </Hint>
   );
 }
 
@@ -49,7 +52,7 @@ export function ArchivedPill() {
   );
 }
 
-/** Jours de passage d'un circuit, lundi à dimanche */
+/** Jours de passage d'un circuit, lundi à dimanche : une lettre par jour, nom du jour en infobulle */
 export function OpenDays({ days }: { days: number[] }) {
   const { i18n, t } = useTranslation('geo');
   const open = new Set(days);
@@ -60,18 +63,24 @@ export function OpenDays({ days }: { days: number[] }) {
     <span className="inline-flex gap-1">
       <span className="sr-only">{names.length > 0 ? names.join(', ') : t('circuits.noDays')}</span>
       {ISO_WEEKDAYS.map((day) => (
-        <span
+        <Hint
           key={day}
-          aria-hidden
-          className={cn(
-            'flex size-6 items-center justify-center rounded-md text-[11px] font-semibold uppercase',
-            open.has(day)
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-muted text-muted-foreground/70',
-          )}
+          label={t(open.has(day) ? 'circuits.dayOpen' : 'circuits.dayClosed', {
+            day: weekdayName(day, i18n.language, 'long'),
+          })}
         >
-          {weekdayName(day, i18n.language, 'narrow')}
-        </span>
+          <span
+            aria-hidden
+            className={cn(
+              'flex size-6 cursor-default items-center justify-center rounded-md text-[11px] font-semibold uppercase',
+              open.has(day)
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-muted-foreground/70',
+            )}
+          >
+            {weekdayName(day, i18n.language, 'narrow')}
+          </span>
+        </Hint>
       ))}
     </span>
   );

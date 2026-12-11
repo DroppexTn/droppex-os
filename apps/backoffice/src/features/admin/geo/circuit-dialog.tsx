@@ -347,7 +347,6 @@ function CircuitForm({
           </p>
         )}
       </FieldSet>
-      <p className="text-xs text-muted-foreground">{t('circuits.zoneSource')}</p>
       <DialogFooter className="pt-2">
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('ui:actions.cancel')}

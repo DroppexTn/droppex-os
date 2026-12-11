@@ -3,6 +3,7 @@ import { Badge } from '@droppex/ui/components/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@droppex/ui/components/tooltip';
 import { CircleCheckIcon, CircleSlashIcon, TruckIcon, UserRoundIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Hint } from '@/shared/components/hint';
 import { StatusPill } from '@/shared/components/status-pill';
 import { UserAvatar } from '@/shared/components/user-avatar';
 import { formatPhone } from '@/shared/format';
@@ -105,9 +106,11 @@ export function UserRolesSummary({
   return (
     <span className="flex max-w-full flex-wrap items-center gap-1">
       {shown.map((role) => (
-        <Badge key={role.id} variant="outline" className="max-w-48 truncate" title={role.name}>
-          <span className="truncate">{role.name}</span>
-        </Badge>
+        <Hint key={role.id} label={role.name}>
+          <Badge variant="outline" className="max-w-48 truncate">
+            <span className="truncate">{role.name}</span>
+          </Badge>
+        </Hint>
       ))}
       {more &&
         (interactive ? (
