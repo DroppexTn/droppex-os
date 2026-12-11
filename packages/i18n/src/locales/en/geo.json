@@ -203,7 +203,6 @@
       "removeShort": "Remove",
       "removed": "Delegation {{name}} removed from the circuit",
       "locked": "Changing delegations requires the “Circuits” edit right.",
-      "archivedLocked": "An archived circuit no longer takes delegations.",
       "empty": {
         "title": "No delegation",
         "description": "Add the delegations this circuit serves: they will be attached to the circuit’s branch."

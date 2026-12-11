@@ -203,7 +203,6 @@
       "removeShort": "Retirer",
       "removed": "Délégation {{name}} retirée du circuit",
       "locked": "Modifier les délégations demande le droit « Circuits » en édition.",
-      "archivedLocked": "Un circuit archivé ne reçoit plus de délégations.",
       "empty": {
         "title": "Aucune délégation",
         "description": "Ajoutez les délégations que ce circuit dessert : elles seront rattachées à l’agence du circuit."
