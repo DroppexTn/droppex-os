@@ -214,13 +214,12 @@ function Zones({ governorate }: { governorate: Governorate }) {
             className="ps-9"
           />
         </div>
-        {zones.data && (
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {rows.length === zones.data.length
-              ? t('zones.count', { count: rows.length })
-              : t('zones.countFiltered', { count: rows.length, total: zones.data.length })}
-          </p>
-        )}
+        {/* Le total est dans l'en-tête : ici, seulement le résultat du filtre */}
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {zones.data && filter.trim()
+            ? t('zones.countFiltered', { count: rows.length, total: zones.data.length })
+            : null}
+        </p>
       </div>
       <DataTable
         caption={t('zones.caption', { name })}
@@ -253,8 +252,11 @@ function Zones({ governorate }: { governorate: Governorate }) {
                 </Button>
               )}
             </div>
-            <DeliveryDelayText delivery={zone.delivery} />
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+              <dt className="text-muted-foreground">{t('zones.columns.delay')}</dt>
+              <dd>
+                <DeliveryDelayText delivery={zone.delivery} />
+              </dd>
               <dt className="text-muted-foreground">{t('zones.columns.branch')}</dt>
               <dd>{branchOf(zone.branchId)?.name ?? t('zones.noBranch')}</dd>
               <dt className="text-muted-foreground">{t('zones.columns.circuit')}</dt>

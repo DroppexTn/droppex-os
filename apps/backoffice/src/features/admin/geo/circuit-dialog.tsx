@@ -271,12 +271,14 @@ function CircuitForm({
                   key={zone}
                   htmlFor={`${zoneId}-${zone}`}
                   className={cn(
-                    'flex cursor-pointer items-center gap-2 rounded-xl border bg-card p-3 transition-colors duration-150 hover:bg-muted/50',
+                    'flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border bg-card px-2.5 py-2 transition-colors duration-150 hover:bg-muted/50 sm:gap-2 sm:p-3',
                     field.value === zone && 'border-primary ring-2 ring-primary/20',
                   )}
                 >
                   <RadioGroupItem id={`${zoneId}-${zone}`} value={zone} />
-                  <span className="text-sm font-medium">{t('circuits.zone', { zone })}</span>
+                  <span className="text-sm font-medium whitespace-nowrap">
+                    {t('circuits.zone', { zone })}
+                  </span>
                 </label>
               ))}
             </RadioGroup>

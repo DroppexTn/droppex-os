@@ -172,3 +172,20 @@ test('circuits : créer, modifier les jours, archiver puis retrouver', async ({
   await expectScreen(page, 'Circuits');
   await capture(page, testInfo, '46-circuits-archives');
 });
+
+test('gouvernorat et fenêtre de zone en thème sombre', async ({ page }, testInfo) => {
+  // Thème « système » par défaut : il suit le système, ici sombre
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await signIn(page, ACCOUNTS.admin);
+  await navigate(page, 'Gouvernorats et zones');
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await rowLink(page, 'Sousse').click();
+  await expectScreen(page, 'Sousse');
+  await capture(page, testInfo, '47-gouvernorat-sombre');
+  await page
+    .getByRole('button', { name: /^Modifier la zone / })
+    .first()
+    .click();
+  await expect(page.getByRole('dialog', { name: /^Modifier la zone / })).toBeVisible();
+  await capture(page, testInfo, '48-zone-fenetre-sombre');
+});
