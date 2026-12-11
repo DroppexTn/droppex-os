@@ -28,13 +28,12 @@
   },
   "delegations": {
     "searchTitle": "Search a delegation",
-    "searchHelp": "Misspelled names are found too. Search all governorates or just one.",
+    "searchHelp": "Misspelled names are found too.",
     "searchPlaceholder": "Delegation name, e.g. Regueb",
-    "filterGovernorate": "Governorate",
-    "allGovernorates": "All governorates",
     "minQuery_one": "Type at least {{count}} character",
     "minQuery_other": "Type at least {{count}} characters",
     "resultsCaption": "Delegations found for “{{query}}”",
+    "groupCaption": "Delegations matching “{{query}}” in {{governorate}}",
     "noResultsHelp": "Check the spelling or search all governorates.",
     "description": "Delegations of the governorate and their circuit. The circuit gives the branch and, through its zone, the delivery lead time.",
     "caption": "Delegations of {{name}}",
@@ -59,7 +58,7 @@
     "edit": {
       "action": "Edit delegation {{name}}",
       "title": "Edit delegation {{name}}",
-      "description": "Name and GPS centre. The circuit, which gives the branch and lead time, is chosen on the Circuits screen.",
+      "description": "Name, circuit and GPS centre. The circuit gives the branch and, through its zone, the delivery time.",
       "saved": "Delegation {{name}} saved"
     },
     "form": {
@@ -71,7 +70,11 @@
       "noCircuitHelp": "No circuit: the delegation is not attached to any branch.",
       "circuitValue": "Circuit {{code}} · {{name}}",
       "branchValue": "Branch: {{name}}",
-      "manageCircuits": "Choose the circuit on the Circuits screen"
+      "circuit": "Circuit",
+      "circuitSearch": "Search a circuit",
+      "noCircuitOptions": "No active circuit in your branches",
+      "foreignCircuit": "Circuit of a branch outside your scope: it cannot be changed here.",
+      "circuitPickHelp": "Choose an existing circuit, or clear for “No circuit”."
     },
     "open": "Open delegation {{name}}",
     "countFiltered_one": "{{count}} delegation of {{total}}",

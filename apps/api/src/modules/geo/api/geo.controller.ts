@@ -1,10 +1,12 @@
-import { Controller, Get, Inject, Param, Patch } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Patch, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { Permission } from '../../../core/auth/decorators.js';
+import { CurrentUser, Permission } from '../../../core/auth/decorators.js';
+import type { Principal } from '../../../core/auth/principal.js';
 import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
 import { ZodBody, ZodQuery } from '../../../core/validation/zod-params.js';
 import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
+import { CircuitCommands } from '../application/circuit.commands.js';
 import { DelegationCommands } from '../application/delegation.commands.js';
 import { GovernorateCommands } from '../application/governorate.commands.js';
 import { ReferentialQueries } from '../application/referential.queries.js';
@@ -14,8 +16,10 @@ import {
   GovernorateSchema,
   IdParamSchema,
   ReadableCodeSchema,
+  SetDelegationCircuitBodySchema,
   UpdateDelegationBodySchema,
   UpdateGovernorateBodySchema,
+  type SetDelegationCircuitBody,
   type UpdateDelegationBody,
   type UpdateGovernorateBody,
 } from './geo.schemas.js';
@@ -29,6 +33,7 @@ export class GeoController {
     @Inject(ReferentialQueries) private readonly queries: ReferentialQueries,
     @Inject(DelegationCommands) private readonly delegations: DelegationCommands,
     @Inject(GovernorateCommands) private readonly governorateCommands: GovernorateCommands,
+    @Inject(CircuitCommands) private readonly circuits: CircuitCommands,
   ) {}
 
   @Get('governorates')
@@ -70,7 +75,7 @@ export class GeoController {
   @Permission('geo.referential', 'APPROVE')
   @ApiOperation({
     summary:
-      'Délégation : nom et centre (décisions n° 64 et 65 ; le circuit se choisit depuis le circuit)',
+      'Délégation : nom et centre (décisions n° 64 et 65 ; circuit : PUT /geo/delegations/{id}/circuit)',
   })
   @ApiOkResponse({ schema: zodToOpenApi(DelegationSchema) })
   updateDelegation(
@@ -78,5 +83,20 @@ export class GeoController {
     @ZodBody(UpdateDelegationBodySchema) body: UpdateDelegationBody,
   ) {
     return this.delegations.update(id, body);
+  }
+
+  @Put('delegations/:id/circuit')
+  @Permission('ops.circuits', 'WRITE')
+  @ApiOperation({
+    summary:
+      "Circuit d'une délégation, choisi depuis la délégation (null : sans circuit ; décision n° 66)",
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(DelegationSchema) })
+  setDelegationCircuit(
+    @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
+    @ZodBody(SetDelegationCircuitBodySchema) body: SetDelegationCircuitBody,
+    @CurrentUser() user: Principal,
+  ) {
+    return this.circuits.setDelegationCircuit(user.scope, id, body);
   }
 }

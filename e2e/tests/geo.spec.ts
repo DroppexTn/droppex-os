@@ -34,6 +34,9 @@ test('gouvernorats : recherche de délégation puis délégation mise en avant',
   await page.getByRole('searchbox', { name: 'Rechercher une délégation' }).fill('Regueb');
   await expect(page).toHaveURL(/q=Regueb/);
   await expect(rowLink(page, 'Regueb')).toBeVisible();
+  // Résultats groupés par gouvernorat
+  await expect(page.getByRole('heading', { level: 3, name: /Bouzid/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Gouvernorats' })).toHaveCount(0);
   await expectNoClippedTable(page);
   await capture(page, testInfo, '40-delegations-recherche');
 
@@ -66,8 +69,8 @@ test('délégation : renommer, sans délai ni agence dans la fenêtre (décision
   const dialog = page.getByRole('dialog', { name: `Modifier la délégation ${delegationName}` });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText(/Délai de livraison/)).toHaveCount(0);
-  await expect(dialog.getByRole('combobox')).toHaveCount(0);
-  await expect(dialog.getByRole('link', { name: /Choisir le circuit/ })).toBeVisible();
+  // Circuit existant à choisir directement (décision n° 66)
+  await expect(dialog.getByRole('combobox', { name: /Circuit/ })).toBeVisible();
   await dialog.getByRole('textbox', { name: /Nom de la délégation/ }).fill(newName);
   await capture(page, testInfo, '42-delegation-fenetre');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
@@ -133,6 +136,43 @@ test('agences : créer, ouvrir et modifier une agence', async ({ page }, testInf
   await capture(page, testInfo, '44-agence-fiche');
 });
 
+test('agence : ses circuits dans le même tableau, la ligne ouvre la fiche du circuit', async ({
+  page,
+}, testInfo) => {
+  const suffix = uniqueSuffix(testInfo);
+  const branchName = `Agence C${suffix}`;
+  const code = `AGC-${suffix}`;
+  await signIn(page, ACCOUNTS.admin);
+  await navigate(page, 'Agences');
+  await page.getByRole('button', { name: 'Nouvelle agence' }).click();
+  const create = page.getByRole('dialog');
+  await create.getByRole('textbox', { name: 'Code' }).fill(`E2E_C${suffix}`);
+  await create.getByRole('textbox', { name: 'Nom' }).fill(branchName);
+  await create.getByRole('radio', { name: 'Agence' }).check();
+  await create.getByRole('button', { name: 'Créer l’agence' }).click();
+  await expectScreen(page, branchName);
+  const branchUrl = page.url();
+
+  await navigate(page, 'Circuits');
+  await page.getByRole('button', { name: 'Nouveau circuit' }).first().click();
+  const circuit = page.getByRole('dialog');
+  await circuit.getByRole('combobox', { name: 'Agence' }).click();
+  await page.getByRole('option', { name: branchName }).click();
+  await circuit.getByRole('textbox', { name: 'Code' }).fill(code);
+  await circuit.getByRole('textbox', { name: 'Nom' }).fill(`Circuit ${suffix}`);
+  await circuit.getByRole('button', { name: 'Créer le circuit' }).click();
+  await expectToast(page, `Circuit ${code} créé`);
+
+  await page.goto(branchUrl);
+  await expectScreen(page, branchName);
+  await expect(visibleText(page, 'Aucune délégation')).toBeVisible();
+  await expectNoClippedTable(page);
+  await capture(page, testInfo, '52-agence-circuits');
+  await rowLink(page, `Ouvrir le circuit ${code}`).click();
+  await expectScreen(page, `Circuit ${suffix}`);
+  await expect(page).toHaveURL(/\/circuits\/[0-9a-f-]+$/);
+});
+
 test('circuits : créer, puis modifier les jours et archiver depuis la fiche, puis retrouver', async ({
   page,
 }, testInfo) => {
@@ -181,6 +221,47 @@ test('circuits : créer, puis modifier les jours et archiver depuis la fiche, pu
   await expect(visibleText(page, 'Archivé')).toBeVisible();
   await expectScreen(page, 'Circuits');
   await capture(page, testInfo, '46-circuits-archives');
+});
+
+/** Gouvernorat où chaque taille d'écran rattache une délégation depuis sa fenêtre */
+const DIRECT_GOVERNORATE = { desktop: 'Zaghouan', tablet: 'Nabeul', mobile: 'Manouba' } as const;
+
+test('délégation : choisir un circuit existant depuis sa fenêtre (décision n° 66)', async ({
+  page,
+}, testInfo) => {
+  const suffix = uniqueSuffix(testInfo);
+  const code = `DIR-${suffix}`;
+  const governorate = DIRECT_GOVERNORATE[testInfo.project.name as keyof typeof DIRECT_GOVERNORATE];
+  await signIn(page, ACCOUNTS.admin);
+  await navigate(page, 'Circuits');
+  await page.getByRole('button', { name: 'Nouveau circuit' }).first().click();
+  const create = page.getByRole('dialog');
+  await create.getByRole('combobox', { name: 'Agence' }).click();
+  await page.getByRole('option', { name: 'Agence Tunis' }).click();
+  await create.getByRole('textbox', { name: 'Code' }).fill(code);
+  await create.getByRole('textbox', { name: 'Nom' }).fill(`Circuit ${suffix}`);
+  await create.getByRole('button', { name: 'Créer le circuit' }).click();
+  await expectToast(page, `Circuit ${code} créé`);
+
+  await navigate(page, 'Gouvernorats et délégations');
+  await rowLink(page, governorate).click();
+  await expectScreen(page, governorate);
+  const edit = page.getByRole('button', { name: /^Modifier la délégation / }).first();
+  const delegationName = (await edit.getAttribute('aria-label'))!.replace(
+    'Modifier la délégation ',
+    '',
+  );
+  await edit.click();
+  const dialog = page.getByRole('dialog', { name: `Modifier la délégation ${delegationName}` });
+  await dialog.getByRole('combobox', { name: /Circuit/ }).click();
+  await page.getByRole('option', { name: new RegExp(code) }).click();
+  await expect(dialog.getByText('Agence : Agence Tunis')).toBeVisible();
+  await capture(page, testInfo, '51-delegation-circuit-choix');
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expectToast(page, `Délégation ${delegationName} enregistrée`);
+  await expect(dialog).toBeHidden();
+  await expect(visibleText(page, code)).toBeVisible();
+  await expectNoClippedTable(page);
 });
 
 /** Gouvernorat où chaque taille d'écran prend ses délégations */

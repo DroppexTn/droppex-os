@@ -87,9 +87,16 @@ describe('Décisions n° 64 et 65 : fenêtre d’une délégation', () => {
       }),
     );
     const user = userEvent.setup();
-    renderPage(<DelegationDialog delegation={DELEGATION} onClose={noop} circuits={[]} />, {
-      me: me(),
-    });
+    renderPage(
+      <DelegationDialog
+        delegation={DELEGATION}
+        onClose={noop}
+        circuits={[]}
+        canEditDetails
+        canChangeCircuit={false}
+      />,
+      { me: me() },
+    );
 
     const name = await screen.findByRole('textbox', { name: /Nom de la délégation/ });
     expect(screen.queryByText(/Délai de livraison/)).not.toBeInTheDocument();
@@ -97,10 +104,6 @@ describe('Décisions n° 64 et 65 : fenêtre d’une délégation', () => {
     expect(
       screen.getByText('Aucun circuit : la délégation n’est rattachée à aucune agence.'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Choisir le circuit/ })).toHaveAttribute(
-      'href',
-      '/circuits',
-    );
 
     await user.clear(name);
     await user.type(name, '  Îles Kerkennah ');
@@ -108,19 +111,22 @@ describe('Décisions n° 64 et 65 : fenêtre d’une délégation', () => {
     await waitFor(() => expect(sent).toEqual({ version: 4, name: 'Îles Kerkennah' }));
   });
 
-  it('montre le circuit et sa zone en lecture seule, avec un lien vers sa fiche', async () => {
+  it('sans le droit des circuits : circuit et zone en lecture seule, avec un lien vers sa fiche', async () => {
     withBranches();
     renderPage(
       <DelegationDialog
         delegation={{ ...DELEGATION, defaultCircuitId: CIRCUIT.id, branchId: CIRCUIT.branchId }}
         onClose={noop}
         circuits={[CIRCUIT]}
+        canEditDetails
+        canChangeCircuit={false}
       />,
       { me: me() },
     );
     expect(await screen.findByText('Circuit SFX-01 · Sfax Nord')).toBeInTheDocument();
     expect(screen.getByText('Zone B')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Choisir le circuit/ })).toHaveAttribute(
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /SFX-01/ })).toHaveAttribute(
       'href',
       `/circuits/${CIRCUIT.id}`,
     );
@@ -136,7 +142,15 @@ describe('Décisions n° 64 et 65 : fenêtre d’une délégation', () => {
       ),
     );
     const user = userEvent.setup();
-    renderPage(<DelegationDialog delegation={DELEGATION} onClose={noop} />, { me: me() });
+    renderPage(
+      <DelegationDialog
+        delegation={DELEGATION}
+        onClose={noop}
+        canEditDetails
+        canChangeCircuit={false}
+      />,
+      { me: me() },
+    );
     const name = await screen.findByRole('textbox', { name: /Nom de la délégation/ });
     await user.clear(name);
     await user.type(name, 'Sakiet Ezzit');
@@ -145,5 +159,113 @@ describe('Décisions n° 64 et 65 : fenêtre d’une délégation', () => {
       await screen.findByText('Nom déjà utilisé par une autre délégation de ce gouvernorat'),
     ).toBeInTheDocument();
     expect(name).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('décision n° 66 : choisit un circuit existant depuis la délégation, sans toucher au nom', async () => {
+    withBranches();
+    let sent: unknown;
+    let patched = false;
+    server.use(
+      http.put(api(`/geo/delegations/${DELEGATION.id}/circuit`), async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({
+          ...DELEGATION,
+          defaultCircuitId: CIRCUIT.id,
+          branchId: CIRCUIT.branchId,
+          version: 5,
+        });
+      }),
+      http.patch(api(`/geo/delegations/${DELEGATION.id}`), () => {
+        patched = true;
+        return HttpResponse.json(DELEGATION);
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(
+      <DelegationDialog
+        delegation={DELEGATION}
+        onClose={noop}
+        circuits={[CIRCUIT]}
+        canEditDetails={false}
+        canChangeCircuit
+      />,
+      { me: me() },
+    );
+    // Sans le droit du référentiel, le nom se lit sans se modifier
+    expect(await screen.findByRole('textbox', { name: /Nom de la délégation/ })).toHaveAttribute(
+      'readonly',
+    );
+    await user.click(screen.getByRole('combobox', { name: /Circuit/ }));
+    await user.click(await screen.findByRole('option', { name: /SFX-01 · Sfax Nord/ }));
+    expect(screen.getByText('Zone B')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toEqual({ version: 4, circuitId: CIRCUIT.id }));
+    expect(patched).toBe(false);
+  });
+
+  it('décision n° 66 : circuit enregistré puis nom refusé, le nouvel essai repart de la version renvoyée', async () => {
+    withBranches();
+    const circuitBodies: unknown[] = [];
+    const patchBodies: unknown[] = [];
+    server.use(
+      http.put(api(`/geo/delegations/${DELEGATION.id}/circuit`), async ({ request }) => {
+        circuitBodies.push(await request.json());
+        return HttpResponse.json({
+          ...DELEGATION,
+          defaultCircuitId: CIRCUIT.id,
+          branchId: CIRCUIT.branchId,
+          version: 5,
+        });
+      }),
+      http.patch(api(`/geo/delegations/${DELEGATION.id}`), async ({ request }) => {
+        patchBodies.push(await request.json());
+        return patchBodies.length === 1
+          ? problem(409, 'DELEGATION_NAME_TAKEN', {
+              errors: [{ path: 'name', code: 'DELEGATION_NAME_TAKEN', message: 'pris' }],
+            })
+          : HttpResponse.json({ ...DELEGATION, name: 'Kerkennah Sud', version: 6 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(
+      <DelegationDialog
+        delegation={DELEGATION}
+        onClose={noop}
+        circuits={[CIRCUIT]}
+        canEditDetails
+        canChangeCircuit
+      />,
+      { me: me() },
+    );
+    const name = await screen.findByRole('textbox', { name: /Nom de la délégation/ });
+    await user.click(screen.getByRole('combobox', { name: /Circuit/ }));
+    await user.click(await screen.findByRole('option', { name: /SFX-01 · Sfax Nord/ }));
+    await user.clear(name);
+    await user.type(name, 'Sakiet Ezzit');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(
+      await screen.findByText('Nom déjà utilisé par une autre délégation de ce gouvernorat'),
+    ).toBeInTheDocument();
+
+    await user.clear(name);
+    await user.type(name, 'Kerkennah Sud');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(patchBodies).toHaveLength(2));
+    expect(circuitBodies).toEqual([{ version: 4, circuitId: CIRCUIT.id }]);
+    expect(patchBodies[1]).toEqual({ version: 5, name: 'Kerkennah Sud' });
+  });
+
+  it('décision n° 66 : liste des circuits en chargement, le circuit actuel n’est pas pris pour un circuit hors périmètre', () => {
+    withBranches();
+    renderPage(
+      <DelegationDialog
+        delegation={{ ...DELEGATION, defaultCircuitId: CIRCUIT.id, branchId: CIRCUIT.branchId }}
+        onClose={noop}
+        canEditDetails
+        canChangeCircuit
+      />,
+      { me: me() },
+    );
+    expect(screen.queryByText(/hors de votre périmètre/)).not.toBeInTheDocument();
   });
 });

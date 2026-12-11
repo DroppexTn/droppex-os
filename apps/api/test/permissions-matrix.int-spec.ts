@@ -104,6 +104,17 @@ const ROUTES: RouteCase[] = [
     },
   },
   {
+    method: 'PUT',
+    route: 'geo/delegations/:id/circuit',
+    request: async (c) => {
+      const delegation = await c.delegation();
+      return {
+        path: `/geo/delegations/${delegation.id}/circuit`,
+        body: { version: delegation.version, circuitId: null },
+      };
+    },
+  },
+  {
     method: 'POST',
     route: 'circuits/:id/archive',
     request: async (c) => {

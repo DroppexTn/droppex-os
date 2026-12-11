@@ -28,13 +28,12 @@
   },
   "delegations": {
     "searchTitle": "Rechercher une délégation",
-    "searchHelp": "Les noms mal orthographiés sont aussi trouvés. Cherchez dans tous les gouvernorats ou dans un seul.",
+    "searchHelp": "Les noms mal orthographiés sont aussi trouvés.",
     "searchPlaceholder": "Nom de la délégation, par ex. Regueb",
-    "filterGovernorate": "Gouvernorat",
-    "allGovernorates": "Tous les gouvernorats",
     "minQuery_one": "Saisir au moins {{count}} caractère",
     "minQuery_other": "Saisir au moins {{count}} caractères",
     "resultsCaption": "Délégations trouvées pour « {{query}} »",
+    "groupCaption": "Délégations trouvées pour « {{query}} » dans {{governorate}}",
     "noResultsHelp": "Vérifier l’orthographe ou chercher dans tous les gouvernorats.",
     "description": "Délégations du gouvernorat et leur circuit. Le circuit donne l’agence et, par sa zone, le délai de livraison.",
     "caption": "Délégations de {{name}}",
@@ -59,7 +58,7 @@
     "edit": {
       "action": "Modifier la délégation {{name}}",
       "title": "Modifier la délégation {{name}}",
-      "description": "Nom et centre GPS. Le circuit, qui donne l’agence et le délai, se choisit dans l’écran Circuits.",
+      "description": "Nom, circuit et centre GPS. Le circuit donne l’agence et, par sa zone, le délai de livraison.",
       "saved": "Délégation {{name}} enregistrée"
     },
     "form": {
@@ -71,7 +70,11 @@
       "noCircuitHelp": "Aucun circuit : la délégation n’est rattachée à aucune agence.",
       "circuitValue": "Circuit {{code}} · {{name}}",
       "branchValue": "Agence : {{name}}",
-      "manageCircuits": "Choisir le circuit dans l’écran Circuits"
+      "circuit": "Circuit",
+      "circuitSearch": "Rechercher un circuit",
+      "noCircuitOptions": "Aucun circuit actif dans vos agences",
+      "foreignCircuit": "Circuit d’une agence hors de votre périmètre : il ne peut pas être changé ici.",
+      "circuitPickHelp": "Choisissez un circuit existant, ou effacez pour « Sans circuit »."
     },
     "open": "Ouvrir la délégation {{name}}",
     "countFiltered_one": "{{count}} délégation sur {{total}}",

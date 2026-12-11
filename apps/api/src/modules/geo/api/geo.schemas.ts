@@ -166,6 +166,13 @@ export const SetCircuitDelegationsBodySchema = z.strictObject({
 });
 export type SetCircuitDelegationsBody = z.infer<typeof SetCircuitDelegationsBodySchema>;
 
+/** Circuit d'une délégation, choisi depuis la délégation (décision n° 66) ; null : sans circuit */
+export const SetDelegationCircuitBodySchema = z.strictObject({
+  version: z.number().int().positive(),
+  circuitId: uuid.nullable(),
+});
+export type SetDelegationCircuitBody = z.infer<typeof SetDelegationCircuitBodySchema>;
+
 export const VersionBodySchema = z.strictObject({ version: z.number().int().positive() });
 
 export const IdParamSchema = uuid;

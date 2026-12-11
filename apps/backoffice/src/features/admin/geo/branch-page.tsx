@@ -12,13 +12,8 @@ import { problemCode } from '@/shared/errors';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { BranchDialog } from './branch-dialog';
-import {
-  ArchivedPill,
-  BranchKindPill,
-  CircuitZonePill,
-  Coordinates,
-  OpenDays,
-} from './geo-display';
+import { CircuitsTable } from './circuits-table';
+import { ArchivedPill, BranchKindPill, Coordinates } from './geo-display';
 
 /** Fiche d'un hub ou d'une agence, avec ses circuits. */
 export function BranchPage() {
@@ -131,35 +126,20 @@ function BranchCircuits({ branch }: { branch: Branch }) {
       description={t('branches.circuitsHelp')}
       aside={manage}
     >
-      {circuits.isPending ? (
-        <p className="text-sm text-muted-foreground">{t('ui:loading')}</p>
-      ) : circuits.error ? (
-        <ErrorState error={circuits.error} onRetry={() => void circuits.refetch()} />
-      ) : circuits.data.length === 0 ? (
-        <EmptyState
-          icon={RouteIcon}
-          title={t('circuits.empty.title')}
-          description={t('branches.noCircuits')}
-        />
-      ) : (
-        <ul className="divide-y rounded-xl border">
-          {circuits.data.map((circuit) => (
-            <li
-              key={circuit.id}
-              className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span className="min-w-0">
-                <CodeText className="text-sm font-semibold">{circuit.code}</CodeText>
-                <span className="ms-2 text-sm text-muted-foreground">{circuit.name}</span>
-              </span>
-              <span className="flex flex-wrap items-center gap-3">
-                <CircuitZonePill zone={circuit.zone} />
-                <OpenDays days={circuit.openDays} />
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <CircuitsTable
+        caption={t('circuits.captionBranch', { name: branch.name })}
+        data={circuits.data}
+        isLoading={circuits.isPending}
+        error={circuits.error}
+        onRetry={() => void circuits.refetch()}
+        empty={
+          <EmptyState
+            icon={RouteIcon}
+            title={t('circuits.empty.title')}
+            description={t('branches.noCircuits')}
+          />
+        }
+      />
     </FormSection>
   );
 }

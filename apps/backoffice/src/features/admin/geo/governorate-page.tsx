@@ -19,8 +19,6 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
-import { Hint } from '@/shared/components/hint';
-import { CodeText } from '@/shared/components/code-text';
 import { DataTable, type DataColumn } from '@/shared/components/data-table';
 import { PageHeader } from '@/shared/components/page-header';
 import { StatusPill } from '@/shared/components/status-pill';
@@ -32,7 +30,7 @@ import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { DelegationDialog } from './delegation-dialog';
 import { GovernorateDialog } from './governorate-dialog';
-import { CircuitZonePill, Coordinates } from './geo-display';
+import { Coordinates, DelegationCircuit } from './geo-display';
 
 /**
  * Délégations d'un gouvernorat (`GET /geo/governorates/{code}/delegations`) et leur circuit, seul
@@ -72,6 +70,9 @@ function Delegations({ governorate }: { governorate: Governorate }) {
   const delegations = useGeoDelegationsOf(code, { query: { staleTime: 60_000 } });
   const canEdit = useCan(FEATURES.geoReferential, 'APPROVE');
   const canReadCircuits = useCan(FEATURES.circuits, 'READ');
+  const canChangeCircuit = useCan(FEATURES.circuits, 'WRITE');
+  // Modifier une délégation : nom et centre (référentiel) ou circuit (décision n° 66)
+  const canOpen = canEdit || canChangeCircuit;
   const circuits = useCircuitsList(undefined, {
     query: { enabled: canReadCircuits, staleTime: 60_000 },
   });
@@ -101,42 +102,16 @@ function Delegations({ governorate }: { governorate: Governorate }) {
   }, [highlighted, delegations.data]);
 
   const circuitCell = useCallback(
-    (delegation: Delegation) => {
-      if (!delegation.defaultCircuitId) {
-        return (
-          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-            <RouteOffIcon className="size-3.5" aria-hidden />
-            {t('delegations.noCircuit')}
-          </span>
-        );
-      }
-      if (!canReadCircuits) {
-        return (
-          <Hint label={t('delegations.circuitHidden')}>
-            <span className="cursor-default text-muted-foreground">
-              {t('delegations.circuitSet')}
-            </span>
-          </Hint>
-        );
-      }
-      const circuit = circuitById.get(delegation.defaultCircuitId);
-      if (!circuit) {
-        return <span className="text-muted-foreground">{t('delegations.unlistedCircuit')}</span>;
-      }
-      return (
-        <span className="inline-flex flex-wrap items-center gap-2">
-          <Link
-            to={`/circuits/${circuit.id}`}
-            className="rounded-sm font-mono text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            aria-label={t('circuits.open', { code: circuit.code })}
-          >
-            {circuit.code}
-          </Link>
-          <CircuitZonePill zone={circuit.zone} />
-        </span>
-      );
-    },
-    [t, canReadCircuits, circuitById],
+    (delegation: Delegation) => (
+      <DelegationCircuit
+        circuitId={delegation.defaultCircuitId}
+        circuit={
+          delegation.defaultCircuitId ? circuitById.get(delegation.defaultCircuitId) : undefined
+        }
+        canRead={canReadCircuits}
+      />
+    ),
+    [canReadCircuits, circuitById],
   );
 
   const branchCell = useCallback(
@@ -173,7 +148,7 @@ function Delegations({ governorate }: { governorate: Governorate }) {
         cell: (delegation) => <Coordinates lat={delegation.centerLat} lng={delegation.centerLng} />,
         hideBelow: 'xl',
       },
-      ...(canEdit
+      ...(canOpen
         ? [
             {
               id: 'edit',
@@ -193,7 +168,7 @@ function Delegations({ governorate }: { governorate: Governorate }) {
           ]
         : []),
     ];
-  }, [t, canEdit, circuitCell, branchCell, highlighted]);
+  }, [t, canOpen, circuitCell, branchCell, highlighted]);
 
   return (
     <div className="space-y-6">
@@ -203,7 +178,6 @@ function Delegations({ governorate }: { governorate: Governorate }) {
         description={t('delegations.description')}
         badges={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <CodeText>{code}</CodeText>
             <span className="inline-flex items-center gap-1">
               <MapPinIcon className="size-3.5" aria-hidden />
               {t('delegations.count', { count: governorate.delegationCount })}
@@ -273,7 +247,7 @@ function Delegations({ governorate }: { governorate: Governorate }) {
           >
             <div className="flex items-start justify-between gap-2">
               <span className="min-w-0 font-semibold break-words">{delegation.name}</span>
-              {canEdit && (
+              {canOpen && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -308,11 +282,14 @@ function Delegations({ governorate }: { governorate: Governorate }) {
           onClose={() => setRenaming(false)}
         />
       )}
-      {canEdit && (
+      {canOpen && (
         <DelegationDialog
           delegation={editing}
           onClose={() => setEditing(null)}
-          circuits={canReadCircuits ? (circuits.data ?? []) : undefined}
+          // Liste absente tant qu'elle charge : le circuit actuel n'est pas pris pour un circuit hors périmètre
+          circuits={canReadCircuits ? circuits.data : undefined}
+          canEditDetails={canEdit}
+          canChangeCircuit={canChangeCircuit}
         />
       )}
     </div>

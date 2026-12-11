@@ -500,3 +500,70 @@ describe('décision n° 65 : délégations rattachées par le circuit seul', () 
     expect(refused.body.code).toBe('CIRCUIT_ARCHIVED');
   });
 });
+
+describe('décision n° 66 : circuit choisi depuis la délégation', () => {
+  type Problem = { code: string; errors?: { path: string }[] };
+  const circuitIn = (branchId: string, code: string) =>
+    api.prisma.circuit.create({ data: { branchId, code, name: code, zone: 'B' } });
+  const setCircuit = (token: string, id: string, version: number, circuitId: string | null) =>
+    call<DelegationRow & Problem>(api, 'PUT', `/geo/delegations/${id}/circuit`, {
+      token,
+      body: { version, circuitId },
+    });
+
+  it('rattache, déplace puis détache ; les circuits concernés changent de version', async () => {
+    const branchA = await createBranch(api, 'T_A');
+    const first = await circuitIn(branchA, 'A-01');
+    const second = await circuitIn(branchA, 'A-02');
+    const token = await userToken(['AGENT_DISPATCH'], [branchA]);
+    const kerkennah = await delegationOf(token, 'SFAX', 'Kerkennah');
+
+    const attached = await setCircuit(token, kerkennah.id, kerkennah.version, first.id);
+    expect(attached.status).toBe(200);
+    expect(attached.body).toMatchObject({ defaultCircuitId: first.id, branchId: branchA });
+
+    const moved = await setCircuit(token, kerkennah.id, attached.body.version, second.id);
+    expect(moved.body.defaultCircuitId).toBe(second.id);
+    const firstNow = await api.prisma.circuit.findUniqueOrThrow({ where: { id: first.id } });
+    expect(firstNow.version).toBe(3);
+
+    const detached = await setCircuit(token, kerkennah.id, moved.body.version, null);
+    expect(detached.body).toMatchObject({ defaultCircuitId: null, branchId: null });
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'geo.delegation.circuit_changed', targetId: kerkennah.id },
+      orderBy: { at: 'desc' },
+    });
+    expect(audit.before).toEqual({ circuitId: second.id });
+    expect(audit.after).toEqual({ circuitId: null });
+  });
+
+  it('refuse un circuit hors périmètre ou archivé, une délégation d’un circuit hors périmètre, une version périmée', async () => {
+    const branchA = await createBranch(api, 'T_A');
+    const branchB = await createBranch(api, 'T_B');
+    const mine = await circuitIn(branchA, 'A-01');
+    const foreign = await circuitIn(branchB, 'B-01');
+    const archived = await api.prisma.circuit.create({
+      data: { branchId: branchA, code: 'A-99', name: 'A-99', zone: 'A', archivedAt: new Date() },
+    });
+    const token = await userToken(['CHEF_DEPOT'], [branchA]);
+    const kerkennah = await delegationOf(token, 'SFAX', 'Kerkennah');
+
+    const outside = await setCircuit(token, kerkennah.id, kerkennah.version, foreign.id);
+    expect(outside.status).toBe(422);
+    expect(outside.body.code).toBe('CIRCUIT_NOT_FOUND');
+    expect(outside.body.errors?.map((e) => e.path)).toEqual(['circuitId']);
+    const closed = await setCircuit(token, kerkennah.id, kerkennah.version, archived.id);
+    expect(closed.body.code).toBe('CIRCUIT_ARCHIVED');
+    const stale = await setCircuit(token, kerkennah.id, kerkennah.version + 5, mine.id);
+    expect(stale.status).toBe(409);
+
+    await api.prisma.delegation.update({
+      where: { id: kerkennah.id },
+      data: { defaultCircuitId: foreign.id },
+    });
+    const fresh = await delegationOf(token, 'SFAX', 'Kerkennah');
+    const taken = await setCircuit(token, kerkennah.id, fresh.version, mine.id);
+    expect(taken.status).toBe(422);
+    expect(taken.body.code).toBe('DELEGATION_IN_FOREIGN_CIRCUIT');
+  });
+});

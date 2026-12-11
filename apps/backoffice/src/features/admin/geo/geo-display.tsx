@@ -1,7 +1,8 @@
-import type { BranchKind, CircuitZone } from '@droppex/api-client';
+import type { BranchKind, Circuit, CircuitZone } from '@droppex/api-client';
 import { cn } from '@droppex/ui/lib/utils';
-import { ArchiveIcon, Building2Icon, WarehouseIcon } from 'lucide-react';
+import { ArchiveIcon, Building2Icon, RouteOffIcon, WarehouseIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { Hint } from '@/shared/components/hint';
 import { StatusPill } from '@/shared/components/status-pill';
 import { formatCoordinates } from '@/shared/format';
@@ -39,6 +40,52 @@ export function CircuitZoneSummary({ zone }: { zone: CircuitZone }) {
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
       <StatusPill tone="info">{t('circuits.zone', { zone })}</StatusPill>
       <span className="text-sm text-muted-foreground">{t(`circuits.zoneHelp.${zone}`)}</span>
+    </span>
+  );
+}
+
+/**
+ * Circuit d'une délégation (décision n° 65) : code (lien vers la fiche) et zone, « Sans circuit »,
+ * ou « Défini » sans le droit de lire les circuits.
+ */
+export function DelegationCircuit({
+  circuitId,
+  circuit,
+  canRead,
+}: {
+  circuitId: string | null;
+  circuit: Circuit | undefined;
+  canRead: boolean;
+}) {
+  const { t } = useTranslation('geo');
+  if (!circuitId) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+        <RouteOffIcon className="size-3.5" aria-hidden />
+        {t('delegations.noCircuit')}
+      </span>
+    );
+  }
+  if (!canRead) {
+    return (
+      <Hint label={t('delegations.circuitHidden')}>
+        <span className="cursor-default text-muted-foreground">{t('delegations.circuitSet')}</span>
+      </Hint>
+    );
+  }
+  if (!circuit) {
+    return <span className="text-muted-foreground">{t('delegations.unlistedCircuit')}</span>;
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Link
+        to={`/circuits/${circuit.id}`}
+        className="rounded-sm font-mono text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        aria-label={t('circuits.open', { code: circuit.code })}
+      >
+        {circuit.code}
+      </Link>
+      <CircuitZonePill zone={circuit.zone} />
     </span>
   );
 }

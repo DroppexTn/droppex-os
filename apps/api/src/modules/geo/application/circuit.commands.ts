@@ -14,17 +14,23 @@ import type {
   CircuitDto,
   CreateCircuitBody,
   SetCircuitDelegationsBody,
+  SetDelegationCircuitBody,
+  DelegationDto,
   SetOpenDaysBody,
   UpdateCircuitBody,
 } from '../api/geo.schemas.js';
 import { normalizeWeekdays } from '../domain/geo.js';
 import { isUniqueViolation } from '../../../core/database/prisma-errors.js';
-import { GeoRepository, toCircuitDto } from '../infrastructure/geo.repository.js';
+import { GeoRepository, toCircuitDto, toDelegationDto } from '../infrastructure/geo.repository.js';
 import { GeoCache } from './geo-cache.js';
 
 /** Erreur rangée sous le champ `delegationIds` du formulaire */
 const delegationsProblem = (code: string, message: string) =>
   new DomainError(code, 422, message, [{ path: 'delegationIds', code, message }]);
+
+/** Erreur rangée sous le champ `circuitId` de la fenêtre d'une délégation */
+const circuitProblem = (code: string, message: string) =>
+  new DomainError(code, 422, message, [{ path: 'circuitId', code, message }]);
 
 const codeTaken = () =>
   new DomainError('CIRCUIT_CODE_TAKEN', 409, 'Code de circuit déjà utilisé dans cette agence');
@@ -98,6 +104,21 @@ export class CircuitCommands {
     const circuit = await this.setDelegationsInTransaction(scope, id, body);
     await this.cache.invalidate();
     return circuit;
+  }
+
+  /**
+   * Circuit d'une délégation choisi depuis la délégation (décision n° 66) : même règle que la liste
+   * du circuit (décision n° 65) ; un circuit hors périmètre ou archivé est refusé, une délégation d'un
+   * circuit hors périmètre ne se prend pas. Les deux circuits concernés changent de version.
+   */
+  async setDelegationCircuit(
+    scope: ScopeContext,
+    delegationId: string,
+    body: SetDelegationCircuitBody,
+  ): Promise<DelegationDto> {
+    const delegation = await this.setDelegationCircuitInTransaction(scope, delegationId, body);
+    await this.cache.invalidate();
+    return delegation;
   }
 
   /**
@@ -225,6 +246,48 @@ export class CircuitCommands {
       },
     });
     return circuit;
+  }
+
+  @Transactional()
+  private async setDelegationCircuitInTransaction(
+    scope: ScopeContext,
+    delegationId: string,
+    { version, circuitId }: SetDelegationCircuitBody,
+  ): Promise<DelegationDto> {
+    const current = await this.repository.findDelegation(delegationId);
+    if (!current || current.archivedAt) throw Errors.notFound();
+    const fromCircuitId = current.defaultCircuitId;
+    if (current.defaultCircuit && !canSeeBranch(scope, current.defaultCircuit.branchId)) {
+      throw circuitProblem(
+        'DELEGATION_IN_FOREIGN_CIRCUIT',
+        "Délégation déjà rattachée au circuit d'une autre agence",
+      );
+    }
+    if (circuitId) {
+      const target = await this.repository.findCircuit(circuitId);
+      // Un circuit hors périmètre se présente comme inconnu (DAT §10)
+      if (!target || !canSeeBranch(scope, target.branchId)) {
+        throw circuitProblem('CIRCUIT_NOT_FOUND', 'Circuit inconnu');
+      }
+      if (target.archivedAt) throw circuitProblem('CIRCUIT_ARCHIVED', 'Circuit archivé');
+    }
+    const row = await this.repository.updateDelegation(delegationId, version, {
+      defaultCircuitId: circuitId,
+    });
+    if (fromCircuitId !== circuitId) {
+      for (const id of [fromCircuitId, circuitId]) {
+        if (id) await this.repository.bumpCircuitVersion(id);
+      }
+    }
+    const delegation = toDelegationDto(row);
+    await this.audit.record({
+      action: 'geo.delegation.circuit_changed',
+      targetType: 'delegation',
+      targetId: delegationId,
+      before: { circuitId: fromCircuitId },
+      after: { circuitId },
+    });
+    return delegation;
   }
 
   @Transactional()

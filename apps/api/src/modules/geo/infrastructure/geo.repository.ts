@@ -311,6 +311,11 @@ export class GeoRepository {
     return this.db.circuit.findUniqueOrThrow({ where: { id }, include: circuitInclude });
   }
 
+  /** Version d'un circuit augmentée sans contrôle : sa liste de délégations a changé. */
+  async bumpCircuitVersion(id: string): Promise<void> {
+    await this.db.circuit.update({ where: { id }, data: { version: { increment: 1 } } });
+  }
+
   /** Ids des délégations actives d'un circuit. */
   async circuitDelegationIds(circuitId: string): Promise<string[]> {
     const rows = await this.db.delegation.findMany({
