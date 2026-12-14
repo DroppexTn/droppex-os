@@ -47,12 +47,14 @@
   "signOut": "Se déconnecter",
   "userMenu": "Menu de {{name}}",
   "home": "Tableau de bord",
+  "accounts": "Comptes clients",
   "users": "Comptes",
   "roles": "Rôles et droits",
   "governorates": "Gouvernorats et délégations",
   "branches": "Agences",
   "circuits": "Circuits",
   "groups": {
+    "commercial": "Commercial",
     "access": "Accès",
     "referential": "Référentiel"
   }

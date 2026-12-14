@@ -65,12 +65,14 @@
     "ACCOUNT_BIRTH_DATE_REQUIRED": "Date of birth required for an individual",
     "ACCOUNT_UNDERAGE": "The sender must be at least 18 years old",
     "ACCOUNT_RNE_REQUIRED": "RNE required for a company",
+    "ACCOUNT_RIB_REQUIRED": "RIB required for a bank transfer payout",
+    "ACCOUNT_RIB_INVALID": "Invalid RIB: check the 20 digits and the key",
     "ACCOUNT_DELEGATION_MISMATCH": "The delegation is not in the selected governorate",
     "FILE_TOO_LARGE": "File too large",
     "FILE_TYPE_NOT_ALLOWED": "File type not accepted: JPEG, PNG, WebP or PDF",
     "FILE_REQUIRED": "Choose a file",
     "FILE_NOT_FOUND": "File not found or already used: upload it again",
-    "ACCOUNT_DOCUMENT_REQUIRED": "At least one image of the legal document is required",
+    "ACCOUNT_DOCUMENT_REQUIRED": "At least one file of this kind is required",
     "ACCOUNT_DOCUMENT_LIMIT": "Too many images in this category"
   },
   "password": {

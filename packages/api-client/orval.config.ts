@@ -20,6 +20,9 @@ export default defineConfig({
           adminUsersList: {
             query: { useQuery: true, useInfinite: true, useInfiniteQueryParam: 'cursor' },
           },
+          accountsList: {
+            query: { useQuery: true, useInfinite: true, useInfiniteQueryParam: 'cursor' },
+          },
         },
       },
     },

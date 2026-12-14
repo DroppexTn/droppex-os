@@ -5,6 +5,7 @@ import {
   MapIcon,
   RouteIcon,
   ShieldCheckIcon,
+  StoreIcon,
   UsersIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -29,6 +30,17 @@ export interface NavGroup {
 /** Menu du back-office ; il grandira module par module (DAT §13, §18). */
 export const NAVIGATION: NavGroup[] = [
   { items: [{ to: '/', label: 'home', icon: LayoutDashboardIcon, end: true }] },
+  {
+    label: 'groups.commercial',
+    items: [
+      {
+        to: '/accounts',
+        label: 'accounts',
+        icon: StoreIcon,
+        requires: { feature: FEATURES.accounts, level: 'READ' },
+      },
+    ],
+  },
   {
     label: 'groups.access',
     items: [

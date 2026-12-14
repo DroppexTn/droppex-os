@@ -47,12 +47,14 @@
   "signOut": "Sign out",
   "userMenu": "Menu for {{name}}",
   "home": "Dashboard",
+  "accounts": "Client accounts",
   "users": "Accounts",
   "roles": "Roles and permissions",
   "governorates": "Governorates and delegations",
   "branches": "Branches",
   "circuits": "Circuits",
   "groups": {
+    "commercial": "Sales",
     "access": "Access",
     "referential": "Reference data"
   }

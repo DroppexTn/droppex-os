@@ -1,6 +1,14 @@
 // Noms lisibles des formats de l'API. Orval nomme les schémas d'après l'opération
 // (`AdminUsersGet200`) car l'API ne déclare pas de composants partagés (apps/api/CLAUDE.md).
 import type {
+  AccountsCreateBody as AccountsCreateBodyModel,
+  AccountsGet200,
+  AccountsGet200DocumentsItem,
+  AccountsGet200PickupAddressesItem,
+  AccountsList200,
+  AccountsList200ItemsItem,
+  AccountsListParams,
+  AccountsUpdateBody as AccountsUpdateBodyModel,
   AdminRolesCatalogue200,
   AdminRolesCatalogue200FeaturesItem,
   AdminRolesGet200,
@@ -59,3 +67,23 @@ export type CircuitFilters = CircuitsListParams;
 export type CircuitDelegation = CircuitsDelegations200Item;
 
 export type HealthReport = HealthCheck200;
+
+/** Compte client (expéditeur) géré par `/accounts` (DS-07 §6.1) */
+export type Account = AccountsGet200;
+export type AccountSummary = AccountsList200ItemsItem;
+export type AccountPage = AccountsList200;
+export type AccountFilters = AccountsListParams;
+export type AccountStatus = Account['status'];
+export type AccountOffer = Account['offer'];
+export type FiscalType = Account['fiscalType'];
+export type ClientType = Account['clientType'];
+export type BillingMode = Account['billingMode'];
+export type ParcelSize = Account['defaultParcelSize'];
+export type PayoutMethod = Account['payoutMethod'];
+/** Image ou PDF d'une pièce légale (décision n° 88) */
+export type AccountDocument = AccountsGet200DocumentsItem;
+export type DocumentKind = AccountDocument['kind'];
+export type PickupAddress = AccountsGet200PickupAddressesItem;
+/** Corps de `POST /accounts` et de `PATCH /accounts/{id}` */
+export type AccountsCreateBody = AccountsCreateBodyModel;
+export type AccountsUpdateBody = AccountsUpdateBodyModel;

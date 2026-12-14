@@ -1,0 +1,278 @@
+{
+  "title": "Client accounts",
+  "description": "Dropship Lite and Pro Sender shippers: profile, legal documents and portal access.",
+  "caption": "Client accounts list",
+  "search": "Search for a client account",
+  "searchPlaceholder": "Name, owner, email, phone, CIN…",
+  "create": "New account",
+  "createTitle": "New client account",
+  "createDescription": "The account, its pickup address and the owner’s access are created together.",
+  "created": "Account {{name}} created",
+  "createdEmail": "Account created: access sent to {{email}}",
+  "saved": "Profile saved",
+  "open": "Open account {{name}}",
+  "backToList": "Back to client accounts",
+  "notFound": {
+    "title": "Account not found",
+    "description": "This account does not exist, was deleted or is outside your scope."
+  },
+  "empty": {
+    "title": "No client accounts",
+    "description": "Accounts created by the sales team will appear here."
+  },
+  "filters": {
+    "status": "Status",
+    "offer": "Offer",
+    "branch": "Branch",
+    "allStatuses": "All statuses",
+    "allOffers": "All offers",
+    "allBranches": "All branches"
+  },
+  "columns": {
+    "name": "Account",
+    "offer": "Offer",
+    "branch": "Branch",
+    "phone": "Phone",
+    "status": "Status",
+    "createdAt": "Created on"
+  },
+  "tabs": {
+    "info": "Details",
+    "pickup": "Pickup address",
+    "documents_one": "Attachments ({{count}})",
+    "documents_other": "Attachments ({{count}})"
+  },
+  "status": {
+    "ACTIVE": "Active",
+    "DISABLED": "Disabled"
+  },
+  "offer": {
+    "LITE": "Dropship Lite",
+    "PRO": "Pro Sender"
+  },
+  "offerHelp": {
+    "LITE": "Default offer: one fixed pickup address.",
+    "PRO": "Several pickup addresses and advanced tools."
+  },
+  "fiscalType": {
+    "INDIVIDUAL": "Individual",
+    "COMPANY": "Company"
+  },
+  "fiscalTypeHelp": {
+    "INDIVIDUAL": "CIN, date of birth and a photo of the CIN required.",
+    "COMPANY": "RNE and an image of the patente or RNE required."
+  },
+  "clientType": {
+    "E_COMMERCE": "E-commerce",
+    "B2B": "B2B",
+    "C2C": "C2C"
+  },
+  "billingMode": {
+    "DIRECT": "Direct billing",
+    "MONTHLY": "Monthly billing",
+    "PREPAID": "Prepaid pack"
+  },
+  "parcelSize": {
+    "P": "P · Small",
+    "M": "M · Medium",
+    "G": "G · Large",
+    "TG": "TG · Extra large"
+  },
+  "payoutMethod": {
+    "CASH": "Cash",
+    "BANK_TRANSFER": "Bank transfer"
+  },
+  "delivery": {
+    "EMAIL": "Send by email",
+    "COPY": "Copy access"
+  },
+  "deliveryHelp": {
+    "EMAIL": "The owner receives a temporary password and the portal link.",
+    "COPY": "The password is shown only once, with a ready-to-send message."
+  },
+  "form": {
+    "offerAndBranch": "Offer and branch",
+    "offerAndBranchHelp": "The offer cannot be changed after creation.",
+    "offer": "Offer",
+    "branch": "Branch",
+    "branchHelp": "Branch that manages the account.",
+    "chooseBranch": "Choose a branch",
+    "searchBranch": "Search for a branch",
+    "identity": "Identity",
+    "identityHelp": "Owner, trade name and legal documents according to the tax type.",
+    "ownerName": "Owner’s name",
+    "businessName": "Trade name",
+    "legalName": "Company name",
+    "legalNameHelp": "Official company name, if different from the trade name.",
+    "fiscalType": "Tax type",
+    "cin": "CIN",
+    "cinHelp": "8 digits.",
+    "cinFormat": "The CIN has 8 digits.",
+    "birthDate": "Date of birth",
+    "birthDateHelp": "The shipper must be an adult.",
+    "underage": "The shipper must be at least {{age}} years old.",
+    "rne": "RNE",
+    "patente": "Patente",
+    "contact": "Contact",
+    "contactHelp": "Phone 1 and the email are also the owner’s usernames on the portal.",
+    "phone1": "Phone 1",
+    "phone2": "Phone 2",
+    "email": "Email",
+    "address": "Address",
+    "addressHelp": "Account address and the driver’s pickup address.",
+    "street": "Address",
+    "postalCode": "Postal code",
+    "pickup": "Pickup address",
+    "pickupHelp": "Where the driver picks up the parcels.",
+    "pickupSame": "Same address as the account",
+    "pickupLabel": "Label",
+    "pickupLabelHelp": "For example “Warehouse” or “Shop”.",
+    "pickupStreet": "Pickup address",
+    "pricing": "Prices and payout",
+    "pricingHelp": "Amounts in dinars, up to 3 decimals.",
+    "defaultParcelSize": "Default parcel size",
+    "deliveryCost": "Delivery cost",
+    "returnCost": "Return cost",
+    "amountFormat": "Amount in dinars, up to 3 decimals (e.g. 7.500).",
+    "billingMode": "Billing mode",
+    "payoutMethod": "COD payout",
+    "payoutMethodHelp": "For a bank transfer, the RIB and a copy of it are required.",
+    "rib": "RIB",
+    "ribHelp": "20 digits: bank, branch, account and key.",
+    "ribFormat": "20 digits expected.",
+    "ribKey": "Wrong RIB key: check the number.",
+    "ribDocumentFirst": "First add an image of the RIB in the Attachments tab.",
+    "activity": "Business",
+    "activityHelp": "Business information, social networks and internal note.",
+    "clientType": "Client type",
+    "productNature": "Product type",
+    "productNaturePlaceholder": "Clothing, cosmetics…",
+    "socialLinks": "Social networks",
+    "socialLinksHelp": "The client’s pages (Facebook, Instagram, website…).",
+    "network": "Network",
+    "networkPlaceholder": "Facebook",
+    "url": "Link",
+    "addLink": "Add a link",
+    "removeLink": "Remove link {{index}}",
+    "note": "Note",
+    "noteHelp": "Visible to staff only.",
+    "access": "Owner’s access",
+    "accessHelp": "A temporary password is created by the server.",
+    "create": "Create account",
+    "creating": "Creating…"
+  },
+  "pickup": {
+    "title": "Pickup address",
+    "description": "One address for a Lite account. Changing it replaces the current address.",
+    "saved": "Pickup address saved"
+  },
+  "documents": {
+    "title": "Legal documents",
+    "help": "A clear photo or scan of each document.",
+    "tabHelp": "Images checked and cleaned by the server (metadata and GPS position removed).",
+    "kind": {
+      "CIN": "CIN",
+      "PATENTE_RNE": "Patente or RNE",
+      "RIB": "RIB"
+    },
+    "kindHelp": {
+      "CIN": "Front and back of the national identity card.",
+      "PATENTE_RNE": "Patente or extract from the national business register.",
+      "RIB": "The client’s bank details statement (image or PDF)."
+    },
+    "required": {
+      "CIN": "Add at least one image of the CIN.",
+      "PATENTE_RNE": "Add at least one image of the patente or RNE.",
+      "RIB": "Add at least one image of the RIB."
+    },
+    "requiredBadge": "Required",
+    "optionalBadge": "Optional",
+    "none": "No images.",
+    "dropHint": "Drop your files here",
+    "dropHintTouch": "Add photos or files",
+    "choose": "Browse ({{kind}})",
+    "browse": "Browse",
+    "formats": "JPEG, PNG, WebP or PDF · {{size}} max",
+    "full": "Limit reached: {{max}} files at most.",
+    "uploading": "Uploading…",
+    "uploaded": "Uploaded · {{size}}",
+    "waitUploads": "Wait for the files to finish uploading.",
+    "problem": {
+      "TYPE": "Type refused: JPEG, PNG, WebP or PDF only.",
+      "SIZE": "File too large: {{size}} at most."
+    },
+    "skipped_one": "{{count}} file not added: {{max}} files at most.",
+    "skipped_other": "{{count}} files not added: {{max}} files at most.",
+    "remove": "Remove {{name}}",
+    "itemName": "{{kind}} {{n}}",
+    "mime": {
+      "image": "Image",
+      "pdf": "PDF"
+    },
+    "view": "View {{name}}",
+    "download": "Download {{name}}",
+    "removeItem": "Remove {{name}}",
+    "lastRequired": "Last image of the required document: add another one before removing it.",
+    "add_one": "Add {{count}} file",
+    "add_other": "Add {{count}} files",
+    "added_one": "{{count}} file added",
+    "added_other": "{{count}} files added",
+    "removed": "Image removed",
+    "removeDialog": {
+      "title": "Remove this image?",
+      "description": "The “{{kind}}” image will no longer be visible on the account.",
+      "confirm": "Remove image",
+      "pending": "Removing…"
+    }
+  },
+  "credentials": {
+    "title": "Access for {{name}}",
+    "message": "Hello {{name}},\n\nYour Droppex account “{{business}}” is ready.\nUsername: {{identifier}}\nTemporary password: {{password}}\nSign in: {{url}}\n\nChange this password the first time you sign in."
+  },
+  "actions": {
+    "menuLabel": "Actions for account {{name}}",
+    "sendEmail": "Send access by email",
+    "copy": "Copy access",
+    "copyHint": "New password shown only once",
+    "disable": "Disable account",
+    "disableHint": "The account and its users can no longer sign in",
+    "disabling": "Disabling…",
+    "disabled": "Account disabled",
+    "enable": "Re-enable account",
+    "enableHint": "The account and its users can sign in again",
+    "enabling": "Re-enabling…",
+    "enabled": "Account re-enabled",
+    "delete": "Delete account",
+    "deleteHint": "Removed from lists, its usernames are released",
+    "credentialsNote": "A new temporary password replaces the current one and the owner’s sessions are closed.",
+    "emailDialog": {
+      "title": "Send access by email?",
+      "description": "{{name}} will receive a temporary password and the portal link at {{email}}.",
+      "confirm": "Send",
+      "pending": "Sending…",
+      "sent": "Access sent to {{email}}",
+      "copyInstead": "Copy access instead"
+    },
+    "copyDialog": {
+      "title": "Generate new access?",
+      "description": "A temporary password will be created for {{name}} and shown only once.",
+      "confirm": "Generate",
+      "pending": "Generating…"
+    },
+    "disableDialog": {
+      "title": "Disable this account?",
+      "description": "{{name}} and its users will no longer be able to sign in; their open sessions will be closed."
+    },
+    "enableDialog": {
+      "title": "Re-enable this account?",
+      "description": "{{name}} and its users will be able to sign in again."
+    },
+    "deleteDialog": {
+      "title": "Delete this account?",
+      "description": "{{name}} is removed from lists and its users can no longer sign in. The email and phone can be used for a new account.",
+      "confirm": "Delete account",
+      "pending": "Deleting…",
+      "deleted": "Account {{name}} deleted"
+    }
+  }
+}

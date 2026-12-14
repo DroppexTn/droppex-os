@@ -123,6 +123,39 @@ export const routes: RouteObject[] = [
                     ],
                   },
                   {
+                    path: 'accounts',
+                    element: <RequireCan feature={FEATURES.accounts} level="READ" />,
+                    children: [
+                      {
+                        index: true,
+                        lazy: () =>
+                          import('@/features/accounts/accounts-page').then((m) => ({
+                            Component: m.AccountsPage,
+                          })),
+                      },
+                      {
+                        path: 'new',
+                        element: <RequireCan feature={FEATURES.accounts} level="WRITE" />,
+                        children: [
+                          {
+                            index: true,
+                            lazy: () =>
+                              import('@/features/accounts/account-create-page').then((m) => ({
+                                Component: m.AccountCreatePage,
+                              })),
+                          },
+                        ],
+                      },
+                      {
+                        path: ':id',
+                        lazy: () =>
+                          import('@/features/accounts/account-detail-page').then((m) => ({
+                            Component: m.AccountDetailPage,
+                          })),
+                      },
+                    ],
+                  },
+                  {
                     path: 'geo/governorates',
                     lazy: () =>
                       import('@/features/admin/geo/governorates-page').then((m) => ({

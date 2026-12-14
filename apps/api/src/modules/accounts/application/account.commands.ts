@@ -27,9 +27,11 @@ import {
   countDocuments,
   documentProblems,
   legalIdentityProblems,
+  ribProblems,
   type AccountStatus,
   type DocumentKind,
   type FiscalType,
+  type PayoutMethod,
 } from '../domain/account-rules.js';
 import {
   AccountsRepository,
@@ -108,7 +110,10 @@ export class AccountCommands {
       birthDate: body.birthDate ?? null,
       rne: body.rne ?? null,
     });
-    await this.assertDocuments(body.fiscalType, countDocuments(body.documents));
+    // Décision n° 91 : RIB en virement seulement
+    const rib = body.payoutMethod === 'BANK_TRANSFER' ? (body.rib ?? null) : null;
+    this.assertRib(body.payoutMethod, rib);
+    await this.assertDocuments(body.fiscalType, body.payoutMethod, countDocuments(body.documents));
     const created = await this.repository.create(
       {
         offer: body.offer,
@@ -136,6 +141,7 @@ export class AccountCommands {
         deliveryCostMillimes: BigInt(body.deliveryCostMillimes),
         returnCostMillimes: BigInt(body.returnCostMillimes),
         payoutMethod: body.payoutMethod,
+        rib,
         socialLinks: body.socialLinks,
         note: body.note ?? null,
         createdBy: actor.userId,
@@ -188,7 +194,10 @@ export class AccountCommands {
   @Transactional()
   async update(actor: Principal, id: string, body: UpdateAccountBody): Promise<AccountDto> {
     const current = await this.findInScope(actor, id);
-    const { version, ...fields } = body;
+    const { version, ...input } = body;
+    // Décision n° 91 : en espèces, le RIB est vidé
+    const payoutMethod = input.payoutMethod ?? current.payoutMethod;
+    const fields = payoutMethod === 'CASH' ? { ...input, rib: null } : input;
     const changed = (Object.keys(fields) as (keyof typeof fields)[]).filter(
       (key) => fields[key] !== undefined && !sameValue(key, fields[key], current),
     );
@@ -214,8 +223,15 @@ export class AccountCommands {
       await this.assertDelegation(merged.delegationId, merged.governorateId);
     }
     this.assertLegalIdentity(merged);
-    if (changed.includes('fiscalType')) {
-      await this.assertDocuments(merged.fiscalType, countDocuments(current.documents));
+    if (changed.includes('payoutMethod') || changed.includes('rib')) {
+      this.assertRib(payoutMethod, fields.rib !== undefined ? fields.rib : current.rib);
+    }
+    if (changed.includes('fiscalType') || changed.includes('payoutMethod')) {
+      await this.assertDocuments(
+        merged.fiscalType,
+        payoutMethod,
+        countDocuments(current.documents),
+      );
     }
     if (changed.includes('email') || changed.includes('phone1')) {
       // E-mail et téléphone 1 sont les identifiants de connexion du propriétaire (décision n° 70)
@@ -366,7 +382,7 @@ export class AccountCommands {
   ): Promise<AccountDto> {
     const current = await this.findInScope(actor, id);
     const counts = countDocuments([...current.documents, ...body.documents]);
-    await this.assertDocuments(current.fiscalType, counts);
+    await this.assertDocuments(current.fiscalType, current.payoutMethod, counts);
     await this.repository.update(id, body.version, {});
     await this.attachDocuments(actor, id, body.documents);
     await this.audit.record({
@@ -390,7 +406,7 @@ export class AccountCommands {
     const document = current.documents.find((d) => d.id === documentId);
     if (!document) throw Errors.notFound();
     const remaining = countDocuments(current.documents.filter((d) => d.id !== documentId));
-    await this.assertDocuments(current.fiscalType, remaining);
+    await this.assertDocuments(current.fiscalType, current.payoutMethod, remaining);
     await this.repository.update(id, version, {});
     await this.repository.softDeleteDocument(documentId, this.clock.now());
     await this.files.softDelete(document.fileId);
@@ -402,13 +418,14 @@ export class AccountCommands {
     });
   }
 
-  /** Images de la catégorie exigée et limite par catégorie (décision n° 88) */
+  /** Pièces des catégories exigées et limite par catégorie (décisions n° 88 et 91) */
   private async assertDocuments(
     fiscalType: FiscalType,
+    payoutMethod: PayoutMethod,
     counts: Record<DocumentKind, number>,
   ): Promise<void> {
     const max = await this.settings.get(AccountsSettings.documentsPerKindMax);
-    const problems = documentProblems(fiscalType, counts, max);
+    const problems = documentProblems(fiscalType, payoutMethod, counts, max);
     if (problems.length > 0) throw AccountErrors.documents(problems);
   }
 
@@ -455,6 +472,12 @@ export class AccountCommands {
     if (!routing || routing.archived) {
       throw AccountErrors.delegationNotFound('pickupAddress.delegationId');
     }
+  }
+
+  /** RIB obligatoire en virement, clé vérifiée (décision n° 91) */
+  private assertRib(payoutMethod: PayoutMethod, rib: string | null): void {
+    const [problem] = ribProblems(payoutMethod, rib);
+    if (problem) throw AccountErrors.rib(problem);
   }
 
   /** Pièces légales (décisions n° 73 et 74), âge à la date du jour à Tunis */

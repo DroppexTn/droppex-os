@@ -65,12 +65,14 @@
     "ACCOUNT_BIRTH_DATE_REQUIRED": "Date de naissance obligatoire pour une personne physique",
     "ACCOUNT_UNDERAGE": "L’expéditeur doit avoir 18 ans révolus",
     "ACCOUNT_RNE_REQUIRED": "RNE obligatoire pour une personne morale",
+    "ACCOUNT_RIB_REQUIRED": "RIB obligatoire pour un reversement par virement",
+    "ACCOUNT_RIB_INVALID": "RIB invalide : vérifiez les 20 chiffres et la clé",
     "ACCOUNT_DELEGATION_MISMATCH": "La délégation n’appartient pas au gouvernorat choisi",
     "FILE_TOO_LARGE": "Fichier trop lourd",
     "FILE_TYPE_NOT_ALLOWED": "Type de fichier non accepté : JPEG, PNG, WebP ou PDF",
     "FILE_REQUIRED": "Choisir un fichier",
     "FILE_NOT_FOUND": "Fichier introuvable ou déjà utilisé : l’envoyer de nouveau",
-    "ACCOUNT_DOCUMENT_REQUIRED": "Au moins une image de la pièce légale est obligatoire",
+    "ACCOUNT_DOCUMENT_REQUIRED": "Au moins une pièce de cette catégorie est obligatoire",
     "ACCOUNT_DOCUMENT_LIMIT": "Trop d’images dans cette catégorie"
   },
   "password": {

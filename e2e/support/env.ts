@@ -31,6 +31,12 @@ export const ACCOUNTS = {
   admin: { identifier: 'e2e-admin@droppex.test', password: E2E_PASSWORD, name: 'Admin E2E' },
   /** Chef Dépôt du seed (hub SOUSSE), sans double authentification */
   chefDepot: { identifier: 'chef-depot@droppex.com', password: SEED_PASSWORD, name: 'Chef Dépôt' },
+  /** Commercial du seed (hub SOUSSE), sans double authentification : `accounts` Édition (n° 86) */
+  commercial: {
+    identifier: 'commercial@droppex.com',
+    password: SEED_PASSWORD,
+    name: 'Commercial',
+  },
   /** Livreur du seed : refusé par le back-office (décision n° 52) */
   driver: { identifier: 'livreur@droppex.com', password: SEED_PASSWORD, name: 'Livreur' },
 } satisfies Record<string, Account>;

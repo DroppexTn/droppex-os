@@ -5,7 +5,7 @@
 | `docker-compose.dev.yml` | Services du poste de développement (`pnpm infra:up`) |
 | `docker-compose.staging.yml` | Pré-production complète sur un serveur (DAT §16) |
 | `../../apps/api/Dockerfile` | Image du serveur (API, worker, migrations) |
-| `web.Dockerfile`, `nginx/` | Nginx et les deux sites |
+| `web.Dockerfile`, `nginx/` | Nginx et les deux sites (corps des requêtes de l’API : 1 Mo, sauf `POST /api/v1/accounts/files` : 26 Mo, juste au-dessus du plafond technique de l’API, qui contrôle elle-même les 20 Mo de `accounts.document_max_bytes`, décision n° 89) |
 
 ## Déployer la pré-production
 

@@ -268,5 +268,14 @@
       "deleteHint": "يختفي من القوائم وتصبح معتمدياته بلا مسار",
       "deleteLocked": "يتطلب صلاحية «المسارات» بمستوى المصادقة"
     }
+  },
+  "picker": {
+    "governorate": "الولاية",
+    "delegation": "المعتمدية",
+    "chooseGovernorate": "اختر ولاية",
+    "chooseDelegation": "اختر معتمدية",
+    "searchGovernorate": "ابحث عن ولاية",
+    "searchDelegation": "ابحث عن معتمدية",
+    "governorateFirst": "اختر الولاية أولاً."
   }
 }

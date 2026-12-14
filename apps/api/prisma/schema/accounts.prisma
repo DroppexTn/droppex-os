@@ -100,7 +100,8 @@ model Account {
   returnCostMillimes   BigInt          @map("return_cost_millimes")
   /// Reversement du COD au marchand : espèces à l'agence ou virement (décision n° 82)
   payoutMethod         PayoutMethod    @map("payout_method")
-  /// RIB en clair (décision n° 80), utile en virement ; saisi dans Settings (DS-03 menu 10) : étape 3
+  /// RIB en clair (décision n° 80) : 20 chiffres, clé vérifiée par le serveur ; obligatoire en
+  /// virement, vide en espèces (décision n° 91 ; contrainte CHECK du format dans la migration)
   rib                  String?
   /// Liens de réseaux sociaux, liste libre et facultative (décision n° 83) : tableau JSON
   /// `[{ "network": "Instagram", "url": "https://…" }]`, vide par défaut ; format validé par Zod
@@ -150,6 +151,8 @@ model PickupAddress {
 enum AccountDocumentKind {
   CIN
   PATENTE_RNE
+  /// Image ou PDF du RIB, exigé en virement (décision n° 91)
+  RIB
 
   @@schema("accounts")
 }

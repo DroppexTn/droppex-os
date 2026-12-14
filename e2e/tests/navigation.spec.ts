@@ -69,7 +69,7 @@ test('le tiroir de navigation se ferme par Échap (mobile)', async ({ page }, te
   await signIn(page, ACCOUNTS.admin);
   await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
   const drawer = page.getByRole('dialog');
-  await expect(drawer.getByRole('link', { name: 'Comptes' })).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'Comptes', exact: true })).toBeVisible();
   await capture(page, testInfo, '16-tiroir');
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
@@ -141,7 +141,7 @@ test('guide UI/UX §5.1 : thème et langue depuis le pied du menu latéral (≥ 
   await expect(
     page
       .getByRole('navigation', { name: 'Main navigation' })
-      .getByRole('link', { name: 'Accounts' }),
+      .getByRole('link', { name: 'Accounts', exact: true }),
   ).toBeVisible();
   await capture(page, testInfo, '21-pied-menu-sombre-en');
 
@@ -170,7 +170,7 @@ test('recherche globale : la palette ouvre l’écran choisi', async ({ page }) 
   await signIn(page, ACCOUNTS.admin);
   await page.getByRole('button', { name: 'Recherche globale' }).locator('visible=true').click();
   await page.getByPlaceholder('Rechercher un écran…').fill('Comptes');
-  await page.getByRole('option', { name: 'Comptes' }).click();
+  await page.getByRole('option', { name: 'Comptes', exact: true }).click();
   await expectScreen(page, 'Comptes');
 });
 

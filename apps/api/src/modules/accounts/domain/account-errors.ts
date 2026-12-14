@@ -1,8 +1,13 @@
 import { DomainError, type FieldProblem } from '../../../core/errors/domain-error.js';
-import type { DocumentKind, DocumentProblem, LegalIdentityProblem } from './account-rules.js';
+import type {
+  DocumentKind,
+  DocumentProblem,
+  LegalIdentityProblem,
+  RibProblem,
+} from './account-rules.js';
 
 const DOCUMENT_MESSAGES: Record<DocumentProblem, string> = {
-  ACCOUNT_DOCUMENT_REQUIRED: 'Au moins une image de la pièce légale est obligatoire',
+  ACCOUNT_DOCUMENT_REQUIRED: 'Au moins une pièce de cette catégorie est obligatoire',
   ACCOUNT_DOCUMENT_LIMIT: 'Trop d’images dans cette catégorie',
 };
 
@@ -11,6 +16,11 @@ const LEGAL_MESSAGES: Record<LegalIdentityProblem, string> = {
   ACCOUNT_BIRTH_DATE_REQUIRED: 'Date de naissance obligatoire pour une personne physique',
   ACCOUNT_UNDERAGE: 'L’expéditeur doit avoir 18 ans révolus',
   ACCOUNT_RNE_REQUIRED: 'RNE obligatoire pour une personne morale',
+};
+
+const RIB_MESSAGES: Record<RibProblem, string> = {
+  ACCOUNT_RIB_REQUIRED: 'RIB obligatoire pour un reversement par virement',
+  ACCOUNT_RIB_INVALID: 'RIB invalide : 20 chiffres et clé correcte',
 };
 
 /** Erreurs du module `accounts` (codes stables, traduits dans `@droppex/i18n` errors.json). */
@@ -23,8 +33,13 @@ export const AccountErrors = {
       LEGAL_MESSAGES[problems[0]!.code],
       problems.map((p) => ({ path: p.path, code: p.code, message: LEGAL_MESSAGES[p.code] })),
     ),
+  /** RIB (décision n° 91), sur le champ `rib` */
+  rib: (problem: { path: string; code: RibProblem }) =>
+    new DomainError(problem.code, 422, RIB_MESSAGES[problem.code], [
+      { path: problem.path, code: problem.code, message: RIB_MESSAGES[problem.code] },
+    ]),
   /**
-   * Images des pièces légales (décision n° 88) : le premier problème donne le code ; chaque détail
+   * Pièces jointes (décisions n° 88 et 91) : le premier problème donne le code ; chaque détail
    * nomme la catégorie dans son chemin (`documents.CIN`, `documents.PATENTE_RNE`).
    */
   documents: (problems: { code: DocumentProblem; kind: DocumentKind }[]) =>

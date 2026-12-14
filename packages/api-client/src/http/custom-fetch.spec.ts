@@ -129,6 +129,51 @@ describe('customFetch', () => {
     fetchMock.mockResolvedValue(new Response('<html>', { status: 502 }));
     await expect(customFetch('/api/v1/me')).rejects.toMatchObject({ status: 502, code: 'UNKNOWN' });
   });
+
+  it('décision n° 89 : un 413 ou un 415 en HTML (proxy devant l’API) garde le code de son statut', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('<html>413</html>', { status: 413 }));
+    await expect(customFetch('/api/v1/accounts/files')).rejects.toMatchObject({
+      status: 413,
+      code: 'PAYLOAD_TOO_LARGE',
+    });
+    fetchMock.mockResolvedValueOnce(new Response('<html>415</html>', { status: 415 }));
+    await expect(customFetch('/api/v1/accounts/files')).rejects.toMatchObject({
+      status: 415,
+      code: 'UNSUPPORTED_MEDIA_TYPE',
+    });
+  });
+
+  it('décision n° 89 : un FormData part sans Content-Type JSON (le navigateur pose le multipart)', async () => {
+    fetchMock.mockImplementation(async () => json(201, { fileId: 'f' }));
+    const form = new FormData();
+    form.append('file', new Blob(['x'], { type: 'image/png' }), 'cin.png');
+    await customFetch('/api/v1/accounts/files', { method: 'POST', body: form });
+    expect(new Headers(fetchMock.mock.calls[0]![1]?.headers).get('Content-Type')).toBeNull();
+    expect(fetchMock.mock.calls[0]![1]?.body).toBe(form);
+  });
+
+  it('rend le contenu d’un fichier en Blob, sans le lire comme du JSON', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), {
+        status: 200,
+        headers: { 'Content-Type': 'image/png' },
+      }),
+    );
+    const blob = await customFetch<Blob>('/api/v1/accounts/a/documents/d/content');
+    expect(blob).toBeInstanceOf(Blob);
+    expect(blob.type).toBe('image/png');
+    expect(blob.size).toBe(4);
+  });
+
+  it('lit toujours le JSON et le problem+json', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('{"a":1}', {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      }),
+    );
+    await expect(customFetch('/api/v1/me')).resolves.toEqual({ a: 1 });
+  });
 });
 
 describe('parseRetryAfter', () => {

@@ -1,0 +1,227 @@
+// Comptes clients (DS-07 §6.1, décisions n° 70 à 88) à chaque taille d'écran.
+import type { Page, TestInfo } from '@playwright/test';
+import { ACCOUNTS } from '../support/env.ts';
+import {
+  capture,
+  expect,
+  expectScreen,
+  expectToast,
+  navigate,
+  rowLink,
+  signIn,
+  test,
+  uniqueSuffix,
+} from '../support/fixtures.ts';
+
+/** Image PNG valide de 1 × 1 pixel (réencodée par le serveur, décision n° 88) */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+const image = (name: string) => ({ name, mimeType: 'image/png', buffer: PNG });
+
+/** Téléphone unique par taille d'écran (les trois tailles tournent en parallèle) */
+const uniquePhone = (testInfo: TestInfo) =>
+  `${{ desktop: '2', tablet: '5', mobile: '9' }[testInfo.project.name] ?? '2'}${String(Date.now()).slice(-7)}`;
+
+/** Action du menu « Actions » : menu déroulant dès 640 px, feuille en bas de l'écran sur téléphone */
+function actionItem(page: Page, testInfo: TestInfo, name: string | RegExp) {
+  return testInfo.project.name === 'mobile'
+    ? page.getByRole('dialog', { name: 'Actions' }).getByRole('button', { name })
+    : page.getByRole('menuitem', { name });
+}
+
+/** RIB valide (décision n° 91) : 18 chiffres suivis de la clé, 97 − (18 chiffres × 100 mod 97) */
+const RIB_BASE = '080080000123456789';
+const RIB = RIB_BASE + (97n - ((BigInt(RIB_BASE) * 100n) % 97n)).toString().padStart(2, '0');
+
+/**
+ * Crée un compte personne physique Lite avec une image de CIN, accès copiés ; en virement
+ * (`transfer`), avec le RIB et sa copie (décision n° 91). Renvoie son nom.
+ */
+async function createAccount(
+  page: Page,
+  testInfo: TestInfo,
+  { screenshots = false, transfer = false } = {},
+): Promise<string> {
+  const suffix = uniqueSuffix(testInfo);
+  const business = `Boutique ${suffix}`;
+
+  await navigate(page, 'Comptes clients');
+  await expectScreen(page, 'Comptes clients');
+  // En-tête de page, et aussi l'état vide quand aucun compte n'existe encore
+  await page.getByRole('link', { name: 'Nouveau compte' }).first().click();
+  await expectScreen(page, 'Nouveau compte client');
+  if (screenshots) await capture(page, testInfo, '60-compte-client-creation');
+
+  // Rien de saisi : erreurs sous les champs, le premier reçoit le focus
+  await page.getByRole('button', { name: 'Créer le compte' }).click();
+  await expect(page.getByText('Ajouter au moins une image de la CIN.')).toBeVisible();
+  // Focus sur le premier champ en erreur (l'agence pour un Super Admin, qui en voit plusieurs)
+  await expect(page.locator(':focus')).toHaveAttribute('aria-invalid', 'true');
+  if (screenshots) await capture(page, testInfo, '61-compte-client-erreurs');
+
+  // Agence : choisie d'office quand une seule est dans le périmètre (Commercial du hub de Sousse)
+  const branch = page.getByRole('combobox', { name: 'Agence' });
+  if ((await branch.textContent())?.includes('Choisir')) {
+    await branch.click();
+    await page
+      .getByRole('option', { name: /Sousse/ })
+      .first()
+      .click();
+  }
+  await page.getByRole('textbox', { name: 'Nom du propriétaire' }).fill(`Propriétaire ${suffix}`);
+  await page.getByRole('textbox', { name: 'Nom commercial' }).fill(business);
+  await page.getByRole('textbox', { name: 'CIN' }).fill('01234567');
+  await page.getByLabel(/Date de naissance/).fill('1990-05-01');
+  // CIN : première zone de dépôt (pièce exigée d'une personne physique)
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles([image('cin-recto.png')]);
+  await expect(page.getByText(/Envoyé/).first()).toBeVisible();
+
+  await page.getByRole('textbox', { name: 'Téléphone 1' }).fill(uniquePhone(testInfo));
+  await page
+    .getByRole('textbox', { name: 'E-mail' })
+    .fill(`client-${suffix.toLowerCase()}@droppex.test`);
+  await page.getByRole('combobox', { name: 'Gouvernorat' }).click();
+  await page.getByRole('option', { name: 'Sousse', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Délégation' }).click();
+  await page.getByRole('option').first().click();
+  await page
+    .getByRole('textbox', { name: 'Adresse', exact: true })
+    .fill('Avenue Habib Bourguiba 10');
+  await page.getByRole('textbox', { name: 'Coût de livraison' }).fill('7,500');
+  await page.getByRole('textbox', { name: 'Coût de retour' }).fill('4');
+  if (transfer) {
+    await page.getByRole('combobox', { name: 'Reversement du COD' }).click();
+    await page.getByRole('option', { name: 'Virement bancaire' }).click();
+    await page.getByRole('textbox', { name: 'RIB' }).fill(RIB);
+    // Zone du RIB : seconde zone d'envoi de la page (après la CIN)
+    await page
+      .locator('input[type="file"]')
+      .nth(1)
+      .setInputFiles([image('rib.png')]);
+    await expect(page.getByText(/Envoyé/)).toHaveCount(2);
+    await capture(page, testInfo, '69-compte-client-virement');
+  }
+  await page.getByRole('radio', { name: /Copier les accès/ }).check();
+  if (screenshots) await capture(page, testInfo, '62-compte-client-rempli');
+  await page.getByRole('button', { name: 'Créer le compte' }).click();
+
+  // Décision n° 70 : mot de passe montré une seule fois, avec le lien du portail
+  const dialog = page.getByRole('dialog', { name: `Accès de ${business}` });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('textbox')).toHaveValue(/Mot de passe provisoire : \S+/);
+  await expect(dialog.getByRole('textbox')).toHaveValue(/\/login/);
+  if (screenshots) await capture(page, testInfo, '63-compte-client-acces');
+  await dialog.getByRole('button', { name: 'Terminé' }).click();
+
+  await expectScreen(page, business);
+  return business;
+}
+
+test('décision n° 86 : le Commercial crée, modifie un compte client et gère ses pièces', async ({
+  page,
+}, testInfo) => {
+  await signIn(page, ACCOUNTS.commercial);
+  const business = await createAccount(page, testInfo, { screenshots: true });
+  await capture(page, testInfo, '64-compte-client-fiche');
+
+  // Fiche : seuls les champs changés partent
+  await page.getByRole('textbox', { name: 'Note' }).fill('Client suivi par l’agence de Sousse');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expectToast(page, 'Fiche enregistrée');
+
+  // Adresse de ramassage remplacée (décision n° 87)
+  await page.getByRole('tab', { name: 'Adresse de ramassage' }).click();
+  await expect(page).toHaveURL(/tab=pickup/);
+  await page.getByRole('textbox', { name: 'Libellé' }).fill('Entrepôt');
+  await page.getByRole('textbox', { name: 'Adresse de ramassage' }).fill('Zone industrielle 4');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expectToast(page, 'Adresse de ramassage enregistrée');
+  await expectScreen(page, business);
+  await capture(page, testInfo, '65-compte-client-ramassage');
+
+  // Pièces jointes : la dernière image exigée ne se retire pas ; ajout puis retrait
+  await page.getByRole('tab', { name: /Pièces jointes/ }).click();
+  await expect(page.getByRole('button', { name: 'Retirer CIN 1' })).toBeDisabled();
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles([image('cin-verso.png')]);
+  await page.getByRole('button', { name: 'Ajouter 1 fichier' }).click();
+  await expectToast(page, '1 fichier ajouté');
+  await expect(page.getByRole('button', { name: 'Retirer CIN 2' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Voir CIN 1' }).first().click();
+  await expect(page.getByRole('dialog', { name: 'CIN 1' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expectScreen(page, business);
+  await capture(page, testInfo, '66-compte-client-pieces');
+  await page.getByRole('button', { name: 'Retirer CIN 2' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer l’image' }).click();
+  await expectToast(page, 'Image retirée');
+  await expect(page.getByRole('button', { name: 'Retirer CIN 2' })).toBeHidden();
+
+  // Désactiver et supprimer demandent la Validation (Directeur Commercial, Super Admin)
+  await page.getByRole('button', { name: `Actions du compte ${business}` }).click();
+  await expect(actionItem(page, testInfo, /Supprimer le compte/)).toBeDisabled();
+  await page.keyboard.press('Escape');
+
+  // Liste : la ligne du compte ouvre sa fiche
+  await navigate(page, 'Comptes clients');
+  await expectScreen(page, 'Comptes clients');
+  await page.getByRole('searchbox', { name: 'Rechercher un compte client' }).fill(business);
+  await expect(rowLink(page, business)).toBeVisible();
+  await capture(page, testInfo, '67-comptes-clients');
+  await rowLink(page, business).click();
+  await expectScreen(page, business);
+});
+
+test('décisions n° 67 et 79 : le Super Admin désactive, réactive puis supprime un compte client', async ({
+  page,
+}, testInfo) => {
+  await signIn(page, ACCOUNTS.admin);
+  const business = await createAccount(page, testInfo, { transfer: true });
+
+  // Décision n° 91 : RIB lu sur la fiche, copie du RIB exigée en virement
+  await expect(page.getByRole('textbox', { name: 'RIB' })).toHaveValue(
+    `${RIB.slice(0, 2)} ${RIB.slice(2, 5)} ${RIB.slice(5, 18)} ${RIB.slice(18)}`,
+  );
+  await page.getByRole('tab', { name: /Pièces jointes/ }).click();
+  await expect(page.getByRole('button', { name: 'Retirer RIB 1' })).toBeDisabled();
+  await capture(page, testInfo, '68-compte-client-rib');
+  await page.getByRole('tab', { name: 'Informations' }).click();
+
+  const openActions = () =>
+    page.getByRole('button', { name: `Actions du compte ${business}` }).click();
+
+  await openActions();
+  await actionItem(page, testInfo, /Désactiver le compte/).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Désactiver le compte' }).click();
+  await expectToast(page, 'Compte désactivé');
+  await expect(page.getByText('Désactivé').first()).toBeVisible();
+
+  await openActions();
+  await actionItem(page, testInfo, /Réactiver le compte/).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Réactiver le compte' }).click();
+  await expectToast(page, 'Compte réactivé');
+
+  // Suppression confirmée par le code à 6 chiffres recopié (décision n° 67)
+  await openActions();
+  await actionItem(page, testInfo, /Supprimer le compte/).click();
+  const dialog = page.getByRole('alertdialog');
+  const code = (await dialog.getByTestId('delete-code').textContent())?.replace(/\D/g, '') ?? '';
+  await dialog.getByRole('textbox', { name: 'Code de confirmation' }).fill(code);
+  await dialog.getByRole('button', { name: 'Supprimer le compte' }).click();
+  await expectToast(page, `Compte ${business} supprimé`);
+  await expectScreen(page, 'Comptes clients');
+});
+
+test('DAT §10 : sans la fonction « Comptes clients », le menu ne la montre pas', async ({
+  page,
+}) => {
+  await signIn(page, ACCOUNTS.chefDepot);
+  await expect(page.getByRole('link', { name: 'Comptes clients', exact: true })).toHaveCount(0);
+});

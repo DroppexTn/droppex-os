@@ -66,6 +66,7 @@ services:
       dockerfile: infra/docker/web.Dockerfile
       args:
         VITE_API_URL: https://${API_DOMAIN:?lancer pnpm staging:env}
+        VITE_PORTAL_URL: https://${PORTAL_DOMAIN:?lancer pnpm staging:env}
     image: droppex-web:${IMAGE_TAG:-local}
     environment:
       PORTAL_DOMAIN: ${PORTAL_DOMAIN:?}

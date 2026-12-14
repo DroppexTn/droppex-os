@@ -65,12 +65,14 @@
     "ACCOUNT_BIRTH_DATE_REQUIRED": "تاريخ الولادة إجباري للشخص الطبيعي",
     "ACCOUNT_UNDERAGE": "يجب أن يكون عمر المرسل 18 سنة كاملة على الأقل",
     "ACCOUNT_RNE_REQUIRED": "رقم السجل الوطني للمؤسسات إجباري للشخص المعنوي",
+    "ACCOUNT_RIB_REQUIRED": "رقم الحساب البنكي (RIB) إجباري للدفع بالتحويل",
+    "ACCOUNT_RIB_INVALID": "رقم الحساب البنكي (RIB) غير صالح: تحقق من الأرقام العشرين والمفتاح",
     "ACCOUNT_DELEGATION_MISMATCH": "المعتمدية لا تنتمي إلى الولاية المختارة",
     "FILE_TOO_LARGE": "الملف كبير جدًا",
     "FILE_TYPE_NOT_ALLOWED": "نوع الملف غير مقبول: JPEG أو PNG أو WebP أو PDF",
     "FILE_REQUIRED": "اختر ملفًا",
     "FILE_NOT_FOUND": "الملف غير موجود أو مستعمل: أعد إرساله",
-    "ACCOUNT_DOCUMENT_REQUIRED": "صورة واحدة على الأقل من الوثيقة القانونية إجبارية",
+    "ACCOUNT_DOCUMENT_REQUIRED": "ملف واحد على الأقل من هذا الصنف إجباري",
     "ACCOUNT_DOCUMENT_LIMIT": "عدد كبير من الصور في هذا الصنف"
   },
   "password": {

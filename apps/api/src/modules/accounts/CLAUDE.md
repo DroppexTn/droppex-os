@@ -2,14 +2,14 @@
 
 Comptes clients Lite et Pro, créés par le personnel Droppex dans Access Management (DS-07 §6.1), et leurs adresses de ramassage. Sources : DS-07 §6.1 et §3.1, DS-03 §1.1, DS-04 §10, DS-01 §4, DAT §5, §7 « accounts et crm », §10. Décisions : `docs/open-questions.md` n° 67, 68, 70 à 74 et 78 à 87.
 
-**État : phase 2 (API).** Création d'un compte avec son adresse de ramassage et son propriétaire, fiche, liste, modification, images des pièces légales (CIN, patente / RNE), accès, statut, suppression douce. Les écrans du back-office (phase 4) et du portail (phase 5) suivent.
+**État : phase 4 (écrans du back-office).** Création d'un compte avec son adresse de ramassage et son propriétaire, fiche, liste, modification, images des pièces légales (CIN, patente / RNE), accès, statut, suppression douce ; écrans `/accounts` du back-office (voir `apps/backoffice/CLAUDE.md`). Les écrans du portail (phase 5) suivent.
 
 ## Tables (schéma PostgreSQL `accounts`, `ownership.json`)
 
 | Table              | Rôle |
 | ------------------ | ---- |
 | `accounts`         | Compte client. `offer` LITE ou PRO, LITE par défaut (n° 72) ; `status` ACTIVE ou DISABLED (n° 79, les autres statuts attendent la question n° 77) ; agence, gouvernorat et délégation (`branch_id`, `governorate_id`, `delegation_id`, sans clé étrangère entre schémas) ; identité, contact, pièces légales, type fiscal (`INDIVIDUAL`, `COMPANY`), type client (`E_COMMERCE`, `B2B`, `C2C`), nature produit (texte libre facultatif, n° 74), mode de facturation (`DIRECT`, `MONTHLY`, `PREPAID`, DS-07 §3.1) ; taille de colis par défaut (`P`, `M`, `G`, `TG`), coût de livraison et coût de retour en millimes (`delivery_cost_millimes`, `return_cost_millimes`, `BIGINT`, n° 81) ; mode de reversement du COD (`CASH` ou `BANK_TRANSFER`, n° 82) ; CIN et RIB en clair (n° 80) ; liens de réseaux sociaux en liste libre (`social_links`, tableau JSON de `{ network, url }`, vide par défaut, n° 83) ; note en texte libre facultatif (`note`, n° 84) ; `version` (verrou optimiste) ; `deleted_at` (suppression douce, n° 67) |
-| `account_documents` | Image ou PDF d'une pièce légale (n° 88) : catégorie `kind` (`CIN`, `PATENTE_RNE`), `file_id` (fichier de `platform.files`, unique, sans clé étrangère entre schémas), `created_by`, `deleted_at` |
+| `account_documents` | Image ou PDF d'une pièce jointe : catégorie `kind` (`CIN`, `PATENTE_RNE`, n° 88 ; `RIB`, n° 91), `file_id` (fichier de `platform.files`, unique, sans clé étrangère entre schémas), `created_by`, `deleted_at` |
 | `pickup_addresses` | Adresse de ramassage d'un compte (clé étrangère vers `accounts`) : libellé, adresse, délégation, coordonnées ; `version`, `deleted_at`. Une seule en Lite (DS-03 §1.1), plusieurs en Pro (DS-04 §10, étape 5) ; obligatoire à la création (n° 87) |
 
 **Champs obligatoires** (n° 78) : agence, nom du propriétaire, nom commercial, gouvernorat, délégation, adresse, téléphone 1, e-mail, type fiscal, type client, mode de facturation, offre, taille de colis par défaut, coût de livraison, coût de retour, mode de reversement (`NOT NULL`). Facultatifs : raison sociale, téléphone 2, code postal (question n° 34), patente, nature produit, RIB (étape 3), liens de réseaux sociaux, note.
@@ -34,6 +34,8 @@ Contrôleur `api/accounts.controller.ts`, schémas `api/accounts.schemas.ts`, ac
 | `POST /accounts/files` (multipart, champ `file`, 201 `{ fileId, mime, size }`), `POST /accounts/{id}/documents`, `DELETE /accounts/{id}/documents/{documentId}?version=` (204) | `accounts:WRITE` |
 | `GET /accounts/{id}/documents/{documentId}/content` (octets du fichier) | `accounts:READ` |
 | `POST /accounts/{id}/disable`, `POST /accounts/{id}/enable`, `DELETE /accounts/{id}?version=` (204) | `accounts:APPROVE` (Directeur Commercial, Super Admin) |
+
+Chaque adresse de ramassage de la fiche porte aussi `governorateId`, lu par `GeoFacade.resolveDelegation` (`application/account-view.ts`) : le back-office en a besoin pour présélectionner le gouvernorat, aucune route ne cherchant une délégation par son identifiant.
 
 Les autres rôles n'ont aucun accès. **Périmètre** (décision n° 85, provisoire, question n° 76) : le Commercial (`MULTI_BRANCH`) voit et crée les comptes de ses agences ; le Directeur Commercial et le Super Admin (`GLOBAL`), tous. Hors périmètre : 404. Toute écriture porte la `version` lue (409 `VERSION_CONFLICT`).
 
@@ -62,6 +64,7 @@ Les autres rôles n'ont aucun accès. **Périmètre** (décision n° 85, proviso
 - `accounts.status` limité à ACTIVE et DISABLED (n° 79).
 - Colonnes `accounts.birth_date` et `accounts.product_nature` ajoutées (OP-07, n° 74).
 - CIN et RIB en clair (`cin`, `rib`) au lieu de `cin_enc`, `cin_hash`, `rib_enc` (n° 80, aussi écart au §11).
+- **RIB** (n° 91, migration `20261214160000_accounts_rib`) : `rib` lu sur la fiche (`accounts` READ) et saisi à la création ou par `PATCH` (`accounts` Édition) ; 20 chiffres (`CHECK accounts_rib_format_check`) et clé vérifiée par le domaine (`isValidRib` : le nombre est divisible par 97) ; **obligatoire en virement** (`422 ACCOUNT_RIB_REQUIRED`, clé fausse `422 ACCOUNT_RIB_INVALID`, chemin `rib`), avec au moins une pièce `RIB` (`documentProblems(fiscalType, payoutMethod, …)`, `requiredDocuments`) ; passer en espèces vide `rib` (pièces gardées) ; passer en virement demande une pièce `RIB` déjà jointe ; la dernière pièce `RIB` d'un compte en virement ne se retire pas. Audit : nom du champ seul. Restent ouverts : AV-38 (même RIB sur plusieurs marchands) et la saisie par le client sur le portail (DS-03 §10).
 - Pas de table `tariffs` : taille par défaut et deux coûts sur le compte (n° 81).
 - Colonnes `payout_method` (n° 82), `social_links` (JSON, n° 83) et `note` (n° 84) ajoutées.
 

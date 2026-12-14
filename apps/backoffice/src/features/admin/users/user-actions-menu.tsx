@@ -7,15 +7,6 @@ import {
   type AdminUser,
 } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@droppex/ui/components/dialog';
-import { Label } from '@droppex/ui/components/label';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CircleCheckIcon,
@@ -23,17 +14,20 @@ import {
   CopyIcon,
   KeyRoundIcon,
   MailIcon,
-  MessageCircleIcon,
   Trash2Icon,
   TriangleAlertIcon,
 } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { API_PATHS } from '@/shared/api/invalidate';
 import { ActionsMenu, LockedActionsButton } from '@/shared/components/actions-menu';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
+import {
+  CredentialsShareDialog,
+  type SharedCredentials,
+} from '@/shared/components/credentials-share-dialog';
 import { DeleteCodeConfirm } from '@/shared/components/delete-code-confirm';
 import { problemCode } from '@/shared/errors';
 import { formatPhone } from '@/shared/format';
@@ -50,16 +44,28 @@ type Pending = 'email' | 'copy' | 'status' | 'delete' | null;
  * confirmée par un code recopié. Absent sur son propre compte ; verrouillé sans `access` Édition.
  */
 export function UserActionsMenu({ user }: { user: AdminUser }) {
-  const { t } = useTranslation('access');
+  const { t, i18n } = useTranslation('access');
   const canWrite = useCan(FEATURES.access, 'WRITE');
   const cache = useUserCache();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [pending, setPending] = useState<Pending>(null);
-  const [shared, setShared] = useState<{ password: string; user: AdminUser } | null>(null);
+  const [shared, setShared] = useState<SharedCredentials | null>(null);
   // Code de confirmation de la suppression, tiré au hasard à chaque ouverture (décision n° 61)
   const deleteCode = useDeleteCode();
   const active = user.status === 'ACTIVE';
+  // Message écrit dans la langue du compte (décision n° 47)
+  const shareOf = (account: AdminUser, password: string): SharedCredentials => ({
+    title: t('users.actions.share.title', { name: account.displayName }),
+    message: i18n.getFixedT(account.locale, 'access')('users.actions.share.message', {
+      name: account.displayName,
+      identifier: account.email ?? formatPhone(account.phone),
+      password,
+      url: `${window.location.origin}/login`,
+      interpolation: { escapeValue: false },
+    }),
+    phone: account.phone,
+  });
   const close = () => setPending(null);
 
   if (!canWrite) {
@@ -163,7 +169,7 @@ export function UserActionsMenu({ user }: { user: AdminUser }) {
             delivery: 'COPY',
           });
           cache.store(result.user);
-          if (result.password) setShared({ password: result.password, user: result.user });
+          if (result.password) setShared(shareOf(result.user, result.password));
         }}
       >
         <CredentialsNote />
@@ -233,91 +239,5 @@ function CredentialsNote() {
       <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
       {t('users.actions.credentialsNote')}
     </p>
-  );
-}
-
-/**
- * Message de connexion prêt à envoyer (WhatsApp ou autre), écrit dans la langue du compte
- * (décision n° 47). Le mot de passe n'est montré qu'ici, une seule fois.
- */
-function CredentialsShareDialog({
-  shared,
-  onClose,
-}: {
-  shared: { password: string; user: AdminUser } | null;
-  onClose: () => void;
-}) {
-  const { t, i18n } = useTranslation('access');
-  const messageId = useId();
-  const copyRef = useRef<HTMLButtonElement>(null);
-  if (!shared) return null;
-  const { user, password } = shared;
-  const accountT = i18n.getFixedT(user.locale, 'access');
-  const message = accountT('users.actions.share.message', {
-    name: user.displayName,
-    identifier: user.email ?? formatPhone(user.phone),
-    password,
-    url: `${window.location.origin}/login`,
-    interpolation: { escapeValue: false },
-  });
-  const whatsapp = `https://wa.me/${user.phone ? user.phone.replace(/^\+/, '') : ''}?text=${encodeURIComponent(message)}`;
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(message);
-      toast.success(t('users.actions.share.copied'));
-    } catch {
-      toast.error(t('users.actions.share.copyFailed'));
-    }
-  };
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
-        onOpenAutoFocus={(event) => {
-          // Focus sur « Copier le message », l'action attendue, plutôt que sur le texte
-          event.preventDefault();
-          copyRef.current?.focus();
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{t('users.actions.share.title', { name: user.displayName })}</DialogTitle>
-          <DialogDescription>{t('users.actions.share.description')}</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2">
-          <Label htmlFor={messageId}>{t('users.actions.share.messageLabel')}</Label>
-          <textarea
-            id={messageId}
-            readOnly
-            value={message}
-            rows={9}
-            dir="auto"
-            className="field-sizing-content min-h-48 w-full resize-none rounded-lg border bg-muted/40 p-3 text-sm leading-relaxed break-words focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          />
-          <p className="flex gap-2 text-xs text-muted-foreground">
-            <TriangleAlertIcon className="size-4 shrink-0 text-warning" aria-hidden />
-            {t('users.actions.share.once')}
-          </p>
-        </div>
-        <DialogFooter className="gap-2 sm:justify-between">
-          <Button variant="ghost" className="max-sm:h-11" onClick={onClose}>
-            {t('users.actions.share.done')}
-          </Button>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button asChild variant="outline" className="max-sm:h-11">
-              <a href={whatsapp} target="_blank" rel="noopener noreferrer">
-                <MessageCircleIcon aria-hidden />
-                {t('users.actions.share.whatsapp')}
-              </a>
-            </Button>
-            <Button ref={copyRef} className="max-sm:h-11" onClick={() => void copy()}>
-              <CopyIcon aria-hidden />
-              {t('users.actions.share.copy')}
-            </Button>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

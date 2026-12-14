@@ -277,7 +277,8 @@
                         "kind": {
                           "enum": [
                             "CIN",
-                            "PATENTE_RNE"
+                            "PATENTE_RNE",
+                            "RIB"
                           ],
                           "type": "string"
                         }
@@ -408,6 +409,11 @@
                     "maximum": 9007199254740991,
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "rib": {
+                    "nullable": true,
+                    "pattern": "^\\d{20}$",
+                    "type": "string"
                   },
                   "rne": {
                     "maxLength": 40,
@@ -555,7 +561,8 @@
                               "kind": {
                                 "enum": [
                                   "CIN",
-                                  "PATENTE_RNE"
+                                  "PATENTE_RNE",
+                                  "RIB"
                                 ],
                                 "type": "string"
                               },
@@ -647,6 +654,12 @@
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                                 "type": "string"
                               },
+                              "governorateId": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
                               "id": {
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -667,6 +680,7 @@
                               "label",
                               "address",
                               "delegationId",
+                              "governorateId",
                               "version"
                             ],
                             "type": "object"
@@ -685,6 +699,10 @@
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
                           "type": "integer"
+                        },
+                        "rib": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "rne": {
                           "nullable": true,
@@ -754,6 +772,7 @@
                         "deliveryCostMillimes",
                         "returnCostMillimes",
                         "payoutMethod",
+                        "rib",
                         "socialLinks",
                         "note",
                         "pickupAddresses",
@@ -994,7 +1013,8 @@
                           "kind": {
                             "enum": [
                               "CIN",
-                              "PATENTE_RNE"
+                              "PATENTE_RNE",
+                              "RIB"
                             ],
                             "type": "string"
                           },
@@ -1086,6 +1106,12 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "type": "string"
                           },
+                          "governorateId": {
+                            "format": "uuid",
+                            "nullable": true,
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
                           "id": {
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1106,6 +1132,7 @@
                           "label",
                           "address",
                           "delegationId",
+                          "governorateId",
                           "version"
                         ],
                         "type": "object"
@@ -1124,6 +1151,10 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "rib": {
+                      "nullable": true,
+                      "type": "string"
                     },
                     "rne": {
                       "nullable": true,
@@ -1193,6 +1224,7 @@
                     "deliveryCostMillimes",
                     "returnCostMillimes",
                     "payoutMethod",
+                    "rib",
                     "socialLinks",
                     "note",
                     "pickupAddresses",
@@ -1370,6 +1402,11 @@
                     "minimum": 0,
                     "type": "integer"
                   },
+                  "rib": {
+                    "nullable": true,
+                    "pattern": "^\\d{20}$",
+                    "type": "string"
+                  },
                   "rne": {
                     "maxLength": 40,
                     "minLength": 1,
@@ -1501,7 +1538,8 @@
                           "kind": {
                             "enum": [
                               "CIN",
-                              "PATENTE_RNE"
+                              "PATENTE_RNE",
+                              "RIB"
                             ],
                             "type": "string"
                           },
@@ -1593,6 +1631,12 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "type": "string"
                           },
+                          "governorateId": {
+                            "format": "uuid",
+                            "nullable": true,
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
                           "id": {
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1613,6 +1657,7 @@
                           "label",
                           "address",
                           "delegationId",
+                          "governorateId",
                           "version"
                         ],
                         "type": "object"
@@ -1631,6 +1676,10 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "rib": {
+                      "nullable": true,
+                      "type": "string"
                     },
                     "rne": {
                       "nullable": true,
@@ -1700,6 +1749,7 @@
                     "deliveryCostMillimes",
                     "returnCostMillimes",
                     "payoutMethod",
+                    "rib",
                     "socialLinks",
                     "note",
                     "pickupAddresses",
@@ -1915,7 +1965,8 @@
                           "kind": {
                             "enum": [
                               "CIN",
-                              "PATENTE_RNE"
+                              "PATENTE_RNE",
+                              "RIB"
                             ],
                             "type": "string"
                           },
@@ -2007,6 +2058,12 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "type": "string"
                           },
+                          "governorateId": {
+                            "format": "uuid",
+                            "nullable": true,
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
                           "id": {
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -2027,6 +2084,7 @@
                           "label",
                           "address",
                           "delegationId",
+                          "governorateId",
                           "version"
                         ],
                         "type": "object"
@@ -2045,6 +2103,10 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "rib": {
+                      "nullable": true,
+                      "type": "string"
                     },
                     "rne": {
                       "nullable": true,
@@ -2114,6 +2176,7 @@
                     "deliveryCostMillimes",
                     "returnCostMillimes",
                     "payoutMethod",
+                    "rib",
                     "socialLinks",
                     "note",
                     "pickupAddresses",
@@ -2171,7 +2234,8 @@
                         "kind": {
                           "enum": [
                             "CIN",
-                            "PATENTE_RNE"
+                            "PATENTE_RNE",
+                            "RIB"
                           ],
                           "type": "string"
                         }
@@ -2288,7 +2352,8 @@
                           "kind": {
                             "enum": [
                               "CIN",
-                              "PATENTE_RNE"
+                              "PATENTE_RNE",
+                              "RIB"
                             ],
                             "type": "string"
                           },
@@ -2380,6 +2445,12 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "type": "string"
                           },
+                          "governorateId": {
+                            "format": "uuid",
+                            "nullable": true,
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
                           "id": {
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -2400,6 +2471,7 @@
                           "label",
                           "address",
                           "delegationId",
+                          "governorateId",
                           "version"
                         ],
                         "type": "object"
@@ -2418,6 +2490,10 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "rib": {
+                      "nullable": true,
+                      "type": "string"
                     },
                     "rne": {
                       "nullable": true,
@@ -2487,6 +2563,7 @@
                     "deliveryCostMillimes",
                     "returnCostMillimes",
                     "payoutMethod",
+                    "rib",
                     "socialLinks",
                     "note",
                     "pickupAddresses",
@@ -2744,7 +2821,8 @@
                           "kind": {
                             "enum": [
                               "CIN",
-                              "PATENTE_RNE"
+                              "PATENTE_RNE",
+                              "RIB"
                             ],
                             "type": "string"
                           },
@@ -2836,6 +2914,12 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "type": "string"
                           },
+                          "governorateId": {
+                            "format": "uuid",
+                            "nullable": true,
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
                           "id": {
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -2856,6 +2940,7 @@
                           "label",
                           "address",
                           "delegationId",
+                          "governorateId",
                           "version"
                         ],
                         "type": "object"
@@ -2874,6 +2959,10 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "rib": {
+                      "nullable": true,
+                      "type": "string"
                     },
                     "rne": {
                       "nullable": true,
@@ -2943,6 +3032,7 @@
                     "deliveryCostMillimes",
                     "returnCostMillimes",
                     "payoutMethod",
+                    "rib",
                     "socialLinks",
                     "note",
                     "pickupAddresses",
@@ -3107,7 +3197,8 @@
                           "kind": {
                             "enum": [
                               "CIN",
-                              "PATENTE_RNE"
+                              "PATENTE_RNE",
+                              "RIB"
                             ],
                             "type": "string"
                           },
@@ -3199,6 +3290,12 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "type": "string"
                           },
+                          "governorateId": {
+                            "format": "uuid",
+                            "nullable": true,
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
                           "id": {
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -3219,6 +3316,7 @@
                           "label",
                           "address",
                           "delegationId",
+                          "governorateId",
                           "version"
                         ],
                         "type": "object"
@@ -3237,6 +3335,10 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "rib": {
+                      "nullable": true,
+                      "type": "string"
                     },
                     "rne": {
                       "nullable": true,
@@ -3306,6 +3408,7 @@
                     "deliveryCostMillimes",
                     "returnCostMillimes",
                     "payoutMethod",
+                    "rib",
                     "socialLinks",
                     "note",
                     "pickupAddresses",

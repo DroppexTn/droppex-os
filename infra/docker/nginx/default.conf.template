@@ -68,10 +68,25 @@ server {
     listen 443 ssl;
     http2 on;
     server_name ${API_DOMAIN};
-    client_max_body_size 1m; # les fichiers vont directement vers S3 (DAT §11)
+    # Requêtes JSON : 1 Mo au plus. Les fichiers passent par leurs propres routes (décision n° 89).
+    client_max_body_size 1m;
 
     add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Content-Type-Options "nosniff" always;
+
+    # Envoi des pièces jointes d'un compte client (décisions n° 88, 89 et 91) : juste au-dessus du
+    # plafond technique de l'API (UPLOAD_HARD_LIMIT_BYTES, 25 Mo), qui contrôle elle-même la taille
+    # permise (paramètre accounts.document_max_bytes, 20 Mo) et répond FILE_TOO_LARGE au-delà.
+    location = /api/v1/accounts/files {
+        client_max_body_size 26m;
+        proxy_pass http://api;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
 
     # Temps réel (DAT §9) : connexions longues, entretenues par les pings Socket.IO (25 s)
     location /socket.io/ {

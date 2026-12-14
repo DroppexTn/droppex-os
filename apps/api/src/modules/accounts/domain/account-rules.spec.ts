@@ -3,8 +3,10 @@ import {
   ageOn,
   countDocuments,
   documentProblems,
+  isValidRib,
   legalIdentityProblems,
   pickupAddressLimit,
+  ribProblems,
 } from './account-rules.js';
 
 const individual = { fiscalType: 'INDIVIDUAL' as const, cin: '01234567', rne: null };
@@ -68,25 +70,29 @@ describe('DS-03 §1.1 : adresses de ramassage', () => {
 
 describe('Décision n° 88 : images des pièces légales', () => {
   it('n° 88 : personne physique sans image de CIN refusée', () => {
-    expect(documentProblems('INDIVIDUAL', { CIN: 0, PATENTE_RNE: 2 }, 5)).toEqual([
+    expect(documentProblems('INDIVIDUAL', 'CASH', { CIN: 0, PATENTE_RNE: 2, RIB: 0 }, 5)).toEqual([
       { path: 'documents', code: 'ACCOUNT_DOCUMENT_REQUIRED', kind: 'CIN' },
     ]);
   });
 
   it('n° 88 : personne morale sans image de patente ou RNE refusée', () => {
-    expect(documentProblems('COMPANY', { CIN: 1, PATENTE_RNE: 0 }, 5)).toEqual([
+    expect(documentProblems('COMPANY', 'CASH', { CIN: 1, PATENTE_RNE: 0, RIB: 0 }, 5)).toEqual([
       { path: 'documents', code: 'ACCOUNT_DOCUMENT_REQUIRED', kind: 'PATENTE_RNE' },
     ]);
   });
 
   it('n° 88 : une image de la catégorie exigée suffit', () => {
-    expect(documentProblems('INDIVIDUAL', { CIN: 1, PATENTE_RNE: 0 }, 5)).toEqual([]);
-    expect(documentProblems('COMPANY', { CIN: 0, PATENTE_RNE: 1 }, 5)).toEqual([]);
+    expect(documentProblems('INDIVIDUAL', 'CASH', { CIN: 1, PATENTE_RNE: 0, RIB: 0 }, 5)).toEqual(
+      [],
+    );
+    expect(documentProblems('COMPANY', 'CASH', { CIN: 0, PATENTE_RNE: 1, RIB: 0 }, 5)).toEqual([]);
   });
 
   it('n° 88 : 5 images par catégorie acceptées, 6 refusées', () => {
-    expect(documentProblems('INDIVIDUAL', { CIN: 5, PATENTE_RNE: 5 }, 5)).toEqual([]);
-    expect(documentProblems('INDIVIDUAL', { CIN: 6, PATENTE_RNE: 0 }, 5)).toEqual([
+    expect(documentProblems('INDIVIDUAL', 'CASH', { CIN: 5, PATENTE_RNE: 5, RIB: 0 }, 5)).toEqual(
+      [],
+    );
+    expect(documentProblems('INDIVIDUAL', 'CASH', { CIN: 6, PATENTE_RNE: 0, RIB: 0 }, 5)).toEqual([
       { path: 'documents', code: 'ACCOUNT_DOCUMENT_LIMIT', kind: 'CIN' },
     ]);
   });
@@ -95,6 +101,56 @@ describe('Décision n° 88 : images des pièces légales', () => {
     expect(countDocuments([{ kind: 'CIN' }, { kind: 'CIN' }, { kind: 'PATENTE_RNE' }])).toEqual({
       CIN: 2,
       PATENTE_RNE: 1,
+      RIB: 0,
     });
+  });
+});
+
+/** RIB d'exemple : 18 chiffres (banque, agence, compte) suivis de la clé calculée */
+function ribWithKey(base: string): string {
+  const key = 97n - ((BigInt(base) * 100n) % 97n);
+  return base + key.toString().padStart(2, '0');
+}
+
+describe('Décision n° 91 : RIB du compte client', () => {
+  const valid = ribWithKey('080080000123456789');
+
+  it('n° 91 : 20 chiffres dont la clé est juste', () => {
+    expect(valid).toHaveLength(20);
+    expect(isValidRib(valid)).toBe(true);
+  });
+
+  it('n° 91 : clé fausse, 19 chiffres ou lettres refusés', () => {
+    const wrongKey =
+      valid.slice(0, 18) + String((Number(valid.slice(18)) + 1) % 100).padStart(2, '0');
+    expect(isValidRib(wrongKey)).toBe(false);
+    expect(isValidRib(valid.slice(1))).toBe(false);
+    expect(isValidRib(`${valid.slice(0, 19)}A`)).toBe(false);
+  });
+
+  it('n° 91 : obligatoire en virement, facultatif en espèces, clé toujours vérifiée', () => {
+    expect(ribProblems('BANK_TRANSFER', null)).toEqual([
+      { path: 'rib', code: 'ACCOUNT_RIB_REQUIRED' },
+    ]);
+    expect(ribProblems('BANK_TRANSFER', valid)).toEqual([]);
+    expect(ribProblems('CASH', null)).toEqual([]);
+    expect(ribProblems('BANK_TRANSFER', '12345678901234567890')).toEqual([
+      { path: 'rib', code: 'ACCOUNT_RIB_INVALID' },
+    ]);
+  });
+
+  it('n° 91 : en virement, au moins une pièce RIB en plus de la pièce légale', () => {
+    expect(
+      documentProblems('INDIVIDUAL', 'BANK_TRANSFER', { CIN: 1, PATENTE_RNE: 0, RIB: 0 }, 5),
+    ).toEqual([{ path: 'documents', code: 'ACCOUNT_DOCUMENT_REQUIRED', kind: 'RIB' }]);
+    expect(
+      documentProblems('INDIVIDUAL', 'BANK_TRANSFER', { CIN: 1, PATENTE_RNE: 0, RIB: 1 }, 5),
+    ).toEqual([]);
+    expect(documentProblems('INDIVIDUAL', 'CASH', { CIN: 1, PATENTE_RNE: 0, RIB: 0 }, 5)).toEqual(
+      [],
+    );
+    expect(documentProblems('COMPANY', 'CASH', { CIN: 0, PATENTE_RNE: 1, RIB: 6 }, 5)).toEqual([
+      { path: 'documents', code: 'ACCOUNT_DOCUMENT_LIMIT', kind: 'RIB' },
+    ]);
   });
 });

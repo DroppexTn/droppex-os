@@ -22,6 +22,29 @@ export const PARCEL_SIZES = ['P', 'M', 'G', 'TG'] as const;
 
 /** Reversement du COD au marchand (décision n° 82) */
 export const PAYOUT_METHODS = ['CASH', 'BANK_TRANSFER'] as const;
+export type PayoutMethod = (typeof PAYOUT_METHODS)[number];
+
+/** RIB tunisien : 20 chiffres, banque (2), agence (3), compte (13) et clé (2) (décision n° 91) */
+export const RIB_PATTERN = /^\d{20}$/;
+
+/**
+ * Clé du RIB (décision n° 91) : clé = 97 − (18 premiers chiffres × 100 mod 97), donc le nombre
+ * de 20 chiffres est divisible par 97.
+ */
+export function isValidRib(rib: string): boolean {
+  return RIB_PATTERN.test(rib) && BigInt(rib) % 97n === 0n;
+}
+
+export type RibProblem = 'ACCOUNT_RIB_REQUIRED' | 'ACCOUNT_RIB_INVALID';
+
+/** RIB obligatoire en virement, clé vérifiée dès qu'il est saisi (décision n° 91) */
+export function ribProblems(
+  payoutMethod: PayoutMethod,
+  rib: string | null,
+): { path: 'rib'; code: RibProblem }[] {
+  if (rib) return isValidRib(rib) ? [] : [{ path: 'rib', code: 'ACCOUNT_RIB_INVALID' }];
+  return payoutMethod === 'BANK_TRANSFER' ? [{ path: 'rib', code: 'ACCOUNT_RIB_REQUIRED' }] : [];
+}
 
 /** CIN : 8 chiffres (DS-01 §4) */
 export const CIN_PATTERN = /^\d{8}$/;
@@ -83,8 +106,8 @@ export function pickupAddressLimit(offer: AccountOffer): number | null {
   return offer === 'LITE' ? LITE_PICKUP_ADDRESS_LIMIT : null;
 }
 
-/** Catégories des images de pièces légales (décision n° 88) */
-export const DOCUMENT_KINDS = ['CIN', 'PATENTE_RNE'] as const;
+/** Catégories des pièces jointes : pièces légales (décision n° 88) et RIB (décision n° 91) */
+export const DOCUMENT_KINDS = ['CIN', 'PATENTE_RNE', 'RIB'] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 /** Image exigée selon le type fiscal (décision n° 88, suit la n° 73) */
@@ -95,19 +118,31 @@ export const REQUIRED_DOCUMENT: Record<FiscalType, DocumentKind> = {
 
 export type DocumentProblem = 'ACCOUNT_DOCUMENT_REQUIRED' | 'ACCOUNT_DOCUMENT_LIMIT';
 
+/** Catégories exigées : la pièce légale du type fiscal, et le RIB en virement (décision n° 91) */
+export function requiredDocuments(
+  fiscalType: FiscalType,
+  payoutMethod: PayoutMethod,
+): DocumentKind[] {
+  return payoutMethod === 'BANK_TRANSFER'
+    ? [REQUIRED_DOCUMENT[fiscalType], 'RIB']
+    : [REQUIRED_DOCUMENT[fiscalType]];
+}
+
 /**
- * Images des pièces légales (décision n° 88) : au moins une de la catégorie exigée par le type
- * fiscal, et pas plus de `maxPerKind` par catégorie. `counts` = images gardées après l'action.
+ * Pièces jointes (décisions n° 88 et 91) : au moins une de chaque catégorie exigée, et pas plus de
+ * `maxPerKind` par catégorie. `counts` = pièces gardées après l'action.
  */
 export function documentProblems(
   fiscalType: FiscalType,
+  payoutMethod: PayoutMethod,
   counts: Readonly<Record<DocumentKind, number>>,
   maxPerKind: number,
 ): { path: 'documents'; code: DocumentProblem; kind: DocumentKind }[] {
   const problems: { path: 'documents'; code: DocumentProblem; kind: DocumentKind }[] = [];
-  const required = REQUIRED_DOCUMENT[fiscalType];
-  if (counts[required] < 1) {
-    problems.push({ path: 'documents', code: 'ACCOUNT_DOCUMENT_REQUIRED', kind: required });
+  for (const required of requiredDocuments(fiscalType, payoutMethod)) {
+    if (counts[required] < 1) {
+      problems.push({ path: 'documents', code: 'ACCOUNT_DOCUMENT_REQUIRED', kind: required });
+    }
   }
   for (const kind of DOCUMENT_KINDS) {
     if (counts[kind] > maxPerKind) {
@@ -121,7 +156,7 @@ export function documentProblems(
 export function countDocuments(
   documents: readonly { kind: DocumentKind }[],
 ): Record<DocumentKind, number> {
-  const counts: Record<DocumentKind, number> = { CIN: 0, PATENTE_RNE: 0 };
+  const counts: Record<DocumentKind, number> = { CIN: 0, PATENTE_RNE: 0, RIB: 0 };
   for (const document of documents) counts[document.kind] += 1;
   return counts;
 }

@@ -47,12 +47,14 @@
   "signOut": "تسجيل الخروج",
   "userMenu": "قائمة {{name}}",
   "home": "لوحة القيادة",
+  "accounts": "حسابات الحرفاء",
   "users": "الحسابات",
   "roles": "الأدوار والصلاحيات",
   "governorates": "الولايات والمعتمديات",
   "branches": "الوكالات",
   "circuits": "المسارات",
   "groups": {
+    "commercial": "التجاري",
     "access": "الوصول",
     "referential": "البيانات المرجعية"
   }

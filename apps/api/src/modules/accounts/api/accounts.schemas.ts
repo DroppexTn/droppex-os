@@ -10,6 +10,7 @@ import {
   FISCAL_TYPES,
   PARCEL_SIZES,
   PAYOUT_METHODS,
+  RIB_PATTERN,
 } from '../domain/account-rules.js';
 
 // Formats des routes des comptes clients (règle d'or n° 8 ; DS-07 §6.1, décisions n° 70 à 87).
@@ -35,6 +36,8 @@ const EmailSchema = z.email().max(254).transform(normalizeEmail);
 const MillimesSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const CinSchema = z.string().trim().regex(CIN_PATTERN, '8 chiffres');
 const BirthDateSchema = z.iso.date();
+/** RIB : 20 chiffres ; la clé est vérifiée par le domaine (décision n° 91) */
+const RibSchema = z.string().trim().regex(RIB_PATTERN, '20 chiffres');
 
 /** Lien de réseau social (décision n° 83) */
 export const SocialLinkSchema = z.strictObject({
@@ -91,6 +94,8 @@ const accountFields = {
   deliveryCostMillimes: MillimesSchema,
   returnCostMillimes: MillimesSchema,
   payoutMethod: z.enum(PAYOUT_METHODS),
+  /** Obligatoire en virement, vidé en espèces (décision n° 91) */
+  rib: RibSchema.nullable().optional(),
   socialLinks: z.array(SocialLinkSchema).max(20),
   note: optionalText(2000),
 };
@@ -101,7 +106,7 @@ export const CreateAccountBodySchema = z.strictObject({
   offer: z.enum(ACCOUNT_OFFERS).default('LITE'),
   socialLinks: accountFields.socialLinks.default([]),
   pickupAddress: PickupAddressBodySchema,
-  /** Images des pièces légales, obligatoires selon le type fiscal (décision n° 88) */
+  /** Pièces jointes : pièce légale du type fiscal (n° 88), RIB en virement (n° 91) */
   documents: DocumentRefsSchema,
   /** Langue de l'e-mail des accès et du portail (décision n° 45) */
   locale: z.enum(['fr', 'en', 'ar']).default('fr'),
@@ -176,6 +181,8 @@ export const PickupAddressSchema = z.object({
   label: z.string().nullable(),
   address: z.string(),
   delegationId: uuid,
+  /** Gouvernorat de la délégation, pour la retrouver dans la liste ; null si elle a disparu */
+  governorateId: uuid.nullable(),
   version: z.number().int(),
 });
 
@@ -207,6 +214,7 @@ export const AccountSchema = z.object({
   deliveryCostMillimes: z.number().int(),
   returnCostMillimes: z.number().int(),
   payoutMethod: z.enum(PAYOUT_METHODS),
+  rib: z.string().nullable(),
   socialLinks: z.array(z.object({ network: z.string(), url: z.string() })),
   note: z.string().nullable(),
   pickupAddresses: z.array(PickupAddressSchema),

@@ -268,5 +268,14 @@
       "deleteHint": "Disparaît des listes, ses délégations passent sans circuit",
       "deleteLocked": "Demande le droit « Circuits » en validation"
     }
+  },
+  "picker": {
+    "governorate": "Gouvernorat",
+    "delegation": "Délégation",
+    "chooseGovernorate": "Choisir un gouvernorat",
+    "chooseDelegation": "Choisir une délégation",
+    "searchGovernorate": "Rechercher un gouvernorat",
+    "searchDelegation": "Rechercher une délégation",
+    "governorateFirst": "Choisissez d’abord le gouvernorat."
   }
 }

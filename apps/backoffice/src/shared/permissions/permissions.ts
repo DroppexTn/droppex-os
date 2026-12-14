@@ -5,6 +5,7 @@ export const FEATURES = {
   access: 'access',
   geoReferential: 'geo.referential',
   circuits: 'ops.circuits',
+  accounts: 'accounts',
 } as const;
 
 const RANK: Record<PermissionLevel, number> = { HIDDEN: 0, READ: 1, WRITE: 2, APPROVE: 3 };

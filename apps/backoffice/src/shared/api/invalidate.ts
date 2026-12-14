@@ -20,4 +20,5 @@ export const API_PATHS = {
   branches: '/api/v1/branches',
   circuits: '/api/v1/circuits',
   delegations: '/api/v1/geo',
+  accounts: '/api/v1/accounts',
 } as const;

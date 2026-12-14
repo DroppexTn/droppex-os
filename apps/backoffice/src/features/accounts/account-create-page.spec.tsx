@@ -1,0 +1,251 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  BRANCH_SOUSSE,
+  DELEGATION_BAB_BHAR,
+  GOVERNORATE_TUNIS,
+  makeAccount,
+  makeMe,
+} from '@/test/fixtures';
+import { renderPage } from '@/test/render';
+import { api, problem, server } from '@/test/server';
+import { AccountCreatePage } from './account-create-page';
+
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+}));
+
+const COMMERCIAL = makeMe({
+  permissions: { accounts: 'WRITE' },
+  scope: {
+    global: false,
+    branchIds: [BRANCH_SOUSSE],
+    accountIds: [],
+    subAccountIds: [],
+    officeIds: [],
+    warehouseIds: [],
+  },
+});
+const FILE_ID = '88888888-8888-4888-8888-888888888888';
+
+function serveReferential() {
+  server.use(
+    http.get(api('/branches'), () =>
+      HttpResponse.json([
+        {
+          id: BRANCH_SOUSSE,
+          code: 'SOU',
+          name: 'Sousse',
+          kind: 'AGENCY',
+          address: null,
+          lat: null,
+          lng: null,
+          archivedAt: null,
+          version: 1,
+        },
+      ]),
+    ),
+    http.get(api('/geo/governorates'), () =>
+      HttpResponse.json([
+        { id: GOVERNORATE_TUNIS, code: 'TUN', name: 'Tunis', delegationCount: 1, version: 1 },
+      ]),
+    ),
+    http.get(api('/geo/governorates/TUN/delegations'), () =>
+      HttpResponse.json([
+        {
+          id: DELEGATION_BAB_BHAR,
+          governorateId: GOVERNORATE_TUNIS,
+          name: 'Bab Bhar',
+          branchId: null,
+          defaultCircuitId: null,
+          centerLat: null,
+          centerLng: null,
+          version: 1,
+        },
+      ]),
+    ),
+  );
+}
+
+type User = ReturnType<typeof userEvent.setup>;
+
+async function fillRequired(user: User) {
+  await user.type(
+    await screen.findByRole('textbox', { name: /Nom du propriétaire/ }),
+    'Amira Ben Salah',
+  );
+  await user.type(screen.getByRole('textbox', { name: /Nom commercial/ }), 'Boutique Amira');
+  await user.type(screen.getByRole('textbox', { name: /^CIN/ }), '01234567');
+  await user.type(screen.getByLabelText(/Date de naissance/), '1990-05-01');
+  await user.type(screen.getByRole('textbox', { name: /Téléphone 1/ }), '98 450 123');
+  await user.type(screen.getByRole('textbox', { name: /E-mail/ }), 'amira@example.tn');
+  await user.click(screen.getByRole('combobox', { name: /Gouvernorat/ }));
+  await user.click(await screen.findByRole('option', { name: /Tunis/ }));
+  await user.click(screen.getByRole('combobox', { name: /Délégation/ }));
+  await user.click(await screen.findByRole('option', { name: /Bab Bhar/ }));
+  await user.type(screen.getByRole('textbox', { name: /^Adresse/ }), 'Rue de Marseille 12');
+  await user.type(screen.getByRole('textbox', { name: /Coût de livraison/ }), '7,5');
+  await user.type(screen.getByRole('textbox', { name: /Coût de retour/ }), '4');
+}
+
+function fileInputs(): HTMLInputElement[] {
+  return [...document.querySelectorAll<HTMLInputElement>('input[type="file"]')];
+}
+
+describe('DS-07 §6.1 : création d’un compte client', () => {
+  it('n° 88 : sans image de CIN, l’erreur s’affiche sous la pièce et rien n’est envoyé', async () => {
+    serveReferential();
+    const create = vi.fn();
+    server.use(http.post(api('/accounts'), create));
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await fillRequired(user);
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    expect(await screen.findByText('Ajouter au moins une image de la CIN.')).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('n° 90 : personne physique sans raison sociale, patente ni zone de patente / RNE', async () => {
+    serveReferential();
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await screen.findByRole('textbox', { name: /Nom du propriétaire/ });
+
+    expect(screen.queryByRole('textbox', { name: /Raison sociale/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /Patente/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Patente ou RNE/ })).not.toBeInTheDocument();
+    expect(fileInputs()).toHaveLength(1);
+
+    await user.click(screen.getByRole('radio', { name: /Personne morale/ }));
+    expect(screen.getByRole('textbox', { name: /Raison sociale/ })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Patente/ })).toBeInTheDocument();
+    expect(fileInputs()).toHaveLength(2);
+  });
+
+  it('n° 91 : RIB et copie du RIB demandés seulement en virement', async () => {
+    serveReferential();
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await screen.findByRole('textbox', { name: /Nom du propriétaire/ });
+    expect(screen.queryByRole('textbox', { name: /RIB/ })).not.toBeInTheDocument();
+    expect(fileInputs()).toHaveLength(1);
+
+    await user.click(screen.getByRole('combobox', { name: /Reversement du COD/ }));
+    await user.click(await screen.findByRole('option', { name: 'Virement bancaire' }));
+    expect(screen.getByRole('textbox', { name: /RIB/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Parcourir (RIB)' })).toBeInTheDocument();
+    expect(fileInputs()).toHaveLength(2);
+
+    await user.type(screen.getByRole('textbox', { name: /RIB/ }), '1234');
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    expect(await screen.findByText('20 chiffres attendus.')).toBeInTheDocument();
+    expect(await screen.findByText('Ajouter au moins une image du RIB.')).toBeInTheDocument();
+  });
+
+  it('n° 89 : fichier refusé par le proxy devant l’API (413 en HTML) : message de taille', async () => {
+    serveReferential();
+    server.use(
+      http.post(
+        api('/accounts/files'),
+        () =>
+          new HttpResponse('<html><body>413 Request Entity Too Large</body></html>', {
+            status: 413,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await screen.findByRole('textbox', { name: /Nom du propriétaire/ });
+    await user.upload(fileInputs()[0]!, new File(['png'], 'cin.png', { type: 'image/png' }));
+
+    expect(await screen.findByText(/^Fichier trop lourd : 20.Mo au plus.$/)).toBeInTheDocument();
+    expect(screen.queryByText('Contenu trop volumineux')).not.toBeInTheDocument();
+  });
+
+  it('n° 88 : un fichier d’un autre type est refusé avant l’envoi', async () => {
+    serveReferential();
+    const upload = vi.fn();
+    server.use(http.post(api('/accounts/files'), upload));
+    const user = userEvent.setup({ applyAccept: false });
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await screen.findByRole('textbox', { name: /Nom du propriétaire/ });
+    await user.upload(fileInputs()[0]!, new File(['gif'], 'cin.gif', { type: 'image/gif' }));
+
+    expect(
+      await screen.findByText('Type refusé : JPEG, PNG, WebP ou PDF seulement.'),
+    ).toBeInTheDocument();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('crée le compte : image envoyée, coûts en millimes, adresse recopiée, accès copiés une fois', async () => {
+    serveReferential();
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.post(api('/accounts/files'), () =>
+        HttpResponse.json({ fileId: FILE_ID, mime: 'image/png', size: 3 }, { status: 201 }),
+      ),
+      http.post(api('/accounts'), async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          { account: makeAccount(), password: 'Provisoire-123' },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await fillRequired(user);
+    // CIN : première zone de dépôt (pièce exigée d'une personne physique)
+    await user.upload(fileInputs()[0]!, new File(['png'], 'cin-recto.png', { type: 'image/png' }));
+    expect(await screen.findByText(/Envoyé/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /Copier les accès/ }));
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Accès de Boutique Amira' });
+    const message = (within(dialog).getByRole('textbox') as HTMLTextAreaElement).value;
+    expect(message).toContain('Mot de passe provisoire : Provisoire-123');
+    // Décision n° 70 : lien du portail des clients, pas du back-office
+    expect(message).toContain('http://localhost:5173/login');
+    expect(body).toMatchObject({
+      branchId: BRANCH_SOUSSE,
+      offer: 'LITE',
+      fiscalType: 'INDIVIDUAL',
+      cin: '01234567',
+      phone1: '+21698450123',
+      deliveryCostMillimes: 7_500,
+      returnCostMillimes: 4_000,
+      pickupAddress: { address: 'Rue de Marseille 12', delegationId: DELEGATION_BAB_BHAR },
+      documents: [{ kind: 'CIN', fileId: FILE_ID }],
+      credentialsDelivery: 'COPY',
+      locale: 'fr',
+    });
+  });
+
+  it('identifiant déjà pris : l’erreur du serveur va sous le téléphone 1', async () => {
+    serveReferential();
+    server.use(
+      http.post(api('/accounts/files'), () =>
+        HttpResponse.json({ fileId: FILE_ID, mime: 'image/png', size: 3 }, { status: 201 }),
+      ),
+      http.post(api('/accounts'), () =>
+        problem(409, 'USER_IDENTIFIER_TAKEN', {
+          errors: [{ path: 'phone1', code: 'USER_PHONE_TAKEN', message: 'Téléphone déjà utilisé' }],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await fillRequired(user);
+    await user.upload(fileInputs()[0]!, new File(['png'], 'cin.png', { type: 'image/png' }));
+    await screen.findByText(/Envoyé/);
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    const phone = screen.getByRole('textbox', { name: /Téléphone 1/ });
+    await waitFor(() => expect(phone).toHaveAttribute('aria-invalid', 'true'));
+    await waitFor(() => expect(phone).toHaveFocus());
+  });
+});

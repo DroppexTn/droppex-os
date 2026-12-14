@@ -25,10 +25,18 @@ interface Account {
   status: string;
   offer: string;
   branchId: string;
+  governorateId: string;
   email: string;
   phone1: string;
   note: string | null;
-  pickupAddresses: { id: string; address: string; delegationId: string }[];
+  payoutMethod: string;
+  rib: string | null;
+  pickupAddresses: {
+    id: string;
+    address: string;
+    delegationId: string;
+    governorateId: string | null;
+  }[];
   documents: { id: string; kind: string; mime: string; size: number }[];
 }
 
@@ -108,6 +116,8 @@ describe('POST /accounts (DS-07 §6.1, décisions n° 70 à 87)', () => {
     const { account, password } = await createOk();
     expect(account).toMatchObject({ offer: 'LITE', status: 'ACTIVE', branchId: branchA });
     expect(account.pickupAddresses).toHaveLength(1);
+    // Gouvernorat de la délégation de ramassage, lu par la façade geo (écran de la fiche)
+    expect(account.pickupAddresses[0]!.governorateId).toBe(account.governorateId);
     expect(password).toEqual(expect.any(String));
     expect(api.mailbox.messages).toHaveLength(0);
 
@@ -549,5 +559,130 @@ describe('n° 88 et 89 : images des pièces légales', () => {
       code: 'ACCOUNT_DOCUMENT_REQUIRED',
       errors: [expect.objectContaining({ path: 'documents.PATENTE_RNE' })],
     });
+  });
+});
+
+/** RIB valide : 18 chiffres suivis de la clé (décision n° 91) */
+function ribWithKey(base: string): string {
+  return base + (97n - ((BigInt(base) * 100n) % 97n)).toString().padStart(2, '0');
+}
+
+describe('n° 91 : RIB du compte client', () => {
+  const RIB = ribWithKey('080080000123456789');
+
+  /** Pièces d'un compte en virement : CIN et RIB */
+  async function transferDocuments(token: string) {
+    return [
+      { kind: 'CIN', fileId: await uploadDocument(api, token) },
+      { kind: 'RIB', fileId: await uploadDocument(api, token) },
+    ];
+  }
+
+  it('virement sans RIB refusé, clé fausse refusée, sans pièce RIB refusé', async () => {
+    const missing = await create(superAdmin, branchA, {
+      payoutMethod: 'BANK_TRANSFER',
+      documents: await transferDocuments(superAdmin),
+    });
+    expect(missing.status).toBe(422);
+    expect(missing.body).toMatchObject({
+      code: 'ACCOUNT_RIB_REQUIRED',
+      errors: [expect.objectContaining({ path: 'rib' })],
+    });
+
+    const wrongKey = await create(superAdmin, branchA, {
+      payoutMethod: 'BANK_TRANSFER',
+      rib: `${RIB.slice(0, 18)}${RIB.slice(18) === '00' ? '01' : '00'}`,
+      documents: await transferDocuments(superAdmin),
+    });
+    expect(wrongKey.status).toBe(422);
+    expect(wrongKey.body).toMatchObject({ code: 'ACCOUNT_RIB_INVALID' });
+
+    const noImage = await create(superAdmin, branchA, { payoutMethod: 'BANK_TRANSFER', rib: RIB });
+    expect(noImage.status).toBe(422);
+    expect(noImage.body).toMatchObject({
+      code: 'ACCOUNT_DOCUMENT_REQUIRED',
+      errors: [expect.objectContaining({ path: 'documents.RIB' })],
+    });
+  });
+
+  it('virement avec RIB et pièce : RIB lu sur la fiche, absent de l’audit ; la dernière pièce RIB reste', async () => {
+    const { account } = await createOk({
+      payoutMethod: 'BANK_TRANSFER',
+      rib: RIB,
+      documents: await transferDocuments(superAdmin),
+    });
+    expect(account.rib).toBe(RIB);
+    expect(account.documents.map((d) => d.kind).sort()).toEqual(['CIN', 'RIB']);
+
+    const rib = account.documents.find((d) => d.kind === 'RIB')!;
+    const removed = await call(
+      api,
+      'DELETE',
+      `/accounts/${account.id}/documents/${rib.id}?version=${account.version}`,
+      { token: commercialA },
+    );
+    expect(removed.status).toBe(422);
+    expect(removed.body).toMatchObject({
+      code: 'ACCOUNT_DOCUMENT_REQUIRED',
+      errors: [expect.objectContaining({ path: 'documents.RIB' })],
+    });
+
+    // Édition (Commercial) : nouveau RIB, l'audit garde le nom du champ sans la valeur
+    const other = ribWithKey('100200000987654321');
+    const updated = await call<Account>(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: account.version, rib: other },
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.body.rib).toBe(other);
+    const audit = JSON.stringify(
+      await api.prisma.auditLog.findMany({ where: { targetId: account.id } }),
+    );
+    expect(audit).toContain('"rib"');
+    expect(audit).not.toContain(RIB);
+    expect(audit).not.toContain(other);
+  });
+
+  it('passer en espèces vide le RIB ; repasser en virement demande RIB et pièce RIB', async () => {
+    const { account } = await createOk({
+      payoutMethod: 'BANK_TRANSFER',
+      rib: RIB,
+      documents: await transferDocuments(superAdmin),
+    });
+    const cash = await call<Account>(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: account.version, payoutMethod: 'CASH' },
+    });
+    expect(cash.status).toBe(200);
+    expect(cash.body).toMatchObject({ payoutMethod: 'CASH', rib: null });
+    expect(cash.body.documents.some((d) => d.kind === 'RIB')).toBe(true);
+
+    const back = await call(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: cash.body.version, payoutMethod: 'BANK_TRANSFER' },
+    });
+    expect(back.status).toBe(422);
+    expect(back.body).toMatchObject({ code: 'ACCOUNT_RIB_REQUIRED' });
+
+    // Un compte en espèces sans pièce RIB ne passe pas en virement
+    const { account: plain } = await createOk();
+    const noImage = await call(api, 'PATCH', `/accounts/${plain.id}`, {
+      token: commercialA,
+      body: { version: plain.version, payoutMethod: 'BANK_TRANSFER', rib: RIB },
+    });
+    expect(noImage.status).toBe(422);
+    expect(noImage.body).toMatchObject({
+      code: 'ACCOUNT_DOCUMENT_REQUIRED',
+      errors: [expect.objectContaining({ path: 'documents.RIB' })],
+    });
+  });
+
+  it('RIB qui n’est pas fait de 20 chiffres : 400', async () => {
+    const response = await create(superAdmin, branchA, {
+      payoutMethod: 'BANK_TRANSFER',
+      rib: '1234',
+      documents: await transferDocuments(superAdmin),
+    });
+    expect(response.status).toBe(400);
   });
 });

@@ -41,7 +41,15 @@ export const toDbDate = (date: string | null): Date | null =>
 export const documentFileIds = (row: AccountRow): string[] => row.documents.map((d) => d.fileId);
 
 /** `files` : métadonnées des fichiers des images (`FilesService.describe`) */
-export function toAccountDto(row: AccountRow, files: ReadonlyMap<string, FileMeta>): AccountDto {
+/**
+ * Fiche du compte. `governorates` : gouvernorat de chaque délégation de ramassage, lu par la façade
+ * `geo` (la table `pickup_addresses` ne garde que la délégation, décision n° 65).
+ */
+export function toAccountDto(
+  row: AccountRow,
+  files: ReadonlyMap<string, FileMeta>,
+  governorates: ReadonlyMap<string, string> = new Map(),
+): AccountDto {
   return {
     id: row.id,
     offer: row.offer,
@@ -70,6 +78,7 @@ export function toAccountDto(row: AccountRow, files: ReadonlyMap<string, FileMet
     deliveryCostMillimes: Number(row.deliveryCostMillimes),
     returnCostMillimes: Number(row.returnCostMillimes),
     payoutMethod: row.payoutMethod,
+    rib: row.rib,
     socialLinks: row.socialLinks as AccountDto['socialLinks'],
     note: row.note,
     pickupAddresses: row.pickupAddresses.map((a) => ({
@@ -77,6 +86,7 @@ export function toAccountDto(row: AccountRow, files: ReadonlyMap<string, FileMet
       label: a.label,
       address: a.address,
       delegationId: a.delegationId,
+      governorateId: governorates.get(a.delegationId) ?? null,
       version: a.version,
     })),
     documents: row.documents.flatMap((d) => {

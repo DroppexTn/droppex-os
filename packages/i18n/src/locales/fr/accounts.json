@@ -1,0 +1,278 @@
+{
+  "title": "Comptes clients",
+  "description": "Expéditeurs Dropship Lite et Pro Sender : fiche, pièces légales et accès au portail.",
+  "caption": "Liste des comptes clients",
+  "search": "Rechercher un compte client",
+  "searchPlaceholder": "Nom, propriétaire, e-mail, téléphone, CIN…",
+  "create": "Nouveau compte",
+  "createTitle": "Nouveau compte client",
+  "createDescription": "Le compte, son adresse de ramassage et l’accès du propriétaire sont créés ensemble.",
+  "created": "Compte {{name}} créé",
+  "createdEmail": "Compte créé : accès envoyés à {{email}}",
+  "saved": "Fiche enregistrée",
+  "open": "Ouvrir le compte {{name}}",
+  "backToList": "Retour aux comptes clients",
+  "notFound": {
+    "title": "Compte introuvable",
+    "description": "Ce compte n’existe pas, a été supprimé ou n’est pas dans votre périmètre."
+  },
+  "empty": {
+    "title": "Aucun compte client",
+    "description": "Les comptes créés par l’équipe commerciale apparaîtront ici."
+  },
+  "filters": {
+    "status": "Statut",
+    "offer": "Offre",
+    "branch": "Agence",
+    "allStatuses": "Tous les statuts",
+    "allOffers": "Toutes les offres",
+    "allBranches": "Toutes les agences"
+  },
+  "columns": {
+    "name": "Compte",
+    "offer": "Offre",
+    "branch": "Agence",
+    "phone": "Téléphone",
+    "status": "Statut",
+    "createdAt": "Créé le"
+  },
+  "tabs": {
+    "info": "Informations",
+    "pickup": "Adresse de ramassage",
+    "documents_one": "Pièces jointes ({{count}})",
+    "documents_other": "Pièces jointes ({{count}})"
+  },
+  "status": {
+    "ACTIVE": "Actif",
+    "DISABLED": "Désactivé"
+  },
+  "offer": {
+    "LITE": "Dropship Lite",
+    "PRO": "Pro Sender"
+  },
+  "offerHelp": {
+    "LITE": "Offre par défaut : une adresse de ramassage fixe.",
+    "PRO": "Plusieurs adresses de ramassage et outils avancés."
+  },
+  "fiscalType": {
+    "INDIVIDUAL": "Personne physique",
+    "COMPANY": "Personne morale"
+  },
+  "fiscalTypeHelp": {
+    "INDIVIDUAL": "CIN, date de naissance et photo de la CIN exigées.",
+    "COMPANY": "RNE et image de la patente ou du RNE exigés."
+  },
+  "clientType": {
+    "E_COMMERCE": "E-commerce",
+    "B2B": "B2B",
+    "C2C": "C2C"
+  },
+  "billingMode": {
+    "DIRECT": "Facturation directe",
+    "MONTHLY": "Facturation mensuelle",
+    "PREPAID": "Pack prépayé"
+  },
+  "parcelSize": {
+    "P": "P · Petit",
+    "M": "M · Moyen",
+    "G": "G · Grand",
+    "TG": "TG · Très grand"
+  },
+  "payoutMethod": {
+    "CASH": "Espèces",
+    "BANK_TRANSFER": "Virement bancaire"
+  },
+  "delivery": {
+    "EMAIL": "Envoyer par e-mail",
+    "COPY": "Copier les accès"
+  },
+  "deliveryHelp": {
+    "EMAIL": "Le propriétaire reçoit son mot de passe provisoire et le lien du portail.",
+    "COPY": "Le mot de passe s’affiche une seule fois, avec un message prêt à envoyer."
+  },
+  "form": {
+    "offerAndBranch": "Offre et agence",
+    "offerAndBranchHelp": "L’offre ne change plus après la création.",
+    "offer": "Offre",
+    "branch": "Agence",
+    "branchHelp": "Agence qui suit le compte.",
+    "chooseBranch": "Choisir une agence",
+    "searchBranch": "Rechercher une agence",
+    "identity": "Identité",
+    "identityHelp": "Propriétaire, enseigne et pièces légales selon le type fiscal.",
+    "ownerName": "Nom du propriétaire",
+    "businessName": "Nom commercial",
+    "legalName": "Raison sociale",
+    "legalNameHelp": "Nom officiel de la société, s’il diffère du nom commercial.",
+    "fiscalType": "Type fiscal",
+    "cin": "CIN",
+    "cinHelp": "8 chiffres.",
+    "cinFormat": "La CIN compte 8 chiffres.",
+    "birthDate": "Date de naissance",
+    "birthDateHelp": "L’expéditeur doit être majeur.",
+    "underage": "L’expéditeur doit avoir au moins {{age}} ans.",
+    "rne": "RNE",
+    "patente": "Patente",
+    "contact": "Contact",
+    "contactHelp": "Le téléphone 1 et l’e-mail servent aussi d’identifiants au propriétaire sur le portail.",
+    "phone1": "Téléphone 1",
+    "phone2": "Téléphone 2",
+    "email": "E-mail",
+    "address": "Adresse",
+    "addressHelp": "Adresse du compte et adresse de ramassage du livreur.",
+    "street": "Adresse",
+    "postalCode": "Code postal",
+    "pickup": "Adresse de ramassage",
+    "pickupHelp": "Où le livreur ramasse les colis.",
+    "pickupSame": "Même adresse que le compte",
+    "pickupLabel": "Libellé",
+    "pickupLabelHelp": "Par exemple « Entrepôt » ou « Boutique ».",
+    "pickupStreet": "Adresse de ramassage",
+    "pricing": "Tarifs et reversement",
+    "pricingHelp": "Montants en dinars, 3 décimales au plus.",
+    "defaultParcelSize": "Taille de colis par défaut",
+    "deliveryCost": "Coût de livraison",
+    "returnCost": "Coût de retour",
+    "amountFormat": "Montant en dinars, 3 décimales au plus (ex. 7,500).",
+    "billingMode": "Mode de facturation",
+    "payoutMethod": "Reversement du COD",
+    "payoutMethodHelp": "En virement, le RIB et une copie du RIB sont demandés.",
+    "rib": "RIB",
+    "ribHelp": "20 chiffres : banque, agence, compte et clé.",
+    "ribFormat": "20 chiffres attendus.",
+    "ribKey": "Clé du RIB incorrecte : vérifiez le numéro.",
+    "ribDocumentFirst": "Ajoutez d’abord une image du RIB dans l’onglet Pièces jointes.",
+    "activity": "Activité",
+    "activityHelp": "Informations commerciales, réseaux sociaux et note interne.",
+    "clientType": "Type client",
+    "productNature": "Nature produit",
+    "productNaturePlaceholder": "Vêtements, cosmétiques…",
+    "socialLinks": "Réseaux sociaux",
+    "socialLinksHelp": "Pages du client (Facebook, Instagram, site…).",
+    "network": "Réseau",
+    "networkPlaceholder": "Facebook",
+    "url": "Lien",
+    "addLink": "Ajouter un lien",
+    "removeLink": "Retirer le lien {{index}}",
+    "note": "Note",
+    "noteHelp": "Visible par le personnel seulement.",
+    "access": "Accès du propriétaire",
+    "accessHelp": "Un mot de passe provisoire est créé par le serveur.",
+    "create": "Créer le compte",
+    "creating": "Création…"
+  },
+  "pickup": {
+    "title": "Adresse de ramassage",
+    "description": "Une seule adresse pour un compte Lite. La modifier remplace l’adresse actuelle.",
+    "saved": "Adresse de ramassage enregistrée"
+  },
+  "documents": {
+    "title": "Pièces légales",
+    "help": "Photo ou scan lisible de chaque pièce.",
+    "tabHelp": "Images vérifiées et nettoyées par le serveur (métadonnées et position GPS retirées).",
+    "kind": {
+      "CIN": "CIN",
+      "PATENTE_RNE": "Patente ou RNE",
+      "RIB": "RIB"
+    },
+    "kindHelp": {
+      "CIN": "Recto et verso de la carte d’identité nationale.",
+      "PATENTE_RNE": "Patente ou extrait du Registre national des entreprises.",
+      "RIB": "Relevé d’identité bancaire du client (image ou PDF)."
+    },
+    "required": {
+      "CIN": "Ajouter au moins une image de la CIN.",
+      "PATENTE_RNE": "Ajouter au moins une image de la patente ou du RNE.",
+      "RIB": "Ajouter au moins une image du RIB."
+    },
+    "requiredBadge": "Exigée",
+    "optionalBadge": "Facultative",
+    "none": "Aucune image.",
+    "dropHint": "Glissez vos fichiers ici",
+    "dropHintTouch": "Ajoutez des photos ou des fichiers",
+    "choose": "Parcourir ({{kind}})",
+    "browse": "Parcourir",
+    "formats": "JPEG, PNG, WebP ou PDF · {{size}} max",
+    "full": "Limite atteinte : {{max}} fichiers au plus.",
+    "uploading": "Envoi…",
+    "uploaded": "Envoyé · {{size}}",
+    "waitUploads": "Attendre la fin de l’envoi des fichiers.",
+    "problem": {
+      "TYPE": "Type refusé : JPEG, PNG, WebP ou PDF seulement.",
+      "SIZE": "Fichier trop lourd : {{size}} au plus."
+    },
+    "skipped_one": "{{count}} fichier non ajouté : {{max}} fichiers au plus.",
+    "skipped_other": "{{count}} fichiers non ajoutés : {{max}} fichiers au plus.",
+    "remove": "Retirer {{name}}",
+    "itemName": "{{kind}} {{n}}",
+    "mime": {
+      "image": "Image",
+      "pdf": "PDF"
+    },
+    "view": "Voir {{name}}",
+    "download": "Télécharger {{name}}",
+    "removeItem": "Retirer {{name}}",
+    "lastRequired": "Dernière image de la pièce exigée : en ajouter une autre avant de la retirer.",
+    "add_one": "Ajouter {{count}} fichier",
+    "add_other": "Ajouter {{count}} fichiers",
+    "added_one": "{{count}} fichier ajouté",
+    "added_other": "{{count}} fichiers ajoutés",
+    "removed": "Image retirée",
+    "removeDialog": {
+      "title": "Retirer cette image ?",
+      "description": "L’image de la pièce « {{kind}} » ne sera plus visible sur le compte.",
+      "confirm": "Retirer l’image",
+      "pending": "Retrait…"
+    }
+  },
+  "credentials": {
+    "title": "Accès de {{name}}",
+    "message": "Bonjour {{name}},\n\nVotre compte Droppex « {{business}} » est prêt.\nIdentifiant : {{identifier}}\nMot de passe provisoire : {{password}}\nConnexion : {{url}}\n\nChangez ce mot de passe dès votre première connexion."
+  },
+  "actions": {
+    "menuLabel": "Actions du compte {{name}}",
+    "sendEmail": "Envoyer les accès par e-mail",
+    "copy": "Copier les accès",
+    "copyHint": "Nouveau mot de passe affiché une seule fois",
+    "disable": "Désactiver le compte",
+    "disableHint": "Le compte et ses utilisateurs ne peuvent plus se connecter",
+    "disabling": "Désactivation…",
+    "disabled": "Compte désactivé",
+    "enable": "Réactiver le compte",
+    "enableHint": "Le compte et ses utilisateurs peuvent se reconnecter",
+    "enabling": "Réactivation…",
+    "enabled": "Compte réactivé",
+    "delete": "Supprimer le compte",
+    "deleteHint": "Disparaît des listes, ses identifiants sont libérés",
+    "credentialsNote": "Un nouveau mot de passe provisoire remplace l’actuel et les sessions du propriétaire sont fermées.",
+    "emailDialog": {
+      "title": "Envoyer les accès par e-mail ?",
+      "description": "{{name}} recevra à {{email}} un mot de passe provisoire et le lien du portail.",
+      "confirm": "Envoyer",
+      "pending": "Envoi…",
+      "sent": "Accès envoyés à {{email}}",
+      "copyInstead": "Copier les accès à la place"
+    },
+    "copyDialog": {
+      "title": "Générer de nouveaux accès ?",
+      "description": "Un mot de passe provisoire sera créé pour {{name}} et affiché une seule fois.",
+      "confirm": "Générer",
+      "pending": "Génération…"
+    },
+    "disableDialog": {
+      "title": "Désactiver ce compte ?",
+      "description": "{{name}} et ses utilisateurs ne pourront plus se connecter ; leurs sessions ouvertes seront fermées."
+    },
+    "enableDialog": {
+      "title": "Réactiver ce compte ?",
+      "description": "{{name}} et ses utilisateurs pourront de nouveau se connecter."
+    },
+    "deleteDialog": {
+      "title": "Supprimer ce compte ?",
+      "description": "{{name}} disparaît des listes et ses utilisateurs ne peuvent plus se connecter. L’e-mail et le téléphone pourront servir à un nouveau compte.",
+      "confirm": "Supprimer le compte",
+      "pending": "Suppression…",
+      "deleted": "Compte {{name}} supprimé"
+    }
+  }
+}
