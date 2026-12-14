@@ -135,6 +135,10 @@ describe('Fiche d’un compte client', () => {
     expect(screen.getByRole('menuitem', { name: /Supprimer le compte/ })).toHaveAttribute(
       'data-disabled',
     );
+    // Décision n° 94 : changer l’offre demande aussi Validation
+    expect(screen.getByRole('menuitem', { name: /Passer en Pro Sender/ })).toHaveAttribute(
+      'data-disabled',
+    );
     expect(screen.getByRole('menuitem', { name: /Copier les accès/ })).not.toHaveAttribute(
       'data-disabled',
     );
@@ -160,6 +164,29 @@ describe('Fiche d’un compte client', () => {
 
     await waitFor(() => expect(body).toEqual({ version: 3 }));
     expect(await screen.findByText('Désactivé')).toBeInTheDocument();
+  });
+
+  it('n° 94 : le Directeur Commercial passe le compte en Pro avec sa version', async () => {
+    serveAccount();
+    let body: unknown;
+    server.use(
+      http.put(api(`/accounts/${ACCOUNT.id}/offer`), async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...ACCOUNT, offer: 'PRO', version: 4 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderDetail(director());
+    await user.click(
+      await screen.findByRole('button', { name: 'Actions du compte Boutique Amira' }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: /Passer en Pro Sender/ }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent(/sessions ouvertes seront fermées/);
+    await user.click(within(dialog).getByRole('button', { name: 'Passer en Pro Sender' }));
+
+    await waitFor(() => expect(body).toEqual({ offer: 'PRO', version: 3 }));
+    expect(await screen.findAllByText('Pro Sender')).not.toHaveLength(0);
   });
 
   it('n° 88 : la dernière image de la pièce exigée ne se retire pas', async () => {

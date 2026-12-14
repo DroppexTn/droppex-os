@@ -95,7 +95,7 @@
   },
   "form": {
     "offerAndBranch": "Offre et agence",
-    "offerAndBranchHelp": "L’offre ne change plus après la création.",
+    "offerAndBranchHelp": "L’offre pourra être changée ensuite depuis la fiche du compte.",
     "offer": "Offre",
     "branch": "Agence",
     "chooseBranch": "Choisir une agence",
@@ -280,6 +280,26 @@
       "confirm": "Supprimer le compte",
       "pending": "Suppression…",
       "deleted": "Compte {{name}} supprimé"
+    },
+    "offerTo": {
+      "PRO": "Passer en Pro Sender",
+      "LITE": "Passer en Dropship Lite"
+    },
+    "offerHint": "Le propriétaire change de rôle et doit se reconnecter",
+    "offerDialog": {
+      "title": {
+        "PRO": "Passer ce compte en Pro Sender ?",
+        "LITE": "Repasser ce compte en Dropship Lite ?"
+      },
+      "description": {
+        "PRO": "{{name}} passe en Pro Sender. {{owner}} reçoit le rôle de gérant Pro et ses sessions ouvertes seront fermées. Aucun essai ni abonnement n’est appliqué pour l’instant.",
+        "LITE": "{{name}} repasse en Dropship Lite. {{owner}} reçoit le rôle de marchand Lite et ses sessions ouvertes seront fermées."
+      },
+      "pending": "Changement…",
+      "done": {
+        "PRO": "Compte passé en Pro Sender",
+        "LITE": "Compte repassé en Dropship Lite"
+      }
     }
   },
   "network": {

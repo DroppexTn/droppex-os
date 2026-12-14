@@ -180,6 +180,38 @@ export class AccountOwnerService {
     });
   }
 
+  /**
+   * Changement d'offre du compte (décision n° 94) : le propriétaire passe au rôle de gérant de la
+   * nouvelle offre, droits relus et sessions coupées. Même rôle déjà en place : rien à faire.
+   */
+  @Transactional()
+  async changeOffer(accountId: string, offer: AccountOffer): Promise<AccessChange> {
+    const owner = await this.repository.findOwner(accountId, OWNER_ROLE_CODES);
+    if (!owner) throw Errors.notFound();
+    const target = OWNER_ROLE[offer];
+    const before = await this.repository.roleCodes(owner.id);
+    if (
+      before.includes(target) &&
+      before.every((code) => code === target || !OWNER_ROLE_CODES.includes(code))
+    ) {
+      return { userIds: [], revokedFamilies: [] };
+    }
+    const role = await this.repository.findSystemRoleId(target);
+    if (!role) throw new Error(`Rôle livré absent : ${target} (pnpm db:seed)`);
+    await this.repository.replaceOwnerRole(owner.id, OWNER_ROLE_CODES, role.id);
+    // `auth_version` incrémentée : les jetons d'accès émis avant sont refusés
+    await this.repository.update(owner.id, owner.version, {});
+    const revokedFamilies = await this.revokeSessions(owner.id);
+    await this.audit.record({
+      action: 'identity.user.roles_changed',
+      targetType: 'user',
+      targetId: owner.id,
+      before: { roles: before },
+      after: { roles: [...before.filter((code) => !OWNER_ROLE_CODES.includes(code)), target] },
+    });
+    return { userIds: [owner.id], revokedFamilies };
+  }
+
   /** Statut de tous les utilisateurs du compte (décision n° 79) ; coupés = sessions révoquées */
   @Transactional()
   async setStatus(accountId: string, status: 'ACTIVE' | 'DISABLED'): Promise<AccessChange> {

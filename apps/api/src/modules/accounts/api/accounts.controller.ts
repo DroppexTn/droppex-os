@@ -41,6 +41,8 @@ import {
   AccountListQuerySchema,
   SalesRepListSchema,
   AddAccountDocumentsBodySchema,
+  ChangeAccountOfferBodySchema,
+  type ChangeAccountOfferBody,
   UploadedFileSchema,
   type AddAccountDocumentsBody,
   type UploadedFileDto,
@@ -250,6 +252,21 @@ export class AccountsController {
     @CurrentUser() user: Principal,
   ) {
     return this.commands.issueCredentials(user, id, body.delivery);
+  }
+
+  @Put(':id/offer')
+  @Permission('accounts', 'APPROVE')
+  @ApiOperation({
+    summary:
+      'Changer l’offre du compte (Lite ou Pro) et le rôle de son propriétaire (décision n° 94)',
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(AccountSchema) })
+  changeOffer(
+    @AccountIdParam() id: string,
+    @ZodBody(ChangeAccountOfferBodySchema) body: ChangeAccountOfferBody,
+    @CurrentUser() user: Principal,
+  ) {
+    return this.commands.changeOffer(user, id, body.version, body.offer);
   }
 
   @Post(':id/disable')

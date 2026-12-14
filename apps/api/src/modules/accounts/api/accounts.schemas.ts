@@ -147,6 +147,13 @@ export type IssueAccountCredentialsBody = z.infer<typeof IssueAccountCredentials
 export const VersionBodySchema = z.strictObject({ version: z.number().int().positive() });
 export type VersionBody = z.infer<typeof VersionBodySchema>;
 
+/** Changement d'offre depuis la fiche (décision n° 94) */
+export const ChangeAccountOfferBodySchema = z.strictObject({
+  offer: z.enum(ACCOUNT_OFFERS),
+  version: z.number().int().positive(),
+});
+export type ChangeAccountOfferBody = z.infer<typeof ChangeAccountOfferBodySchema>;
+
 export const VersionQuerySchema = z.strictObject({ version: z.coerce.number().int().positive() });
 export type VersionQuery = z.infer<typeof VersionQuerySchema>;
 

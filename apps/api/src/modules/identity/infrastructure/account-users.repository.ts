@@ -83,6 +83,30 @@ export class AccountUsersRepository {
     });
   }
 
+  /** Codes des rôles d'un utilisateur, rôles non supprimés */
+  async roleCodes(userId: string): Promise<string[]> {
+    const rows = await this.db.userRole.findMany({
+      where: { userId, role: { deletedAt: null } },
+      select: { role: { select: { code: true } } },
+    });
+    return rows.flatMap((row) => (row.role.code ? [row.role.code] : []));
+  }
+
+  /**
+   * Remplace les rôles de gérant (`fromRoleCodes`) d'un utilisateur par `toRoleId` (décision n° 94) :
+   * lignes de liaison `user_roles` remplacées, comme `PUT /admin/users/{id}/roles`.
+   */
+  async replaceOwnerRole(
+    userId: string,
+    fromRoleCodes: readonly string[],
+    toRoleId: string,
+  ): Promise<void> {
+    await this.db.userRole.deleteMany({
+      where: { userId, role: { code: { in: [...fromRoleCodes] } } },
+    });
+    await this.db.userRole.create({ data: { userId, roleId: toRoleId } });
+  }
+
   findAccountUsers(accountId: string): Promise<AccountUserRow[]> {
     return this.db.user.findMany({ where: ofAccount(accountId), select: accountUserSelect });
   }

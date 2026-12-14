@@ -462,6 +462,17 @@ const ROUTES: RouteCase[] = [
     }),
   },
   {
+    method: 'PUT',
+    route: 'accounts/:id/offer',
+    request: async (c) => {
+      const account = await c.freshAccount();
+      return {
+        path: `/accounts/${account.id}/offer`,
+        body: { offer: 'PRO', version: account.version },
+      };
+    },
+  },
+  {
     method: 'POST',
     route: 'accounts/:id/disable',
     request: async (c) => {

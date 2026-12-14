@@ -238,6 +238,15 @@ test('décisions n° 67 et 79 : le Super Admin désactive, réactive puis suppri
   const openActions = () =>
     page.getByRole('button', { name: `Actions du compte ${business}` }).click();
 
+  // Décision n° 94 : changement d’offre depuis la fiche, Lite puis Pro
+  await openActions();
+  await actionItem(page, testInfo, /Passer en Pro Sender/).click();
+  const offerDialog = page.getByRole('alertdialog');
+  await capture(page, testInfo, '73-compte-client-offre');
+  await offerDialog.getByRole('button', { name: 'Passer en Pro Sender' }).click();
+  await expectToast(page, 'Compte passé en Pro Sender');
+  await expect(page.getByText('Pro Sender').first()).toBeVisible();
+
   await openActions();
   await actionItem(page, testInfo, /Désactiver le compte/).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Désactiver le compte' }).click();

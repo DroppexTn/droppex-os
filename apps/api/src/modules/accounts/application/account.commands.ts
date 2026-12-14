@@ -14,6 +14,7 @@ import {
   type AccessChange,
   type CredentialsDelivery,
 } from '../../identity/public/identity.facade.js';
+import type { AccountOffer } from '../domain/account-rules.js';
 import type {
   AccountDto,
   AddAccountDocumentsBody,
@@ -358,6 +359,45 @@ export class AccountCommands {
       targetId: id,
       before: { status: current.status },
       after: { status },
+    });
+    return { account: await this.view.dto((await this.repository.find(id))!), change };
+  }
+
+  /**
+   * Changement d'offre (décision n° 94) : Lite ↔ Pro, propriétaire passé au rôle de gérant de la
+   * nouvelle offre et sessions coupées, dans la même transaction. Ni essai ni facturation (AV-34).
+   */
+  async changeOffer(
+    actor: Principal,
+    id: string,
+    version: number,
+    offer: AccountOffer,
+  ): Promise<AccountDto> {
+    const { account, change } = await this.changeOfferInTransaction(actor, id, version, offer);
+    await this.identity.applyAccessChange(change);
+    return account;
+  }
+
+  @Transactional()
+  private async changeOfferInTransaction(
+    actor: Principal,
+    id: string,
+    version: number,
+    offer: AccountOffer,
+  ): Promise<{ account: AccountDto; change: AccessChange }> {
+    const current = await this.findInScope(actor, id);
+    if (current.offer === offer) {
+      if (current.version !== version) throw Errors.versionConflict();
+      return { account: await this.view.dto(current), change: NO_CHANGE };
+    }
+    await this.repository.update(id, version, { offer });
+    const change = await this.identity.changeAccountOwnerOffer(id, offer);
+    await this.audit.record({
+      action: 'accounts.account.offer_changed',
+      targetType: 'account',
+      targetId: id,
+      before: { offer: current.offer },
+      after: { offer },
     });
     return { account: await this.view.dto((await this.repository.find(id))!), change };
   }

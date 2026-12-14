@@ -95,7 +95,7 @@
   },
   "form": {
     "offerAndBranch": "العرض والوكالة",
-    "offerAndBranchHelp": "لا يتغيّر العرض بعد الإنشاء.",
+    "offerAndBranchHelp": "يمكن تغيير العرض لاحقًا من صفحة الحساب.",
     "offer": "العرض",
     "branch": "الوكالة",
     "chooseBranch": "اختر وكالة",
@@ -280,6 +280,26 @@
       "confirm": "حذف الحساب",
       "pending": "جارٍ الحذف…",
       "deleted": "تم حذف الحساب {{name}}"
+    },
+    "offerTo": {
+      "PRO": "التحويل إلى Pro Sender",
+      "LITE": "التحويل إلى Dropship Lite"
+    },
+    "offerHint": "يتغيّر دور المالك ويجب عليه تسجيل الدخول من جديد",
+    "offerDialog": {
+      "title": {
+        "PRO": "تحويل هذا الحساب إلى Pro Sender؟",
+        "LITE": "إرجاع هذا الحساب إلى Dropship Lite؟"
+      },
+      "description": {
+        "PRO": "ينتقل {{name}} إلى Pro Sender. يحصل {{owner}} على دور مسيّر Pro وستُغلق جلساته المفتوحة. لا تُطبَّق أي فترة تجريبية أو اشتراك حاليًا.",
+        "LITE": "يعود {{name}} إلى Dropship Lite. يحصل {{owner}} على دور تاجر Lite وستُغلق جلساته المفتوحة."
+      },
+      "pending": "جارٍ التحويل…",
+      "done": {
+        "PRO": "تم تحويل الحساب إلى Pro Sender",
+        "LITE": "تمت إعادة الحساب إلى Dropship Lite"
+      }
     }
   },
   "network": {

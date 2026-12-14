@@ -142,6 +142,60 @@ describe('POST /accounts (DS-07 §6.1, décisions n° 70 à 87)', () => {
     expect(login.body.accessToken).toEqual(expect.any(String));
   });
 
+  it('n° 94 : le Directeur change l’offre ; rôle du propriétaire changé, sessions coupées, audit', async () => {
+    const { account, password } = await createOk();
+    const login = await portalLogin(account.email, password!);
+    const ownerToken = login.body.accessToken!;
+    expect((await call(api, 'GET', '/me', { token: ownerToken })).status).toBe(200);
+    const ownerRoles = async () =>
+      (
+        await api.prisma.user.findFirstOrThrow({
+          where: { email: account.email },
+          include: { roles: { include: { role: true } } },
+        })
+      ).roles.map((r) => r.role.code);
+
+    // Décision n° 94 : Validation seulement
+    const refused = await call(api, 'PUT', `/accounts/${account.id}/offer`, {
+      token: commercialA,
+      body: { offer: 'PRO', version: account.version },
+    });
+    expect(refused.status).toBe(403);
+
+    const pro = await call<Account>(api, 'PUT', `/accounts/${account.id}/offer`, {
+      token: directeur,
+      body: { offer: 'PRO', version: account.version },
+    });
+    expect(pro.status, JSON.stringify(pro.body)).toBe(200);
+    expect(pro.body).toMatchObject({ offer: 'PRO', version: account.version + 1 });
+    expect(await ownerRoles()).toEqual(['PRO_GERANT']);
+    expect((await call(api, 'GET', '/me', { token: ownerToken })).status).toBe(401);
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'accounts.account.offer_changed', targetId: account.id },
+    });
+    expect(audit).toMatchObject({ before: { offer: 'LITE' }, after: { offer: 'PRO' } });
+
+    // Version périmée : 409 ; même offre : rien à faire
+    const stale = await call(api, 'PUT', `/accounts/${account.id}/offer`, {
+      token: directeur,
+      body: { offer: 'LITE', version: account.version },
+    });
+    expect(stale.status).toBe(409);
+    const same = await call<Account>(api, 'PUT', `/accounts/${account.id}/offer`, {
+      token: directeur,
+      body: { offer: 'PRO', version: pro.body.version },
+    });
+    expect(same.body.version).toBe(pro.body.version);
+
+    // Retour en Lite
+    const lite = await call<Account>(api, 'PUT', `/accounts/${account.id}/offer`, {
+      token: superAdmin,
+      body: { offer: 'LITE', version: pro.body.version },
+    });
+    expect(lite.body.offer).toBe('LITE');
+    expect(await ownerRoles()).toEqual(['MARCHAND_LITE']);
+  });
+
   it('n° 72 : offre Pro directement, propriétaire PRO_GERANT', async () => {
     const { account } = await createOk({ offer: 'PRO' });
     const owner = await api.prisma.user.findFirstOrThrow({

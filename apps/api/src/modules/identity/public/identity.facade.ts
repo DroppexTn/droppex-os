@@ -6,6 +6,7 @@ import { Errors } from '../../../core/errors/domain-error.js';
 import {
   AccountOwnerService,
   type AccessChange,
+  type AccountOffer,
   type AccountOwnerInput,
   type CredentialsDelivery,
   type IssuedAccountCredentials,
@@ -73,6 +74,11 @@ export class IdentityFacade {
     identifiers: { email?: string; phone?: string },
   ): Promise<void> {
     return this.accountOwners.updateOwnerIdentifiers(accountId, identifiers);
+  }
+
+  /** Décision n° 94 : rôle de gérant de la nouvelle offre, sessions du propriétaire coupées */
+  changeAccountOwnerOffer(accountId: string, offer: AccountOffer): Promise<AccessChange> {
+    return this.accountOwners.changeOffer(accountId, offer);
   }
 
   setAccountUsersStatus(accountId: string, status: 'ACTIVE' | 'DISABLED'): Promise<AccessChange> {

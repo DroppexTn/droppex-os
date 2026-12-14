@@ -95,7 +95,7 @@
   },
   "form": {
     "offerAndBranch": "Offer and branch",
-    "offerAndBranchHelp": "The offer cannot be changed after creation.",
+    "offerAndBranchHelp": "The offer can be changed later from the account page.",
     "offer": "Offer",
     "branch": "Branch",
     "chooseBranch": "Choose a branch",
@@ -280,6 +280,26 @@
       "confirm": "Delete account",
       "pending": "Deleting…",
       "deleted": "Account {{name}} deleted"
+    },
+    "offerTo": {
+      "PRO": "Switch to Pro Sender",
+      "LITE": "Switch to Dropship Lite"
+    },
+    "offerHint": "The owner changes role and must sign in again",
+    "offerDialog": {
+      "title": {
+        "PRO": "Switch this account to Pro Sender?",
+        "LITE": "Switch this account back to Dropship Lite?"
+      },
+      "description": {
+        "PRO": "{{name}} moves to Pro Sender. {{owner}} gets the Pro manager role and their open sessions will be closed. No trial or subscription is applied for now.",
+        "LITE": "{{name}} moves back to Dropship Lite. {{owner}} gets the Lite merchant role and their open sessions will be closed."
+      },
+      "pending": "Switching…",
+      "done": {
+        "PRO": "Account switched to Pro Sender",
+        "LITE": "Account switched back to Dropship Lite"
+      }
     }
   },
   "network": {

@@ -1,4 +1,5 @@
 import {
+  accountsChangeOffer,
   accountsDelete,
   accountsDisable,
   accountsEnable,
@@ -7,6 +8,7 @@ import {
 } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
 import {
+  ArrowRightLeftIcon,
   CircleCheckIcon,
   CircleSlashIcon,
   CopyIcon,
@@ -33,12 +35,13 @@ import { useCan } from '@/shared/permissions/use-can';
 import { credentialsMessage } from './credentials-message';
 import { useAccountCache } from './use-account-cache';
 
-type Pending = 'email' | 'copy' | 'status' | 'delete' | null;
+type Pending = 'email' | 'copy' | 'offer' | 'status' | 'delete' | null;
 
 /**
  * Menu « Actions » de la fiche d'un compte client : accès du propriétaire envoyés par e-mail ou
- * copiés (décision n° 70, `accounts` Édition), désactivation ou réactivation et suppression
- * confirmée par un code recopié (décisions n° 67 et 79, `accounts` Validation).
+ * copiés (décision n° 70, `accounts` Édition), changement d'offre Lite ↔ Pro (décision n° 94),
+ * désactivation ou réactivation et suppression confirmée par un code recopié (décisions n° 67 et 79),
+ * ces trois-là avec `accounts` Validation.
  */
 export function AccountActionsMenu({ account }: { account: Account }) {
   const { t } = useTranslation('accounts');
@@ -50,6 +53,7 @@ export function AccountActionsMenu({ account }: { account: Account }) {
   const [shared, setShared] = useState<SharedCredentials | null>(null);
   const deleteCode = useDeleteCode();
   const active = account.status === 'ACTIVE';
+  const nextOffer = account.offer === 'LITE' ? 'PRO' : 'LITE';
   const close = () => setPending(null);
   const approveHint = (hint: string) =>
     canApprove ? hint : t('ui:lock.requires', { level: t('access:levels.APPROVE') });
@@ -85,6 +89,14 @@ export function AccountActionsMenu({ account }: { account: Account }) {
             },
           ],
           [
+            {
+              key: 'offer',
+              icon: ArrowRightLeftIcon,
+              label: t(`actions.offerTo.${nextOffer}`),
+              hint: approveHint(t('actions.offerHint')),
+              disabled: !canApprove,
+              onSelect: () => setPending('offer'),
+            },
             {
               key: 'status',
               icon: active ? CircleSlashIcon : CircleCheckIcon,
@@ -157,6 +169,28 @@ export function AccountActionsMenu({ account }: { account: Account }) {
       >
         <CredentialsNote />
       </ConfirmDialog>
+
+      <ConfirmDialog
+        open={pending === 'offer'}
+        onOpenChange={(open) => !open && close()}
+        icon={ArrowRightLeftIcon}
+        title={t(`actions.offerDialog.title.${nextOffer}`)}
+        description={t(`actions.offerDialog.description.${nextOffer}`, {
+          name: account.businessName,
+          owner: account.ownerName,
+        })}
+        confirmLabel={t(`actions.offerTo.${nextOffer}`)}
+        pendingLabel={t('actions.offerDialog.pending')}
+        onReload={() => void cache.reload(account.id)}
+        onConfirm={async () => {
+          const updated = await accountsChangeOffer(account.id, {
+            offer: nextOffer,
+            version: account.version,
+          });
+          cache.store(updated);
+          toast.success(t(`actions.offerDialog.done.${nextOffer}`));
+        }}
+      />
 
       <ConfirmDialog
         open={pending === 'status'}
