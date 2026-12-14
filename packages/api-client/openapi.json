@@ -427,8 +427,18 @@
                       "additionalProperties": false,
                       "properties": {
                         "network": {
-                          "maxLength": 40,
-                          "minLength": 1,
+                          "enum": [
+                            "FACEBOOK",
+                            "INSTAGRAM",
+                            "TIKTOK",
+                            "WHATSAPP",
+                            "YOUTUBE",
+                            "SNAPCHAT",
+                            "X",
+                            "TELEGRAM",
+                            "WEBSITE",
+                            "OTHER"
+                          ],
                           "type": "string"
                         },
                         "url": {
@@ -713,6 +723,18 @@
                             "additionalProperties": false,
                             "properties": {
                               "network": {
+                                "enum": [
+                                  "FACEBOOK",
+                                  "INSTAGRAM",
+                                  "TIKTOK",
+                                  "WHATSAPP",
+                                  "YOUTUBE",
+                                  "SNAPCHAT",
+                                  "X",
+                                  "TELEGRAM",
+                                  "WEBSITE",
+                                  "OTHER"
+                                ],
                                 "type": "string"
                               },
                               "url": {
@@ -805,6 +827,55 @@
           }
         ],
         "summary": "Créer un compte client, son adresse de ramassage et son propriétaire ; accès par e-mail ou copie",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/v1/accounts/defaults": {
+      "get": {
+        "operationId": "accountsDefaults",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "branchCode": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "deliveryCostMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "returnCostMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "branchCode",
+                    "deliveryCostMillimes",
+                    "returnCostMillimes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Valeurs proposées à la création d’un compte : agence et coûts (décision n° 92)",
         "tags": [
           "accounts"
         ]
@@ -1165,6 +1236,18 @@
                         "additionalProperties": false,
                         "properties": {
                           "network": {
+                            "enum": [
+                              "FACEBOOK",
+                              "INSTAGRAM",
+                              "TIKTOK",
+                              "WHATSAPP",
+                              "YOUTUBE",
+                              "SNAPCHAT",
+                              "X",
+                              "TELEGRAM",
+                              "WEBSITE",
+                              "OTHER"
+                            ],
                             "type": "string"
                           },
                           "url": {
@@ -1418,8 +1501,18 @@
                       "additionalProperties": false,
                       "properties": {
                         "network": {
-                          "maxLength": 40,
-                          "minLength": 1,
+                          "enum": [
+                            "FACEBOOK",
+                            "INSTAGRAM",
+                            "TIKTOK",
+                            "WHATSAPP",
+                            "YOUTUBE",
+                            "SNAPCHAT",
+                            "X",
+                            "TELEGRAM",
+                            "WEBSITE",
+                            "OTHER"
+                          ],
                           "type": "string"
                         },
                         "url": {
@@ -1690,6 +1783,18 @@
                         "additionalProperties": false,
                         "properties": {
                           "network": {
+                            "enum": [
+                              "FACEBOOK",
+                              "INSTAGRAM",
+                              "TIKTOK",
+                              "WHATSAPP",
+                              "YOUTUBE",
+                              "SNAPCHAT",
+                              "X",
+                              "TELEGRAM",
+                              "WEBSITE",
+                              "OTHER"
+                            ],
                             "type": "string"
                           },
                           "url": {
@@ -2117,6 +2222,18 @@
                         "additionalProperties": false,
                         "properties": {
                           "network": {
+                            "enum": [
+                              "FACEBOOK",
+                              "INSTAGRAM",
+                              "TIKTOK",
+                              "WHATSAPP",
+                              "YOUTUBE",
+                              "SNAPCHAT",
+                              "X",
+                              "TELEGRAM",
+                              "WEBSITE",
+                              "OTHER"
+                            ],
                             "type": "string"
                           },
                           "url": {
@@ -2504,6 +2621,18 @@
                         "additionalProperties": false,
                         "properties": {
                           "network": {
+                            "enum": [
+                              "FACEBOOK",
+                              "INSTAGRAM",
+                              "TIKTOK",
+                              "WHATSAPP",
+                              "YOUTUBE",
+                              "SNAPCHAT",
+                              "X",
+                              "TELEGRAM",
+                              "WEBSITE",
+                              "OTHER"
+                            ],
                             "type": "string"
                           },
                           "url": {
@@ -2973,6 +3102,18 @@
                         "additionalProperties": false,
                         "properties": {
                           "network": {
+                            "enum": [
+                              "FACEBOOK",
+                              "INSTAGRAM",
+                              "TIKTOK",
+                              "WHATSAPP",
+                              "YOUTUBE",
+                              "SNAPCHAT",
+                              "X",
+                              "TELEGRAM",
+                              "WEBSITE",
+                              "OTHER"
+                            ],
                             "type": "string"
                           },
                           "url": {
@@ -3349,6 +3490,18 @@
                         "additionalProperties": false,
                         "properties": {
                           "network": {
+                            "enum": [
+                              "FACEBOOK",
+                              "INSTAGRAM",
+                              "TIKTOK",
+                              "WHATSAPP",
+                              "YOUTUBE",
+                              "SNAPCHAT",
+                              "X",
+                              "TELEGRAM",
+                              "WEBSITE",
+                              "OTHER"
+                            ],
                             "type": "string"
                           },
                           "url": {

@@ -37,6 +37,7 @@ import { AccountCommands } from '../application/account.commands.js';
 import { AccountQueries } from '../application/account.queries.js';
 import { UPLOAD_HARD_LIMIT_BYTES } from '../application/accounts.settings.js';
 import {
+  AccountDefaultsSchema,
   AccountListQuerySchema,
   AddAccountDocumentsBodySchema,
   UploadedFileSchema,
@@ -86,6 +87,16 @@ export class AccountsController {
   @ApiOkResponse({ schema: zodToOpenApi(AccountPageSchema) })
   list(@ZodQuery(AccountListQuerySchema) query: AccountListQuery, @CurrentUser() user: Principal) {
     return this.queries.list(user, query);
+  }
+
+  @Get('defaults')
+  @Permission('accounts', 'WRITE')
+  @ApiOperation({
+    summary: 'Valeurs proposées à la création d’un compte : agence et coûts (décision n° 92)',
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(AccountDefaultsSchema) })
+  defaults(@CurrentUser() user: Principal) {
+    return this.queries.defaults(user);
   }
 
   @Post('files')

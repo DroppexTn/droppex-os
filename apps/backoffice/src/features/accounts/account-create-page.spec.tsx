@@ -30,22 +30,37 @@ const COMMERCIAL = makeMe({
 });
 const FILE_ID = '88888888-8888-4888-8888-888888888888';
 
+const BRANCH_TUNIS = '77777777-7777-4777-8777-777777777777';
+
+function branch(id: string, code: string, name: string) {
+  return {
+    id,
+    code,
+    name,
+    kind: 'AGENCY',
+    address: null,
+    lat: null,
+    lng: null,
+    archivedAt: null,
+    version: 1,
+  };
+}
+
 function serveReferential() {
   server.use(
     http.get(api('/branches'), () =>
       HttpResponse.json([
-        {
-          id: BRANCH_SOUSSE,
-          code: 'SOU',
-          name: 'Sousse',
-          kind: 'AGENCY',
-          address: null,
-          lat: null,
-          lng: null,
-          archivedAt: null,
-          version: 1,
-        },
+        branch(BRANCH_TUNIS, 'TUNIS', 'Tunis'),
+        branch(BRANCH_SOUSSE, 'SOUSSE', 'Sousse'),
       ]),
+    ),
+    // Décision n° 92 : valeurs proposées par le serveur (paramètres)
+    http.get(api('/accounts/defaults'), () =>
+      HttpResponse.json({
+        branchCode: 'SOUSSE',
+        deliveryCostMillimes: 8_000,
+        returnCostMillimes: 3_000,
+      }),
     ),
     http.get(api('/geo/governorates'), () =>
       HttpResponse.json([
@@ -78,7 +93,7 @@ async function fillRequired(user: User) {
   );
   await user.type(screen.getByRole('textbox', { name: /Nom commercial/ }), 'Boutique Amira');
   await user.type(screen.getByRole('textbox', { name: /^CIN/ }), '01234567');
-  await user.type(screen.getByLabelText(/Date de naissance/), '1990-05-01');
+  await user.type(screen.getByRole('textbox', { name: /Date de naissance/ }), '01051990');
   await user.type(screen.getByRole('textbox', { name: /Téléphone 1/ }), '98 450 123');
   await user.type(screen.getByRole('textbox', { name: /E-mail/ }), 'amira@example.tn');
   await user.click(screen.getByRole('combobox', { name: /Gouvernorat/ }));
@@ -86,8 +101,14 @@ async function fillRequired(user: User) {
   await user.click(screen.getByRole('combobox', { name: /Délégation/ }));
   await user.click(await screen.findByRole('option', { name: /Bab Bhar/ }));
   await user.type(screen.getByRole('textbox', { name: /^Adresse/ }), 'Rue de Marseille 12');
-  await user.type(screen.getByRole('textbox', { name: /Coût de livraison/ }), '7,5');
-  await user.type(screen.getByRole('textbox', { name: /Coût de retour/ }), '4');
+  // Les coûts proposés (8 DT et 3 DT) sont remplacés
+  const delivery = screen.getByRole('textbox', { name: /Coût de livraison/ });
+  await waitFor(() => expect(delivery).toHaveValue('8,000'));
+  await user.clear(delivery);
+  await user.type(delivery, '7,5');
+  const returnCost = screen.getByRole('textbox', { name: /Coût de retour/ });
+  await user.clear(returnCost);
+  await user.type(returnCost, '4');
 }
 
 function fileInputs(): HTMLInputElement[] {
@@ -95,6 +116,53 @@ function fileInputs(): HTMLInputElement[] {
 }
 
 describe('DS-07 §6.1 : création d’un compte client', () => {
+  it('n° 92 : le calendrier de la date de naissance s’ouvre sur le 01/01/1990, sans rien remplir', async () => {
+    serveReferential();
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    const birthDate = await screen.findByRole('textbox', { name: /Date de naissance/ });
+    expect(birthDate).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: 'Choisir dans le calendrier' }));
+    const calendar = await screen.findByRole('grid');
+    expect(calendar).toHaveAccessibleName(/janvier 1990/i);
+    // Le 1er janvier 1990 a le focus : Entrée le choisit
+    expect(document.activeElement).toHaveTextContent(/^1$/);
+    expect(birthDate).toHaveValue('');
+    await user.keyboard('{Enter}');
+    expect(birthDate).toHaveValue('01/01/1990');
+  });
+
+  it('n° 92 : Sousse, 8 DT et 3 DT proposés ; réseau choisi dans une liste à logos', async () => {
+    serveReferential();
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, {
+      me: makeMe({ permissions: { accounts: 'WRITE' } }),
+      path: '/accounts/new',
+    });
+
+    const branchField = await screen.findByRole('combobox', { name: /Agence/ });
+    await waitFor(() => expect(branchField).toHaveTextContent('Sousse'));
+    expect(screen.getByRole('textbox', { name: /Coût de livraison/ })).toHaveValue('8,000');
+    expect(screen.getByRole('textbox', { name: /Coût de retour/ })).toHaveValue('3,000');
+
+    // Premier lien : Facebook ; le second prend le réseau suivant de la liste
+    await user.click(screen.getByRole('button', { name: /Ajouter un lien/ }));
+    await user.click(screen.getByRole('button', { name: /Ajouter un lien/ }));
+    const networks = screen.getAllByRole('combobox', { name: /Réseau/ });
+    expect(networks[0]).toHaveTextContent('Facebook');
+    expect(networks[1]).toHaveTextContent('Instagram');
+
+    await user.click(networks[1]!);
+    await user.click(await screen.findByRole('option', { name: 'TikTok' }));
+    expect(networks[1]).toHaveTextContent('TikTok');
+    // L'exemple d'adresse suit le réseau choisi
+    expect(screen.getAllByRole('textbox', { name: /^Lien/ })[1]).toHaveAttribute(
+      'placeholder',
+      'https://tiktok.com/@votre-page',
+    );
+  });
+
   it('n° 88 : sans image de CIN, l’erreur s’affiche sous la pièce et rien n’est envoyé', async () => {
     serveReferential();
     const create = vi.fn();

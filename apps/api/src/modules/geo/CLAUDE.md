@@ -31,7 +31,7 @@ Couche basse (DAT §5) : appelé par tous, n'appelle aucun autre module. Sources
 
 ## Façade (`public/geo.facade.ts`)
 
-`activeBranchesExist(ids)`, `getBranch(id)`, `resolveDelegation(id)` (gouvernorat, circuit, agence déduite du circuit, délégation archivée ou non ; le délai se lira sur la zone et les jours du circuit).
+`activeBranchesExist(ids)`, `getBranch(id)`, `getBranchByCode(code)` (agence par défaut des comptes clients, décision n° 92), `resolveDelegation(id)` (gouvernorat, circuit, agence déduite du circuit, délégation archivée ou non ; le délai se lira sur la zone et les jours du circuit).
 
 ## Cache
 

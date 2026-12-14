@@ -1,4 +1,4 @@
-import { accountsCreate, getAccountsGetQueryKey } from '@droppex/api-client';
+import { accountsCreate, getAccountsGetQueryKey, useAccountsDefaults } from '@droppex/api-client';
 import { isoDateInTunis } from '@droppex/i18n';
 import { Button } from '@droppex/ui/components/button';
 import { Checkbox } from '@droppex/ui/components/checkbox';
@@ -30,6 +30,7 @@ import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/er
 import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { useActiveBranch } from '@/shared/hooks/use-branches';
 import { useNow } from '@/shared/hooks/use-now';
+import { millimesToInput } from '@/shared/money';
 import {
   ActivitySection,
   AddressSection,
@@ -92,11 +93,30 @@ export function AccountCreatePage() {
     }),
   );
 
-  // Une seule agence dans le périmètre : choisie d'office
-  const onlyBranch = branches.length === 1 ? branches[0]!.id : null;
+  // Valeurs proposées (décision n° 92, paramètres du serveur) : agence par défaut (Sousse) si elle
+  // est dans le périmètre, sinon la seule agence du périmètre ; coûts de livraison et de retour.
+  // Posées comme valeurs de départ : le formulaire n'est pas « modifié » pour autant.
+  const { data: defaults } = useAccountsDefaults();
+  const defaultBranch =
+    branches.length === 1
+      ? branches[0]!.id
+      : (branches.find((branch) => branch.code === defaults?.branchCode)?.id ?? null);
   useEffect(() => {
-    if (onlyBranch && !form.getValues('branchId')) form.setValue('branchId', onlyBranch);
-  }, [onlyBranch, form]);
+    if (defaultBranch && !form.getValues('branchId')) {
+      form.resetField('branchId', { defaultValue: defaultBranch });
+    }
+  }, [defaultBranch, form]);
+  useEffect(() => {
+    if (!defaults) return;
+    const costs = {
+      deliveryCost: defaults.deliveryCostMillimes,
+      returnCost: defaults.returnCostMillimes,
+    } as const;
+    for (const [field, millimes] of Object.entries(costs) as [keyof typeof costs, number][]) {
+      if (!form.getValues(field))
+        form.resetField(field, { defaultValue: millimesToInput(millimes) });
+    }
+  }, [defaults, form]);
 
   useEffect(() => {
     if (created && !shared) void navigate(`/accounts/${created}`, { replace: true });

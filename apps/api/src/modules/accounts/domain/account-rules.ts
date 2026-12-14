@@ -24,6 +24,21 @@ export const PARCEL_SIZES = ['P', 'M', 'G', 'TG'] as const;
 export const PAYOUT_METHODS = ['CASH', 'BANK_TRANSFER'] as const;
 export type PayoutMethod = (typeof PAYOUT_METHODS)[number];
 
+/** Réseaux proposés pour les liens du compte, choisis dans une liste (décision n° 92, révise la n° 83) */
+export const SOCIAL_NETWORKS = [
+  'FACEBOOK',
+  'INSTAGRAM',
+  'TIKTOK',
+  'WHATSAPP',
+  'YOUTUBE',
+  'SNAPCHAT',
+  'X',
+  'TELEGRAM',
+  'WEBSITE',
+  'OTHER',
+] as const;
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
+
 /** RIB tunisien : 20 chiffres, banque (2), agence (3), compte (13) et clé (2) (décision n° 91) */
 export const RIB_PATTERN = /^\d{20}$/;
 

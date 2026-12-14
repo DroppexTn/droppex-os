@@ -1,4 +1,4 @@
-import type { Branch } from '@droppex/api-client';
+import { SOCIAL_NETWORKS, type Branch, type SocialNetwork } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
 import { Input } from '@droppex/ui/components/input';
 import {
@@ -19,14 +19,18 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { isoDateInTunis } from '@droppex/i18n';
 import { Combobox } from '@/shared/components/combobox';
+import { DateInput } from '@/shared/components/date-input';
+import { useNow } from '@/shared/hooks/use-now';
 import { DelegationPicker } from '@/shared/components/delegation-picker';
 import { Field, FieldSet, type FieldControlProps } from '@/shared/components/field';
 import { FormSection } from '@/shared/components/form-section';
 import { MoneyInput } from '@/shared/components/money-input';
 import { PhoneInput } from '@/shared/components/phone-input';
 import { RadioCards } from '@/shared/components/radio-cards';
-import type { AccountFormValues } from './account-form';
+import { BIRTH_DATE_SUGGESTED, type AccountFormValues } from './account-form';
+import { SocialNetworkIcon } from './social-network-icon';
 
 type Form = UseFormReturn<AccountFormValues>;
 
@@ -71,6 +75,7 @@ export function IdentitySection({ form, documents }: { form: Form; documents?: R
   const fiscalId = useId();
   const { errors } = form.formState;
   const fiscalType = useWatch({ control: form.control, name: 'fiscalType' });
+  const today = isoDateInTunis(new Date(useNow(60_000)));
   return (
     <FormSection title={t('form.identity')} description={t('form.identityHelp')}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -142,16 +147,32 @@ export function IdentitySection({ form, documents }: { form: Form; documents?: R
                 />
               )}
             </Field>
-            <Field
-              label={t('form.birthDate')}
-              required
-              error={errors.birthDate?.message}
-              help={t('form.birthDateHelp')}
-            >
-              {(control) => (
-                <Input {...control} {...form.register('birthDate')} type="date" dir="ltr" />
+            <Controller
+              control={form.control}
+              name="birthDate"
+              render={({ field, fieldState }) => (
+                <Field
+                  label={t('form.birthDate')}
+                  required
+                  error={fieldState.error?.message}
+                  help={t('form.birthDateHelp')}
+                >
+                  {(control: FieldControlProps) => (
+                    <DateInput
+                      {...control}
+                      ref={field.ref}
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      // Décision n° 92 : le calendrier s'ouvre sur le 01/01/1990
+                      suggested={BIRTH_DATE_SUGGESTED}
+                      max={today}
+                    />
+                  )}
+                </Field>
               )}
-            </Field>
+            />
           </>
         ) : (
           // Décision n° 90 : raison sociale et patente pour une personne morale seulement
@@ -348,11 +369,19 @@ export function PricingSection({ form, ribDocuments }: { form: Form; ribDocument
   );
 }
 
+/** Premier réseau de la liste pas encore utilisé (Facebook, puis Instagram…), sinon « Autre » */
+function nextNetwork(links: readonly { network: SocialNetwork }[]): SocialNetwork {
+  const used = new Set(links.map((link) => link.network));
+  return SOCIAL_NETWORKS.find((network) => !used.has(network)) ?? 'OTHER';
+}
+
 /** Activité : type client, nature produit, réseaux sociaux (décision n° 83), note (n° 84) */
 export function ActivitySection({ form }: { form: Form }) {
   const { t } = useTranslation('accounts');
   const { errors } = form.formState;
   const links = useFieldArray({ control: form.control, name: 'socialLinks' });
+  // Réseau choisi de chaque ligne : l'exemple d'adresse le suit
+  const linkValues = useWatch({ control: form.control, name: 'socialLinks' });
   return (
     <FormSection title={t('form.activity')} description={t('form.activityHelp')}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -384,20 +413,38 @@ export function ActivitySection({ form }: { form: Form }) {
                 key={link.id}
                 className="grid grid-cols-[1fr_auto] items-start gap-2 md:grid-cols-[12rem_1fr_auto]"
               >
-                <Field
-                  label={t('form.network')}
-                  className="max-md:col-span-1"
-                  error={errors.socialLinks?.[index]?.network?.message}
-                >
-                  {(control) => (
-                    <Input
-                      {...control}
-                      {...form.register(`socialLinks.${index}.network`)}
-                      maxLength={40}
-                      placeholder={t('form.networkPlaceholder')}
-                    />
+                <Controller
+                  control={form.control}
+                  name={`socialLinks.${index}.network`}
+                  render={({ field, fieldState }) => (
+                    <Field
+                      label={t('form.network')}
+                      className="max-md:col-span-1"
+                      error={fieldState.error?.message}
+                    >
+                      {(control: FieldControlProps) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger
+                            {...control}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            className="w-full max-md:h-11"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SOCIAL_NETWORKS.map((network) => (
+                              <SelectItem key={network} value={network}>
+                                <SocialNetworkIcon network={network} />
+                                {t(`network.${network}`)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </Field>
                   )}
-                </Field>
+                />
                 <Field
                   label={t('form.url')}
                   className="max-md:order-3 max-md:col-span-2"
@@ -411,7 +458,7 @@ export function ActivitySection({ form }: { form: Form }) {
                       inputMode="url"
                       maxLength={500}
                       dir="ltr"
-                      placeholder="https://"
+                      placeholder={t(`networkUrl.${linkValues[index]?.network ?? 'OTHER'}`)}
                     />
                   )}
                 </Field>
@@ -434,7 +481,9 @@ export function ActivitySection({ form }: { form: Form }) {
           variant="outline"
           className="max-md:h-11"
           disabled={links.fields.length >= 20}
-          onClick={() => links.append({ network: '', url: '' })}
+          onClick={() =>
+            links.append({ network: nextNetwork(form.getValues('socialLinks')), url: '' })
+          }
         >
           <PlusIcon aria-hidden />
           {t('form.addLink')}

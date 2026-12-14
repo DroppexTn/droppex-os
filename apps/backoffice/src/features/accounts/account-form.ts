@@ -5,7 +5,9 @@ import type {
   DocumentKind,
   FiscalType,
   PayoutMethod,
+  SocialNetwork,
 } from '@droppex/api-client';
+import { SOCIAL_NETWORKS } from '@droppex/api-client';
 import {
   AccountsCreateBody as CreateSchema,
   accountsCreateBodyLegalNameMax,
@@ -15,12 +17,12 @@ import {
   accountsCreateBodyPostalCodeMax,
   accountsCreateBodyProductNatureMax,
   accountsCreateBodyRneMax,
-  accountsCreateBodySocialLinksItemNetworkMax,
   accountsCreateBodySocialLinksItemUrlMax,
   accountsCreateBodySocialLinksMax,
 } from '@droppex/api-client/zod';
 import type { TFunction } from 'i18next';
 import { z } from 'zod';
+import { isIsoDate } from '@/shared/date-text';
 import { trimmed } from '@/shared/forms/trimmed';
 import { millimesToInput, parseAmountToMillimes } from '@/shared/money';
 import { formatRib, isValidRib, normalizeRib } from './rib';
@@ -61,6 +63,9 @@ export const DOCUMENTS_PER_KIND_MAX = 5;
 
 /** Âge minimal d'un expéditeur personne physique (décision n° 74 : 18 ans révolus) */
 export const ADULT_AGE = 18;
+
+/** Jour proposé à l'ouverture du calendrier de la date de naissance (décision n° 92) */
+export const BIRTH_DATE_SUGGESTED = '1990-01-01';
 
 /** Vrai si la personne née le `birthDate` a 18 ans révolus le `today` (dates ISO, à Tunis) */
 export function isAdult(birthDate: string, today: string): boolean {
@@ -135,7 +140,8 @@ export function accountSchema(
       socialLinks: z
         .array(
           z.object({
-            network: trimmed(z.string().min(1).max(accountsCreateBodySocialLinksItemNetworkMax)),
+            // Décision n° 92 : réseau choisi dans la liste
+            network: z.enum(SOCIAL_NETWORKS as [SocialNetwork, ...SocialNetwork[]]),
             url: trimmed(
               z.url({ protocol: /^https?$/ }).max(accountsCreateBodySocialLinksItemUrlMax),
             ),
@@ -154,6 +160,7 @@ export function accountSchema(
         if (!values.cin) issue(['cin'], t('ui:form.required'));
         else if (!/^\d{8}$/.test(values.cin)) issue(['cin'], t('accounts:form.cinFormat'));
         if (!values.birthDate) issue(['birthDate'], t('ui:form.required'));
+        else if (!isIsoDate(values.birthDate)) issue(['birthDate'], t('ui:date.invalid'));
         else if (!isAdult(values.birthDate, today)) {
           issue(['birthDate'], t('accounts:form.underage', { age: ADULT_AGE }));
         }
@@ -312,7 +319,7 @@ export function accountFields(values: AccountFormValues) {
     clientType: values.clientType,
     productNature: orNull(values.productNature),
     socialLinks: values.socialLinks.map(({ network, url }) => ({
-      network: network.trim(),
+      network,
       url: url.trim(),
     })),
     note: orNull(values.note),

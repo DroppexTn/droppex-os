@@ -94,5 +94,10 @@
     "label": "Pour confirmer, recopiez ce code",
     "input": "Code de confirmation",
     "mismatch": "Le code ne correspond pas."
+  },
+  "date": {
+    "placeholder": "JJ/MM/AAAA",
+    "openCalendar": "Choisir dans le calendrier",
+    "invalid": "Date au format JJ/MM/AAAA."
   }
 }

@@ -56,7 +56,7 @@ Monorepo pnpm workspaces + Turborepo, Node.js 26 LTS, TypeScript strict partout.
 | `apps/portal` | `@droppex/portal` | React + Vite, port 5173 | Dropship Lite, Pro Sender, Droppex Office (§13) | DS-03, DS-04, DS-05 |
 | `apps/backoffice` | `@droppex/backoffice` | React + Vite, port 5174 ; connexion, compte, administration des accès, référentiel géographique, circuits et comptes clients (TanStack Query, React Router, Zustand, React Hook Form, TanStack Table) | Personnel siège et agences, postes du dépôt (§13) | DS-02, DS-07, DS-08, DS-09, DS-10 |
 | `apps/driver` | `@droppex/driver` | Expo SDK 58 + Expo Router, Android d'abord ; UI Uniwind + react-native-reusables, thème Droppex (`global.css`) | Application Livreur hors réseau (§14) | DS-06 |
-| `packages/ui` | `@droppex/ui` | shadcn/ui (Radix) + Tailwind v4, 30 composants de base, thème Droppex (orange `#EA580C`, Inter / JetBrains Mono) | Composants communs aux deux sites, champ de scan, lecteur de sons (§17) | — |
+| `packages/ui` | `@droppex/ui` | shadcn/ui (Radix) + Tailwind v4, 31 composants de base, thème Droppex (orange `#EA580C`, Inter / JetBrains Mono) | Composants communs aux deux sites, champ de scan, lecteur de sons (§17) | — |
 | `packages/i18n` | `@droppex/i18n` | Langues de chaque application, traductions fr/en/ar (le français fait foi), formats des montants et des dates (heure de Tunisie) ; lu aussi par l'API pour les titres d'erreur | Traductions et formats (§17) | — |
 | `packages/api-client` | `@droppex/api-client` | Fonctions, hooks TanStack Query et schémas Zod générés par Orval depuis `openapi.json` ; renouvellement du jeton, lecture de problem+json | Client d'API des sites (§13, §17) | — |
 | `packages/` (autres) | — | absents | `contracts`, `domain`, `config` (§17) | — |

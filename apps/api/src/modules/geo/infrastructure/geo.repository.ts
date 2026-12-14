@@ -202,6 +202,11 @@ export class GeoRepository {
     return this.db.branch.findFirst({ where: { id, deletedAt: null } });
   }
 
+  /** Agence non supprimée de ce code ; `null` sinon. */
+  findBranchByCode(code: string) {
+    return this.db.branch.findFirst({ where: { code, deletedAt: null } });
+  }
+
   /**
    * Agences actives parmi `ids`, sous verrou partagé : une suppression en cours (verrou exclusif,
    * `lockBranch`) attend la fin de l'attribution, et inversement (décision n° 68).

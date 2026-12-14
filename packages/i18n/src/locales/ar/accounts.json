@@ -148,9 +148,8 @@
     "productNature": "طبيعة المنتوج",
     "productNaturePlaceholder": "ملابس، مستحضرات تجميل…",
     "socialLinks": "الشبكات الاجتماعية",
-    "socialLinksHelp": "صفحات الحريف (فيسبوك، إنستغرام، موقع…).",
+    "socialLinksHelp": "اختر الشبكة، ثم الصق رابط الصفحة.",
     "network": "الشبكة",
-    "networkPlaceholder": "Facebook",
     "url": "الرابط",
     "addLink": "إضافة رابط",
     "removeLink": "حذف الرابط {{index}}",
@@ -274,5 +273,29 @@
       "pending": "جارٍ الحذف…",
       "deleted": "تم حذف الحساب {{name}}"
     }
+  },
+  "network": {
+    "FACEBOOK": "Facebook",
+    "INSTAGRAM": "Instagram",
+    "TIKTOK": "TikTok",
+    "WHATSAPP": "WhatsApp",
+    "YOUTUBE": "YouTube",
+    "SNAPCHAT": "Snapchat",
+    "X": "X (Twitter)",
+    "TELEGRAM": "Telegram",
+    "WEBSITE": "موقع الويب",
+    "OTHER": "أخرى"
+  },
+  "networkUrl": {
+    "FACEBOOK": "https://facebook.com/your-page",
+    "INSTAGRAM": "https://instagram.com/your-page",
+    "TIKTOK": "https://tiktok.com/@your-page",
+    "WHATSAPP": "https://wa.me/21620123456",
+    "YOUTUBE": "https://youtube.com/@your-page",
+    "SNAPCHAT": "https://snapchat.com/add/your-page",
+    "X": "https://x.com/your-page",
+    "TELEGRAM": "https://t.me/your-page",
+    "WEBSITE": "https://www.example.tn",
+    "OTHER": "https://"
   }
 }

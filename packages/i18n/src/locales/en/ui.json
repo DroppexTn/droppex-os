@@ -94,5 +94,10 @@
     "label": "To confirm, type this code",
     "input": "Confirmation code",
     "mismatch": "The code does not match."
+  },
+  "date": {
+    "placeholder": "DD/MM/YYYY",
+    "openCalendar": "Pick from the calendar",
+    "invalid": "Date as DD/MM/YYYY."
   }
 }

@@ -31,6 +31,7 @@ interface Account {
   note: string | null;
   payoutMethod: string;
   rib: string | null;
+  socialLinks: { network: string; url: string }[];
   pickupAddresses: {
     id: string;
     address: string;
@@ -684,5 +685,40 @@ describe('n° 91 : RIB du compte client', () => {
       documents: await transferDocuments(superAdmin),
     });
     expect(response.status).toBe(400);
+  });
+});
+
+describe('n° 92 : valeurs proposées à la création et réseaux en liste', () => {
+  // `resetData` vide les agences : l'agence par défaut du paramètre est recréée ici
+  beforeAll(async () => {
+    await createBranch(api, 'SOUSSE');
+  });
+
+  it('GET /accounts/defaults : Sousse si elle est dans le périmètre, 8 DT et 3 DT', async () => {
+    const global = await call(api, 'GET', '/accounts/defaults', { token: superAdmin });
+    expect(global.status).toBe(200);
+    expect(global.body).toEqual({
+      branchCode: 'SOUSSE',
+      deliveryCostMillimes: 8000,
+      returnCostMillimes: 3000,
+    });
+
+    // Le Commercial de l'agence A ne voit pas Sousse : aucune agence proposée
+    const commercial = await call(api, 'GET', '/accounts/defaults', { token: commercialA });
+    expect(commercial.body).toMatchObject({ branchCode: null, deliveryCostMillimes: 8000 });
+  });
+
+  it('réseau choisi dans la liste ; un nom libre est refusé', async () => {
+    const { account } = await createOk({
+      socialLinks: [{ network: 'INSTAGRAM', url: 'https://instagram.com/boutique' }],
+    });
+    expect(account.socialLinks).toEqual([
+      { network: 'INSTAGRAM', url: 'https://instagram.com/boutique' },
+    ]);
+
+    const free = await create(superAdmin, branchA, {
+      socialLinks: [{ network: 'Insta', url: 'https://instagram.com/boutique' }],
+    });
+    expect(free.status).toBe(400);
   });
 });

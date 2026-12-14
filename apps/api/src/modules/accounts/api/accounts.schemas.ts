@@ -11,6 +11,7 @@ import {
   PARCEL_SIZES,
   PAYOUT_METHODS,
   RIB_PATTERN,
+  SOCIAL_NETWORKS,
 } from '../domain/account-rules.js';
 
 // Formats des routes des comptes clients (règle d'or n° 8 ; DS-07 §6.1, décisions n° 70 à 87).
@@ -39,9 +40,9 @@ const BirthDateSchema = z.iso.date();
 /** RIB : 20 chiffres ; la clé est vérifiée par le domaine (décision n° 91) */
 const RibSchema = z.string().trim().regex(RIB_PATTERN, '20 chiffres');
 
-/** Lien de réseau social (décision n° 83) */
+/** Lien de réseau social (décision n° 83) ; réseau choisi dans une liste (décision n° 92) */
 export const SocialLinkSchema = z.strictObject({
-  network: z.string().trim().min(1).max(40),
+  network: z.enum(SOCIAL_NETWORKS),
   url: z.url({ protocol: /^https?$/ }).max(500),
 });
 
@@ -215,7 +216,7 @@ export const AccountSchema = z.object({
   returnCostMillimes: z.number().int(),
   payoutMethod: z.enum(PAYOUT_METHODS),
   rib: z.string().nullable(),
-  socialLinks: z.array(z.object({ network: z.string(), url: z.string() })),
+  socialLinks: z.array(z.object({ network: z.enum(SOCIAL_NETWORKS), url: z.string() })),
   note: z.string().nullable(),
   pickupAddresses: z.array(PickupAddressSchema),
   documents: z.array(AccountDocumentSchema),
@@ -255,3 +256,12 @@ export type AccountWithCredentialsDto = z.infer<typeof AccountWithCredentialsSch
 
 /** Nouveaux accès : `password` seulement en `COPY`, une seule fois (décision n° 70) */
 export const IssuedAccountCredentialsSchema = z.object({ password: z.string().nullable() });
+
+/** Valeurs proposées à la création d'un compte (décision n° 92 ; paramètres, règle d'or n° 7) */
+export const AccountDefaultsSchema = z.object({
+  /** Code de l'agence choisie d'office, si elle est dans le périmètre de l'utilisateur */
+  branchCode: z.string().nullable(),
+  deliveryCostMillimes: z.number().int(),
+  returnCostMillimes: z.number().int(),
+});
+export type AccountDefaultsDto = z.infer<typeof AccountDefaultsSchema>;

@@ -57,23 +57,23 @@ async function createAccount(
   // Rien de saisi : erreurs sous les champs, le premier reçoit le focus
   await page.getByRole('button', { name: 'Créer le compte' }).click();
   await expect(page.getByText('Ajouter au moins une image de la CIN.')).toBeVisible();
-  // Focus sur le premier champ en erreur (l'agence pour un Super Admin, qui en voit plusieurs)
+  // Focus sur le premier champ en erreur
   await expect(page.locator(':focus')).toHaveAttribute('aria-invalid', 'true');
   if (screenshots) await capture(page, testInfo, '61-compte-client-erreurs');
 
-  // Agence : choisie d'office quand une seule est dans le périmètre (Commercial du hub de Sousse)
-  const branch = page.getByRole('combobox', { name: 'Agence' });
-  if ((await branch.textContent())?.includes('Choisir')) {
-    await branch.click();
-    await page
-      .getByRole('option', { name: /Sousse/ })
-      .first()
-      .click();
-  }
+  // Décision n° 92 : agence Sousse, 8 DT et 3 DT proposés d'office (paramètres du serveur)
+  await expect(page.getByRole('combobox', { name: 'Agence' })).toContainText('Sousse');
+  await expect(page.getByRole('textbox', { name: 'Coût de livraison' })).toHaveValue('8,000');
+  await expect(page.getByRole('textbox', { name: 'Coût de retour' })).toHaveValue('3,000');
   await page.getByRole('textbox', { name: 'Nom du propriétaire' }).fill(`Propriétaire ${suffix}`);
   await page.getByRole('textbox', { name: 'Nom commercial' }).fill(business);
   await page.getByRole('textbox', { name: 'CIN' }).fill('01234567');
-  await page.getByLabel(/Date de naissance/).fill('1990-05-01');
+  // Décision n° 92 : le calendrier s'ouvre sur janvier 1990, rien n'est rempli avant un choix
+  await page.getByRole('button', { name: 'Choisir dans le calendrier' }).click();
+  await expect(page.getByRole('grid')).toBeVisible();
+  if (screenshots) await capture(page, testInfo, '71-compte-client-calendrier');
+  await page.keyboard.press('Escape');
+  await page.getByRole('textbox', { name: 'Date de naissance' }).fill('01/05/1990');
   // CIN : première zone de dépôt (pièce exigée d'une personne physique)
   await page
     .locator('input[type="file"]')
@@ -94,6 +94,14 @@ async function createAccount(
     .fill('Avenue Habib Bourguiba 10');
   await page.getByRole('textbox', { name: 'Coût de livraison' }).fill('7,500');
   await page.getByRole('textbox', { name: 'Coût de retour' }).fill('4');
+  // Décision n° 92 : réseau choisi dans la liste, avec son logo
+  await page.getByRole('button', { name: 'Ajouter un lien' }).click();
+  await page.getByRole('combobox', { name: 'Réseau' }).click();
+  await page.getByRole('option', { name: 'Instagram' }).click();
+  await page
+    .getByRole('textbox', { name: 'Lien' })
+    .fill(`https://instagram.com/${suffix.toLowerCase()}`);
+  if (screenshots) await capture(page, testInfo, '70-compte-client-reseaux');
   if (transfer) {
     await page.getByRole('combobox', { name: 'Reversement du COD' }).click();
     await page.getByRole('option', { name: 'Virement bancaire' }).click();

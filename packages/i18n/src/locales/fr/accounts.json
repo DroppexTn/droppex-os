@@ -148,9 +148,8 @@
     "productNature": "Nature produit",
     "productNaturePlaceholder": "Vêtements, cosmétiques…",
     "socialLinks": "Réseaux sociaux",
-    "socialLinksHelp": "Pages du client (Facebook, Instagram, site…).",
+    "socialLinksHelp": "Choisissez le réseau, puis collez le lien de la page.",
     "network": "Réseau",
-    "networkPlaceholder": "Facebook",
     "url": "Lien",
     "addLink": "Ajouter un lien",
     "removeLink": "Retirer le lien {{index}}",
@@ -274,5 +273,29 @@
       "pending": "Suppression…",
       "deleted": "Compte {{name}} supprimé"
     }
+  },
+  "network": {
+    "FACEBOOK": "Facebook",
+    "INSTAGRAM": "Instagram",
+    "TIKTOK": "TikTok",
+    "WHATSAPP": "WhatsApp",
+    "YOUTUBE": "YouTube",
+    "SNAPCHAT": "Snapchat",
+    "X": "X (Twitter)",
+    "TELEGRAM": "Telegram",
+    "WEBSITE": "Site web",
+    "OTHER": "Autre"
+  },
+  "networkUrl": {
+    "FACEBOOK": "https://facebook.com/votre-page",
+    "INSTAGRAM": "https://instagram.com/votre-page",
+    "TIKTOK": "https://tiktok.com/@votre-page",
+    "WHATSAPP": "https://wa.me/21620123456",
+    "YOUTUBE": "https://youtube.com/@votre-page",
+    "SNAPCHAT": "https://snapchat.com/add/votre-page",
+    "X": "https://x.com/votre-page",
+    "TELEGRAM": "https://t.me/votre-page",
+    "WEBSITE": "https://www.exemple.tn",
+    "OTHER": "https://"
   }
 }

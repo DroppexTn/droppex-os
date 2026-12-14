@@ -18,4 +18,22 @@ export const AccountsSettings = {
     defaultValue: 5,
     source: 'Décision n° 88 : 5 fichiers au plus par catégorie (CIN, patente / RNE)',
   }),
+  defaultBranchCode: defineSetting({
+    key: 'accounts.default_branch_code',
+    schema: z.string().trim().max(40).nullable(),
+    defaultValue: 'SOUSSE',
+    source: 'Décision n° 92 : agence Sousse choisie d’office à la création d’un compte client',
+  }),
+  defaultDeliveryCostMillimes: defineSetting({
+    key: 'accounts.default_delivery_cost_millimes',
+    schema: z.number().int().min(0),
+    defaultValue: 8_000,
+    source: 'Décision n° 92 : coût de livraison proposé, 8 DT',
+  }),
+  defaultReturnCostMillimes: defineSetting({
+    key: 'accounts.default_return_cost_millimes',
+    schema: z.number().int().min(0),
+    defaultValue: 3_000,
+    source: 'Décision n° 92 : coût de retour proposé, 3 DT',
+  }),
 };

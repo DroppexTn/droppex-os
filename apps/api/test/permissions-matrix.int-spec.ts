@@ -371,6 +371,11 @@ const ROUTES: RouteCase[] = [
   },
   {
     method: 'GET',
+    route: 'accounts/defaults',
+    request: () => Promise.resolve({ path: '/accounts/defaults' }),
+  },
+  {
+    method: 'GET',
     route: 'accounts/:id',
     request: async (c) => ({ path: `/accounts/${(await c.freshAccount()).id}` }),
   },

@@ -4,13 +4,21 @@ import type { Principal } from '../../../core/auth/principal.js';
 import { Errors } from '../../../core/errors/domain-error.js';
 import { FilesService } from '../../../core/files/files.service.js';
 import { canSeeBranch } from '../../../core/scope/scope.js';
-import type { AccountDto, AccountListQuery, AccountPageDto } from '../api/accounts.schemas.js';
+import { SettingsService } from '../../../core/settings/settings.service.js';
+import { GeoFacade } from '../../geo/public/geo.facade.js';
+import type {
+  AccountDefaultsDto,
+  AccountDto,
+  AccountListQuery,
+  AccountPageDto,
+} from '../api/accounts.schemas.js';
 import {
   AccountsRepository,
   toAccountSummaryDto,
   type AccountRow,
 } from '../infrastructure/accounts.repository.js';
 import { AccountView } from './account-view.js';
+import { AccountsSettings } from './accounts.settings.js';
 
 /**
  * Lecture des comptes clients, filtrée par le périmètre (décision n° 85) : le Commercial voit les
@@ -22,7 +30,24 @@ export class AccountQueries {
     @Inject(AccountsRepository) private readonly repository: AccountsRepository,
     @Inject(AccountView) private readonly view: AccountView,
     @Inject(FilesService) private readonly files: FilesService,
+    @Inject(SettingsService) private readonly settings: SettingsService,
+    @Inject(GeoFacade) private readonly geo: GeoFacade,
   ) {}
+
+  /**
+   * Valeurs proposées par l'écran de création (décision n° 92) : agence par défaut seulement si
+   * elle existe, est active et entre dans le périmètre ; coûts de livraison et de retour.
+   */
+  async defaults(actor: Principal): Promise<AccountDefaultsDto> {
+    const [code, deliveryCostMillimes, returnCostMillimes] = await Promise.all([
+      this.settings.get(AccountsSettings.defaultBranchCode),
+      this.settings.get(AccountsSettings.defaultDeliveryCostMillimes),
+      this.settings.get(AccountsSettings.defaultReturnCostMillimes),
+    ]);
+    const branch = code ? await this.geo.getBranchByCode(code) : null;
+    const usable = branch !== null && !branch.archived && canSeeBranch(actor.scope, branch.id);
+    return { branchCode: usable ? branch.code : null, deliveryCostMillimes, returnCostMillimes };
+  }
 
   async list(actor: Principal, query: AccountListQuery): Promise<AccountPageDto> {
     const rows = await this.repository.list({
