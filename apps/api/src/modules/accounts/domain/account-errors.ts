@@ -1,0 +1,71 @@
+import { DomainError, type FieldProblem } from '../../../core/errors/domain-error.js';
+import type { DocumentKind, DocumentProblem, LegalIdentityProblem } from './account-rules.js';
+
+const DOCUMENT_MESSAGES: Record<DocumentProblem, string> = {
+  ACCOUNT_DOCUMENT_REQUIRED: 'Au moins une image de la pièce légale est obligatoire',
+  ACCOUNT_DOCUMENT_LIMIT: 'Trop d’images dans cette catégorie',
+};
+
+const LEGAL_MESSAGES: Record<LegalIdentityProblem, string> = {
+  ACCOUNT_CIN_REQUIRED: 'CIN obligatoire pour une personne physique',
+  ACCOUNT_BIRTH_DATE_REQUIRED: 'Date de naissance obligatoire pour une personne physique',
+  ACCOUNT_UNDERAGE: 'L’expéditeur doit avoir 18 ans révolus',
+  ACCOUNT_RNE_REQUIRED: 'RNE obligatoire pour une personne morale',
+};
+
+/** Erreurs du module `accounts` (codes stables, traduits dans `@droppex/i18n` errors.json). */
+export const AccountErrors = {
+  /** Pièces légales (décisions n° 73 et 74) : le premier problème donne le code, tous dans `errors[]` */
+  legalIdentity: (problems: { path: string; code: LegalIdentityProblem }[]) =>
+    new DomainError(
+      problems[0]!.code,
+      422,
+      LEGAL_MESSAGES[problems[0]!.code],
+      problems.map((p) => ({ path: p.path, code: p.code, message: LEGAL_MESSAGES[p.code] })),
+    ),
+  /**
+   * Images des pièces légales (décision n° 88) : le premier problème donne le code ; chaque détail
+   * nomme la catégorie dans son chemin (`documents.CIN`, `documents.PATENTE_RNE`).
+   */
+  documents: (problems: { code: DocumentProblem; kind: DocumentKind }[]) =>
+    new DomainError(
+      problems[0]!.code,
+      422,
+      DOCUMENT_MESSAGES[problems[0]!.code],
+      problems.map((p) => ({
+        path: `documents.${p.kind}`,
+        code: p.code,
+        message: DOCUMENT_MESSAGES[p.code],
+      })),
+    ),
+  branchNotFound: () =>
+    new DomainError('BRANCH_NOT_FOUND', 422, 'Agence inconnue ou archivée', [
+      { path: 'branchId', code: 'BRANCH_NOT_FOUND', message: 'Agence inconnue ou archivée' },
+    ]),
+  delegationNotFound: (path: string) =>
+    new DomainError('DELEGATION_NOT_FOUND', 422, 'Délégation inconnue ou archivée', [
+      { path, code: 'DELEGATION_NOT_FOUND', message: 'Délégation inconnue ou archivée' },
+    ]),
+  delegationMismatch: () =>
+    new DomainError(
+      'ACCOUNT_DELEGATION_MISMATCH',
+      422,
+      'La délégation n’appartient pas au gouvernorat choisi',
+      [
+        {
+          path: 'delegationId',
+          code: 'ACCOUNT_DELEGATION_MISMATCH',
+          message: 'La délégation n’appartient pas au gouvernorat choisi',
+        },
+      ],
+    ),
+  /** Erreur d'`identity` dont les champs `phone` deviennent `phone1` (identifiant du compte) */
+  renamePhoneField: (error: DomainError) =>
+    new DomainError(
+      error.code,
+      error.status,
+      error.message,
+      error.errors?.map((e): FieldProblem => (e.path === 'phone' ? { ...e, path: 'phone1' } : e)),
+      error.headers,
+    ),
+} as const;

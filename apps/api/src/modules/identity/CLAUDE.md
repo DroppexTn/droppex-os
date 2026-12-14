@@ -14,6 +14,16 @@ Plus tard : `pin_*` et `elevations` (étape 1, AV-06, OP-19), `devices` (App Liv
 - `BRANCH_ACCOUNT_USAGE` (`BranchAccountUsageService`, `identity-ports.module.ts`, module global) : comptes non supprimés qui ont une agence dans leur périmètre, lu par `geo` avant de supprimer une agence (décision n° 68).
 - `IdentityRealtimeAuthenticator` : remplace `denyAllAuthenticator` dans `ApiModule` ; salles `user:{id}` et `branch:{id}` du périmètre.
 
+## Ce que la façade fournit aux autres modules (`public/identity.facade.ts`)
+
+Importer `IdentityModule` par `public/identity-public.module.ts`. `getUserSummary`, `disableUser`, `normalizeEmail`, `normalizePhone`, et pour le propriétaire d'un **compte client** (module `accounts`, décisions n° 70, 71, 79 ; `application/account-owner.service.ts`, `infrastructure/account-users.repository.ts`). Ces méthodes rejoignent la transaction de l'appelant ; `identity` ne connaît que l'`accountId` :
+
+- `createAccountOwner` : utilisateur `MERCHANT`, rôle livré `MARCHAND_LITE` (offre LITE) ou `PRO_GERANT` (PRO), périmètre `ACCOUNT`, 2FA désactivée, mot de passe provisoire (`generatePassword`), identifiants déjà pris `409 USER_IDENTIFIER_TAKEN`, audit `identity.user.created` ; à appeler **en dernier** (l'e-mail des accès part à la fin, un échec annule tout) ;
+- `issueAccountOwnerCredentials` (nouveau mot de passe, sessions coupées, audit `credentials_issued`), `updateAccountOwnerIdentifiers` (e-mail et téléphone du propriétaire, audit `updated` avec les noms des champs seulement), `setAccountUsersStatus`, `deleteAccountUsers` (suppression douce, identifiants libérés) ;
+- `applyAccessChange` : cache des droits invalidé et familles de jetons révoquées, **après** le commit de l'appelant.
+
+Le lien de l'e-mail des accès (`CredentialsMailer`) dépend du public : `PORTAL_URL` + `/login` pour `MERCHANT` et `OFFICE` (variable `PORTAL_URL`, `http://localhost:5173` par défaut), `BACKOFFICE_URL` + `/login` sinon.
+
 ## Routes (`/api/v1`)
 
 | Route                                            | Accès                                                                                                                                              |

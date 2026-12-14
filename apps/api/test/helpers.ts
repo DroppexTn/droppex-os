@@ -3,6 +3,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { hash } from '@node-rs/argon2';
+import sharp from 'sharp';
 import { ApiModule } from '../src/api.module.js';
 import { PrismaService } from '../src/core/database/prisma.service.js';
 import { configureHttp } from '../src/core/http/configure-http.js';
@@ -80,7 +81,8 @@ export async function startApi(): Promise<TestApi> {
 export async function resetData(api: TestApi): Promise<void> {
   await api.prisma.$executeRawUnsafe(
     'TRUNCATE identity.sessions, identity.user_scopes, identity.user_roles, identity.users, ' +
-      'accounts.pickup_addresses, accounts.accounts, platform.audit_log, platform.settings',
+      'accounts.account_documents, accounts.pickup_addresses, accounts.accounts, platform.files, ' +
+      'platform.audit_log, platform.settings',
   );
   // Rôles personnalisés créés par les tests (décision n° 50) ; les rôles livrés restent
   await api.prisma.$executeRawUnsafe('DELETE FROM identity.roles WHERE is_system = false');
@@ -182,19 +184,28 @@ export async function call<T = Record<string, unknown>>(
   path: string,
   options: { token?: string; body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<JsonResponse<T>> {
+  const form = options.body instanceof FormData;
   const response = await fetch(`${api.url}${path}`, {
     method,
     headers: {
-      ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...(options.body !== undefined && !form ? { 'content-type': 'application/json' } : {}),
       ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
       ...options.headers,
     },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body: form
+      ? (options.body as FormData)
+      : options.body !== undefined
+        ? JSON.stringify(options.body)
+        : undefined,
   });
   const text = await response.text();
   return {
     status: response.status,
-    body: (text ? JSON.parse(text) : undefined) as T,
+    body: (text
+      ? (response.headers.get('content-type') ?? '').includes('json')
+        ? JSON.parse(text)
+        : text
+      : undefined) as T,
     headers: response.headers,
   };
 }
@@ -227,4 +238,81 @@ export async function restoreSystemRoles(api: TestApi): Promise<void> {
       })),
     });
   }
+}
+
+/** Identifiants neufs pour un compte client (e-mail et téléphone 1 uniques). */
+export function freshIdentifiers(): { email: string; phone1: string } {
+  return {
+    email: `client-${randomUUID()}@droppex.test`,
+    phone1: `+2165${String(randomInt(0, 10_000_000)).padStart(7, '0')}`,
+  };
+}
+
+/** Petite image PNG valide (pièce légale de test) */
+export function testImage(color = 'blue'): Promise<Buffer> {
+  return sharp({ create: { width: 16, height: 10, channels: 3, background: color } })
+    .png()
+    .toBuffer();
+}
+
+/** Formulaire `multipart/form-data` d'un envoi de fichier (champ `file`) */
+export function fileForm(buffer: Buffer, mime = 'image/png', name = 'piece.png'): FormData {
+  const form = new FormData();
+  form.append('file', new Blob([new Uint8Array(buffer)], { type: mime }), name);
+  return form;
+}
+
+/** Envoie une image de pièce légale avec ce jeton (`POST /accounts/files`, décision n° 89) */
+export async function uploadDocument(
+  api: TestApi,
+  token: string,
+  buffer?: Buffer,
+): Promise<string> {
+  const response = await call<{ fileId: string }>(api, 'POST', '/accounts/files', {
+    token,
+    body: fileForm(buffer ?? (await testImage())),
+  });
+  if (response.status !== 201) throw new Error(`envoi refusé : ${JSON.stringify(response.body)}`);
+  return response.body.fileId;
+}
+
+/**
+ * Corps valide de `POST /accounts` (DS-07 §6.1, décisions n° 78 et 87) : personne physique majeure,
+ * délégation et gouvernorat cohérents, accès copiés (aucun e-mail), une image de CIN envoyée avec
+ * `token` (décision n° 88 ; sans jeton, un identifiant de fichier inconnu).
+ */
+export async function accountBody(
+  api: TestApi,
+  branchId: string,
+  overrides: Record<string, unknown> = {},
+  token?: string,
+): Promise<Record<string, unknown>> {
+  const fileId =
+    token && !('documents' in overrides) ? await uploadDocument(api, token) : randomUUID();
+  const delegation = await api.prisma.delegation.findFirstOrThrow({
+    where: { archivedAt: null },
+    orderBy: { name: 'asc' },
+  });
+  return {
+    branchId,
+    governorateId: delegation.governorateId,
+    delegationId: delegation.id,
+    ownerName: 'Sami Ben Salah',
+    businessName: 'Boutique Test',
+    address: '12 rue de la République',
+    ...freshIdentifiers(),
+    fiscalType: 'INDIVIDUAL',
+    cin: '01234567',
+    birthDate: '1990-05-17',
+    clientType: 'E_COMMERCE',
+    billingMode: 'DIRECT',
+    defaultParcelSize: 'M',
+    deliveryCostMillimes: 7000,
+    returnCostMillimes: 3500,
+    payoutMethod: 'CASH',
+    pickupAddress: { address: '12 rue de la République', delegationId: delegation.id },
+    credentialsDelivery: 'COPY',
+    documents: [{ kind: 'CIN', fileId }],
+    ...overrides,
+  };
 }

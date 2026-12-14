@@ -1,0 +1,553 @@
+// Test d'intégration : demande les services de développement (`pnpm infra:up`).
+// Comptes clients (DS-07 §6.1, décisions n° 67, 68, 70 à 87), DAT §8, §10.
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { TokenService } from '../src/core/auth/token.service.js';
+import { ENV } from '../src/core/config/config.module.js';
+import type { Env } from '../src/core/config/env.js';
+import {
+  accountBody,
+  call,
+  createBranch,
+  createUser,
+  fileForm,
+  freshIdentifiers,
+  resetData,
+  testImage,
+  uploadDocument,
+  startApi,
+  type TestApi,
+} from './helpers.js';
+
+interface Account {
+  id: string;
+  version: number;
+  status: string;
+  offer: string;
+  branchId: string;
+  email: string;
+  phone1: string;
+  note: string | null;
+  pickupAddresses: { id: string; address: string; delegationId: string }[];
+  documents: { id: string; kind: string; mime: string; size: number }[];
+}
+
+let api: TestApi;
+let branchA: string;
+let branchB: string;
+let superAdmin: string;
+let commercialA: string;
+let directeur: string;
+
+async function tokenFor(userId: string): Promise<string> {
+  const user = await api.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  return api.app
+    .get(TokenService)
+    .signAccess({ userId, sessionId: randomUUID(), authVersion: user.authVersion }, 600);
+}
+
+async function create(
+  token: string,
+  branchId: string,
+  overrides: Record<string, unknown> = {},
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  return call(api, 'POST', '/accounts', {
+    token,
+    body: await accountBody(api, branchId, overrides, token),
+  });
+}
+
+async function createOk(
+  overrides: Record<string, unknown> = {},
+): Promise<{ account: Account; password: string | null }> {
+  const response = await create(superAdmin, branchA, overrides);
+  expect(response.status, JSON.stringify(response.body)).toBe(201);
+  return response.body as unknown as { account: Account; password: string | null };
+}
+
+/** Connexion au portail (sans en-tête back-office) avec les accès remis au propriétaire */
+function portalLogin(identifier: string, password: string) {
+  return call<{ accessToken?: string; code?: string }>(api, 'POST', '/auth/login', {
+    body: { identifier, password },
+  });
+}
+
+beforeAll(async () => {
+  api = await startApi();
+  await resetData(api);
+  branchA = await createBranch(api, 'T_ACCOUNTS_A');
+  branchB = await createBranch(api, 'T_ACCOUNTS_B');
+  superAdmin = await tokenFor(
+    (await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true }, mfaEnabled: false }))
+      .id,
+  );
+  commercialA = await tokenFor(
+    (await createUser(api, { roles: ['COMMERCIAL'], scope: { branchIds: [branchA] } })).id,
+  );
+  directeur = await tokenFor(
+    (
+      await createUser(api, {
+        roles: ['DIRECTEUR_COMMERCIAL'],
+        scope: { global: true },
+        mfaEnabled: false,
+      })
+    ).id,
+  );
+});
+
+beforeEach(() => {
+  api.mailbox.clear();
+});
+
+afterAll(async () => {
+  await api.close();
+});
+
+describe('POST /accounts (DS-07 §6.1, décisions n° 70 à 87)', () => {
+  it('crée le compte, son adresse de ramassage et le propriétaire MERCHANT (accès copiés)', async () => {
+    const { account, password } = await createOk();
+    expect(account).toMatchObject({ offer: 'LITE', status: 'ACTIVE', branchId: branchA });
+    expect(account.pickupAddresses).toHaveLength(1);
+    expect(password).toEqual(expect.any(String));
+    expect(api.mailbox.messages).toHaveLength(0);
+
+    const owner = await api.prisma.user.findFirstOrThrow({
+      where: { email: account.email },
+      include: { roles: { include: { role: true } }, scopes: true },
+    });
+    expect(owner.audience).toBe('MERCHANT');
+    expect(owner.phone).toBe(account.phone1);
+    expect(owner.roles.map((r) => r.role.code)).toEqual(['MARCHAND_LITE']);
+    expect(owner.scopes).toEqual([
+      expect.objectContaining({ scopeType: 'ACCOUNT', scopeId: account.id }),
+    ]);
+
+    const login = await portalLogin(account.email, password!);
+    expect(login.status).toBe(200);
+    expect(login.body.accessToken).toEqual(expect.any(String));
+  });
+
+  it('n° 72 : offre Pro directement, propriétaire PRO_GERANT', async () => {
+    const { account } = await createOk({ offer: 'PRO' });
+    const owner = await api.prisma.user.findFirstOrThrow({
+      where: { email: account.email },
+      include: { roles: { include: { role: true } } },
+    });
+    expect(owner.roles.map((r) => r.role.code)).toEqual(['PRO_GERANT']);
+  });
+
+  it('n° 70 : accès par e-mail, lien du portail, aucun mot de passe renvoyé', async () => {
+    const { account, password } = await createOk({ credentialsDelivery: 'EMAIL' });
+    expect(password).toBeNull();
+    const message = api.mailbox.messages.findLast((m) => m.to === account.email);
+    const portal = api.app.get<Env>(ENV).PORTAL_URL;
+    expect(message?.html).toContain(new URL('/login', portal).toString());
+  });
+
+  it('n° 70 : e-mail en panne, rien n’est créé (503)', async () => {
+    api.mailbox.failing = true;
+    const identifiers = freshIdentifiers();
+    const response = await create(superAdmin, branchA, {
+      ...identifiers,
+      credentialsDelivery: 'EMAIL',
+    });
+    expect(response.status).toBe(503);
+    expect(response.body).toMatchObject({ code: 'CREDENTIALS_EMAIL_FAILED' });
+    expect(await api.prisma.account.count({ where: { email: identifiers.email } })).toBe(0);
+    expect(await api.prisma.user.count({ where: { email: identifiers.email } })).toBe(0);
+  });
+
+  it('identifiant déjà pris : 409 sous phone1, aucun compte créé (une seule transaction)', async () => {
+    const { account } = await createOk();
+    const email = freshIdentifiers().email;
+    const response = await create(superAdmin, branchA, { email, phone1: account.phone1 });
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({
+      code: 'USER_IDENTIFIER_TAKEN',
+      errors: [expect.objectContaining({ path: 'phone1' })],
+    });
+    expect(await api.prisma.account.count({ where: { email } })).toBe(0);
+  });
+
+  it('n° 73 et 74 : personne physique sans CIN ni date de naissance refusée', async () => {
+    const response = await create(superAdmin, branchA, { cin: null, birthDate: null });
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({
+      code: 'ACCOUNT_CIN_REQUIRED',
+      errors: [
+        expect.objectContaining({ path: 'cin' }),
+        expect.objectContaining({ path: 'birthDate', code: 'ACCOUNT_BIRTH_DATE_REQUIRED' }),
+      ],
+    });
+  });
+
+  it('n° 74 : expéditeur de moins de 18 ans refusé', async () => {
+    const response = await create(superAdmin, branchA, { birthDate: '2020-01-01' });
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({ code: 'ACCOUNT_UNDERAGE' });
+  });
+
+  it('n° 73 : personne morale sans RNE refusée, avec RNE acceptée', async () => {
+    const refused = await create(superAdmin, branchA, {
+      fiscalType: 'COMPANY',
+      cin: null,
+      birthDate: null,
+    });
+    expect(refused.status).toBe(422);
+    expect(refused.body).toMatchObject({ code: 'ACCOUNT_RNE_REQUIRED' });
+    await createOk({
+      fiscalType: 'COMPANY',
+      cin: null,
+      birthDate: null,
+      rne: 'B0123456789',
+      documents: [{ kind: 'PATENTE_RNE', fileId: await uploadDocument(api, superAdmin) }],
+    });
+  });
+
+  it('délégation d’un autre gouvernorat : 422 ACCOUNT_DELEGATION_MISMATCH', async () => {
+    const body = await accountBody(api, branchA);
+    const other = await api.prisma.delegation.findFirstOrThrow({
+      where: { archivedAt: null, governorateId: { not: body.governorateId as string } },
+    });
+    const response = await create(superAdmin, branchA, { delegationId: other.id });
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({ code: 'ACCOUNT_DELEGATION_MISMATCH' });
+  });
+
+  it('agence inconnue : 422 BRANCH_NOT_FOUND', async () => {
+    const response = await create(superAdmin, randomUUID());
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({ code: 'BRANCH_NOT_FOUND' });
+  });
+
+  it('n° 85 : un Commercial ne crée pas dans une agence hors de son périmètre (404)', async () => {
+    const response = await create(commercialA, branchB);
+    expect(response.status).toBe(404);
+    const ok = await create(commercialA, branchA);
+    expect(ok.status).toBe(201);
+  });
+
+  it('aucun CIN, téléphone ni e-mail dans l’audit (DAT §11)', async () => {
+    const { account } = await createOk();
+    const rows = await api.prisma.auditLog.findMany({
+      where: { action: 'accounts.account.created', targetId: account.id },
+    });
+    expect(rows).toHaveLength(1);
+    const text = JSON.stringify(rows);
+    expect(text).not.toContain('01234567');
+    expect(text).not.toContain(account.phone1);
+    expect(text).not.toContain(account.email);
+  });
+});
+
+describe('lecture (décision n° 85)', () => {
+  it('un Commercial ne voit que les comptes de ses agences', async () => {
+    const outside = await create(superAdmin, branchB);
+    const outsideId = (outside.body.account as Account).id;
+    const { account } = await createOk();
+
+    const list = await call<{ items: { id: string }[] }>(api, 'GET', '/accounts?limit=100', {
+      token: commercialA,
+    });
+    const ids = list.body.items.map((i) => i.id);
+    expect(ids).toContain(account.id);
+    expect(ids).not.toContain(outsideId);
+    expect((await call(api, 'GET', `/accounts/${outsideId}`, { token: commercialA })).status).toBe(
+      404,
+    );
+
+    const all = await call<{ items: { id: string }[] }>(api, 'GET', '/accounts?limit=100', {
+      token: directeur,
+    });
+    expect(all.body.items.map((i) => i.id)).toContain(outsideId);
+  });
+
+  it('pagination par curseur', async () => {
+    await createOk();
+    await createOk();
+    const first = await call<{ items: { id: string }[]; nextCursor: string | null }>(
+      api,
+      'GET',
+      '/accounts?limit=1',
+      { token: superAdmin },
+    );
+    expect(first.body.items).toHaveLength(1);
+    expect(first.body.nextCursor).toBe(first.body.items[0]!.id);
+    const second = await call<{ items: { id: string }[] }>(
+      api,
+      'GET',
+      `/accounts?limit=1&cursor=${first.body.nextCursor}`,
+      { token: superAdmin },
+    );
+    expect(second.body.items[0]!.id).not.toBe(first.body.items[0]!.id);
+  });
+});
+
+describe('modification', () => {
+  it('nouvel e-mail : identifiant de connexion du propriétaire changé aussi', async () => {
+    const { account, password } = await createOk();
+    const email = freshIdentifiers().email;
+    const response = await call<Account>(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: account.version, email, note: 'Client fidèle' },
+    });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ email, note: 'Client fidèle' });
+    expect((await portalLogin(email, password!)).status).toBe(200);
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'accounts.account.updated', targetId: account.id },
+    });
+    expect(JSON.stringify(audit)).not.toContain(email);
+  });
+
+  it('version périmée : 409 VERSION_CONFLICT', async () => {
+    const { account } = await createOk();
+    const response = await call(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: account.version + 5, note: 'x' },
+    });
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ code: 'VERSION_CONFLICT' });
+  });
+
+  it('n° 87 : l’adresse de ramassage est remplacée (une seule)', async () => {
+    const { account } = await createOk();
+    const response = await call<Account>(api, 'PUT', `/accounts/${account.id}/pickup-address`, {
+      token: commercialA,
+      body: {
+        version: account.version,
+        address: 'Zone industrielle',
+        delegationId: account.pickupAddresses[0]!.delegationId,
+      },
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.pickupAddresses).toEqual([
+      expect.objectContaining({ address: 'Zone industrielle' }),
+    ]);
+    expect(response.body.version).toBe(account.version + 1);
+  });
+
+  it('n° 70 : nouveaux accès copiés, l’ancien mot de passe ne vaut plus', async () => {
+    const { account, password } = await createOk();
+    const response = await call<{ password: string }>(
+      api,
+      'POST',
+      `/accounts/${account.id}/credentials`,
+      { token: commercialA, body: { delivery: 'COPY' } },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect((await portalLogin(account.email, password!)).status).toBe(401);
+    expect((await portalLogin(account.email, response.body.password)).status).toBe(200);
+  });
+});
+
+describe('statut et suppression (décisions n° 67 et 79, droit APPROVE)', () => {
+  it('désactivé : le propriétaire ne se connecte plus ; réactivé : de nouveau', async () => {
+    const { account, password } = await createOk();
+    expect(
+      (
+        await call(api, 'POST', `/accounts/${account.id}/disable`, {
+          token: commercialA,
+          body: { version: account.version },
+        })
+      ).status,
+    ).toBe(403);
+    const disabled = await call<Account>(api, 'POST', `/accounts/${account.id}/disable`, {
+      token: directeur,
+      body: { version: account.version },
+    });
+    expect(disabled.body.status).toBe('DISABLED');
+    expect((await portalLogin(account.email, password!)).status).toBe(401);
+
+    const enabled = await call<Account>(api, 'POST', `/accounts/${account.id}/enable`, {
+      token: directeur,
+      body: { version: disabled.body.version },
+    });
+    expect(enabled.body.status).toBe('ACTIVE');
+    expect((await portalLogin(account.email, password!)).status).toBe(200);
+  });
+
+  it('supprimé : absent des lectures, e-mail et téléphone libérés', async () => {
+    const { account } = await createOk();
+    const response = await call(
+      api,
+      'DELETE',
+      `/accounts/${account.id}?version=${account.version}`,
+      { token: directeur },
+    );
+    expect(response.status).toBe(204);
+    expect((await call(api, 'GET', `/accounts/${account.id}`, { token: superAdmin })).status).toBe(
+      404,
+    );
+    const row = await api.prisma.account.findUniqueOrThrow({ where: { id: account.id } });
+    expect(row.deletedAt).not.toBeNull();
+    await createOk({ email: account.email, phone1: account.phone1 });
+  });
+});
+
+describe('n° 68 : suppression d’une agence', () => {
+  it('refusée tant qu’un compte client y est rattaché', async () => {
+    const branch = await createBranch(api, 'T_ACCOUNTS_GUARD');
+    const created = await create(superAdmin, branch);
+    expect(created.status).toBe(201);
+    const { version } = await api.prisma.branch.findUniqueOrThrow({ where: { id: branch } });
+    const response = await call(api, 'DELETE', `/branches/${branch}?version=${version}`, {
+      token: superAdmin,
+    });
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({
+      code: 'BRANCH_IN_USE',
+      errors: [expect.objectContaining({ code: 'BRANCH_HAS_CLIENT_ACCOUNTS' })],
+    });
+  });
+});
+
+describe('n° 88 et 89 : images des pièces légales', () => {
+  it('envoi : image réencodée, type lu dans les octets', async () => {
+    const response = await call<{ fileId: string; mime: string; size: number }>(
+      api,
+      'POST',
+      '/accounts/files',
+      { token: commercialA, body: fileForm(await testImage(), 'application/pdf', 'faux.pdf') },
+    );
+    expect(response.status).toBe(201);
+    expect(response.body.mime).toBe('image/png');
+    const row = await api.prisma.file.findUniqueOrThrow({ where: { id: response.body.fileId } });
+    expect(row).toMatchObject({ purpose: 'ACCOUNT_DOCUMENT', linkedId: null, mime: 'image/png' });
+  });
+
+  it('envoi : faux fichier refusé (415), sans fichier refusé (400)', async () => {
+    const fake = await call(api, 'POST', '/accounts/files', {
+      token: commercialA,
+      body: fileForm(Buffer.from('pas une image'), 'image/png'),
+    });
+    expect(fake.status).toBe(415);
+    expect(fake.body).toMatchObject({ code: 'FILE_TYPE_NOT_ALLOWED' });
+    const empty = await call(api, 'POST', '/accounts/files', {
+      token: commercialA,
+      body: new FormData(),
+    });
+    expect(empty.status).toBe(400);
+  });
+
+  it('création sans image de CIN refusée pour une personne physique', async () => {
+    const response = await create(superAdmin, branchA, {
+      documents: [{ kind: 'PATENTE_RNE', fileId: await uploadDocument(api, superAdmin) }],
+    });
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({
+      code: 'ACCOUNT_DOCUMENT_REQUIRED',
+      errors: [expect.objectContaining({ path: 'documents.CIN' })],
+    });
+  });
+
+  it('fichier d’un autre utilisateur ou déjà rattaché refusé (422 FILE_NOT_FOUND)', async () => {
+    const othersFile = await uploadDocument(api, directeur);
+    const foreign = await create(superAdmin, branchA, {
+      documents: [{ kind: 'CIN', fileId: othersFile }],
+    });
+    expect(foreign.status).toBe(422);
+    expect(foreign.body).toMatchObject({
+      code: 'FILE_NOT_FOUND',
+      errors: [expect.objectContaining({ path: 'documents.0.fileId' })],
+    });
+
+    const { account } = await createOk();
+    const used = await api.prisma.file.findFirstOrThrow({ where: { linkedId: account.id } });
+    const again = await create(superAdmin, branchA, {
+      documents: [{ kind: 'CIN', fileId: used.id }],
+    });
+    expect(again.status).toBe(422);
+    expect(again.body).toMatchObject({ code: 'FILE_NOT_FOUND' });
+  });
+
+  it('la fiche liste les images ; le contenu se télécharge, hors périmètre 404', async () => {
+    const { account } = await createOk();
+    expect(account.documents).toEqual([
+      expect.objectContaining({ kind: 'CIN', mime: 'image/png' }),
+    ]);
+    const path = `/accounts/${account.id}/documents/${account.documents[0]!.id}/content`;
+    const response = await fetch(`${api.url}${path}`, {
+      headers: { authorization: `Bearer ${commercialA}` },
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const bytes = Buffer.from(await response.arrayBuffer());
+    expect(bytes.subarray(1, 4).toString()).toBe('PNG');
+
+    const outside = await create(superAdmin, branchB);
+    const other = outside.body.account as Account;
+    const hidden = await call(
+      api,
+      'GET',
+      `/accounts/${other.id}/documents/${other.documents[0]!.id}/content`,
+      { token: commercialA },
+    );
+    expect(hidden.status).toBe(404);
+  });
+
+  it('ajout puis retrait ; la dernière image exigée ne se retire pas', async () => {
+    const { account } = await createOk();
+    const added = await call<Account>(api, 'POST', `/accounts/${account.id}/documents`, {
+      token: commercialA,
+      body: {
+        version: account.version,
+        documents: [{ kind: 'CIN', fileId: await uploadDocument(api, commercialA) }],
+      },
+    });
+    expect(added.status).toBe(200);
+    expect(added.body.documents).toHaveLength(2);
+
+    const [first, second] = added.body.documents;
+    const removed = await call(
+      api,
+      'DELETE',
+      `/accounts/${account.id}/documents/${first!.id}?version=${added.body.version}`,
+      { token: commercialA },
+    );
+    expect(removed.status).toBe(204);
+
+    const last = await call(
+      api,
+      'DELETE',
+      `/accounts/${account.id}/documents/${second!.id}?version=${added.body.version + 1}`,
+      { token: commercialA },
+    );
+    expect(last.status).toBe(422);
+    expect(last.body).toMatchObject({ code: 'ACCOUNT_DOCUMENT_REQUIRED' });
+
+    const audit = await api.prisma.auditLog.findMany({
+      where: { targetId: account.id, action: { startsWith: 'accounts.document.' } },
+    });
+    expect(audit.map((a) => a.action).sort()).toEqual([
+      'accounts.document.added',
+      'accounts.document.removed',
+    ]);
+  });
+
+  it('n° 88 : plus de 5 images d’une catégorie refusées', async () => {
+    const documents = [];
+    for (let i = 0; i < 6; i++) {
+      documents.push({ kind: 'CIN', fileId: await uploadDocument(api, superAdmin) });
+    }
+    const response = await create(superAdmin, branchA, { documents });
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({ code: 'ACCOUNT_DOCUMENT_LIMIT' });
+  });
+
+  it('changer de type fiscal demande d’abord les images du nouveau type', async () => {
+    const { account } = await createOk();
+    const response = await call(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: account.version, fiscalType: 'COMPANY', rne: 'B0123456789' },
+    });
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({
+      code: 'ACCOUNT_DOCUMENT_REQUIRED',
+      errors: [expect.objectContaining({ path: 'documents.PATENTE_RNE' })],
+    });
+  });
+});

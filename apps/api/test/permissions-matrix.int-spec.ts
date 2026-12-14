@@ -15,7 +15,11 @@ import { TokenService } from '../src/core/auth/token.service.js';
 import { FEATURE_KEYS } from '../src/modules/identity/public/permissions.js';
 import { SYSTEM_ROLES, type SystemRole } from '../src/modules/identity/public/system-roles.js';
 import {
+  accountBody,
   call,
+  fileForm,
+  testImage,
+  uploadDocument,
   createBranch,
   createUser,
   PASSWORD,
@@ -32,13 +36,20 @@ interface Context {
   freshUser(): Promise<{ id: string; version: number }>;
   /** Rôle personnalisé neuf, sans titulaire */
   freshRole(): Promise<{ id: string; version: number }>;
+  /** Compte client neuf de l'agence A, avec son propriétaire et deux images de CIN (Super Admin) */
+  freshAccount(): Promise<{ id: string; version: number; documentIds: string[] }>;
+  /** Corps valide de création d'un compte client de l'agence A, image envoyée par `token` */
+  accountBody(token: string): Promise<Record<string, unknown>>;
+  /** Fichier envoyé par `token` ; identifiant inconnu si ce rôle ne peut pas envoyer (403 attendu) */
+  fileFor(token: string): Promise<string>;
 }
 
 interface RouteCase {
   method: string;
   /** Chemin tel que déclaré dans le contrôleur (contrôle de couverture) */
   route: string;
-  request(context: Context): Promise<{ path: string; body?: unknown }>;
+  /** `caller.token` : jeton du rôle testé (fichiers envoyés par lui-même) */
+  request(context: Context, caller: { token: string }): Promise<{ path: string; body?: unknown }>;
 }
 
 const code = () => `T-${randomUUID().slice(0, 8).toUpperCase()}`;
@@ -353,6 +364,117 @@ const ROUTES: RouteCase[] = [
       return { path: `/admin/users/${user.id}?version=${user.version}` };
     },
   },
+  {
+    method: 'GET',
+    route: 'accounts',
+    request: () => Promise.resolve({ path: '/accounts' }),
+  },
+  {
+    method: 'GET',
+    route: 'accounts/:id',
+    request: async (c) => ({ path: `/accounts/${(await c.freshAccount()).id}` }),
+  },
+  {
+    method: 'POST',
+    route: 'accounts',
+    request: async (c, caller) => ({ path: '/accounts', body: await c.accountBody(caller.token) }),
+  },
+  {
+    method: 'PATCH',
+    route: 'accounts/:id',
+    request: async (c) => {
+      const account = await c.freshAccount();
+      return {
+        path: `/accounts/${account.id}`,
+        body: { version: account.version, note: 'Note de test' },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'accounts/:id/pickup-address',
+    request: async (c) => {
+      const account = await c.freshAccount();
+      const delegation = await c.delegation();
+      return {
+        path: `/accounts/${account.id}/pickup-address`,
+        body: {
+          version: account.version,
+          address: 'Nouvelle adresse',
+          delegationId: delegation.id,
+        },
+      };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'accounts/files',
+    request: async () => ({ path: '/accounts/files', body: fileForm(await testImage()) }),
+  },
+  {
+    method: 'POST',
+    route: 'accounts/:id/documents',
+    request: async (c, caller) => {
+      const account = await c.freshAccount();
+      return {
+        path: `/accounts/${account.id}/documents`,
+        body: {
+          version: account.version,
+          documents: [{ kind: 'PATENTE_RNE', fileId: await c.fileFor(caller.token) }],
+        },
+      };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'accounts/:id/documents/:documentId',
+    request: async (c) => {
+      const account = await c.freshAccount();
+      return {
+        path: `/accounts/${account.id}/documents/${account.documentIds[0]}?version=${account.version}`,
+      };
+    },
+  },
+  {
+    method: 'GET',
+    route: 'accounts/:id/documents/:documentId/content',
+    request: async (c) => {
+      const account = await c.freshAccount();
+      return { path: `/accounts/${account.id}/documents/${account.documentIds[0]}/content` };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'accounts/:id/credentials',
+    request: async (c) => ({
+      path: `/accounts/${(await c.freshAccount()).id}/credentials`,
+      body: { delivery: 'COPY' },
+    }),
+  },
+  {
+    method: 'POST',
+    route: 'accounts/:id/disable',
+    request: async (c) => {
+      const account = await c.freshAccount();
+      return { path: `/accounts/${account.id}/disable`, body: { version: account.version } };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'accounts/:id/enable',
+    request: async (c) => {
+      const account = await c.freshAccount();
+      return { path: `/accounts/${account.id}/enable`, body: { version: account.version } };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'accounts/:id',
+    request: async (c) => {
+      const account = await c.freshAccount();
+      return { path: `/accounts/${account.id}?version=${account.version}` };
+    },
+  },
 ];
 
 let api: TestApi;
@@ -417,6 +539,29 @@ beforeAll(async () => {
       });
       return { id: role.id, version: role.version };
     },
+    accountBody: async (token) =>
+      accountBody(api, branchA, {
+        documents: [
+          { kind: 'CIN', fileId: await uploadDocument(api, token).catch(() => randomUUID()) },
+        ],
+      }),
+    fileFor: async (token) => uploadDocument(api, token).catch(() => randomUUID()),
+    freshAccount: async () => {
+      const token = tokens.get('SUPER_ADMIN')!;
+      const documents = [
+        { kind: 'CIN', fileId: await uploadDocument(api, token) },
+        { kind: 'CIN', fileId: await uploadDocument(api, token) },
+      ];
+      const response = await call<{
+        account: { id: string; version: number; documents: { id: string }[] };
+      }>(api, 'POST', '/accounts', {
+        token,
+        body: await accountBody(api, branchA, { documents }),
+      });
+      if (response.status !== 201) throw new Error(JSON.stringify(response.body));
+      const { id, version } = response.body.account;
+      return { id, version, documentIds: response.body.account.documents.map((d) => d.id) };
+    },
     delegation: async () => {
       const delegation = await api.prisma.delegation.findFirstOrThrow({ orderBy: { name: 'asc' } });
       return { id: delegation.id, version: delegation.version, name: delegation.name };
@@ -480,7 +625,7 @@ describe('DAT §10 matrice : chaque route × chaque rôle livré', () => {
         const permission = protectedRoutes().find(
           (r) => r.method === routeCase.method && r.route === routeCase.route,
         )!.permission;
-        const { path, body } = await routeCase.request(context);
+        const { path, body } = await routeCase.request(context, { token: tokens.get(role.code)! });
         const response = await call(api, routeCase.method, path, {
           token: tokens.get(role.code),
           body,

@@ -178,7 +178,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'PORTEFEUILLE',
     scopeKind: 'MULTI_BRANCH',
-    permissions: {},
+    // Décisions n° 71, 85 et 86 : comptes clients de ses agences, Édition
+    permissions: { accounts: 'WRITE' },
   },
   {
     code: 'DIRECTEUR_COMMERCIAL',
@@ -187,7 +188,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: true,
     defaultScope: 'PORTEFEUILLE',
     scopeKind: 'GLOBAL',
-    permissions: {},
+    // Décisions n° 71 et 86 : tous les comptes clients, Validation
+    permissions: { accounts: 'APPROVE' },
   },
   {
     code: 'RH',

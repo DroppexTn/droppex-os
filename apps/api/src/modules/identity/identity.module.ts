@@ -4,6 +4,7 @@ import { GeoModule } from '../geo/public/geo-public.module.js';
 import { AdminRolesController } from './api/admin-roles.controller.js';
 import { AdminUsersController } from './api/admin-users.controller.js';
 import { AuthController } from './api/auth.controller.js';
+import { AccountOwnerService } from './application/account-owner.service.js';
 import { AccessAdminSupport } from './application/admin/access-admin.support.js';
 import { AdminRoleCommands } from './application/admin/admin-role.commands.js';
 import { AdminUserCommands } from './application/admin/admin-user.commands.js';
@@ -22,6 +23,7 @@ import { PrincipalResolverService } from './application/principal-resolver.servi
 import { IdentityRealtimeAuthenticator } from './application/realtime-authenticator.service.js';
 import { SessionCommand } from './application/session.command.js';
 import { SessionIssuer } from './application/session-issuer.js';
+import { AccountUsersRepository } from './infrastructure/account-users.repository.js';
 import { AccessAdminRepository } from './infrastructure/access-admin.repository.js';
 import { IdentityRepository } from './infrastructure/identity.repository.js';
 import { PasswordHasher } from './infrastructure/password-hasher.js';
@@ -63,6 +65,9 @@ import { IdentityFacade } from './public/identity.facade.js';
     AdminUserCommands,
     CredentialsMailer,
     AdminRoleCommands,
+    // Propriétaires des comptes clients, pour la façade (décisions n° 70 et 71)
+    AccountUsersRepository,
+    AccountOwnerService,
   ],
   exports: [PRINCIPAL_RESOLVER, IdentityRealtimeAuthenticator, IdentityFacade, PasswordHasher],
 })

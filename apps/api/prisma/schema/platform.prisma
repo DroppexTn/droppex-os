@@ -39,3 +39,34 @@ model Setting {
   @@map("settings")
   @@schema("platform")
 }
+
+/// Usage d'un fichier : dit qui peut le rattacher (DAT §11)
+enum FilePurpose {
+  ACCOUNT_DOCUMENT
+
+  @@schema("platform")
+}
+
+/// Métadonnées d'un fichier du stockage S3 (DAT §7 `files`) ; le contenu n'est jamais en base.
+/// Envoyé par l'API (décision n° 89) ; `linked_*` vides tant que le fichier n'est pas rattaché.
+model File {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  bucket     String
+  objectKey  String      @unique @map("object_key")
+  /// Type vérifié dans les octets, jamais celui annoncé par le client
+  mime       String
+  size       Int
+  sha256     String
+  purpose    FilePurpose
+  linkedType String?     @map("linked_type")
+  linkedId   String?     @map("linked_id") @db.Uuid
+  createdBy  String      @map("created_by") @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Suppression douce (décision n° 67) : l'objet S3 est retiré, la ligne reste
+  deletedAt  DateTime?   @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([linkedType, linkedId])
+  @@index([createdAt])
+  @@map("files")
+  @@schema("platform")
+}

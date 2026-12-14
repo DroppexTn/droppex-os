@@ -104,7 +104,11 @@ describe('santé de l’API avec les vrais services', () => {
           { requestBody?: { content: Record<string, { schema?: unknown }> } },
         ][]) {
           if (!operation.requestBody) continue;
-          const schema = operation.requestBody.content['application/json']?.schema;
+          // Envoi de fichier (décision n° 89) : formulaire multipart, décrit lui aussi
+          const schema = (
+            operation.requestBody.content['application/json'] ??
+            operation.requestBody.content['multipart/form-data']
+          )?.schema;
           expect(schema, `${method.toUpperCase()} ${path}`).toHaveProperty('type', 'object');
         }
       }

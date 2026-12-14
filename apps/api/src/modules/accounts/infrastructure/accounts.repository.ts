@@ -1,0 +1,238 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  TransactionHost,
+  type PrismaTransactionHost,
+} from '../../../core/database/transactions.js';
+import { Errors } from '../../../core/errors/domain-error.js';
+import type { FileMeta } from '../../../core/files/files.service.js';
+import type { Prisma } from '../../../generated/prisma/client.js';
+import type { AccountDto, AccountSummaryDto } from '../api/accounts.schemas.js';
+import type { AccountOffer, AccountStatus, DocumentKind } from '../domain/account-rules.js';
+
+const activePickupAddresses = {
+  pickupAddresses: { where: { deletedAt: null }, orderBy: { createdAt: 'asc' } },
+  documents: { where: { deletedAt: null }, orderBy: { createdAt: 'asc' } },
+} satisfies Prisma.AccountInclude;
+
+export type AccountRow = Prisma.AccountGetPayload<{ include: typeof activePickupAddresses }>;
+
+export interface AccountListFilter {
+  /** Agences visibles ; undefined = toutes (périmètre global, décision n° 85) */
+  branchIds?: readonly string[];
+  q?: string;
+  branchId?: string;
+  offer?: AccountOffer;
+  status?: AccountStatus;
+  limit: number;
+  cursor?: string;
+}
+
+export interface PickupAddressData {
+  label: string | null;
+  address: string;
+  delegationId: string;
+}
+
+/** Date `AAAA-MM-JJ` vers la colonne `DATE` (minuit UTC, sans fuseau) */
+export const toDbDate = (date: string | null): Date | null =>
+  date === null ? null : new Date(`${date}T00:00:00.000Z`);
+
+/** Fichiers des images du compte, à lire avant `toAccountDto` */
+export const documentFileIds = (row: AccountRow): string[] => row.documents.map((d) => d.fileId);
+
+/** `files` : métadonnées des fichiers des images (`FilesService.describe`) */
+export function toAccountDto(row: AccountRow, files: ReadonlyMap<string, FileMeta>): AccountDto {
+  return {
+    id: row.id,
+    offer: row.offer,
+    status: row.status,
+    branchId: row.branchId,
+    governorateId: row.governorateId,
+    delegationId: row.delegationId,
+    ownerName: row.ownerName,
+    businessName: row.businessName,
+    legalName: row.legalName,
+    address: row.address,
+    postalCode: row.postalCode,
+    phone1: row.phone1,
+    phone2: row.phone2,
+    email: row.email,
+    fiscalType: row.fiscalType,
+    patente: row.patente,
+    rne: row.rne,
+    cin: row.cin,
+    birthDate: row.birthDate ? row.birthDate.toISOString().slice(0, 10) : null,
+    clientType: row.clientType,
+    productNature: row.productNature,
+    billingMode: row.billingMode,
+    defaultParcelSize: row.defaultParcelSize,
+    // Millimes : bien en deçà de Number.MAX_SAFE_INTEGER (validé à l'entrée)
+    deliveryCostMillimes: Number(row.deliveryCostMillimes),
+    returnCostMillimes: Number(row.returnCostMillimes),
+    payoutMethod: row.payoutMethod,
+    socialLinks: row.socialLinks as AccountDto['socialLinks'],
+    note: row.note,
+    pickupAddresses: row.pickupAddresses.map((a) => ({
+      id: a.id,
+      label: a.label,
+      address: a.address,
+      delegationId: a.delegationId,
+      version: a.version,
+    })),
+    documents: row.documents.flatMap((d) => {
+      const file = files.get(d.fileId);
+      return file
+        ? [
+            {
+              id: d.id,
+              kind: d.kind,
+              mime: file.mime,
+              size: file.size,
+              createdAt: d.createdAt.toISOString(),
+            },
+          ]
+        : [];
+    }),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    version: row.version,
+  };
+}
+
+export function toAccountSummaryDto(row: AccountRow): AccountSummaryDto {
+  const { id, offer, status, branchId, ownerName, businessName, phone1, email, version } = row;
+  return {
+    id,
+    offer,
+    status,
+    branchId,
+    ownerName,
+    businessName,
+    phone1,
+    email,
+    createdAt: row.createdAt.toISOString(),
+    version,
+  };
+}
+
+/**
+ * Accès à la base des comptes clients (DAT §6 « infrastructure »). Toutes les lectures excluent les
+ * objets supprimés (décision n° 67).
+ */
+@Injectable()
+export class AccountsRepository {
+  constructor(@Inject(TransactionHost) private readonly txHost: PrismaTransactionHost) {}
+
+  private get db() {
+    return this.txHost.tx;
+  }
+
+  create(
+    data: Omit<Prisma.AccountUncheckedCreateInput, 'pickupAddresses'>,
+    pickup: PickupAddressData & { createdBy: string },
+  ): Promise<AccountRow> {
+    return this.db.account.create({
+      data: { ...data, pickupAddresses: { create: [pickup] } },
+      include: activePickupAddresses,
+    });
+  }
+
+  find(id: string): Promise<AccountRow | null> {
+    return this.db.account.findFirst({
+      where: { id, deletedAt: null },
+      include: activePickupAddresses,
+    });
+  }
+
+  /** Pagination par curseur sur l'id (UUID v7, classé dans le temps ; DAT §8) : les plus récents d'abord */
+  list(filter: AccountListFilter): Promise<AccountRow[]> {
+    const q = filter.q?.trim();
+    const digits = q?.replace(/[\s.()+-]/g, '');
+    return this.db.account.findMany({
+      where: {
+        AND: [
+          { deletedAt: null },
+          filter.branchIds ? { branchId: { in: [...filter.branchIds] } } : {},
+          filter.branchId ? { branchId: filter.branchId } : {},
+          filter.offer ? { offer: filter.offer } : {},
+          filter.status ? { status: filter.status } : {},
+          filter.cursor ? { id: { lt: filter.cursor } } : {},
+          q
+            ? {
+                OR: [
+                  { businessName: { contains: q, mode: 'insensitive' } },
+                  { ownerName: { contains: q, mode: 'insensitive' } },
+                  { email: { contains: q.toLowerCase() } },
+                  ...(digits
+                    ? [{ phone1: { contains: digits } }, { cin: { contains: digits } }]
+                    : []),
+                ],
+              }
+            : {},
+        ],
+      },
+      include: activePickupAddresses,
+      orderBy: { id: 'desc' },
+      take: filter.limit + 1,
+    });
+  }
+
+  /** Modification conditionnée par `version` : 0 ligne = modifié entre-temps (409, DAT §8) */
+  async update(id: string, version: number, data: Prisma.AccountUncheckedUpdateManyInput) {
+    const { count } = await this.db.account.updateMany({
+      where: { id, version, deletedAt: null },
+      data: { ...data, version: { increment: 1 } },
+    });
+    if (count === 0) throw Errors.versionConflict();
+  }
+
+  /** Remplace les adresses de ramassage du compte (suppression douce des anciennes, décision n° 67) */
+  async replacePickupAddresses(
+    accountId: string,
+    pickup: PickupAddressData & { createdBy: string },
+    at: Date,
+  ): Promise<void> {
+    await this.db.pickupAddress.updateMany({
+      where: { accountId, deletedAt: null },
+      data: { deletedAt: at, version: { increment: 1 } },
+    });
+    await this.db.pickupAddress.create({ data: { ...pickup, accountId } });
+  }
+
+  /** Suppression douce du compte, de ses adresses et de ses images (décision n° 67) */
+  async softDelete(id: string, version: number, at: Date): Promise<void> {
+    await this.update(id, version, { deletedAt: at });
+    await this.db.pickupAddress.updateMany({
+      where: { accountId: id, deletedAt: null },
+      data: { deletedAt: at, version: { increment: 1 } },
+    });
+    await this.db.accountDocument.updateMany({
+      where: { accountId: id, deletedAt: null },
+      data: { deletedAt: at },
+    });
+  }
+
+  /** Images des pièces légales (décision n° 88) */
+  async addDocuments(
+    accountId: string,
+    documents: readonly { kind: DocumentKind; fileId: string }[],
+    createdBy: string,
+  ): Promise<void> {
+    await this.db.accountDocument.createMany({
+      data: documents.map((d) => ({ accountId, kind: d.kind, fileId: d.fileId, createdBy })),
+    });
+  }
+
+  /** Suppression douce d'une image (décision n° 67) */
+  async softDeleteDocument(id: string, at: Date): Promise<void> {
+    await this.db.accountDocument.updateMany({
+      where: { id, deletedAt: null },
+      data: { deletedAt: at },
+    });
+  }
+
+  /** Comptes clients non supprimés rattachés à une agence (garde de la décision n° 68) */
+  countInBranch(branchId: string): Promise<number> {
+    return this.db.account.count({ where: { branchId, deletedAt: null } });
+  }
+}

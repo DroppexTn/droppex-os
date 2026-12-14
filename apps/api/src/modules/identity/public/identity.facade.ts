@@ -3,8 +3,24 @@ import { AuditService } from '../../../core/audit/audit.service.js';
 import { CLOCK, type Clock } from '../../../core/clock/clock.js';
 import { Transactional } from '../../../core/database/transactions.js';
 import { Errors } from '../../../core/errors/domain-error.js';
+import {
+  AccountOwnerService,
+  type AccessChange,
+  type AccountOwnerInput,
+  type CredentialsDelivery,
+  type IssuedAccountCredentials,
+} from '../application/account-owner.service.js';
 import { PrincipalCache } from '../application/principal-cache.js';
 import { IdentityRepository } from '../infrastructure/identity.repository.js';
+
+export type {
+  AccessChange,
+  AccountOffer,
+  AccountOwnerInput,
+  CredentialsDelivery,
+  IssuedAccountCredentials,
+} from '../application/account-owner.service.js';
+export { normalizeEmail, normalizePhone } from '../domain/identifiers.js';
 
 export interface UserSummary {
   id: string;
@@ -21,7 +37,42 @@ export class IdentityFacade {
     @Inject(PrincipalCache) private readonly cache: PrincipalCache,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(AccountOwnerService) private readonly accountOwners: AccountOwnerService,
   ) {}
+
+  // Comptes clients (module `accounts`, décisions n° 70, 71 et 79). Ces méthodes rejoignent la
+  // transaction de l'appelant ; `applyAccessChange` s'appelle après son commit.
+
+  /** Crée le propriétaire du compte et lui remet ses accès ; à appeler en dernier dans la transaction */
+  createAccountOwner(input: AccountOwnerInput): Promise<IssuedAccountCredentials> {
+    return this.accountOwners.createOwner(input);
+  }
+
+  issueAccountOwnerCredentials(
+    accountId: string,
+    delivery: CredentialsDelivery,
+  ): Promise<IssuedAccountCredentials> {
+    return this.accountOwners.issueCredentials(accountId, delivery);
+  }
+
+  updateAccountOwnerIdentifiers(
+    accountId: string,
+    identifiers: { email?: string; phone?: string },
+  ): Promise<void> {
+    return this.accountOwners.updateOwnerIdentifiers(accountId, identifiers);
+  }
+
+  setAccountUsersStatus(accountId: string, status: 'ACTIVE' | 'DISABLED'): Promise<AccessChange> {
+    return this.accountOwners.setStatus(accountId, status);
+  }
+
+  deleteAccountUsers(accountId: string): Promise<AccessChange> {
+    return this.accountOwners.deleteUsers(accountId);
+  }
+
+  applyAccessChange(change: AccessChange): Promise<void> {
+    return this.accountOwners.applyAfterCommit(change);
+  }
 
   async getUserSummary(userId: string): Promise<UserSummary | null> {
     const user = await this.repository.findWithRights(userId);

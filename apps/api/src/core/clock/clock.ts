@@ -15,3 +15,13 @@ export const systemClock: Clock = { now: () => new Date() };
 @Global()
 @Module({ providers: [{ provide: CLOCK, useValue: systemClock }], exports: [CLOCK] })
 export class ClockModule {}
+
+/** Date civile `AAAA-MM-JJ` à Tunis à cet instant (âges, échéances au jour près). */
+export function businessDate(at: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(at);
+}

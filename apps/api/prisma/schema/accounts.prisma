@@ -114,6 +114,7 @@ model Account {
   /// Suppression douce (décision n° 67)
   deletedAt            DateTime?       @map("deleted_at") @db.Timestamptz(3)
   pickupAddresses      PickupAddress[]
+  documents            AccountDocument[]
 
   @@index([branchId])
   @@index([cin])
@@ -142,5 +143,31 @@ model PickupAddress {
 
   @@index([accountId])
   @@map("pickup_addresses")
+  @@schema("accounts")
+}
+
+/// Catégorie d'une image de pièce légale (décision n° 88)
+enum AccountDocumentKind {
+  CIN
+  PATENTE_RNE
+
+  @@schema("accounts")
+}
+
+/// Image ou PDF d'une pièce légale du compte (décision n° 88) : le fichier est dans `platform.files`
+/// (DAT §7), cité par son identifiant, sans clé étrangère entre schémas (DAT §5).
+model AccountDocument {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  accountId String              @map("account_id") @db.Uuid
+  kind      AccountDocumentKind
+  fileId    String              @unique @map("file_id") @db.Uuid
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String?             @map("created_by") @db.Uuid
+  /// Suppression douce (décision n° 67)
+  deletedAt DateTime?           @map("deleted_at") @db.Timestamptz(3)
+  account   Account             @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@map("account_documents")
   @@schema("accounts")
 }

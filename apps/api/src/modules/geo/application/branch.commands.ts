@@ -3,7 +3,12 @@ import { AuditService } from '../../../core/audit/audit.service.js';
 import { CLOCK, type Clock } from '../../../core/clock/clock.js';
 import { Transactional } from '../../../core/database/transactions.js';
 import { DomainError, Errors, type FieldProblem } from '../../../core/errors/domain-error.js';
-import { BRANCH_ACCOUNT_USAGE, type BranchAccountUsage } from '../../../core/scope/branch-usage.js';
+import {
+  BRANCH_ACCOUNT_USAGE,
+  BRANCH_CLIENT_ACCOUNT_USAGE,
+  type BranchAccountUsage,
+  type BranchClientAccountUsage,
+} from '../../../core/scope/branch-usage.js';
 import type { BranchDto, CreateBranchBody, UpdateBranchBody } from '../api/geo.schemas.js';
 import { isUniqueViolation } from '../../../core/database/prisma-errors.js';
 import { GeoRepository, toBranchDto } from '../infrastructure/geo.repository.js';
@@ -22,6 +27,7 @@ export class BranchCommands {
     @Inject(GeoCache) private readonly cache: GeoCache,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(BRANCH_ACCOUNT_USAGE) private readonly accounts: BranchAccountUsage,
+    @Inject(BRANCH_CLIENT_ACCOUNT_USAGE) private readonly clientAccounts: BranchClientAccountUsage,
   ) {}
 
   async create(body: CreateBranchBody, actorId: string): Promise<BranchDto> {
@@ -89,9 +95,10 @@ export class BranchCommands {
     const current = await this.repository.findBranch(id);
     if (!current) throw Errors.notFound();
     await this.repository.lockBranch(id);
-    const [circuits, accounts] = await Promise.all([
+    const [circuits, accounts, clientAccounts] = await Promise.all([
       this.repository.countActiveCircuits(id),
       this.accounts.countAccountsInBranch(id),
+      this.clientAccounts.countClientAccountsInBranch(id),
     ]);
     const reasons: FieldProblem[] = [];
     if (circuits > 0)
@@ -105,6 +112,12 @@ export class BranchCommands {
         path: 'accounts',
         code: 'BRANCH_HAS_ACCOUNTS',
         message: 'Comptes encore rattachés',
+      });
+    if (clientAccounts > 0)
+      reasons.push({
+        path: 'clientAccounts',
+        code: 'BRANCH_HAS_CLIENT_ACCOUNTS',
+        message: 'Comptes clients encore rattachés',
       });
     if (reasons.length > 0)
       throw new DomainError('BRANCH_IN_USE', 422, 'Agence encore utilisée', reasons);

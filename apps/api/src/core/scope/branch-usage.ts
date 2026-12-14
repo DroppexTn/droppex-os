@@ -8,3 +8,13 @@ export interface BranchAccountUsage {
 }
 
 export const BRANCH_ACCOUNT_USAGE = Symbol('BRANCH_ACCOUNT_USAGE');
+
+/**
+ * Port fourni par le module `accounts` (`geo` ne l'importe pas, DAT §5) : nombre de comptes clients
+ * non supprimés rattachés à une agence, lu avant de la supprimer (décision n° 68).
+ */
+export interface BranchClientAccountUsage {
+  countClientAccountsInBranch(branchId: string): Promise<number>;
+}
+
+export const BRANCH_CLIENT_ACCOUNT_USAGE = Symbol('BRANCH_CLIENT_ACCOUNT_USAGE');

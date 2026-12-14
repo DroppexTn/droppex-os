@@ -407,6 +407,7 @@ export class AdminUserCommands {
             identifier: user.email!,
             displayName: user.displayName,
             locale: user.locale,
+            audience: user.audience,
           },
           password,
         )

@@ -11,12 +11,15 @@ export interface CredentialsRecipient {
   identifier: string;
   displayName: string;
   locale: Locale;
+  /** Le personnel se connecte au back-office, les marchands au portail (décisions n° 52 et 70) */
+  audience: 'STAFF' | 'DRIVER' | 'MERCHANT' | 'OFFICE';
 }
 
 /**
- * E-mail des accès d'un compte (décision n° 61) : identifiant, mot de passe provisoire et lien de
- * connexion du back-office. Envoyé directement par SMTP, comme le code de connexion (décision n° 48) :
- * le mot de passe ne doit pas attendre en clair dans une tâche BullMQ.
+ * E-mail des accès d'un compte (décisions n° 61 et 70) : identifiant, mot de passe provisoire et lien
+ * de connexion du back-office (personnel) ou du portail (marchands, Offices). Envoyé directement par
+ * SMTP, comme le code de connexion (décision n° 48) : le mot de passe ne doit pas attendre en clair
+ * dans une tâche BullMQ.
  */
 @Injectable()
 export class CredentialsMailer {
@@ -26,7 +29,11 @@ export class CredentialsMailer {
   ) {}
 
   async send(recipient: CredentialsRecipient, password: string): Promise<void> {
-    const loginUrl = new URL('/login', this.env.BACKOFFICE_URL).toString();
+    const site =
+      recipient.audience === 'MERCHANT' || recipient.audience === 'OFFICE'
+        ? this.env.PORTAL_URL
+        : this.env.BACKOFFICE_URL;
+    const loginUrl = new URL('/login', site).toString();
     const t = emailTexts('accessCredentials', recipient.locale, { name: recipient.displayName });
     const email = renderEmail({
       locale: recipient.locale,

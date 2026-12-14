@@ -29,6 +29,7 @@
     "BRANCH_IN_USE": "Branch still in use",
     "BRANCH_HAS_ACTIVE_CIRCUITS": "Delete its circuits first",
     "BRANCH_HAS_ACCOUNTS": "Remove the branch from its accounts’ scope first",
+    "BRANCH_HAS_CLIENT_ACCOUNTS": "Client accounts are still attached to the branch",
     "BRANCH_NOT_FOUND": "Unknown or archived branch",
     "BRANCH_ARCHIVED": "Branch archived",
     "CIRCUIT_CODE_TAKEN": "Circuit code already in use in this branch",
@@ -59,7 +60,18 @@
     "USER_PHONE_TAKEN": "Phone already used by another account",
     "SCOPE_NOT_ALLOWED_BY_ROLES": "Scope differs from the one required by the roles",
     "CREDENTIALS_EMAIL_MISSING": "This account has no e-mail address: copy the access details instead",
-    "CREDENTIALS_EMAIL_FAILED": "The e-mail could not be sent and nothing changed: try again or copy the access details"
+    "CREDENTIALS_EMAIL_FAILED": "The e-mail could not be sent and nothing changed: try again or copy the access details",
+    "ACCOUNT_CIN_REQUIRED": "National ID (CIN) required for an individual",
+    "ACCOUNT_BIRTH_DATE_REQUIRED": "Date of birth required for an individual",
+    "ACCOUNT_UNDERAGE": "The sender must be at least 18 years old",
+    "ACCOUNT_RNE_REQUIRED": "RNE required for a company",
+    "ACCOUNT_DELEGATION_MISMATCH": "The delegation is not in the selected governorate",
+    "FILE_TOO_LARGE": "File too large",
+    "FILE_TYPE_NOT_ALLOWED": "File type not accepted: JPEG, PNG, WebP or PDF",
+    "FILE_REQUIRED": "Choose a file",
+    "FILE_NOT_FOUND": "File not found or already used: upload it again",
+    "ACCOUNT_DOCUMENT_REQUIRED": "At least one image of the legal document is required",
+    "ACCOUNT_DOCUMENT_LIMIT": "Too many images in this category"
   },
   "password": {
     "TOO_SHORT": "Password too short",
