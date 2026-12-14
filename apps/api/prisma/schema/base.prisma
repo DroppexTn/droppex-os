@@ -10,5 +10,5 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  schemas  = ["public", "platform", "geo", "identity"]
+  schemas  = ["public", "platform", "geo", "identity", "accounts"]
 }

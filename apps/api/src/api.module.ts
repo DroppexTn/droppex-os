@@ -6,6 +6,7 @@ import { ProblemDetailsFilter } from './core/errors/problem-details.filter.js';
 import { REALTIME_AUTHENTICATOR } from './core/realtime/realtime-authenticator.js';
 import { RealtimeGateway } from './core/realtime/realtime.gateway.js';
 import { HealthController } from './health/health.controller.js';
+import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { GeoModule } from './modules/geo/geo.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { IdentityRealtimeAuthenticator } from './modules/identity/application/realtime-authenticator.service.js';
@@ -15,7 +16,7 @@ import { IdentityRealtimeAuthenticator } from './modules/identity/application/re
  * toute erreur sort en `application/problem+json`.
  */
 @Module({
-  imports: [CoreModule, IdentityModule, GeoModule],
+  imports: [CoreModule, IdentityModule, GeoModule, AccountsModule],
   controllers: [HealthController],
   providers: [
     RealtimeGateway,

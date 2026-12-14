@@ -1,0 +1,146 @@
+// accounts : comptes clients (expéditeurs Lite et Pro) et adresses de ramassage
+// (DAT §5, §7 « accounts et crm » ; DS-07 §6.1 Access Management, §3.1 ; DS-03 §1.1 ; DS-04 §10).
+// Pas encore : tariffs (question n° 75), sub_accounts (étape 5), catalogue_items (étape 5).
+
+/// Offre du compte (DS-03 §1.1) : choisie à la création, Lite par défaut (décision n° 72)
+enum AccountOffer {
+  LITE
+  PRO
+
+  @@schema("accounts")
+}
+
+/// Premier lot de statuts (décision n° 79) ; les autres attendent la question n° 77
+enum AccountStatus {
+  ACTIVE
+  DISABLED
+
+  @@schema("accounts")
+}
+
+/// Type fiscal (DS-07 §6.1) : personne physique (CIN et date de naissance obligatoires) ou
+/// personne morale (RNE obligatoire) ; décisions n° 73 et 74, contrôlé aussi en base (CHECK)
+enum FiscalType {
+  INDIVIDUAL
+  COMPANY
+
+  @@schema("accounts")
+}
+
+/// Type client (DS-07 §6.1). Le type A/B/C de la note d'OP-07 attend la question n° 75
+enum ClientType {
+  E_COMMERCE
+  B2B
+  C2C
+
+  @@schema("accounts")
+}
+
+/// Mode de facturation choisi à la création (DS-07 §3.1)
+enum BillingMode {
+  DIRECT
+  MONTHLY
+  PREPAID
+
+  @@schema("accounts")
+}
+
+/// Tailles de colis (décision n° 19) : codes métier, non traduits
+enum ParcelSize {
+  P
+  M
+  G
+  TG
+
+  @@schema("accounts")
+}
+
+/// Mode de reversement du COD au marchand (décision n° 82)
+enum PayoutMethod {
+  CASH
+  BANK_TRANSFER
+
+  @@schema("accounts")
+}
+
+/// Compte client (DS-07 §6.1, DAT §7). Champs obligatoires : décision n° 78
+model Account {
+  id                   String          @id @default(uuid(7)) @db.Uuid
+  offer                AccountOffer    @default(LITE)
+  status               AccountStatus   @default(ACTIVE)
+  /// Agence de rattachement, gouvernorat et délégation (schéma geo) : pas de clé étrangère entre
+  /// schémas, l'existence est vérifiée par la façade geo (frontières, DAT §5)
+  branchId             String          @map("branch_id") @db.Uuid
+  governorateId        String          @map("governorate_id") @db.Uuid
+  delegationId         String          @map("delegation_id") @db.Uuid
+  ownerName            String          @map("owner_name")
+  businessName         String          @map("business_name")
+  legalName            String?         @map("legal_name")
+  address              String
+  /// Facultatif : codes postaux non définis (question n° 34)
+  postalCode           String?         @map("postal_code")
+  phone1               String
+  phone2               String?
+  email                String
+  fiscalType           FiscalType      @map("fiscal_type")
+  patente              String?
+  rne                  String?
+  /// CIN (8 chiffres) en clair, décision n° 80 (écart au DAT §7, §11) ; non unique tant qu'AV-37
+  /// n'est pas tranché ; jamais dans les journaux ni l'audit
+  cin                  String?
+  /// Date de naissance de l'expéditeur, obligatoire pour une personne physique (décision n° 74)
+  birthDate            DateTime?       @map("birth_date") @db.Date
+  clientType           ClientType      @map("client_type")
+  /// Nature produit : texte libre facultatif (décision n° 74)
+  productNature        String?         @map("product_nature")
+  billingMode          BillingMode     @map("billing_mode")
+  /// Taille de colis par défaut et coûts du compte en millimes (décision n° 81, remplace `tariffs`)
+  defaultParcelSize    ParcelSize      @map("default_parcel_size")
+  deliveryCostMillimes BigInt          @map("delivery_cost_millimes")
+  returnCostMillimes   BigInt          @map("return_cost_millimes")
+  /// Reversement du COD au marchand : espèces à l'agence ou virement (décision n° 82)
+  payoutMethod         PayoutMethod    @map("payout_method")
+  /// RIB en clair (décision n° 80), utile en virement ; saisi dans Settings (DS-03 menu 10) : étape 3
+  rib                  String?
+  /// Liens de réseaux sociaux, liste libre et facultative (décision n° 83) : tableau JSON
+  /// `[{ "network": "Instagram", "url": "https://…" }]`, vide par défaut ; format validé par Zod
+  socialLinks          Json            @default("[]") @map("social_links") @db.JsonB
+  /// Note sur le compte : texte libre facultatif (décision n° 84)
+  note                 String?
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy            String?         @map("created_by") @db.Uuid
+  version              Int             @default(1)
+  /// Suppression douce (décision n° 67)
+  deletedAt            DateTime?       @map("deleted_at") @db.Timestamptz(3)
+  pickupAddresses      PickupAddress[]
+
+  @@index([branchId])
+  @@index([cin])
+  @@map("accounts")
+  @@schema("accounts")
+}
+
+/// Adresse de ramassage (DAT §7) : une seule en Lite (DS-03 §1.1), plusieurs en Pro (DS-04 §10).
+/// Écart au DAT §7 : pas de branch_id, l'agence est celle du circuit de la délégation (décision n° 65)
+model PickupAddress {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  accountId    String    @map("account_id") @db.Uuid
+  label        String?
+  address      String
+  /// Délégation (schéma geo), sans clé étrangère entre schémas (DAT §5)
+  delegationId String    @map("delegation_id") @db.Uuid
+  lat          Decimal?  @db.Decimal(9, 6)
+  lng          Decimal?  @db.Decimal(9, 6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by") @db.Uuid
+  version      Int       @default(1)
+  /// Suppression douce (décision n° 67)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+  account      Account   @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@map("pickup_addresses")
+  @@schema("accounts")
+}
