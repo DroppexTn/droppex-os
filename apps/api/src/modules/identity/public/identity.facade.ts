@@ -15,6 +15,9 @@ import { satisfies } from '../../../core/auth/permission-level.js';
 import { effectiveScope, mergePermissions } from '../domain/effective-rights.js';
 import { IdentityRepository } from '../infrastructure/identity.repository.js';
 
+/** Borne de la recherche du personnel par nom (recherche des comptes clients) */
+const STAFF_NAME_SEARCH_LIMIT = 200;
+
 export type {
   AccessChange,
   AccountOffer,
@@ -114,6 +117,17 @@ export class IdentityFacade {
     if (unique.length === 0) return new Map();
     const rows = await this.repository.findDisplayNames(unique);
     return new Map(rows.map((row) => [row.id, row.displayName]));
+  }
+
+  /**
+   * Personnel dont le nom contient `q` (recherche des comptes clients par commercial responsable,
+   * décision n° 93) : identifiants seuls, au plus 200, actifs ou non.
+   */
+  async findStaffIdsByName(q: string): Promise<string[]> {
+    const text = q.trim();
+    if (text.length === 0) return [];
+    const rows = await this.repository.findStaffIdsByName(text, STAFF_NAME_SEARCH_LIMIT);
+    return rows.map((row) => row.id);
   }
 
   async getUserSummary(userId: string): Promise<UserSummary | null> {

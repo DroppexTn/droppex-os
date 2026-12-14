@@ -73,6 +73,19 @@ export class IdentityRepository {
     });
   }
 
+  /** Personnel non supprimé dont le nom d'affichage contient `q` : identifiants seuls, bornés */
+  findStaffIdsByName(q: string, limit: number) {
+    return this.db.user.findMany({
+      where: {
+        audience: 'STAFF',
+        deletedAt: null,
+        displayName: { contains: q, mode: 'insensitive' },
+      },
+      select: { id: true },
+      take: limit,
+    });
+  }
+
   markLoggedIn(userId: string, at: Date) {
     return this.db.user.update({ where: { id: userId }, data: { lastLoginAt: at } });
   }

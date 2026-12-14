@@ -20,6 +20,8 @@ export interface AccountListFilter {
   /** Agences visibles ; undefined = toutes (périmètre global, décision n° 85) */
   branchIds?: readonly string[];
   q?: string;
+  /** Commerciaux responsables dont le nom correspond à `q` (décision n° 93) */
+  salesRepIdsMatchingQ?: readonly string[];
   branchId?: string;
   offer?: AccountOffer;
   status?: AccountStatus;
@@ -192,6 +194,9 @@ export class AccountsRepository {
                   { email: { contains: q.toLowerCase() } },
                   ...(digits
                     ? [{ phone1: { contains: digits } }, { cin: { contains: digits } }]
+                    : []),
+                  ...(filter.salesRepIdsMatchingQ?.length
+                    ? [{ salesRepId: { in: [...filter.salesRepIdsMatchingQ] } }]
                     : []),
                 ],
               }

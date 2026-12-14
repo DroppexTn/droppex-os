@@ -847,6 +847,27 @@ describe('n° 93 : commercial responsable et portefeuille du Commercial', () => 
     expect(asCommercial.body.items).toEqual([]);
   });
 
+  it('recherche q : aussi par nom du commercial responsable, sans sortir du portefeuille', async () => {
+    const name = `Karim Zarzis ${commercialAId.slice(0, 8)}`;
+    await api.prisma.user.update({ where: { id: commercialAId }, data: { displayName: name } });
+    const { account } = await createOk();
+    const search = (token: string, q: string) =>
+      call<{ items: { id: string }[] }>(
+        api,
+        'GET',
+        `/accounts?limit=100&q=${encodeURIComponent(q)}`,
+        { token },
+      );
+
+    // Partie du nom, sans tenir compte des majuscules
+    const found = await search(directeur, name.slice(6).toUpperCase());
+    expect(found.body.items.map((i) => i.id)).toContain(account.id);
+    expect((await search(commercialA, name)).body.items.map((i) => i.id)).toContain(account.id);
+    // Décision n° 93 : un autre Commercial ne voit pas le compte en cherchant le nom de A
+    expect((await search(otherCommercial, name)).body.items).toEqual([]);
+    expect((await search(directeur, 'Aucun commercial ne porte ce nom')).body.items).toEqual([]);
+  });
+
   it('GET /accounts/sales-reps : tous avec Validation, soi-même pour un Commercial', async () => {
     const all = await call<{ id: string; branchIds: string[] }[]>(
       api,

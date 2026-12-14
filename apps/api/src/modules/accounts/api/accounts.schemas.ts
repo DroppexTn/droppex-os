@@ -153,7 +153,7 @@ export type VersionQuery = z.infer<typeof VersionQuerySchema>;
 export const IdParamSchema = uuid;
 
 export const AccountListQuerySchema = z.strictObject({
-  /** Nom commercial, propriétaire, téléphone, e-mail ou CIN */
+  /** Nom commercial, propriétaire, téléphone, e-mail, CIN ou nom du commercial responsable (n° 93) */
   q: z.string().trim().max(100).optional(),
   branchId: uuid.optional(),
   offer: z.enum(ACCOUNT_OFFERS).optional(),

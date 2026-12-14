@@ -59,8 +59,11 @@ export class AccountQueries {
     const own = portfolioSalesRep(actor);
     const requested = query.salesRepId === 'none' ? null : query.salesRepId;
     if (own && requested !== undefined && requested !== own) return { items: [], nextCursor: null };
+    // Recherche aussi par nom du commercial responsable ; le portefeuille reste dans le filtre
+    const salesRepIdsMatchingQ = query.q ? await this.identity.findStaffIdsByName(query.q) : [];
     const rows = await this.repository.list({
       ...query,
+      salesRepIdsMatchingQ,
       salesRepId: own ?? requested,
       branchIds: actor.scope.global ? undefined : actor.scope.branchIds,
     });
