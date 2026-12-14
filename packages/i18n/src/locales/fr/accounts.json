@@ -26,7 +26,10 @@
     "branch": "Agence",
     "allStatuses": "Tous les statuts",
     "allOffers": "Toutes les offres",
-    "allBranches": "Toutes les agences"
+    "allBranches": "Toutes les agences",
+    "salesRep": "Commercial",
+    "allSalesReps": "Tous les commerciaux",
+    "noSalesRep": "Sans commercial"
   },
   "columns": {
     "name": "Compte",
@@ -34,7 +37,7 @@
     "branch": "Agence",
     "phone": "Téléphone",
     "status": "Statut",
-    "createdAt": "Créé le"
+    "salesRep": "Commercial"
   },
   "tabs": {
     "info": "Informations",
@@ -95,7 +98,6 @@
     "offerAndBranchHelp": "L’offre ne change plus après la création.",
     "offer": "Offre",
     "branch": "Agence",
-    "branchHelp": "Agence qui suit le compte.",
     "chooseBranch": "Choisir une agence",
     "searchBranch": "Rechercher une agence",
     "identity": "Identité",
@@ -106,10 +108,8 @@
     "legalNameHelp": "Nom officiel de la société, s’il diffère du nom commercial.",
     "fiscalType": "Type fiscal",
     "cin": "CIN",
-    "cinHelp": "8 chiffres.",
     "cinFormat": "La CIN compte 8 chiffres.",
     "birthDate": "Date de naissance",
-    "birthDateHelp": "L’expéditeur doit être majeur.",
     "underage": "L’expéditeur doit avoir au moins {{age}} ans.",
     "rne": "RNE",
     "patente": "Patente",
@@ -136,7 +136,6 @@
     "amountFormat": "Montant en dinars, 3 décimales au plus (ex. 7,500).",
     "billingMode": "Mode de facturation",
     "payoutMethod": "Reversement du COD",
-    "payoutMethodHelp": "En virement, le RIB et une copie du RIB sont demandés.",
     "rib": "RIB",
     "ribHelp": "20 chiffres : banque, agence, compte et clé.",
     "ribFormat": "20 chiffres attendus.",
@@ -158,7 +157,17 @@
     "access": "Accès du propriétaire",
     "accessHelp": "Un mot de passe provisoire est créé par le serveur.",
     "create": "Créer le compte",
-    "creating": "Création…"
+    "creating": "Création…",
+    "salesRep": "Commercial responsable",
+    "chooseSalesRep": "Choisir un commercial",
+    "searchSalesRep": "Rechercher un commercial",
+    "salesRepRequired": "Choisissez le commercial responsable",
+    "salesRepSelf": "Vous serez le commercial responsable de ce compte.",
+    "salesRepLocked": "Seul un Directeur Commercial peut changer le commercial responsable.",
+    "noSalesRep": "Sans commercial",
+    "salesRepRemoved": "Commercial qui n’est plus admis",
+    "noEligibleSalesRep": "Aucun commercial ne couvre cette agence",
+    "chooseBranchFirst": "Choisissez d’abord une agence"
   },
   "pickup": {
     "title": "Adresse de ramassage",
@@ -168,7 +177,6 @@
   "documents": {
     "title": "Pièces légales",
     "help": "Photo ou scan lisible de chaque pièce.",
-    "tabHelp": "Images vérifiées et nettoyées par le serveur (métadonnées et position GPS retirées).",
     "kind": {
       "CIN": "CIN",
       "PATENTE_RNE": "Patente ou RNE",
@@ -297,5 +305,6 @@
     "TELEGRAM": "https://t.me/votre-page",
     "WEBSITE": "https://www.exemple.tn",
     "OTHER": "https://"
-  }
+  },
+  "salesRepLine": "Commercial : {{name}}"
 }

@@ -11,6 +11,8 @@ import {
   type IssuedAccountCredentials,
 } from '../application/account-owner.service.js';
 import { PrincipalCache } from '../application/principal-cache.js';
+import { satisfies } from '../../../core/auth/permission-level.js';
+import { effectiveScope, mergePermissions } from '../domain/effective-rights.js';
 import { IdentityRepository } from '../infrastructure/identity.repository.js';
 
 export type {
@@ -27,6 +29,14 @@ export interface UserSummary {
   displayName: string;
   audience: 'STAFF' | 'DRIVER' | 'MERCHANT' | 'OFFICE';
   active: boolean;
+}
+
+/** Membre du personnel qui peut gérer des comptes clients (décision n° 93) : nom et périmètre agence */
+export interface AccountManager {
+  id: string;
+  displayName: string;
+  global: boolean;
+  branchIds: readonly string[];
 }
 
 /** Façade du module `identity` (DAT §5, §6) : seul point d'entrée des autres modules. */
@@ -72,6 +82,38 @@ export class IdentityFacade {
 
   applyAccessChange(change: AccessChange): Promise<void> {
     return this.accountOwners.applyAfterCommit(change);
+  }
+
+  /**
+   * Personnel actif dont les droits effectifs donnent `accounts` Édition ou plus : commerciaux
+   * responsables possibles d'un compte client (décision n° 93). Nom et agences seulement.
+   */
+  async listAccountManagers(): Promise<AccountManager[]> {
+    const users = await this.repository.findStaffGranted('accounts', ['WRITE', 'APPROVE']);
+    return users
+      .filter((user) =>
+        satisfies(
+          mergePermissions(user.roles.flatMap((ur) => ur.role.permissions)).accounts,
+          'WRITE',
+        ),
+      )
+      .map((user) => {
+        const scope = effectiveScope(user.scopes);
+        return {
+          id: user.id,
+          displayName: user.displayName,
+          global: scope.global,
+          branchIds: scope.branchIds,
+        };
+      });
+  }
+
+  /** Noms d'affichage d'utilisateurs non supprimés, en une requête (listes d'un autre module) */
+  async getDisplayNames(ids: readonly string[]): Promise<Map<string, string>> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return new Map();
+    const rows = await this.repository.findDisplayNames(unique);
+    return new Map(rows.map((row) => [row.id, row.displayName]));
   }
 
   async getUserSummary(userId: string): Promise<UserSummary | null> {

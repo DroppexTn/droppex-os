@@ -1,5 +1,8 @@
-import { useAccountsListInfinite, type AccountSummary } from '@droppex/api-client';
-import { formatDate, type Language } from '@droppex/i18n';
+import {
+  useAccountsListInfinite,
+  useAccountsSalesReps,
+  type AccountSummary,
+} from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
 import { Input } from '@droppex/ui/components/input';
 import {
@@ -27,15 +30,18 @@ import { useCan } from '@/shared/permissions/use-can';
 import { AccountStatusPill, OfferPill } from './account-pills';
 
 const ANY = 'all';
-const FILTERS = ['q', 'status', 'offer', 'branchId'] as const;
+const NO_SALES_REP = 'none';
+const FILTERS = ['q', 'status', 'offer', 'branchId', 'salesRepId'] as const;
 const PAGE_SIZE = 50;
 
 /** Comptes clients du périmètre, les plus récents d'abord (DS-07 §6.1, `GET /accounts`). */
 export function AccountsPage() {
-  const { t, i18n } = useTranslation('accounts');
-  const language = i18n.language as Language;
+  const { t } = useTranslation('accounts');
   const me = useMe();
   const canCreate = useCan(FEATURES.accounts, 'WRITE');
+  // Décision n° 93 : seul un utilisateur à Validation voit tous les portefeuilles
+  const seesAllAccounts = useCan(FEATURES.accounts, 'APPROVE');
+  const salesReps = useAccountsSalesReps({ query: { enabled: seesAllAccounts } });
   const [filters, setFilters] = useUrlState(FILTERS);
   const [search, setSearch] = useState(filters.q);
   const q = useDebouncedValue(search.trim(), 300);
@@ -58,6 +64,7 @@ export function AccountsPage() {
     ...(filters.status && { status: filters.status as AccountSummary['status'] }),
     ...(filters.offer && { offer: filters.offer as AccountSummary['offer'] }),
     ...(branchId !== ANY && { branchId }),
+    ...(seesAllAccounts && filters.salesRepId && { salesRepId: filters.salesRepId }),
   };
   const accounts = useAccountsListInfinite(params, {
     query: {
@@ -66,10 +73,12 @@ export function AccountsPage() {
     },
   });
   const rows = useMemo(() => accounts.data?.pages.flatMap((page) => page.items), [accounts.data]);
-  const hasFilters = Boolean(filters.q || filters.status || filters.offer || filters.branchId);
+  const hasFilters = Boolean(
+    filters.q || filters.status || filters.offer || filters.branchId || filters.salesRepId,
+  );
   const clearFilters = () => {
     setSearch('');
-    setFilters({ q: null, status: null, offer: null, branchId: null });
+    setFilters({ q: null, status: null, offer: null, branchId: null, salesRepId: null });
   };
 
   const columns = useMemo<DataColumn<AccountSummary>[]>(
@@ -89,6 +98,22 @@ export function AccountsPage() {
         header: t('columns.branch'),
         cell: (account) => branchOf(account.branchId)?.name ?? '—',
       },
+      // Décision n° 93 : un Commercial ne voit que ses comptes, la colonne ne lui apprendrait rien
+      ...(seesAllAccounts
+        ? [
+            {
+              id: 'salesRep',
+              header: t('columns.salesRep'),
+              cell: (account) =>
+                account.salesRep ? (
+                  <span className="block truncate">{account.salesRep.name ?? '—'}</span>
+                ) : (
+                  <span className="text-muted-foreground">{t('filters.noSalesRep')}</span>
+                ),
+              hideBelow: 'xl',
+            } satisfies DataColumn<AccountSummary>,
+          ]
+        : []),
       {
         id: 'phone',
         header: t('columns.phone'),
@@ -104,14 +129,8 @@ export function AccountsPage() {
         header: t('columns.status'),
         cell: (account) => <AccountStatusPill status={account.status} />,
       },
-      {
-        id: 'createdAt',
-        header: t('columns.createdAt'),
-        cell: (account) => formatDate(new Date(account.createdAt), language),
-        hideBelow: 'xl',
-      },
     ],
-    [t, branchOf, language],
+    [t, branchOf, seesAllAccounts],
   );
 
   const createButton = canCreate && (
@@ -181,6 +200,18 @@ export function AccountsPage() {
               ]}
             />
           )}
+          {seesAllAccounts && (
+            <FilterSelect
+              label={t('filters.salesRep')}
+              value={filters.salesRepId || ANY}
+              onChange={(value) => setFilters({ salesRepId: value === ANY ? null : value })}
+              options={[
+                { value: ANY, label: t('filters.allSalesReps') },
+                { value: NO_SALES_REP, label: t('filters.noSalesRep') },
+                ...(salesReps.data ?? []).map((rep) => ({ value: rep.id, label: rep.name })),
+              ]}
+            />
+          )}
           {hasFilters && (
             <Button
               variant="ghost"
@@ -222,6 +253,11 @@ export function AccountsPage() {
                 {formatPhone(account.phone1)}
               </span>
             </span>
+            {seesAllAccounts && account.salesRep?.name && (
+              <span className="block truncate text-sm text-muted-foreground">
+                {t('salesRepLine', { name: account.salesRep.name })}
+              </span>
+            )}
           </Link>
         )}
         empty={

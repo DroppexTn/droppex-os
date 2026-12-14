@@ -281,6 +281,14 @@ export async function uploadDocument(
  * délégation et gouvernorat cohérents, accès copiés (aucun e-mail), une image de CIN envoyée avec
  * `token` (décision n° 88 ; sans jeton, un identifiant de fichier inconnu).
  */
+/** Identifiant de l'appelant s'il a `accounts` Validation, sinon `undefined` */
+async function approverSelf(api: TestApi, token: string): Promise<string | undefined> {
+  const me = await call<{ id: string; permissions: Record<string, string> }>(api, 'GET', '/me', {
+    token,
+  });
+  return me.body.permissions?.accounts === 'APPROVE' ? me.body.id : undefined;
+}
+
 export async function accountBody(
   api: TestApi,
   branchId: string,
@@ -293,8 +301,13 @@ export async function accountBody(
     where: { archivedAt: null },
     orderBy: { name: 'asc' },
   });
+  // Décision n° 93 : avec `accounts` Validation, le responsable est obligatoire ; l'appelant
+  // (Super Admin, Directeur Commercial) se désigne lui-même. Un commercial l'est d'office.
+  const salesRep =
+    token && !('salesRepId' in overrides) ? await approverSelf(api, token) : undefined;
   return {
     branchId,
+    ...(salesRep && { salesRepId: salesRep }),
     governorateId: delegation.governorateId,
     delegationId: delegation.id,
     ownerName: 'Sami Ben Salah',

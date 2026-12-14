@@ -88,6 +88,7 @@ export function makeAccount(overrides: Partial<Account> = {}): Account {
     offer: 'LITE',
     status: 'ACTIVE',
     branchId: BRANCH_SOUSSE,
+    salesRep: null,
     ownerName: 'Amira Ben Salah',
     businessName: 'Boutique Amira',
     legalName: null,

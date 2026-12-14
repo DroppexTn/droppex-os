@@ -39,6 +39,7 @@ import { UPLOAD_HARD_LIMIT_BYTES } from '../application/accounts.settings.js';
 import {
   AccountDefaultsSchema,
   AccountListQuerySchema,
+  SalesRepListSchema,
   AddAccountDocumentsBodySchema,
   UploadedFileSchema,
   type AddAccountDocumentsBody,
@@ -97,6 +98,17 @@ export class AccountsController {
   @ApiOkResponse({ schema: zodToOpenApi(AccountDefaultsSchema) })
   defaults(@CurrentUser() user: Principal) {
     return this.queries.defaults(user);
+  }
+
+  @Get('sales-reps')
+  @Permission('accounts', 'READ')
+  @ApiOperation({
+    summary:
+      'Commerciaux responsables possibles : tous avec Validation, soi-même sinon (décision n° 93)',
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(SalesRepListSchema) })
+  salesReps(@CurrentUser() user: Principal) {
+    return this.queries.salesReps(user);
   }
 
   @Post('files')

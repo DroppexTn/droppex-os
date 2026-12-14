@@ -73,7 +73,10 @@
     "FILE_REQUIRED": "اختر ملفًا",
     "FILE_NOT_FOUND": "الملف غير موجود أو مستعمل: أعد إرساله",
     "ACCOUNT_DOCUMENT_REQUIRED": "ملف واحد على الأقل من هذا الصنف إجباري",
-    "ACCOUNT_DOCUMENT_LIMIT": "عدد كبير من الصور في هذا الصنف"
+    "ACCOUNT_DOCUMENT_LIMIT": "عدد كبير من الصور في هذا الصنف",
+    "ACCOUNT_SALES_REP_REQUIRED": "اختر المسؤول التجاري",
+    "ACCOUNT_SALES_REP_NOT_ELIGIBLE": "لا يمكن لهذا المسؤول التجاري متابعة حساب في هذه الوكالة",
+    "ACCOUNT_SALES_REP_FORBIDDEN": "يختار المدير التجاري والمشرف العام فقط المسؤول التجاري"
   },
   "password": {
     "TOO_SHORT": "كلمة المرور قصيرة جدًا",

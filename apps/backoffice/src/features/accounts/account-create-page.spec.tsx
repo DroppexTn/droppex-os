@@ -31,6 +31,8 @@ const COMMERCIAL = makeMe({
 const FILE_ID = '88888888-8888-4888-8888-888888888888';
 
 const BRANCH_TUNIS = '77777777-7777-4777-8777-777777777777';
+const REP_SOUSSE = '66666666-6666-4666-8666-666666666666';
+const REP_TUNIS = '55555555-5555-4555-8555-555555555555';
 
 function branch(id: string, code: string, name: string) {
   return {
@@ -291,6 +293,67 @@ describe('DS-07 §6.1 : création d’un compte client', () => {
       credentialsDelivery: 'COPY',
       locale: 'fr',
     });
+    // Décision n° 93 : le Commercial est rattaché d’office par le serveur
+    expect(body).not.toHaveProperty('salesRepId');
+  });
+
+  it('n° 93 : le Commercial ne choisit pas, il devient le commercial responsable', async () => {
+    serveReferential();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+
+    const field = await screen.findByRole('textbox', { name: /Commercial responsable/ });
+    expect(field).toHaveValue('Amira Ben Salah');
+    expect(field).toHaveAttribute('readonly');
+    expect(
+      screen.getByText('Vous serez le commercial responsable de ce compte.'),
+    ).toBeInTheDocument();
+  });
+
+  it('n° 93 : avec Validation, le commercial est obligatoire et choisi parmi ceux de l’agence', async () => {
+    serveReferential();
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.get(api('/accounts/sales-reps'), () =>
+        HttpResponse.json([
+          { id: REP_SOUSSE, name: 'Karim Sousse', global: false, branchIds: [BRANCH_SOUSSE] },
+          { id: REP_TUNIS, name: 'Leila Tunis', global: false, branchIds: [BRANCH_TUNIS] },
+        ]),
+      ),
+      http.post(api('/accounts/files'), () =>
+        HttpResponse.json({ fileId: FILE_ID, mime: 'image/png', size: 3 }, { status: 201 }),
+      ),
+      http.post(api('/accounts'), async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          { account: makeAccount(), password: 'Provisoire-123' },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, {
+      me: makeMe({ permissions: { accounts: 'APPROVE' } }),
+      path: '/accounts/new',
+    });
+    const branchField = await screen.findByRole('combobox', { name: /Agence/ });
+    await waitFor(() => expect(branchField).toHaveTextContent('Sousse'));
+    await fillRequired(user);
+    await user.upload(fileInputs()[0]!, new File(['png'], 'cin.png', { type: 'image/png' }));
+    expect(await screen.findByText(/Envoyé/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /Copier les accès/ }));
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    expect(await screen.findByText('Choisissez le commercial responsable')).toBeInTheDocument();
+    expect(body).toEqual({});
+
+    await user.click(screen.getByRole('combobox', { name: /Commercial responsable/ }));
+    expect(await screen.findByRole('option', { name: 'Karim Sousse' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Leila Tunis' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Karim Sousse' }));
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    await screen.findByRole('dialog', { name: 'Accès de Boutique Amira' });
+    expect(body).toMatchObject({ branchId: BRANCH_SOUSSE, salesRepId: REP_SOUSSE });
   });
 
   it('identifiant déjà pris : l’erreur du serveur va sous le téléphone 1', async () => {

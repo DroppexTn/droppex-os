@@ -7,6 +7,8 @@ import {
   legalIdentityProblems,
   pickupAddressLimit,
   ribProblems,
+  salesRepCoversBranch,
+  seesAllAccounts,
 } from './account-rules.js';
 
 const individual = { fiscalType: 'INDIVIDUAL' as const, cin: '01234567', rne: null };
@@ -152,5 +154,20 @@ describe('Décision n° 91 : RIB du compte client', () => {
     expect(documentProblems('COMPANY', 'CASH', { CIN: 0, PATENTE_RNE: 1, RIB: 6 }, 5)).toEqual([
       { path: 'documents', code: 'ACCOUNT_DOCUMENT_LIMIT', kind: 'RIB' },
     ]);
+  });
+});
+
+describe('Décision n° 93 : portefeuille et commercial responsable', () => {
+  it('seul le niveau Validation voit tous les comptes du périmètre', () => {
+    expect(seesAllAccounts('APPROVE')).toBe(true);
+    expect(seesAllAccounts('WRITE')).toBe(false);
+    expect(seesAllAccounts('READ')).toBe(false);
+    expect(seesAllAccounts(undefined)).toBe(false);
+  });
+
+  it('le responsable doit couvrir l’agence du compte', () => {
+    expect(salesRepCoversBranch({ global: true, branchIds: [] }, 'b1')).toBe(true);
+    expect(salesRepCoversBranch({ global: false, branchIds: ['b1', 'b2'] }, 'b2')).toBe(true);
+    expect(salesRepCoversBranch({ global: false, branchIds: ['b1'] }, 'b2')).toBe(false);
   });
 });

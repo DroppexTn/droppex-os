@@ -53,6 +53,36 @@ export const AccountErrors = {
         message: DOCUMENT_MESSAGES[p.code],
       })),
     ),
+  /** Décision n° 93 : responsable à choisir par un utilisateur à `accounts` Validation */
+  salesRepRequired: () =>
+    new DomainError('ACCOUNT_SALES_REP_REQUIRED', 422, 'Commercial responsable obligatoire', [
+      {
+        path: 'salesRepId',
+        code: 'ACCOUNT_SALES_REP_REQUIRED',
+        message: 'Commercial responsable obligatoire',
+      },
+    ]),
+  /** Décision n° 93 : inconnu, inactif, sans `accounts` Édition ou hors de l'agence du compte */
+  salesRepNotEligible: () =>
+    new DomainError(
+      'ACCOUNT_SALES_REP_NOT_ELIGIBLE',
+      422,
+      'Ce commercial ne peut pas suivre un compte de cette agence',
+      [
+        {
+          path: 'salesRepId',
+          code: 'ACCOUNT_SALES_REP_NOT_ELIGIBLE',
+          message: 'Ce commercial ne peut pas suivre un compte de cette agence',
+        },
+      ],
+    ),
+  /** Décision n° 93 : choisir ou changer le responsable demande `accounts` Validation */
+  salesRepForbidden: () =>
+    new DomainError(
+      'ACCOUNT_SALES_REP_FORBIDDEN',
+      403,
+      'Seul un responsable à Validation choisit le commercial du compte',
+    ),
   branchNotFound: () =>
     new DomainError('BRANCH_NOT_FOUND', 422, 'Agence inconnue ou archivée', [
       { path: 'branchId', code: 'BRANCH_NOT_FOUND', message: 'Agence inconnue ou archivée' },

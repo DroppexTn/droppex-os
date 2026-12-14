@@ -7,7 +7,7 @@ import { DomainError, Errors } from '../../../core/errors/domain-error.js';
 import { IMAGE_MIMES, PDF_MIME } from '../../../core/files/file-content.js';
 import { FilesService, type StoredFile } from '../../../core/files/files.service.js';
 import { SettingsService } from '../../../core/settings/settings.service.js';
-import { assertBranchInScope, canSeeBranch } from '../../../core/scope/scope.js';
+import { assertBranchInScope } from '../../../core/scope/scope.js';
 import { GeoFacade } from '../../geo/public/geo.facade.js';
 import {
   IdentityFacade,
@@ -32,12 +32,15 @@ import {
   type DocumentKind,
   type FiscalType,
   type PayoutMethod,
+  salesRepCoversBranch,
+  seesAllAccounts,
 } from '../domain/account-rules.js';
 import {
   AccountsRepository,
   toDbDate,
   type AccountRow,
 } from '../infrastructure/accounts.repository.js';
+import { canSeeAccount } from './account-access.js';
 import { AccountView } from './account-view.js';
 import { AccountsSettings } from './accounts.settings.js';
 
@@ -58,6 +61,8 @@ const AUDITED_VALUES = new Set([
   'deliveryCostMillimes',
   'returnCostMillimes',
   'payoutMethod',
+  // Identifiant du commercial responsable (décision n° 93), jamais son nom ni son contact
+  'salesRepId',
 ]);
 
 /**
@@ -114,11 +119,13 @@ export class AccountCommands {
     const rib = body.payoutMethod === 'BANK_TRANSFER' ? (body.rib ?? null) : null;
     this.assertRib(body.payoutMethod, rib);
     await this.assertDocuments(body.fiscalType, body.payoutMethod, countDocuments(body.documents));
+    const salesRepId = await this.salesRepForCreation(actor, body.salesRepId, body.branchId);
     const created = await this.repository.create(
       {
         offer: body.offer,
         status: 'ACTIVE',
         branchId: body.branchId,
+        salesRepId,
         governorateId: body.governorateId,
         delegationId: body.delegationId,
         ownerName: body.ownerName,
@@ -163,6 +170,7 @@ export class AccountCommands {
       after: {
         offer: row.offer,
         branchId: row.branchId,
+        salesRepId: row.salesRepId,
         fiscalType: row.fiscalType,
         clientType: row.clientType,
         billingMode: row.billingMode,
@@ -218,6 +226,14 @@ export class AccountCommands {
     if (changed.includes('branchId')) {
       assertBranchInScope(actor.scope, merged.branchId);
       await this.assertBranchActive(merged.branchId);
+    }
+    // Décision n° 93 : changer le responsable demande Validation ; il doit couvrir l'agence du compte
+    if (changed.includes('salesRepId') && !seesAllAccounts(actor.permissions.accounts)) {
+      throw AccountErrors.salesRepForbidden();
+    }
+    const salesRepId = fields.salesRepId ?? current.salesRepId;
+    if ((changed.includes('salesRepId') || changed.includes('branchId')) && salesRepId) {
+      await this.assertSalesRepEligible(salesRepId, merged.branchId);
     }
     if (changed.includes('governorateId') || changed.includes('delegationId')) {
       await this.assertDelegation(merged.delegationId, merged.governorateId);
@@ -448,11 +464,38 @@ export class AccountCommands {
     await this.repository.addDocuments(accountId, documents, actor.userId);
   }
 
-  /** Compte non supprimé du périmètre ; sinon 404, comme s'il n'existait pas (DAT §10, n° 85) */
+  /** Compte non supprimé du périmètre et du portefeuille ; sinon 404 (DAT §10, décision n° 93) */
   private async findInScope(actor: Principal, id: string): Promise<AccountRow> {
     const row = await this.repository.find(id);
-    if (!row || !canSeeBranch(actor.scope, row.branchId)) throw Errors.notFound();
+    if (!row || !canSeeAccount(actor, row)) throw Errors.notFound();
     return row;
+  }
+
+  /**
+   * Responsable d'un nouveau compte (décision n° 93) : un commercial (droit inférieur à Validation)
+   * l'est d'office et ne peut pas en désigner un autre ; avec Validation, le choix est obligatoire.
+   */
+  private async salesRepForCreation(
+    actor: Principal,
+    requested: string | undefined,
+    branchId: string,
+  ): Promise<string> {
+    if (!seesAllAccounts(actor.permissions.accounts)) {
+      if (requested !== undefined && requested !== actor.userId) {
+        throw AccountErrors.salesRepForbidden();
+      }
+      return actor.userId;
+    }
+    if (!requested) throw AccountErrors.salesRepRequired();
+    await this.assertSalesRepEligible(requested, branchId);
+    return requested;
+  }
+
+  /** Personnel actif à `accounts` Édition ou plus, dont le périmètre couvre l'agence (n° 93) */
+  private async assertSalesRepEligible(salesRepId: string, branchId: string): Promise<void> {
+    const managers = await this.identity.listAccountManagers();
+    const rep = managers.find((manager) => manager.id === salesRepId);
+    if (!rep || !salesRepCoversBranch(rep, branchId)) throw AccountErrors.salesRepNotEligible();
   }
 
   /** Agence active, sous verrou partagé contre sa suppression (décision n° 68) */

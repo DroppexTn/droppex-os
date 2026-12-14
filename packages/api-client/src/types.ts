@@ -2,6 +2,7 @@
 // (`AdminUsersGet200`) car l'API ne déclare pas de composants partagés (apps/api/CLAUDE.md).
 import { AccountsCreateBodySocialLinksItemNetwork } from './generated/model';
 import type {
+  AccountsSalesReps200Item,
   AccountsCreateBody as AccountsCreateBodyModel,
   AccountsDefaults200,
   AccountsGet200,
@@ -88,6 +89,8 @@ export type SocialNetwork = Account['socialLinks'][number]['network'];
 export const SOCIAL_NETWORKS = Object.values(
   AccountsCreateBodySocialLinksItemNetwork,
 ) as readonly SocialNetwork[];
+/** Commercial responsable possible d'un compte, avec ses agences (décision n° 93) */
+export type SalesRep = AccountsSalesReps200Item;
 /** Valeurs proposées à la création d'un compte (`GET /accounts/defaults`, décision n° 92) */
 export type AccountDefaults = AccountsDefaults200;
 /** Image ou PDF d'une pièce légale (décision n° 88) */

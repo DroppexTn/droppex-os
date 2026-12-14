@@ -175,3 +175,27 @@ export function countDocuments(
   for (const document of documents) counts[document.kind] += 1;
   return counts;
 }
+
+// Décision n° 93 : commercial responsable et portefeuille du Commercial
+
+/** Niveau du droit `accounts` de l'utilisateur (DAT §10) */
+export type AccountsLevel = 'HIDDEN' | 'READ' | 'WRITE' | 'APPROVE' | undefined;
+
+/**
+ * Avec `accounts` Validation (Directeur Commercial, Super Admin), tous les comptes du périmètre ;
+ * en dessous, seulement les comptes dont on est le commercial responsable.
+ */
+export function seesAllAccounts(level: AccountsLevel): boolean {
+  return level === 'APPROVE';
+}
+
+/** Périmètre agence d'un commercial responsable possible */
+export interface SalesRepScope {
+  global: boolean;
+  branchIds: readonly string[];
+}
+
+/** Le commercial peut-il être responsable d'un compte de cette agence ? */
+export function salesRepCoversBranch(rep: SalesRepScope, branchId: string): boolean {
+  return rep.global || rep.branchIds.includes(branchId);
+}

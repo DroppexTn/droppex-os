@@ -31,6 +31,7 @@ interface Account {
   note: string | null;
   payoutMethod: string;
   rib: string | null;
+  salesRep: { id: string; name: string | null } | null;
   socialLinks: { network: string; url: string }[];
   pickupAddresses: {
     id: string;
@@ -44,6 +45,7 @@ interface Account {
 let api: TestApi;
 let branchA: string;
 let branchB: string;
+let commercialAId: string;
 let superAdmin: string;
 let commercialA: string;
 let directeur: string;
@@ -69,7 +71,8 @@ async function create(
 async function createOk(
   overrides: Record<string, unknown> = {},
 ): Promise<{ account: Account; password: string | null }> {
-  const response = await create(superAdmin, branchA, overrides);
+  // Décision n° 93 : le Commercial de l'agence A en est responsable (il le voit et le gère)
+  const response = await create(superAdmin, branchA, { salesRepId: commercialAId, ...overrides });
   expect(response.status, JSON.stringify(response.body)).toBe(201);
   return response.body as unknown as { account: Account; password: string | null };
 }
@@ -90,9 +93,10 @@ beforeAll(async () => {
     (await createUser(api, { roles: ['SUPER_ADMIN'], scope: { global: true }, mfaEnabled: false }))
       .id,
   );
-  commercialA = await tokenFor(
-    (await createUser(api, { roles: ['COMMERCIAL'], scope: { branchIds: [branchA] } })).id,
-  );
+  commercialAId = (
+    await createUser(api, { roles: ['COMMERCIAL'], scope: { branchIds: [branchA] } })
+  ).id;
+  commercialA = await tokenFor(commercialAId);
   directeur = await tokenFor(
     (
       await createUser(api, {
@@ -720,5 +724,144 @@ describe('n° 92 : valeurs proposées à la création et réseaux en liste', () 
       socialLinks: [{ network: 'Insta', url: 'https://instagram.com/boutique' }],
     });
     expect(free.status).toBe(400);
+  });
+});
+
+describe('n° 93 : commercial responsable et portefeuille du Commercial', () => {
+  let otherCommercialId: string;
+  let otherCommercial: string;
+  let commercialBId: string;
+
+  beforeAll(async () => {
+    otherCommercialId = (
+      await createUser(api, { roles: ['COMMERCIAL'], scope: { branchIds: [branchA] } })
+    ).id;
+    otherCommercial = await tokenFor(otherCommercialId);
+    commercialBId = (
+      await createUser(api, { roles: ['COMMERCIAL'], scope: { branchIds: [branchB] } })
+    ).id;
+  });
+
+  it('le Commercial qui crée en est responsable ; un autre Commercial de l’agence ne le voit pas', async () => {
+    const created = await create(commercialA, branchA);
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const account = created.body.account as Account;
+    expect(account.salesRep).toMatchObject({ id: commercialAId });
+    expect(account.salesRep?.name).toEqual(expect.any(String));
+
+    expect(
+      (await call(api, 'GET', `/accounts/${account.id}`, { token: otherCommercial })).status,
+    ).toBe(404);
+    const list = await call<{ items: { id: string }[] }>(api, 'GET', '/accounts?limit=100', {
+      token: otherCommercial,
+    });
+    expect(list.body.items.map((i) => i.id)).not.toContain(account.id);
+  });
+
+  it('un Commercial ne désigne pas un autre responsable (403)', async () => {
+    const created = await create(commercialA, branchA, { salesRepId: otherCommercialId });
+    expect(created.status).toBe(403);
+    expect(created.body).toMatchObject({ code: 'ACCOUNT_SALES_REP_FORBIDDEN' });
+  });
+
+  it('avec Validation, le responsable est obligatoire et doit couvrir l’agence du compte', async () => {
+    const missing = await create(superAdmin, branchA, { salesRepId: undefined });
+    expect(missing.status).toBe(422);
+    expect(missing.body).toMatchObject({
+      code: 'ACCOUNT_SALES_REP_REQUIRED',
+      errors: [expect.objectContaining({ path: 'salesRepId' })],
+    });
+
+    const outside = await create(superAdmin, branchA, { salesRepId: commercialBId });
+    expect(outside.status).toBe(422);
+    expect(outside.body).toMatchObject({ code: 'ACCOUNT_SALES_REP_NOT_ELIGIBLE' });
+
+    // Un membre du personnel sans le droit « Comptes clients » n'est pas un commercial
+    const chef = await createUser(api, { roles: ['CHEF_DEPOT'], scope: { branchIds: [branchA] } });
+    const noRight = await create(superAdmin, branchA, { salesRepId: chef.id });
+    expect(noRight.body).toMatchObject({ code: 'ACCOUNT_SALES_REP_NOT_ELIGIBLE' });
+  });
+
+  it('le Directeur réattribue le compte ; le Commercial ne le peut pas ; audit', async () => {
+    const { account } = await createOk();
+    const refused = await call(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: account.version, salesRepId: otherCommercialId },
+    });
+    expect(refused.status).toBe(403);
+
+    const moved = await call<Account>(api, 'PATCH', `/accounts/${account.id}`, {
+      token: directeur,
+      body: { version: account.version, salesRepId: otherCommercialId },
+    });
+    expect(moved.status, JSON.stringify(moved.body)).toBe(200);
+    expect(moved.body.salesRep).toMatchObject({ id: otherCommercialId });
+    expect((await call(api, 'GET', `/accounts/${account.id}`, { token: commercialA })).status).toBe(
+      404,
+    );
+    expect(
+      (await call(api, 'GET', `/accounts/${account.id}`, { token: otherCommercial })).status,
+    ).toBe(200);
+
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'accounts.account.updated', targetId: account.id },
+      orderBy: { at: 'desc' },
+    });
+    expect(audit.before).toMatchObject({ salesRepId: commercialAId });
+    expect(audit.after).toMatchObject({ changed: ['salesRepId'], salesRepId: otherCommercialId });
+  });
+
+  it('filtres par commercial et sans commercial ; un Commercial n’obtient que ses comptes', async () => {
+    const { account: mine } = await createOk();
+    const { account: orphan } = await createOk();
+    await api.prisma.account.update({ where: { id: orphan.id }, data: { salesRepId: null } });
+
+    const byRep = await call<{ items: { id: string; salesRep: unknown }[] }>(
+      api,
+      'GET',
+      `/accounts?limit=100&salesRepId=${commercialAId}`,
+      { token: directeur },
+    );
+    expect(byRep.body.items.map((i) => i.id)).toContain(mine.id);
+    expect(byRep.body.items.map((i) => i.id)).not.toContain(orphan.id);
+
+    const none = await call<{ items: { id: string; salesRep: unknown }[] }>(
+      api,
+      'GET',
+      '/accounts?limit=100&salesRepId=none',
+      { token: directeur },
+    );
+    expect(none.body.items.map((i) => i.id)).toContain(orphan.id);
+    expect(none.body.items.every((i) => i.salesRep === null)).toBe(true);
+
+    // Sans responsable : invisible pour le Commercial
+    expect((await call(api, 'GET', `/accounts/${orphan.id}`, { token: commercialA })).status).toBe(
+      404,
+    );
+    const asCommercial = await call<{ items: unknown[] }>(
+      api,
+      'GET',
+      `/accounts?salesRepId=${otherCommercialId}`,
+      { token: commercialA },
+    );
+    expect(asCommercial.body.items).toEqual([]);
+  });
+
+  it('GET /accounts/sales-reps : tous avec Validation, soi-même pour un Commercial', async () => {
+    const all = await call<{ id: string; branchIds: string[] }[]>(
+      api,
+      'GET',
+      '/accounts/sales-reps',
+      {
+        token: directeur,
+      },
+    );
+    const ids = all.body.map((rep) => rep.id);
+    expect(ids).toEqual(expect.arrayContaining([commercialAId, otherCommercialId, commercialBId]));
+
+    const own = await call<{ id: string }[]>(api, 'GET', '/accounts/sales-reps', {
+      token: commercialA,
+    });
+    expect(own.body.map((rep) => rep.id)).toEqual([commercialAId]);
   });
 });

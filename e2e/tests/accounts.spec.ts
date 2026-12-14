@@ -37,12 +37,17 @@ const RIB = RIB_BASE + (97n - ((BigInt(RIB_BASE) * 100n) % 97n)).toString().padS
 
 /**
  * Crée un compte personne physique Lite avec une image de CIN, accès copiés ; en virement
- * (`transfer`), avec le RIB et sa copie (décision n° 91). Renvoie son nom.
+ * (`transfer`), avec le RIB et sa copie (décision n° 91). Avec `salesRep`, l’auteur (à Validation)
+ * choisit le commercial responsable ; sans, il le devient d’office (décision n° 93). Renvoie son nom.
  */
 async function createAccount(
   page: Page,
   testInfo: TestInfo,
-  { screenshots = false, transfer = false } = {},
+  {
+    screenshots = false,
+    transfer = false,
+    salesRep,
+  }: { screenshots?: boolean; transfer?: boolean; salesRep?: string } = {},
 ): Promise<string> {
   const suffix = uniqueSuffix(testInfo);
   const business = `Boutique ${suffix}`;
@@ -65,6 +70,17 @@ async function createAccount(
   await expect(page.getByRole('combobox', { name: 'Agence' })).toContainText('Sousse');
   await expect(page.getByRole('textbox', { name: 'Coût de livraison' })).toHaveValue('8,000');
   await expect(page.getByRole('textbox', { name: 'Coût de retour' })).toHaveValue('3,000');
+  if (salesRep) {
+    // Décision n° 93 : choix obligatoire parmi les commerciaux qui couvrent l’agence
+    await expect(page.getByText('Choisissez le commercial responsable')).toBeVisible();
+    await page.getByRole('combobox', { name: 'Commercial responsable' }).click();
+    await page.getByRole('option', { name: salesRep, exact: true }).click();
+  } else {
+    await expect(page.getByRole('textbox', { name: 'Commercial responsable' })).toHaveAttribute(
+      'readonly',
+      '',
+    );
+  }
   await page.getByRole('textbox', { name: 'Nom du propriétaire' }).fill(`Propriétaire ${suffix}`);
   await page.getByRole('textbox', { name: 'Nom commercial' }).fill(business);
   await page.getByRole('textbox', { name: 'CIN' }).fill('01234567');
@@ -191,7 +207,24 @@ test('décisions n° 67 et 79 : le Super Admin désactive, réactive puis suppri
   page,
 }, testInfo) => {
   await signIn(page, ACCOUNTS.admin);
-  const business = await createAccount(page, testInfo, { transfer: true });
+  const business = await createAccount(page, testInfo, {
+    transfer: true,
+    salesRep: ACCOUNTS.commercial.name,
+  });
+
+  // Décision n° 93 : filtre « Commercial » de la liste, réservé à la Validation
+  await navigate(page, 'Comptes clients');
+  await expectScreen(page, 'Comptes clients');
+  await page.getByRole('combobox', { name: 'Commercial', exact: true }).click();
+  await page.getByRole('option', { name: ACCOUNTS.commercial.name, exact: true }).click();
+  await expect(page).toHaveURL(/salesRepId=/);
+  await expect(rowLink(page, business)).toBeVisible();
+  await capture(page, testInfo, '72-comptes-clients-filtre-commercial');
+  await rowLink(page, business).click();
+  await expectScreen(page, business);
+  await expect(page.getByRole('combobox', { name: 'Commercial responsable' })).toContainText(
+    ACCOUNTS.commercial.name,
+  );
 
   // Décision n° 91 : RIB lu sur la fiche, copie du RIB exigée en virement
   await expect(page.getByRole('textbox', { name: 'RIB' })).toHaveValue(

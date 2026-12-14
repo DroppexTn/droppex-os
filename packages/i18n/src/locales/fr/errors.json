@@ -73,7 +73,10 @@
     "FILE_REQUIRED": "Choisir un fichier",
     "FILE_NOT_FOUND": "Fichier introuvable ou déjà utilisé : l’envoyer de nouveau",
     "ACCOUNT_DOCUMENT_REQUIRED": "Au moins une pièce de cette catégorie est obligatoire",
-    "ACCOUNT_DOCUMENT_LIMIT": "Trop d’images dans cette catégorie"
+    "ACCOUNT_DOCUMENT_LIMIT": "Trop d’images dans cette catégorie",
+    "ACCOUNT_SALES_REP_REQUIRED": "Choisir le commercial responsable",
+    "ACCOUNT_SALES_REP_NOT_ELIGIBLE": "Ce commercial ne peut pas suivre un compte de cette agence",
+    "ACCOUNT_SALES_REP_FORBIDDEN": "Seuls le Directeur Commercial et le Super Admin choisissent le commercial responsable"
   },
   "password": {
     "TOO_SHORT": "Mot de passe trop court",

@@ -42,12 +42,7 @@ export function BranchField({ form, branches }: { form: Form; branches: Branch[]
       control={form.control}
       name="branchId"
       render={({ field, fieldState }) => (
-        <Field
-          label={t('form.branch')}
-          required
-          error={fieldState.error?.message}
-          help={t('form.branchHelp')}
-        >
+        <Field label={t('form.branch')} required error={fieldState.error?.message}>
           {(control) => (
             <Combobox
               control={control}
@@ -130,12 +125,7 @@ export function IdentitySection({ form, documents }: { form: Form; documents?: R
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {fiscalType === 'INDIVIDUAL' ? (
           <>
-            <Field
-              label={t('form.cin')}
-              required
-              error={errors.cin?.message}
-              help={t('form.cinHelp')}
-            >
+            <Field label={t('form.cin')} required error={errors.cin?.message}>
               {(control) => (
                 <Input
                   {...control}
@@ -151,12 +141,7 @@ export function IdentitySection({ form, documents }: { form: Form; documents?: R
               control={form.control}
               name="birthDate"
               render={({ field, fieldState }) => (
-                <Field
-                  label={t('form.birthDate')}
-                  required
-                  error={fieldState.error?.message}
-                  help={t('form.birthDateHelp')}
-                >
+                <Field label={t('form.birthDate')} required error={fieldState.error?.message}>
                   {(control: FieldControlProps) => (
                     <DateInput
                       {...control}
@@ -339,7 +324,6 @@ export function PricingSection({ form, ribDocuments }: { form: Form; ribDocument
           label={t('form.payoutMethod')}
           values={['CASH', 'BANK_TRANSFER']}
           labelOf={(value) => t(`payoutMethod.${value}`)}
-          help={t('form.payoutMethodHelp')}
         />
       </div>
       {payoutMethod === 'BANK_TRANSFER' && (

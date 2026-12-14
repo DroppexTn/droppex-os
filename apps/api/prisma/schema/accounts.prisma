@@ -71,6 +71,9 @@ model Account {
   /// Agence de rattachement, gouvernorat et délégation (schéma geo) : pas de clé étrangère entre
   /// schémas, l'existence est vérifiée par la façade geo (frontières, DAT §5)
   branchId             String          @map("branch_id") @db.Uuid
+  /// Commercial responsable (`identity.users`, sans clé étrangère entre schémas, décision n° 93) ;
+  /// vide seulement pour un compte ancien que la migration n'a pas su rattacher
+  salesRepId           String?         @map("sales_rep_id") @db.Uuid
   governorateId        String          @map("governorate_id") @db.Uuid
   delegationId         String          @map("delegation_id") @db.Uuid
   ownerName            String          @map("owner_name")
@@ -118,6 +121,7 @@ model Account {
   documents            AccountDocument[]
 
   @@index([branchId])
+  @@index([salesRepId])
   @@index([cin])
   @@map("accounts")
   @@schema("accounts")

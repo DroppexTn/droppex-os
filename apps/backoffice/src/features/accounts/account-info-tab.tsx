@@ -25,6 +25,7 @@ import {
   IdentitySection,
   PricingSection,
 } from './account-fields';
+import { SalesRepField } from './sales-rep-field';
 import {
   accountSchema,
   CODE_TO_FIELD,
@@ -44,6 +45,8 @@ export function AccountInfoTab({ account }: { account: Account }) {
   const { t } = useTranslation('accounts');
   const me = useMe();
   const canWrite = useCan(FEATURES.accounts, 'WRITE');
+  // Décision n° 93 : changer le commercial responsable demande Validation
+  const canChooseSalesRep = useCan(FEATURES.accounts, 'APPROVE');
   const cache = useAccountCache();
   const now = useNow(60_000);
   const { options: branches } = useActiveBranch(me);
@@ -113,8 +116,14 @@ export function AccountInfoTab({ account }: { account: Account }) {
       )}
       {/* Sans le droit d'édition : la fiche se lit, aucun champ ne se modifie */}
       <fieldset disabled={!canWrite} className="min-w-0 space-y-6">
-        <section className="rounded-2xl border bg-card p-5 shadow-xs">
+        <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-xs">
           <BranchField form={form} branches={branches} />
+          <SalesRepField
+            form={form}
+            mode="edit"
+            canChoose={canChooseSalesRep}
+            currentName={account.salesRep?.name}
+          />
         </section>
         <IdentitySection form={form} />
         <ContactSection form={form} />

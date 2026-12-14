@@ -66,6 +66,26 @@
           },
           {
             "in": "query",
+            "name": "salesRepId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    "none"
+                  ],
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -131,6 +151,26 @@
                           "phone1": {
                             "type": "string"
                           },
+                          "salesRep": {
+                            "additionalProperties": false,
+                            "nullable": true,
+                            "properties": {
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              "name": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
                           "status": {
                             "enum": [
                               "ACTIVE",
@@ -149,6 +189,7 @@
                           "offer",
                           "status",
                           "branchId",
+                          "salesRep",
                           "ownerName",
                           "businessName",
                           "phone1",
@@ -419,6 +460,11 @@
                     "maxLength": 40,
                     "minLength": 1,
                     "nullable": true,
+                    "type": "string"
+                  },
+                  "salesRepId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string"
                   },
                   "socialLinks": {
@@ -718,6 +764,26 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "salesRep": {
+                          "additionalProperties": false,
+                          "nullable": true,
+                          "properties": {
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "name": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
                         "socialLinks": {
                           "items": {
                             "additionalProperties": false,
@@ -774,6 +840,7 @@
                         "branchId",
                         "governorateId",
                         "delegationId",
+                        "salesRep",
                         "ownerName",
                         "businessName",
                         "legalName",
@@ -943,6 +1010,64 @@
           }
         ],
         "summary": "Envoyer une image (JPEG, PNG, WebP) ou un PDF de pièce légale ; à citer ensuite dans « documents »",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/v1/accounts/sales-reps": {
+      "get": {
+        "operationId": "accountsSalesReps",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "branchIds": {
+                        "items": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "global": {
+                        "type": "boolean"
+                      },
+                      "id": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "global",
+                      "branchIds"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Commerciaux responsables possibles : tous avec Validation, soi-même sinon (décision n° 93)",
         "tags": [
           "accounts"
         ]
@@ -1231,6 +1356,26 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "salesRep": {
+                      "additionalProperties": false,
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "name": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
                     "socialLinks": {
                       "items": {
                         "additionalProperties": false,
@@ -1287,6 +1432,7 @@
                     "branchId",
                     "governorateId",
                     "delegationId",
+                    "salesRep",
                     "ownerName",
                     "businessName",
                     "legalName",
@@ -1494,6 +1640,11 @@
                     "maxLength": 40,
                     "minLength": 1,
                     "nullable": true,
+                    "type": "string"
+                  },
+                  "salesRepId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string"
                   },
                   "socialLinks": {
@@ -1778,6 +1929,26 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "salesRep": {
+                      "additionalProperties": false,
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "name": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
                     "socialLinks": {
                       "items": {
                         "additionalProperties": false,
@@ -1834,6 +2005,7 @@
                     "branchId",
                     "governorateId",
                     "delegationId",
+                    "salesRep",
                     "ownerName",
                     "businessName",
                     "legalName",
@@ -2217,6 +2389,26 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "salesRep": {
+                      "additionalProperties": false,
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "name": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
                     "socialLinks": {
                       "items": {
                         "additionalProperties": false,
@@ -2273,6 +2465,7 @@
                     "branchId",
                     "governorateId",
                     "delegationId",
+                    "salesRep",
                     "ownerName",
                     "businessName",
                     "legalName",
@@ -2616,6 +2809,26 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "salesRep": {
+                      "additionalProperties": false,
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "name": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
                     "socialLinks": {
                       "items": {
                         "additionalProperties": false,
@@ -2672,6 +2885,7 @@
                     "branchId",
                     "governorateId",
                     "delegationId",
+                    "salesRep",
                     "ownerName",
                     "businessName",
                     "legalName",
@@ -3097,6 +3311,26 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "salesRep": {
+                      "additionalProperties": false,
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "name": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
                     "socialLinks": {
                       "items": {
                         "additionalProperties": false,
@@ -3153,6 +3387,7 @@
                     "branchId",
                     "governorateId",
                     "delegationId",
+                    "salesRep",
                     "ownerName",
                     "businessName",
                     "legalName",
@@ -3485,6 +3720,26 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "salesRep": {
+                      "additionalProperties": false,
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "name": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
                     "socialLinks": {
                       "items": {
                         "additionalProperties": false,
@@ -3541,6 +3796,7 @@
                     "branchId",
                     "governorateId",
                     "delegationId",
+                    "salesRep",
                     "ownerName",
                     "businessName",
                     "legalName",

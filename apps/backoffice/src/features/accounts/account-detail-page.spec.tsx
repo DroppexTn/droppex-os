@@ -31,6 +31,7 @@ const ACCOUNT = makeAccount({
     },
   ],
 });
+const REP_ID = '44444444-4444-4444-8444-444444444444';
 const commercial = () => makeMe({ permissions: { accounts: 'WRITE' } });
 const director = () => makeMe({ permissions: { accounts: 'APPROVE' } });
 
@@ -197,5 +198,41 @@ describe('Liste des comptes clients', () => {
     expect(query).toContain('status=ACTIVE');
     expect(query).toContain('offer=LITE');
     expect(screen.queryByRole('link', { name: /Nouveau compte/ })).not.toBeInTheDocument();
+    // Décision n° 93 : sans Validation, on ne voit que ses comptes, pas de filtre « Commercial »
+    expect(screen.queryByRole('combobox', { name: 'Commercial' })).not.toBeInTheDocument();
+  });
+
+  it('n° 93 : avec Validation, filtre « Commercial » dans l’adresse et colonne du responsable', async () => {
+    const queries: string[] = [];
+    server.use(
+      http.get(api('/accounts'), ({ request }) => {
+        queries.push(new URL(request.url).search);
+        return HttpResponse.json({
+          items: [{ ...ACCOUNT, salesRep: { id: REP_ID, name: 'Karim Sousse' } }],
+          nextCursor: null,
+        });
+      }),
+      http.get(api('/accounts/sales-reps'), () =>
+        HttpResponse.json([
+          { id: REP_ID, name: 'Karim Sousse', global: false, branchIds: [BRANCH_SOUSSE] },
+        ]),
+      ),
+      http.get(api('/branches'), () => HttpResponse.json([])),
+    );
+    const user = userEvent.setup();
+    renderPage(<AccountsPage />, {
+      me: director(),
+      path: '/accounts',
+      at: '/accounts?salesRepId=none',
+    });
+
+    const filter = await screen.findByRole('combobox', { name: 'Commercial' });
+    expect(filter).toHaveTextContent('Sans commercial');
+    await waitFor(() => expect(queries.at(-1)).toContain('salesRepId=none'));
+    expect((await screen.findAllByText('Karim Sousse')).length).toBeGreaterThan(0);
+
+    await user.click(filter);
+    await user.click(await screen.findByRole('option', { name: 'Karim Sousse' }));
+    await waitFor(() => expect(queries.at(-1)).toContain(`salesRepId=${REP_ID}`));
   });
 });

@@ -73,7 +73,10 @@
     "FILE_REQUIRED": "Choose a file",
     "FILE_NOT_FOUND": "File not found or already used: upload it again",
     "ACCOUNT_DOCUMENT_REQUIRED": "At least one file of this kind is required",
-    "ACCOUNT_DOCUMENT_LIMIT": "Too many images in this category"
+    "ACCOUNT_DOCUMENT_LIMIT": "Too many images in this category",
+    "ACCOUNT_SALES_REP_REQUIRED": "Choose the account manager",
+    "ACCOUNT_SALES_REP_NOT_ELIGIBLE": "This sales rep cannot manage an account of this branch",
+    "ACCOUNT_SALES_REP_FORBIDDEN": "Only the Sales Director and the Super Admin choose the account manager"
   },
   "password": {
     "TOO_SHORT": "Password too short",

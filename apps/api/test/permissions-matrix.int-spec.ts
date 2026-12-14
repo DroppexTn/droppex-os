@@ -371,6 +371,11 @@ const ROUTES: RouteCase[] = [
   },
   {
     method: 'GET',
+    route: 'accounts/sales-reps',
+    request: () => Promise.resolve({ path: '/accounts/sales-reps' }),
+  },
+  {
+    method: 'GET',
     route: 'accounts/defaults',
     request: () => Promise.resolve({ path: '/accounts/defaults' }),
   },
@@ -485,6 +490,7 @@ const ROUTES: RouteCase[] = [
 let api: TestApi;
 let context: Context;
 const tokens = new Map<string, string>();
+const userIds = new Map<string, string>();
 
 /** Les routes protégées déclarées dans l'application, avec leur droit. */
 function protectedRoutes(): { method: string; route: string; permission: RequiredPermission }[] {
@@ -545,11 +551,17 @@ beforeAll(async () => {
       return { id: role.id, version: role.version };
     },
     accountBody: async (token) =>
-      accountBody(api, branchA, {
-        documents: [
-          { kind: 'CIN', fileId: await uploadDocument(api, token).catch(() => randomUUID()) },
-        ],
-      }),
+      accountBody(
+        api,
+        branchA,
+        {
+          documents: [
+            { kind: 'CIN', fileId: await uploadDocument(api, token).catch(() => randomUUID()) },
+          ],
+        },
+        // Décision n° 93 : avec Validation, l'appelant se désigne commercial responsable
+        token,
+      ),
     fileFor: async (token) => uploadDocument(api, token).catch(() => randomUUID()),
     freshAccount: async () => {
       const token = tokens.get('SUPER_ADMIN')!;
@@ -561,7 +573,8 @@ beforeAll(async () => {
         account: { id: string; version: number; documents: { id: string }[] };
       }>(api, 'POST', '/accounts', {
         token,
-        body: await accountBody(api, branchA, { documents }),
+        // Décision n° 93 : le Commercial de l'agence A en est responsable et peut donc l'ouvrir
+        body: await accountBody(api, branchA, { documents, salesRepId: userIds.get('COMMERCIAL') }),
       });
       if (response.status !== 201) throw new Error(JSON.stringify(response.body));
       const { id, version } = response.body.account;
@@ -580,6 +593,7 @@ beforeAll(async () => {
       scope: global ? { global } : { branchIds: [branchA] },
     });
     // Jeton signé directement : la matrice teste les droits, pas la connexion (couverte par auth.int-spec)
+    userIds.set(role.code, user.id);
     tokens.set(
       role.code,
       await tokenService.signAccess(

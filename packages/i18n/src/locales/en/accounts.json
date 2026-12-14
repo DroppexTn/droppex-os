@@ -26,7 +26,10 @@
     "branch": "Branch",
     "allStatuses": "All statuses",
     "allOffers": "All offers",
-    "allBranches": "All branches"
+    "allBranches": "All branches",
+    "salesRep": "Sales rep",
+    "allSalesReps": "All sales reps",
+    "noSalesRep": "No sales rep"
   },
   "columns": {
     "name": "Account",
@@ -34,7 +37,7 @@
     "branch": "Branch",
     "phone": "Phone",
     "status": "Status",
-    "createdAt": "Created on"
+    "salesRep": "Sales rep"
   },
   "tabs": {
     "info": "Details",
@@ -95,7 +98,6 @@
     "offerAndBranchHelp": "The offer cannot be changed after creation.",
     "offer": "Offer",
     "branch": "Branch",
-    "branchHelp": "Branch that manages the account.",
     "chooseBranch": "Choose a branch",
     "searchBranch": "Search for a branch",
     "identity": "Identity",
@@ -106,10 +108,8 @@
     "legalNameHelp": "Official company name, if different from the trade name.",
     "fiscalType": "Tax type",
     "cin": "CIN",
-    "cinHelp": "8 digits.",
     "cinFormat": "The CIN has 8 digits.",
     "birthDate": "Date of birth",
-    "birthDateHelp": "The shipper must be an adult.",
     "underage": "The shipper must be at least {{age}} years old.",
     "rne": "RNE",
     "patente": "Patente",
@@ -136,7 +136,6 @@
     "amountFormat": "Amount in dinars, up to 3 decimals (e.g. 7.500).",
     "billingMode": "Billing mode",
     "payoutMethod": "COD payout",
-    "payoutMethodHelp": "For a bank transfer, the RIB and a copy of it are required.",
     "rib": "RIB",
     "ribHelp": "20 digits: bank, branch, account and key.",
     "ribFormat": "20 digits expected.",
@@ -158,7 +157,17 @@
     "access": "Owner’s access",
     "accessHelp": "A temporary password is created by the server.",
     "create": "Create account",
-    "creating": "Creating…"
+    "creating": "Creating…",
+    "salesRep": "Account manager",
+    "chooseSalesRep": "Choose a sales rep",
+    "searchSalesRep": "Search a sales rep",
+    "salesRepRequired": "Choose the account manager",
+    "salesRepSelf": "You will be the account manager of this account.",
+    "salesRepLocked": "Only a Sales Director can change the account manager.",
+    "noSalesRep": "No sales rep",
+    "salesRepRemoved": "Sales rep no longer eligible",
+    "noEligibleSalesRep": "No sales rep covers this branch",
+    "chooseBranchFirst": "Choose a branch first"
   },
   "pickup": {
     "title": "Pickup address",
@@ -168,7 +177,6 @@
   "documents": {
     "title": "Legal documents",
     "help": "A clear photo or scan of each document.",
-    "tabHelp": "Images checked and cleaned by the server (metadata and GPS position removed).",
     "kind": {
       "CIN": "CIN",
       "PATENTE_RNE": "Patente or RNE",
@@ -297,5 +305,6 @@
     "TELEGRAM": "https://t.me/your-page",
     "WEBSITE": "https://www.example.tn",
     "OTHER": "https://"
-  }
+  },
+  "salesRepLine": "Sales rep: {{name}}"
 }

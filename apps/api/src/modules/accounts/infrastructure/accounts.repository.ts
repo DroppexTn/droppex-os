@@ -23,6 +23,8 @@ export interface AccountListFilter {
   branchId?: string;
   offer?: AccountOffer;
   status?: AccountStatus;
+  /** Commercial responsable ; `null` = comptes sans responsable (décision n° 93) */
+  salesRepId?: string | null;
   limit: number;
   cursor?: string;
 }
@@ -49,6 +51,7 @@ export function toAccountDto(
   row: AccountRow,
   files: ReadonlyMap<string, FileMeta>,
   governorates: ReadonlyMap<string, string> = new Map(),
+  salesRepNames: ReadonlyMap<string, string> = new Map(),
 ): AccountDto {
   return {
     id: row.id,
@@ -57,6 +60,7 @@ export function toAccountDto(
     branchId: row.branchId,
     governorateId: row.governorateId,
     delegationId: row.delegationId,
+    salesRep: salesRepOf(row, salesRepNames),
     ownerName: row.ownerName,
     businessName: row.businessName,
     legalName: row.legalName,
@@ -109,13 +113,25 @@ export function toAccountDto(
   };
 }
 
-export function toAccountSummaryDto(row: AccountRow): AccountSummaryDto {
+/** Commercial responsable et son nom (`identity`, décision n° 93) */
+export function salesRepOf(
+  row: AccountRow,
+  names: ReadonlyMap<string, string>,
+): AccountDto['salesRep'] {
+  return row.salesRepId ? { id: row.salesRepId, name: names.get(row.salesRepId) ?? null } : null;
+}
+
+export function toAccountSummaryDto(
+  row: AccountRow,
+  salesRepNames: ReadonlyMap<string, string> = new Map(),
+): AccountSummaryDto {
   const { id, offer, status, branchId, ownerName, businessName, phone1, email, version } = row;
   return {
     id,
     offer,
     status,
     branchId,
+    salesRep: salesRepOf(row, salesRepNames),
     ownerName,
     businessName,
     phone1,
@@ -166,6 +182,7 @@ export class AccountsRepository {
           filter.branchId ? { branchId: filter.branchId } : {},
           filter.offer ? { offer: filter.offer } : {},
           filter.status ? { status: filter.status } : {},
+          filter.salesRepId !== undefined ? { salesRepId: filter.salesRepId } : {},
           filter.cursor ? { id: { lt: filter.cursor } } : {},
           q
             ? {

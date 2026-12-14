@@ -6,17 +6,21 @@ import { FilesService } from '../../../core/files/files.service.js';
 import { canSeeBranch } from '../../../core/scope/scope.js';
 import { SettingsService } from '../../../core/settings/settings.service.js';
 import { GeoFacade } from '../../geo/public/geo.facade.js';
+import { IdentityFacade } from '../../identity/public/identity.facade.js';
 import type {
   AccountDefaultsDto,
   AccountDto,
   AccountListQuery,
   AccountPageDto,
+  SalesRepDto,
 } from '../api/accounts.schemas.js';
+import { seesAllAccounts } from '../domain/account-rules.js';
 import {
   AccountsRepository,
   toAccountSummaryDto,
   type AccountRow,
 } from '../infrastructure/accounts.repository.js';
+import { canSeeAccount, portfolioSalesRep } from './account-access.js';
 import { AccountView } from './account-view.js';
 import { AccountsSettings } from './accounts.settings.js';
 
@@ -32,6 +36,7 @@ export class AccountQueries {
     @Inject(FilesService) private readonly files: FilesService,
     @Inject(SettingsService) private readonly settings: SettingsService,
     @Inject(GeoFacade) private readonly geo: GeoFacade,
+    @Inject(IdentityFacade) private readonly identity: IdentityFacade,
   ) {}
 
   /**
@@ -50,15 +55,46 @@ export class AccountQueries {
   }
 
   async list(actor: Principal, query: AccountListQuery): Promise<AccountPageDto> {
+    // Décision n° 93 : hors Validation, ses comptes seulement ; un autre commercial demandé = rien
+    const own = portfolioSalesRep(actor);
+    const requested = query.salesRepId === 'none' ? null : query.salesRepId;
+    if (own && requested !== undefined && requested !== own) return { items: [], nextCursor: null };
     const rows = await this.repository.list({
       ...query,
+      salesRepId: own ?? requested,
       branchIds: actor.scope.global ? undefined : actor.scope.branchIds,
     });
     const page = rows.slice(0, query.limit);
+    const names = await this.identity.getDisplayNames(
+      page.flatMap((row) => (row.salesRepId ? [row.salesRepId] : [])),
+    );
     return {
-      items: page.map(toAccountSummaryDto),
+      items: page.map((row) => toAccountSummaryDto(row, names)),
       nextCursor: rows.length > query.limit ? page[page.length - 1]!.id : null,
     };
+  }
+
+  /**
+   * Commerciaux responsables possibles (décision n° 93) : avec `accounts` Validation, ceux qui
+   * couvrent au moins une agence du périmètre ; en dessous, soi-même seulement.
+   */
+  async salesReps(actor: Principal): Promise<SalesRepDto[]> {
+    const managers = await this.identity.listAccountManagers();
+    const all = seesAllAccounts(actor.permissions.accounts);
+    return managers
+      .filter((manager) =>
+        all
+          ? actor.scope.global ||
+            manager.global ||
+            manager.branchIds.some((id) => canSeeBranch(actor.scope, id))
+          : manager.id === actor.userId,
+      )
+      .map(({ id, displayName, global, branchIds }) => ({
+        id,
+        name: displayName,
+        global,
+        branchIds: [...branchIds],
+      }));
   }
 
   async get(actor: Principal, id: string): Promise<AccountDto> {
@@ -77,10 +113,10 @@ export class AccountQueries {
     return this.files.open(document.fileId);
   }
 
-  /** Hors périmètre = 404, comme s'il n'existait pas (DAT §10) */
+  /** Hors périmètre ou hors portefeuille = 404, comme s'il n'existait pas (DAT §10, n° 93) */
   private async findInScope(actor: Principal, id: string): Promise<AccountRow> {
     const row = await this.repository.find(id);
-    if (!row || !canSeeBranch(actor.scope, row.branchId)) throw Errors.notFound();
+    if (!row || !canSeeAccount(actor, row)) throw Errors.notFound();
     return row;
   }
 }

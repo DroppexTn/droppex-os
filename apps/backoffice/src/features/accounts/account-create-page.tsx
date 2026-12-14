@@ -30,6 +30,8 @@ import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/er
 import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { useActiveBranch } from '@/shared/hooks/use-branches';
 import { useNow } from '@/shared/hooks/use-now';
+import { FEATURES } from '@/shared/permissions/permissions';
+import { useCan } from '@/shared/permissions/use-can';
 import { millimesToInput } from '@/shared/money';
 import {
   ActivitySection,
@@ -53,6 +55,7 @@ import {
 } from './account-form';
 import { credentialsMessage } from './credentials-message';
 import { DocumentDropzone } from './document-dropzone';
+import { SalesRepField } from './sales-rep-field';
 import { fileIdsByKind, useDocumentUploads } from './use-document-uploads';
 
 /**
@@ -74,7 +77,12 @@ export function AccountCreatePage() {
   const [shared, setShared] = useState<SharedCredentials | null>(null);
 
   const today = isoDateInTunis(new Date(now));
-  const schema = useMemo(() => accountSchema(t, 'create', today), [t, today]);
+  // Décision n° 93 : avec Validation, le commercial responsable se choisit (obligatoire)
+  const canChooseSalesRep = useCan(FEATURES.accounts, 'APPROVE');
+  const schema = useMemo(
+    () => accountSchema(t, 'create', today, false, canChooseSalesRep),
+    [t, today, canChooseSalesRep],
+  );
   const form = useForm<AccountFormValues>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
@@ -208,6 +216,7 @@ export function AccountCreatePage() {
             />
           </FieldSet>
           <BranchField form={form} branches={branches} />
+          <SalesRepField form={form} mode="create" canChoose={canChooseSalesRep} />
         </FormSection>
 
         <IdentitySection

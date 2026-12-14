@@ -107,6 +107,11 @@ export const CreateAccountBodySchema = z.strictObject({
   offer: z.enum(ACCOUNT_OFFERS).default('LITE'),
   socialLinks: accountFields.socialLinks.default([]),
   pickupAddress: PickupAddressBodySchema,
+  /**
+   * Commercial responsable (décision n° 93) : obligatoire avec `accounts` Validation ; pour un
+   * commercial, toujours lui-même (à omettre)
+   */
+  salesRepId: uuid.optional(),
   /** Pièces jointes : pièce légale du type fiscal (n° 88), RIB en virement (n° 91) */
   documents: DocumentRefsSchema,
   /** Langue de l'e-mail des accès et du portail (décision n° 45) */
@@ -116,10 +121,11 @@ export const CreateAccountBodySchema = z.strictObject({
 export type CreateAccountBody = z.infer<typeof CreateAccountBodySchema>;
 
 /** Modification partielle ; l'offre ne change pas ici (passage en Pro : AV-34) */
-export const UpdateAccountBodySchema = z
-  .strictObject(accountFields)
-  .partial()
-  .extend({ version: z.number().int().positive() });
+export const UpdateAccountBodySchema = z.strictObject(accountFields).partial().extend({
+  /** Changer le commercial responsable demande `accounts` Validation (décision n° 93) */
+  salesRepId: uuid.optional(),
+  version: z.number().int().positive(),
+});
 export type UpdateAccountBody = z.infer<typeof UpdateAccountBodySchema>;
 
 export const SetPickupAddressBodySchema = PickupAddressBodySchema.extend({
@@ -152,6 +158,8 @@ export const AccountListQuerySchema = z.strictObject({
   branchId: uuid.optional(),
   offer: z.enum(ACCOUNT_OFFERS).optional(),
   status: z.enum(ACCOUNT_STATUSES).optional(),
+  /** Commercial responsable, ou `none` pour les comptes sans responsable (décision n° 93) */
+  salesRepId: z.union([uuid, z.literal('none')]).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   /** `nextCursor` de la page précédente (DAT §8) */
   cursor: uuid.optional(),
@@ -187,7 +195,7 @@ export const PickupAddressSchema = z.object({
   version: z.number().int(),
 });
 
-/** Fiche du compte. Le RIB n'est jamais exposé ici (étape 3, décision n° 80). */
+/** Fiche du compte ; le RIB est lu avec `accounts` Lecture (décision n° 91). */
 export const AccountSchema = z.object({
   id: uuid,
   offer: z.enum(ACCOUNT_OFFERS),
@@ -195,6 +203,8 @@ export const AccountSchema = z.object({
   branchId: uuid,
   governorateId: uuid,
   delegationId: uuid,
+  /** Commercial responsable (décision n° 93) ; nom vide si le compte de ce commercial est supprimé */
+  salesRep: z.object({ id: uuid, name: z.string().nullable() }).nullable(),
   ownerName: z.string(),
   businessName: z.string(),
   legalName: z.string().nullable(),
@@ -231,6 +241,7 @@ export const AccountSummarySchema = AccountSchema.pick({
   offer: true,
   status: true,
   branchId: true,
+  salesRep: true,
   ownerName: true,
   businessName: true,
   phone1: true,
@@ -265,3 +276,13 @@ export const AccountDefaultsSchema = z.object({
   returnCostMillimes: z.number().int(),
 });
 export type AccountDefaultsDto = z.infer<typeof AccountDefaultsSchema>;
+
+/** Commercial responsable possible (décision n° 93) : nom et agences couvertes */
+export const SalesRepSchema = z.object({
+  id: uuid,
+  name: z.string(),
+  global: z.boolean(),
+  branchIds: z.array(uuid),
+});
+export const SalesRepListSchema = z.array(SalesRepSchema);
+export type SalesRepDto = z.infer<typeof SalesRepSchema>;

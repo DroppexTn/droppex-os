@@ -48,7 +48,6 @@ import { useDocumentUploads } from './use-document-uploads';
  * RIB s'ajoute aussi en espèces : il doit être joint avant de passer en virement.
  */
 export function AccountDocumentsTab({ account }: { account: Account }) {
-  const { t } = useTranslation('accounts');
   const required: DocumentKind[] =
     account.payoutMethod === 'BANK_TRANSFER'
       ? [REQUIRED_DOCUMENT[account.fiscalType], 'RIB']
@@ -73,7 +72,6 @@ export function AccountDocumentsTab({ account }: { account: Account }) {
           canAdd={allowed.includes(kind)}
         />
       ))}
-      <p className="text-sm text-muted-foreground">{t('documents.tabHelp')}</p>
     </div>
   );
 }

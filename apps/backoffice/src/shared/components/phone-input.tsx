@@ -23,7 +23,6 @@ export function PhoneInput({ className, onChange, ...props }: ComponentProps<typ
         type="tel"
         inputMode="numeric"
         autoComplete="off"
-        placeholder="98450123"
         className={cn('rounded-s-none', className)}
       />
     </div>

@@ -96,12 +96,16 @@ export function accountSchema(
   mode: 'create' | 'edit',
   today: string,
   missingRibDocument = false,
+  /** Décision n° 93 : à la création, un utilisateur à Validation choisit le commercial responsable */
+  requireSalesRep = false,
 ) {
   const shape = CreateSchema.shape;
   return z
     .object({
       offer: z.enum(['LITE', 'PRO']),
       branchId: z.string().min(1, t('ui:form.required')),
+      /** Commercial responsable (décision n° 93) ; vide pour un commercial, rattaché d'office */
+      salesRepId: z.string(),
       ownerName: trimmed(shape.ownerName),
       businessName: trimmed(shape.businessName),
       legalName: optionalText(accountsCreateBodyLegalNameMax),
@@ -185,6 +189,10 @@ export function accountSchema(
         else if (!isValidRib(rib)) issue(['rib'], t('accounts:form.ribKey'));
       }
 
+      if (mode === 'create' && requireSalesRep && !values.salesRepId) {
+        issue(['salesRepId'], t('accounts:form.salesRepRequired'));
+      }
+
       if (mode === 'edit') {
         // Le RIB s'ajoute dans l'onglet des pièces jointes avant de passer en virement
         if (transfer && missingRibDocument) {
@@ -220,6 +228,7 @@ export const EMPTY_ACCOUNT: AccountFormValues = {
   // Décision n° 72 : Lite par défaut
   offer: 'LITE',
   branchId: '',
+  salesRepId: '',
   ownerName: '',
   businessName: '',
   legalName: '',
@@ -258,6 +267,7 @@ export function fromAccount(account: Account): AccountFormValues {
     ...EMPTY_ACCOUNT,
     offer: account.offer,
     branchId: account.branchId,
+    salesRepId: account.salesRep?.id ?? '',
     ownerName: account.ownerName,
     businessName: account.businessName,
     legalName: account.legalName ?? '',
@@ -329,6 +339,8 @@ export function accountFields(values: AccountFormValues) {
 /** Corps de `POST /accounts` (décisions n° 70, 87, 88) */
 export function createBody(values: AccountFormValues): AccountsCreateBody {
   const fields = accountFields(values);
+  // Décision n° 93 : omis pour un commercial, qui en est responsable d'office
+  const salesRepId = values.salesRepId || undefined;
   const pickup = values.pickupSame
     ? { address: fields.address, delegationId: fields.delegationId }
     : {
@@ -339,6 +351,7 @@ export function createBody(values: AccountFormValues): AccountsCreateBody {
   return {
     ...fields,
     offer: values.offer,
+    ...(salesRepId && { salesRepId }),
     pickupAddress: { ...pickup, ...(label && { label }) },
     documents: documentKindsOf(values.fiscalType, values.payoutMethod).flatMap((kind) =>
       values.documents[kind].map((fileId) => ({ kind, fileId })),
@@ -362,6 +375,10 @@ export function updateBody(values: AccountFormValues, account: Account): Account
         JSON.stringify(value) !== JSON.stringify(before[key as keyof typeof before]),
     ),
   );
+  // Décision n° 93 : commercial responsable changé (Validation seulement, champ verrouillé sinon)
+  if (values.salesRepId && values.salesRepId !== (account.salesRep?.id ?? '')) {
+    changed.salesRepId = values.salesRepId;
+  }
   if (Object.keys(changed).length === 0) return null;
   return { ...changed, version: account.version };
 }
@@ -369,6 +386,7 @@ export function updateBody(values: AccountFormValues, account: Account): Account
 /** Champs du formulaire qui peuvent recevoir une erreur du serveur (`errors[].path`) */
 export const SERVER_FIELDS = [
   'branchId',
+  'salesRepId',
   'ownerName',
   'businessName',
   'legalName',
@@ -407,6 +425,7 @@ export const SERVER_PATHS: Record<string, string> = {
 /** Codes du serveur sans `errors[]` qui concernent un champ précis */
 export const CODE_TO_FIELD: Record<string, (typeof SERVER_FIELDS)[number]> = {
   BRANCH_NOT_FOUND: 'branchId',
+  ACCOUNT_SALES_REP_FORBIDDEN: 'salesRepId',
   ACCOUNT_DELEGATION_MISMATCH: 'delegationId',
   DELEGATION_NOT_FOUND: 'delegationId',
 };
