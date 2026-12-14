@@ -1,0 +1,272 @@
+{
+  "archived": "Archivé",
+  "coordinates": {
+    "title": "Coordonnées GPS",
+    "lat": "Latitude",
+    "lng": "Longitude"
+  },
+  "governorates": {
+    "title": "Gouvernorats et délégations",
+    "description": "Les 24 gouvernorats de Tunisie et leurs délégations. Ouvrez un gouvernorat pour voir ses délégations et leur circuit.",
+    "listTitle": "Gouvernorats",
+    "notFound": {
+      "title": "Gouvernorat introuvable",
+      "description": "Ce code ne correspond à aucun gouvernorat."
+    },
+    "backToList": "Retour aux gouvernorats",
+    "open": "Ouvrir le gouvernorat {{name}}",
+    "rename": {
+      "action": "Modifier",
+      "actionFor": "Modifier le gouvernorat {{name}}",
+      "title": "Modifier le gouvernorat",
+      "description": "Le nouveau nom s’affiche partout dans Droppex.",
+      "name": "Nom du gouvernorat",
+      "codeFixed": "Le code {{code}} ne change pas : les adresses des pages et le rattachement des agences restent les mêmes.",
+      "saved": "Gouvernorat renommé en {{name}}",
+      "locked": "Modifier un gouvernorat demande le droit « Référentiel géographique » en validation."
+    }
+  },
+  "delegations": {
+    "searchTitle": "Rechercher une délégation",
+    "searchHelp": "Les noms mal orthographiés sont aussi trouvés.",
+    "searchPlaceholder": "Nom de la délégation, par ex. Regueb",
+    "minQuery_one": "Saisir au moins {{count}} caractère",
+    "minQuery_other": "Saisir au moins {{count}} caractères",
+    "resultsCaption": "Délégations trouvées pour « {{query}} »",
+    "groupCaption": "Délégations trouvées pour « {{query}} » dans {{governorate}}",
+    "noResultsHelp": "Vérifier l’orthographe ou chercher dans tous les gouvernorats.",
+    "description": "Délégations du gouvernorat et leur circuit. Le circuit donne l’agence et, par sa zone, le délai de livraison.",
+    "caption": "Délégations de {{name}}",
+    "count_one": "{{count}} délégation",
+    "count_other": "{{count}} délégations",
+    "withoutCircuit_one": "{{count}} sans circuit",
+    "withoutCircuit_other": "{{count}} sans circuit",
+    "filterPlaceholder": "Filtrer les délégations",
+    "empty": "Aucune délégation dans ce gouvernorat",
+    "noCircuit": "Sans circuit",
+    "noBranch": "—",
+    "circuitSet": "Circuit défini",
+    "circuitHidden": "Le droit « Circuits » en lecture est nécessaire pour voir ce circuit",
+    "unlistedCircuit": "Circuit hors de votre périmètre",
+    "columns": {
+      "name": "Délégation",
+      "governorate": "Gouvernorat",
+      "circuit": "Circuit",
+      "branch": "Agence",
+      "center": "Centre GPS"
+    },
+    "edit": {
+      "action": "Modifier la délégation {{name}}",
+      "title": "Modifier la délégation {{name}}",
+      "description": "Nom, circuit et centre GPS. Le circuit donne l’agence et, par sa zone, le délai de livraison.",
+      "saved": "Délégation {{name}} enregistrée"
+    },
+    "form": {
+      "sectionDelegation": "Délégation",
+      "name": "Nom de la délégation",
+      "center": "Centre GPS de la délégation",
+      "sectionCircuit": "Circuit et agence",
+      "circuitHelp": "Une délégation est rattachée à une agence par son seul circuit, dont la zone donne le délai de livraison.",
+      "noCircuitHelp": "Aucun circuit : la délégation n’est rattachée à aucune agence.",
+      "circuitValue": "Circuit {{code}} · {{name}}",
+      "branchValue": "Agence : {{name}}",
+      "circuit": "Circuit",
+      "circuitSearch": "Rechercher un circuit",
+      "noCircuitOptions": "Aucun circuit actif dans vos agences",
+      "foreignCircuit": "Circuit d’une agence hors de votre périmètre : il ne peut pas être changé ici.",
+      "circuitPickHelp": "Choisissez un circuit existant, ou effacez pour « Sans circuit »."
+    },
+    "open": "Ouvrir la délégation {{name}}",
+    "countFiltered_one": "{{count}} délégation sur {{total}}",
+    "countFiltered_other": "{{count}} délégations sur {{total}}"
+  },
+  "branches": {
+    "title": "Agences",
+    "description": "Hub et agences du réseau Droppex.",
+    "caption": "Liste des agences",
+    "create": "Nouvelle agence",
+    "createAction": "Créer l’agence",
+    "createDescription": "Le code ne pourra plus être modifié après la création.",
+    "created": "Agence {{name}} créée",
+    "saved": "Agence {{name}} enregistrée",
+    "open": "Ouvrir l’agence {{name}}",
+    "details": "Informations",
+    "noAddress": "Adresse non renseignée",
+    "searchPlaceholder": "Rechercher une agence",
+    "manageCircuits": "Gérer les circuits",
+    "circuitsHelp": "Circuits actifs de l’agence.",
+    "noCircuits": "Aucun circuit actif pour cette agence.",
+    "backToList": "Retour aux agences",
+    "columns": {
+      "code": "Code",
+      "name": "Nom",
+      "kind": "Type",
+      "address": "Adresse",
+      "circuits": "Circuits"
+    },
+    "circuitCount_one": "{{count}} circuit",
+    "circuitCount_other": "{{count}} circuits",
+    "noCircuitsShort": "Aucun circuit",
+    "kind": {
+      "HUB": "Hub",
+      "AGENCY": "Agence"
+    },
+    "edit": {
+      "action": "Modifier l’agence {{name}}",
+      "title": "Modifier {{name}}",
+      "description": "Nom, type, adresse et coordonnées."
+    },
+    "form": {
+      "codeHelp": "Nom complet en majuscules, ex. BOUZID",
+      "codeFixed": "Le code ne se modifie pas."
+    },
+    "empty": {
+      "title": "Aucune agence",
+      "description": "Créer le hub et les agences du réseau."
+    },
+    "notFound": {
+      "title": "Agence introuvable",
+      "description": "Cette agence n’existe pas ou a été archivée."
+    },
+    "actions": {
+      "menuLabel": "Actions de l’agence {{name}}",
+      "edit": "Modifier l’agence",
+      "editHint": "Nom, type, adresse et coordonnées",
+      "delete": "Supprimer l’agence",
+      "deleteHint": "Disparaît des listes, son code est libéré",
+      "deleteBlocked_one": "Supprimez d’abord son circuit",
+      "deleteBlocked_other": "Supprimez d’abord ses {{count}} circuits",
+      "locked": "Demande le droit « Référentiel géographique » en validation"
+    },
+    "deleteDialog": {
+      "title": "Supprimer cette agence ?",
+      "description": "{{name}} disparaîtra des listes, des périmètres et ne recevra plus de circuit. Son code {{code}} pourra servir à une nouvelle agence.",
+      "confirm": "Supprimer l’agence",
+      "pending": "Suppression…",
+      "deleted": "Agence {{name}} supprimée",
+      "inUse": "Avant de supprimer :"
+    }
+  },
+  "circuits": {
+    "title": "Circuits",
+    "description": "Circuits des agences : zone, jours de passage et délégations desservies.",
+    "caption": "Liste des circuits",
+    "captionBranch": "Circuits de {{name}}",
+    "create": "Nouveau circuit",
+    "createAction": "Créer le circuit",
+    "createDescription": "Son code est unique dans l’agence.",
+    "created": "Circuit {{code}} créé",
+    "saved": "Circuit {{code}} enregistré",
+    "zone": "Zone {{zone}}",
+    "noDays": "Aucun jour de passage",
+    "dayOpen": "{{day}} : passage",
+    "dayClosed": "{{day}} : pas de passage",
+    "searchPlaceholder": "Rechercher un circuit",
+    "noneForSearch": "Aucun circuit",
+    "columns": {
+      "code": "Code",
+      "name": "Nom",
+      "branch": "Agence",
+      "zone": "Zone",
+      "openDays": "Jours de passage",
+      "delegations": "Délégations"
+    },
+    "filters": {
+      "branch": "Agence",
+      "allBranches": "Toutes les agences"
+    },
+    "form": {
+      "chooseBranch": "Choisir une agence",
+      "openDaysHelp": "Jours où le circuit est desservi.",
+      "branchValue": "Agence : {{name}}"
+    },
+    "edit": {
+      "title": "Modifier le circuit {{code}}",
+      "description": "Code, nom, zone et jours de passage."
+    },
+    "deleteDialog": {
+      "title": "Supprimer ce circuit ?",
+      "description": "Le circuit {{code}} de {{branch}} disparaîtra des listes ; son code pourra servir à un nouveau circuit de l’agence.",
+      "detached_one": "Sa délégation passera « Sans circuit » et perdra son agence.",
+      "detached_other": "Ses {{count}} délégations passeront « Sans circuit » et perdront leur agence.",
+      "confirm": "Supprimer le circuit",
+      "pending": "Suppression…",
+      "deleted": "Circuit {{code}} supprimé"
+    },
+    "empty": {
+      "title": "Aucun circuit",
+      "branch": "Aucun circuit pour {{name}}",
+      "description": "Créer un circuit pour définir sa zone, ses jours de passage et ses délégations."
+    },
+    "zoneHelp": {
+      "A": "Urbaine quotidienne · J+1 · passage 6 j/7",
+      "B": "Périurbaine · J+1 / J+2 · passage 3 j/7",
+      "C": "Rurale éloignée · jours fixes · affectation bloquée les jours fermés"
+    },
+    "daysHint": "La zone {{zone}} prévoit un passage {{expected}} jours sur 7. Vous pouvez enregistrer d’autres jours.",
+    "delegationsCount_one": "{{count}} délégation",
+    "delegationsCount_other": "{{count}} délégations",
+    "noDelegations": "Aucune délégation",
+    "open": "Ouvrir le circuit {{code}}",
+    "backToList": "Retour aux circuits",
+    "details": "Informations",
+    "notFound": {
+      "title": "Circuit introuvable",
+      "description": "Ce circuit n’existe pas ou est hors de votre périmètre."
+    },
+    "delegations": {
+      "title": "Délégations desservies",
+      "description": "Chaque délégation n’a qu’un circuit : il lui donne son agence et son délai de livraison.",
+      "caption": "Délégations du circuit {{code}}",
+      "add": "Ajouter des délégations",
+      "remove": "Retirer la délégation {{name}}",
+      "removeShort": "Retirer",
+      "removed": "Délégation {{name}} retirée du circuit",
+      "locked": "Modifier les délégations demande le droit « Circuits » en édition.",
+      "empty": {
+        "title": "Aucune délégation",
+        "description": "Ajoutez les délégations que ce circuit dessert : elles seront rattachées à l’agence du circuit."
+      },
+      "picker": {
+        "title": "Ajouter des délégations au circuit {{code}}",
+        "description": "Choisissez un gouvernorat, puis cochez les délégations. Une délégation d’un autre circuit de vos agences y sera déplacée.",
+        "governorate": "Gouvernorat",
+        "chooseGovernorate": "Choisir un gouvernorat",
+        "filter": "Filtrer les délégations",
+        "list": "Délégations de {{name}}",
+        "free": "Sans circuit",
+        "inThisCircuit": "Déjà dans ce circuit",
+        "inOtherCircuit": "Circuit {{code}} : sera déplacée",
+        "inUnlistedCircuit": "Autre circuit : sera déplacée",
+        "foreign": "Circuit d’une autre agence ({{branch}})",
+        "selectFree": "Cocher les délégations sans circuit",
+        "selected_one": "{{count}} sélectionnée",
+        "selected_other": "{{count}} sélectionnées",
+        "moveWarning_one": "{{count}} délégation changera de circuit.",
+        "moveWarning_other": "{{count}} délégations changeront de circuit.",
+        "submit_one": "Ajouter {{count}} délégation",
+        "submit_other": "Ajouter {{count}} délégations",
+        "saved_one": "{{count}} délégation ajoutée au circuit {{code}}",
+        "saved_other": "{{count}} délégations ajoutées au circuit {{code}}",
+        "noneInGovernorate": "Aucune délégation dans ce gouvernorat",
+        "noMatch": "Aucune délégation ne correspond à « {{query}} »",
+        "pickGovernorateFirst": "Choisissez d’abord un gouvernorat."
+      },
+      "removeDialog": {
+        "title": "Retirer {{name}} du circuit ?",
+        "description": "{{name}} ({{governorate}}) ne sera plus desservie par le circuit {{code}} : elle n’aura plus d’agence ni de délai de livraison tant qu’un autre circuit ne la reprend pas.",
+        "confirm": "Retirer",
+        "pending": "Retrait…"
+      }
+    },
+    "actions": {
+      "menuLabel": "Actions du circuit {{code}}",
+      "edit": "Modifier le circuit",
+      "editHint": "Code, nom, zone et jours de passage",
+      "editLocked": "Demande le droit « Circuits » en édition",
+      "delete": "Supprimer le circuit",
+      "deleteHint": "Disparaît des listes, ses délégations passent sans circuit",
+      "deleteLocked": "Demande le droit « Circuits » en validation"
+    }
+  }
+}

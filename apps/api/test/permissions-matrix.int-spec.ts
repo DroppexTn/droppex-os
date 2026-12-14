@@ -1,0 +1,497 @@
+// Test d'intégration : demande les services de développement (`pnpm infra:up`).
+// DAT §10, §19 : chaque route protégée × chaque rôle livré, résultat attendu calculé depuis la matrice.
+import { randomUUID } from 'node:crypto';
+import { DiscoveryService, Reflector } from '@nestjs/core';
+import { PATH_METADATA, METHOD_METADATA } from '@nestjs/common/constants.js';
+import { RequestMethod } from '@nestjs/common';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  declaredPermissions,
+  REQUIRED_PERMISSION,
+  type RequiredPermission,
+} from '../src/core/auth/decorators.js';
+import { satisfies } from '../src/core/auth/permission-level.js';
+import { TokenService } from '../src/core/auth/token.service.js';
+import { FEATURE_KEYS } from '../src/modules/identity/public/permissions.js';
+import { SYSTEM_ROLES, type SystemRole } from '../src/modules/identity/public/system-roles.js';
+import {
+  call,
+  createBranch,
+  createUser,
+  PASSWORD,
+  resetData,
+  startApi,
+  type TestApi,
+} from './helpers.js';
+
+interface Context {
+  branchA: string;
+  freshCircuit(): Promise<{ id: string; version: number }>;
+  delegation(): Promise<{ id: string; version: number; name: string }>;
+  /** Compte cible neuf (Chef Dépôt de l'agence A), jamais celui qui appelle */
+  freshUser(): Promise<{ id: string; version: number }>;
+  /** Rôle personnalisé neuf, sans titulaire */
+  freshRole(): Promise<{ id: string; version: number }>;
+}
+
+interface RouteCase {
+  method: string;
+  /** Chemin tel que déclaré dans le contrôleur (contrôle de couverture) */
+  route: string;
+  request(context: Context): Promise<{ path: string; body?: unknown }>;
+}
+
+const code = () => `T-${randomUUID().slice(0, 8).toUpperCase()}`;
+/** Code d'agence : nom complet en MAJUSCULES et tiret bas (décision n° 44) */
+const branchCode = () => `T_${randomUUID().slice(0, 8).toUpperCase()}`;
+
+/** Toutes les routes protégées par `@Permission` ; le test échoue si une route manque ici. */
+const ROUTES: RouteCase[] = [
+  {
+    method: 'GET',
+    route: 'circuits',
+    request: async (c) => ({ path: `/circuits?branchId=${c.branchA}` }),
+  },
+  {
+    method: 'GET',
+    route: 'circuits/:id',
+    request: async (c) => ({ path: `/circuits/${(await c.freshCircuit()).id}` }),
+  },
+  {
+    method: 'POST',
+    route: 'circuits',
+    request: async (c) => ({
+      path: '/circuits',
+      body: { branchId: c.branchA, code: code(), name: 'Circuit test', zone: 'A' },
+    }),
+  },
+  {
+    method: 'PATCH',
+    route: 'circuits/:id',
+    request: async (c) => {
+      const circuit = await c.freshCircuit();
+      return {
+        path: `/circuits/${circuit.id}`,
+        body: { version: circuit.version, name: 'Renommé' },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'circuits/:id/open-days',
+    request: async (c) => {
+      const circuit = await c.freshCircuit();
+      return {
+        path: `/circuits/${circuit.id}/open-days`,
+        body: { version: circuit.version, weekdays: [2, 4] },
+      };
+    },
+  },
+  {
+    method: 'GET',
+    route: 'circuits/:id/delegations',
+    request: async (c) => ({ path: `/circuits/${(await c.freshCircuit()).id}/delegations` }),
+  },
+  {
+    method: 'PUT',
+    route: 'circuits/:id/delegations',
+    request: async (c) => {
+      const circuit = await c.freshCircuit();
+      return {
+        path: `/circuits/${circuit.id}/delegations`,
+        body: { version: circuit.version, delegationIds: [] },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'geo/delegations/:id/circuit',
+    request: async (c) => {
+      const delegation = await c.delegation();
+      return {
+        path: `/geo/delegations/${delegation.id}/circuit`,
+        body: { version: delegation.version, circuitId: null },
+      };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'circuits/:id',
+    request: async (c) => {
+      const circuit = await c.freshCircuit();
+      return { path: `/circuits/${circuit.id}?version=${circuit.version}` };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'branches',
+    request: async () => ({
+      path: '/branches',
+      body: { code: branchCode(), name: 'Agence test', kind: 'AGENCY' },
+    }),
+  },
+  {
+    method: 'PATCH',
+    route: 'branches/:id',
+    request: async (c) => {
+      const branch = await api.prisma.branch.findUniqueOrThrow({ where: { id: c.branchA } });
+      return {
+        path: `/branches/${branch.id}`,
+        body: { version: branch.version, address: 'Adresse test' },
+      };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'branches/:id',
+    request: async () => {
+      // Agence neuve, sans circuit ni compte : seule la permission décide (décision n° 68)
+      const branch = await api.prisma.branch.create({
+        data: { code: branchCode(), name: 'Agence à supprimer', kind: 'AGENCY' },
+      });
+      return { path: `/branches/${branch.id}?version=${branch.version}` };
+    },
+  },
+  {
+    method: 'PATCH',
+    route: 'geo/governorates/:code',
+    request: async () => {
+      // Même nom : rien ne change hormis la version
+      const governorate = await api.prisma.governorate.findUniqueOrThrow({
+        where: { code: 'SFAX' },
+      });
+      return {
+        path: '/geo/governorates/SFAX',
+        body: { version: governorate.version, name: governorate.name },
+      };
+    },
+  },
+  {
+    method: 'PATCH',
+    route: 'geo/delegations/:id',
+    request: async (c) => {
+      const delegation = await c.delegation();
+      return {
+        path: `/geo/delegations/${delegation.id}`,
+        // Même nom : rien ne change hormis la version
+        body: { version: delegation.version, name: delegation.name },
+      };
+    },
+  },
+  // Administration des accès (décision n° 50)
+  {
+    method: 'GET',
+    route: 'admin/permissions',
+    request: async () => ({ path: '/admin/permissions' }),
+  },
+  {
+    method: 'GET',
+    route: 'admin/password-policy',
+    request: async () => ({ path: '/admin/password-policy' }),
+  },
+  { method: 'GET', route: 'admin/roles', request: async () => ({ path: '/admin/roles' }) },
+  {
+    method: 'GET',
+    route: 'admin/roles/:id',
+    request: async (c) => ({ path: `/admin/roles/${(await c.freshRole()).id}` }),
+  },
+  {
+    method: 'POST',
+    route: 'admin/roles',
+    request: async () => ({
+      path: '/admin/roles',
+      body: { name: `Rôle ${code()}`, audience: 'STAFF', permissions: { 'ops.dock': 'READ' } },
+    }),
+  },
+  {
+    method: 'PATCH',
+    route: 'admin/roles/:id',
+    request: async (c) => {
+      const role = await c.freshRole();
+      return {
+        path: `/admin/roles/${role.id}`,
+        body: { version: role.version, permissions: { 'ops.sorting': 'WRITE' } },
+      };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'admin/roles/:id',
+    request: async (c) => {
+      const role = await c.freshRole();
+      return { path: `/admin/roles/${role.id}?version=${role.version}` };
+    },
+  },
+  { method: 'GET', route: 'admin/users', request: async () => ({ path: '/admin/users' }) },
+  {
+    method: 'GET',
+    route: 'admin/users/:id',
+    request: async (c) => ({ path: `/admin/users/${(await c.freshUser()).id}` }),
+  },
+  {
+    method: 'POST',
+    route: 'admin/users',
+    request: async (c) => {
+      const roles = await api.prisma.role.findUniqueOrThrow({ where: { code: 'MAGASINIER' } });
+      return {
+        path: '/admin/users',
+        body: {
+          audience: 'STAFF',
+          displayName: 'Compte créé',
+          email: `matrix-${randomUUID()}@droppex.test`,
+          password: PASSWORD,
+          roleIds: [roles.id],
+          scopes: [{ scopeType: 'BRANCH', scopeId: c.branchA }],
+        },
+      };
+    },
+  },
+  {
+    method: 'PATCH',
+    route: 'admin/users/:id',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}`,
+        body: { version: user.version, displayName: 'Renommé' },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'admin/users/:id/roles',
+    request: async (c) => {
+      const user = await c.freshUser();
+      const role = await api.prisma.role.findUniqueOrThrow({ where: { code: 'MAGASINIER' } });
+      return {
+        path: `/admin/users/${user.id}/roles`,
+        body: { version: user.version, roleIds: [role.id] },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'admin/users/:id/scopes',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}/scopes`,
+        body: { version: user.version, scopes: [{ scopeType: 'BRANCH', scopeId: c.branchA }] },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'admin/users/:id/mfa',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}/mfa`,
+        body: { version: user.version, mfaEnabled: true },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'admin/users/:id/weak-password',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}/weak-password`,
+        body: { version: user.version, weakPasswordAllowed: true },
+      };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'admin/users/:id/password',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}/password`,
+        body: { version: user.version, password: 'Une autre phrase de passe 2027' },
+      };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'admin/users/:id/disable',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return { path: `/admin/users/${user.id}/disable`, body: { version: user.version } };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'admin/users/:id/enable',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return { path: `/admin/users/${user.id}/enable`, body: { version: user.version } };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'admin/users/:id/sessions/revoke',
+    request: async (c) => ({ path: `/admin/users/${(await c.freshUser()).id}/sessions/revoke` }),
+  },
+  {
+    method: 'POST',
+    route: 'admin/users/:id/credentials',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return {
+        path: `/admin/users/${user.id}/credentials`,
+        body: { version: user.version, delivery: 'COPY' },
+      };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'admin/users/:id',
+    request: async (c) => {
+      const user = await c.freshUser();
+      return { path: `/admin/users/${user.id}?version=${user.version}` };
+    },
+  },
+];
+
+let api: TestApi;
+let context: Context;
+const tokens = new Map<string, string>();
+
+/** Les routes protégées déclarées dans l'application, avec leur droit. */
+function protectedRoutes(): { method: string; route: string; permission: RequiredPermission }[] {
+  const discovery = api.app.get(DiscoveryService);
+  const reflector = api.app.get(Reflector);
+  const routes: { method: string; route: string; permission: RequiredPermission }[] = [];
+  for (const wrapper of discovery.getControllers()) {
+    const instance = wrapper.instance as Record<string, unknown> | undefined;
+    if (!instance || !wrapper.metatype) continue;
+    const base = (Reflect.getMetadata(PATH_METADATA, wrapper.metatype) as string | undefined) ?? '';
+    const prototype = Object.getPrototypeOf(instance) as Record<
+      string,
+      (...args: unknown[]) => unknown
+    >;
+    for (const name of Object.getOwnPropertyNames(prototype)) {
+      const handler = prototype[name];
+      if (name === 'constructor' || typeof handler !== 'function') continue;
+      const permission = reflector.get<RequiredPermission | undefined>(
+        REQUIRED_PERMISSION,
+        handler,
+      );
+      const path = Reflect.getMetadata(PATH_METADATA, handler) as string | undefined;
+      if (!permission || path === undefined) continue;
+      const method = RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as number];
+      routes.push({
+        method,
+        route: [base, path].filter((p) => p && p !== '/').join('/'),
+        permission,
+      });
+    }
+  }
+  return routes;
+}
+
+beforeAll(async () => {
+  api = await startApi();
+  await resetData(api);
+  const branchA = await createBranch(api, 'T_MATRIX');
+  context = {
+    branchA,
+    freshCircuit: async () => {
+      const circuit = await api.prisma.circuit.create({
+        data: { branchId: branchA, code: code(), name: 'Circuit', zone: 'B' },
+      });
+      return { id: circuit.id, version: circuit.version };
+    },
+    freshUser: async () => {
+      const user = await createUser(api, {
+        roles: ['CHEF_DEPOT'],
+        scope: { branchIds: [branchA] },
+      });
+      return { id: user.id, version: 1 };
+    },
+    freshRole: async () => {
+      const role = await api.prisma.role.create({
+        data: { name: `Rôle ${code()}`, audience: 'STAFF' },
+      });
+      return { id: role.id, version: role.version };
+    },
+    delegation: async () => {
+      const delegation = await api.prisma.delegation.findFirstOrThrow({ orderBy: { name: 'asc' } });
+      return { id: delegation.id, version: delegation.version, name: delegation.name };
+    },
+  };
+  const tokenService = api.app.get(TokenService);
+  for (const role of SYSTEM_ROLES) {
+    const global = role.defaultScope === 'GLOBAL';
+    const user = await createUser(api, {
+      roles: [role.code],
+      scope: global ? { global } : { branchIds: [branchA] },
+    });
+    // Jeton signé directement : la matrice teste les droits, pas la connexion (couverte par auth.int-spec)
+    tokens.set(
+      role.code,
+      await tokenService.signAccess(
+        { userId: user.id, sessionId: randomUUID(), authVersion: 1 },
+        600,
+      ),
+    );
+  }
+});
+
+afterAll(async () => {
+  await api.close();
+});
+
+describe('DAT §10 catalogue des fonctions', () => {
+  it('chaque @Permission demande une fonction du catalogue', () => {
+    const unknown = [...declaredPermissions].filter(
+      (feature) => !(FEATURE_KEYS as string[]).includes(feature),
+    );
+    expect(unknown).toEqual([]);
+  });
+
+  it('chaque route protégée est couverte par ce test', () => {
+    const declared = protectedRoutes()
+      .map((r) => `${r.method} ${r.route}`)
+      .sort();
+    const covered = ROUTES.map((r) => `${r.method} ${r.route}`).sort();
+    expect(covered).toEqual(declared);
+  });
+
+  it('les rôles livrés n’utilisent que des fonctions du catalogue', () => {
+    for (const role of SYSTEM_ROLES) {
+      for (const feature of Object.keys(role.permissions)) expect(FEATURE_KEYS).toContain(feature);
+    }
+  });
+});
+
+describe('DAT §10 matrice : chaque route × chaque rôle livré', () => {
+  const expected = (role: SystemRole, permission: RequiredPermission) =>
+    satisfies(
+      role.permissions[permission.feature as keyof SystemRole['permissions']],
+      permission.level,
+    );
+
+  for (const routeCase of ROUTES) {
+    for (const role of SYSTEM_ROLES) {
+      it(`${routeCase.method} ${routeCase.route} : ${role.code}`, async () => {
+        const permission = protectedRoutes().find(
+          (r) => r.method === routeCase.method && r.route === routeCase.route,
+        )!.permission;
+        const { path, body } = await routeCase.request(context);
+        const response = await call(api, routeCase.method, path, {
+          token: tokens.get(role.code),
+          body,
+        });
+        if (expected(role, permission)) {
+          expect([200, 201, 204], JSON.stringify(response.body)).toContain(response.status);
+        } else {
+          expect(response.status).toBe(403);
+          expect(response.body).toMatchObject({ code: 'PERMISSION_DENIED' });
+        }
+      });
+    }
+  }
+});

@@ -1,0 +1,17 @@
+{
+  "title": "Dashboard",
+  "greeting": "Hello {{name}}, here is your workspace.",
+  "soon": {
+    "badge": "Coming soon",
+    "title": "Your dashboard is on its way",
+    "description": "Activity indicators will appear here as the operational modules arrive."
+  },
+  "shortcuts": "Meanwhile, go to",
+  "tiles": {
+    "users": "Accounts",
+    "roles": "Roles and permissions",
+    "governorates": "Governorates and delegations",
+    "branches": "Branches",
+    "circuits": "Circuits"
+  }
+}

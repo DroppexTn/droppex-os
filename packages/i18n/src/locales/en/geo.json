@@ -1,0 +1,272 @@
+{
+  "archived": "Archived",
+  "coordinates": {
+    "title": "GPS coordinates",
+    "lat": "Latitude",
+    "lng": "Longitude"
+  },
+  "governorates": {
+    "title": "Governorates and delegations",
+    "description": "The 24 governorates of Tunisia and their delegations. Open a governorate to see its delegations and their circuit.",
+    "listTitle": "Governorates",
+    "notFound": {
+      "title": "Governorate not found",
+      "description": "This code matches no governorate."
+    },
+    "backToList": "Back to governorates",
+    "open": "Open governorate {{name}}",
+    "rename": {
+      "action": "Edit",
+      "actionFor": "Edit governorate {{name}}",
+      "title": "Edit governorate",
+      "description": "The new name is shown everywhere in Droppex.",
+      "name": "Governorate name",
+      "codeFixed": "Code {{code}} does not change: page addresses and branch assignments stay the same.",
+      "saved": "Governorate renamed to {{name}}",
+      "locked": "Editing a governorate requires the “Geographic referential” right at approve level."
+    }
+  },
+  "delegations": {
+    "searchTitle": "Search a delegation",
+    "searchHelp": "Misspelled names are found too.",
+    "searchPlaceholder": "Delegation name, e.g. Regueb",
+    "minQuery_one": "Type at least {{count}} character",
+    "minQuery_other": "Type at least {{count}} characters",
+    "resultsCaption": "Delegations found for “{{query}}”",
+    "groupCaption": "Delegations matching “{{query}}” in {{governorate}}",
+    "noResultsHelp": "Check the spelling or search all governorates.",
+    "description": "Delegations of the governorate and their circuit. The circuit gives the branch and, through its zone, the delivery lead time.",
+    "caption": "Delegations of {{name}}",
+    "count_one": "{{count}} delegation",
+    "count_other": "{{count}} delegations",
+    "withoutCircuit_one": "{{count}} without circuit",
+    "withoutCircuit_other": "{{count}} without circuit",
+    "filterPlaceholder": "Filter delegations",
+    "empty": "No delegation in this governorate",
+    "noCircuit": "No circuit",
+    "noBranch": "—",
+    "circuitSet": "Circuit set",
+    "circuitHidden": "The “Circuits” read right is required to see this circuit",
+    "unlistedCircuit": "Circuit outside your scope",
+    "columns": {
+      "name": "Delegation",
+      "governorate": "Governorate",
+      "circuit": "Circuit",
+      "branch": "Branch",
+      "center": "GPS centre"
+    },
+    "edit": {
+      "action": "Edit delegation {{name}}",
+      "title": "Edit delegation {{name}}",
+      "description": "Name, circuit and GPS centre. The circuit gives the branch and, through its zone, the delivery time.",
+      "saved": "Delegation {{name}} saved"
+    },
+    "form": {
+      "sectionDelegation": "Delegation",
+      "name": "Delegation name",
+      "center": "GPS centre of the delegation",
+      "sectionCircuit": "Circuit and branch",
+      "circuitHelp": "A delegation is attached to a branch only through its circuit, whose zone gives the delivery lead time.",
+      "noCircuitHelp": "No circuit: the delegation is not attached to any branch.",
+      "circuitValue": "Circuit {{code}} · {{name}}",
+      "branchValue": "Branch: {{name}}",
+      "circuit": "Circuit",
+      "circuitSearch": "Search a circuit",
+      "noCircuitOptions": "No active circuit in your branches",
+      "foreignCircuit": "Circuit of a branch outside your scope: it cannot be changed here.",
+      "circuitPickHelp": "Choose an existing circuit, or clear for “No circuit”."
+    },
+    "open": "Open delegation {{name}}",
+    "countFiltered_one": "{{count}} delegation of {{total}}",
+    "countFiltered_other": "{{count}} delegations of {{total}}"
+  },
+  "branches": {
+    "title": "Branches",
+    "description": "Hub and branches of the Droppex network.",
+    "caption": "Branch list",
+    "create": "New branch",
+    "createAction": "Create branch",
+    "createDescription": "The code cannot be changed after creation.",
+    "created": "Branch {{name}} created",
+    "saved": "Branch {{name}} saved",
+    "open": "Open branch {{name}}",
+    "details": "Details",
+    "noAddress": "No address",
+    "searchPlaceholder": "Search a branch",
+    "manageCircuits": "Manage circuits",
+    "circuitsHelp": "Active circuits of the branch.",
+    "noCircuits": "No active circuit for this branch.",
+    "backToList": "Back to branches",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "kind": "Type",
+      "address": "Address",
+      "circuits": "Circuits"
+    },
+    "circuitCount_one": "{{count}} circuit",
+    "circuitCount_other": "{{count}} circuits",
+    "noCircuitsShort": "No circuit",
+    "kind": {
+      "HUB": "Hub",
+      "AGENCY": "Branch"
+    },
+    "edit": {
+      "action": "Edit branch {{name}}",
+      "title": "Edit {{name}}",
+      "description": "Name, type, address and coordinates."
+    },
+    "form": {
+      "codeHelp": "Full name in capitals, e.g. BOUZID",
+      "codeFixed": "The code cannot be changed."
+    },
+    "empty": {
+      "title": "No branches",
+      "description": "Create the hub and network branches."
+    },
+    "notFound": {
+      "title": "Branch not found",
+      "description": "This branch does not exist or was archived."
+    },
+    "actions": {
+      "menuLabel": "Actions for branch {{name}}",
+      "edit": "Edit branch",
+      "editHint": "Name, type, address and coordinates",
+      "delete": "Delete branch",
+      "deleteHint": "Removed from lists, its code is released",
+      "deleteBlocked_one": "Delete its circuit first",
+      "deleteBlocked_other": "Delete its {{count}} circuits first",
+      "locked": "Requires the “Geographic referential” right at Approve level"
+    },
+    "deleteDialog": {
+      "title": "Delete this branch?",
+      "description": "{{name}} will disappear from lists and scopes and will no longer receive circuits. Its code {{code}} can be used by a new branch.",
+      "confirm": "Delete branch",
+      "pending": "Deleting…",
+      "deleted": "Branch {{name}} deleted",
+      "inUse": "Before deleting:"
+    }
+  },
+  "circuits": {
+    "title": "Circuits",
+    "description": "Branch circuits: zone, service days and delegations served.",
+    "caption": "Circuit list",
+    "captionBranch": "Circuits of {{name}}",
+    "create": "New circuit",
+    "createAction": "Create circuit",
+    "createDescription": "Its code is unique within the branch.",
+    "created": "Circuit {{code}} created",
+    "saved": "Circuit {{code}} saved",
+    "zone": "Zone {{zone}}",
+    "noDays": "No service day",
+    "dayOpen": "{{day}}: open",
+    "dayClosed": "{{day}}: closed",
+    "searchPlaceholder": "Search a circuit",
+    "noneForSearch": "No circuit",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "branch": "Branch",
+      "zone": "Zone",
+      "openDays": "Service days",
+      "delegations": "Delegations"
+    },
+    "filters": {
+      "branch": "Branch",
+      "allBranches": "All branches"
+    },
+    "form": {
+      "chooseBranch": "Choose a branch",
+      "openDaysHelp": "Days when the circuit is served.",
+      "branchValue": "Branch: {{name}}"
+    },
+    "edit": {
+      "title": "Edit circuit {{code}}",
+      "description": "Code, name, zone and open days."
+    },
+    "deleteDialog": {
+      "title": "Delete this circuit?",
+      "description": "Circuit {{code}} of {{branch}} will disappear from lists; its code can be used by a new circuit of the branch.",
+      "detached_one": "Its delegation will become “No circuit” and lose its branch.",
+      "detached_other": "Its {{count}} delegations will become “No circuit” and lose their branch.",
+      "confirm": "Delete circuit",
+      "pending": "Deleting…",
+      "deleted": "Circuit {{code}} deleted"
+    },
+    "empty": {
+      "title": "No circuits",
+      "branch": "No circuit for {{name}}",
+      "description": "Create a circuit to set its zone, service days and delegations."
+    },
+    "zoneHelp": {
+      "A": "Daily urban · D+1 · served 6 days a week",
+      "B": "Suburban · D+1 / D+2 · served 3 days a week",
+      "C": "Remote rural · fixed days · assignment blocked on closed days"
+    },
+    "daysHint": "Zone {{zone}} plans service {{expected}} days a week. You can still save other days.",
+    "delegationsCount_one": "{{count}} delegation",
+    "delegationsCount_other": "{{count}} delegations",
+    "noDelegations": "No delegation",
+    "open": "Open circuit {{code}}",
+    "backToList": "Back to circuits",
+    "details": "Details",
+    "notFound": {
+      "title": "Circuit not found",
+      "description": "This circuit does not exist or is outside your scope."
+    },
+    "delegations": {
+      "title": "Delegations served",
+      "description": "Each delegation has a single circuit: it gives the delegation its branch and delivery lead time.",
+      "caption": "Delegations of circuit {{code}}",
+      "add": "Add delegations",
+      "remove": "Remove delegation {{name}}",
+      "removeShort": "Remove",
+      "removed": "Delegation {{name}} removed from the circuit",
+      "locked": "Changing delegations requires the “Circuits” edit right.",
+      "empty": {
+        "title": "No delegation",
+        "description": "Add the delegations this circuit serves: they will be attached to the circuit’s branch."
+      },
+      "picker": {
+        "title": "Add delegations to circuit {{code}}",
+        "description": "Choose a governorate, then tick the delegations. A delegation from another circuit of your branches will be moved here.",
+        "governorate": "Governorate",
+        "chooseGovernorate": "Choose a governorate",
+        "filter": "Filter delegations",
+        "list": "Delegations of {{name}}",
+        "free": "No circuit",
+        "inThisCircuit": "Already in this circuit",
+        "inOtherCircuit": "Circuit {{code}}: will be moved",
+        "inUnlistedCircuit": "Other circuit: will be moved",
+        "foreign": "Another branch’s circuit ({{branch}})",
+        "selectFree": "Tick delegations without circuit",
+        "selected_one": "{{count}} selected",
+        "selected_other": "{{count}} selected",
+        "moveWarning_one": "{{count}} delegation will change circuit.",
+        "moveWarning_other": "{{count}} delegations will change circuit.",
+        "submit_one": "Add {{count}} delegation",
+        "submit_other": "Add {{count}} delegations",
+        "saved_one": "{{count}} delegation added to circuit {{code}}",
+        "saved_other": "{{count}} delegations added to circuit {{code}}",
+        "noneInGovernorate": "No delegation in this governorate",
+        "noMatch": "No delegation matches “{{query}}”",
+        "pickGovernorateFirst": "Choose a governorate first."
+      },
+      "removeDialog": {
+        "title": "Remove {{name}} from the circuit?",
+        "description": "{{name}} ({{governorate}}) will no longer be served by circuit {{code}}: it will have no branch and no delivery time until another circuit takes it.",
+        "confirm": "Remove",
+        "pending": "Removing…"
+      }
+    },
+    "actions": {
+      "menuLabel": "Actions for circuit {{code}}",
+      "edit": "Edit circuit",
+      "editHint": "Code, name, zone and service days",
+      "editLocked": "Requires the “Circuits” right at Edit level",
+      "delete": "Delete circuit",
+      "deleteHint": "Removed from lists, its delegations become unassigned",
+      "deleteLocked": "Requires the “Circuits” right at Approve level"
+    }
+  }
+}

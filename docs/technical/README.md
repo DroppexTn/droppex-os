@@ -2,7 +2,7 @@
 
 [cahier-technique-v5.md](cahier-technique-v5.md) : *Droppex OS V5 — Cahier des charges technique final*, version 1.1 du 08/12/2026 (la 1.0 du 04/12/2026 a été validée avec recommandations ; la 1.1 les intègre, **à confirmer par le maître d'ouvrage**). Changements résumés en §22 ; analyse des recommandations dans [revue-recommandations-dat-v1.1.md](revue-recommandations-dat-v1.1.md). Copie importée le 2026-12-07 depuis `droppex-projects/docs/Document d'architecture technique (développeur)/`. Ne le modifier que sur demande.
 
-Il dit **comment** construire Droppex OS. Le métier vient des cahiers fonctionnels ([../spec/](../spec/README.md)) ; ce document n'en ajoute ni n'en retire rien.
+Il dit **comment** construire Droppex. Le métier vient des cahiers fonctionnels ([../spec/](../spec/README.md)) ; ce document n'en ajoute ni n'en retire rien.
 
 Étiquettes : **EF** exigence fonctionnelle, **DT** décision technique, **HYP** hypothèse à confirmer, **OPT** option facultative, **AV-xx** ambiguïté à valider.
 

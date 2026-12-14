@@ -1,6 +1,7 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+  - 'e2e'
 
 # Scripts d'installation autorisés (bloqués par défaut par pnpm)
 allowBuilds:
@@ -13,3 +14,6 @@ allowBuilds:
   '@firebase/util': false
   # Accélérateur natif facultatif de msgpackr (BullMQ) : msgpackr fonctionne sans
   'msgpackr-extract': false
+  # Vérification du binaire natif d'esbuild (chargement de orval.config.ts) : le binaire de la
+  # plateforme vient déjà d'une dépendance facultative
+  'esbuild': false

@@ -1,18 +1,23 @@
 import '@droppex/ui/globals.css';
-import { Toaster } from '@droppex/ui/components/sonner';
-import { TooltipProvider } from '@droppex/ui/components/tooltip';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.tsx';
+import { AppProviders } from './app/providers';
+import { SessionGate } from './app/session-gate';
+import { restoreSession, setupApiClient } from './shared/auth/session';
+import { installZodMessages } from './shared/forms/zod-messages';
+
+setupApiClient();
+installZodMessages();
+// Reprise de la session par le cookie de renouvellement, avant le premier écran (DAT §10)
+void restoreSession();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable');
 
 createRoot(root).render(
   <StrictMode>
-    <TooltipProvider>
-      <App />
-      <Toaster />
-    </TooltipProvider>
+    <AppProviders>
+      <SessionGate />
+    </AppProviders>
   </StrictMode>,
 );

@@ -1,0 +1,272 @@
+{
+  "archived": "مؤرشف",
+  "coordinates": {
+    "title": "إحداثيات GPS",
+    "lat": "خط العرض",
+    "lng": "خط الطول"
+  },
+  "governorates": {
+    "title": "الولايات والمعتمديات",
+    "description": "ولايات تونس الـ24 ومعتمدياتها. افتح ولاية لعرض معتمدياتها ومساراتها.",
+    "listTitle": "الولايات",
+    "notFound": {
+      "title": "الولاية غير موجودة",
+      "description": "هذا الرمز لا يطابق أي ولاية."
+    },
+    "backToList": "العودة إلى الولايات",
+    "open": "فتح ولاية {{name}}",
+    "rename": {
+      "action": "تعديل",
+      "actionFor": "تعديل ولاية {{name}}",
+      "title": "تعديل الولاية",
+      "description": "يظهر الاسم الجديد في كل Droppex.",
+      "name": "اسم الولاية",
+      "codeFixed": "الرمز {{code}} لا يتغيّر: عناوين الصفحات وربط الوكالات تبقى كما هي.",
+      "saved": "أُعيدت تسمية الولاية إلى {{name}}",
+      "locked": "يتطلب تعديل الولاية حق «المرجع الجغرافي» بمستوى المصادقة."
+    }
+  },
+  "delegations": {
+    "searchTitle": "البحث عن معتمدية",
+    "searchHelp": "تُوجد أيضًا الأسماء المكتوبة بأخطاء.",
+    "searchPlaceholder": "اسم المعتمدية، مثلًا الرقاب",
+    "minQuery_one": "اكتب حرفًا واحدًا على الأقل",
+    "minQuery_other": "اكتب {{count}} أحرف على الأقل",
+    "resultsCaption": "المعتمديات الموجودة لـ «{{query}}»",
+    "groupCaption": "المعتمديات المطابقة لـ «{{query}}» في {{governorate}}",
+    "noResultsHelp": "تحقق من الإملاء أو ابحث في كل الولايات.",
+    "description": "معتمديات الولاية ومساراتها. يحدد المسار الوكالة، وتحدد منطقته أجل التوصيل.",
+    "caption": "معتمديات {{name}}",
+    "count_one": "معتمدية واحدة",
+    "count_other": "{{count}} معتمديات",
+    "withoutCircuit_one": "{{count}} بلا مسار",
+    "withoutCircuit_other": "{{count}} بلا مسار",
+    "filterPlaceholder": "تصفية المعتمديات",
+    "empty": "لا توجد معتمدية في هذه الولاية",
+    "noCircuit": "بلا مسار",
+    "noBranch": "—",
+    "circuitSet": "مسار محدد",
+    "circuitHidden": "يلزم حق «المسارات» بالقراءة لعرض هذا المسار",
+    "unlistedCircuit": "مسار خارج نطاقك",
+    "columns": {
+      "name": "المعتمدية",
+      "governorate": "الولاية",
+      "circuit": "المسار",
+      "branch": "الوكالة",
+      "center": "مركز GPS"
+    },
+    "edit": {
+      "action": "تعديل معتمدية {{name}}",
+      "title": "تعديل معتمدية {{name}}",
+      "description": "الاسم والمسار ومركز GPS. يحدد المسار الوكالة، ومن خلال منطقته، أجل التسليم.",
+      "saved": "حُفظت معتمدية {{name}}"
+    },
+    "form": {
+      "sectionDelegation": "المعتمدية",
+      "name": "اسم المعتمدية",
+      "center": "مركز GPS للمعتمدية",
+      "sectionCircuit": "المسار والوكالة",
+      "circuitHelp": "ترتبط المعتمدية بوكالة عبر مسارها فقط، وتحدد منطقة المسار أجل التوصيل.",
+      "noCircuitHelp": "بلا مسار: المعتمدية غير مرتبطة بأي وكالة.",
+      "circuitValue": "المسار {{code}} · {{name}}",
+      "branchValue": "الوكالة: {{name}}",
+      "circuit": "المسار",
+      "circuitSearch": "ابحث عن مسار",
+      "noCircuitOptions": "لا يوجد مسار نشط في وكالاتك",
+      "foreignCircuit": "مسار وكالة خارج نطاقك: لا يمكن تغييره هنا.",
+      "circuitPickHelp": "اختر مسارًا موجودًا، أو امسح لـ «بدون مسار»."
+    },
+    "open": "فتح المعتمدية {{name}}",
+    "countFiltered_one": "معتمدية واحدة من {{total}}",
+    "countFiltered_other": "{{count}} معتمديات من {{total}}"
+  },
+  "branches": {
+    "title": "الوكالات",
+    "description": "المركز ووكالات شبكة Droppex.",
+    "caption": "قائمة الوكالات",
+    "create": "وكالة جديدة",
+    "createAction": "إنشاء الوكالة",
+    "createDescription": "لا يمكن تعديل الرمز بعد الإنشاء.",
+    "created": "تم إنشاء الوكالة {{name}}",
+    "saved": "تم حفظ الوكالة {{name}}",
+    "open": "فتح الوكالة {{name}}",
+    "details": "المعلومات",
+    "noAddress": "العنوان غير محدد",
+    "searchPlaceholder": "البحث عن وكالة",
+    "manageCircuits": "إدارة المسارات",
+    "circuitsHelp": "المسارات النشطة للوكالة.",
+    "noCircuits": "لا يوجد مسار نشط لهذه الوكالة.",
+    "backToList": "العودة إلى الوكالات",
+    "columns": {
+      "code": "الرمز",
+      "name": "الاسم",
+      "kind": "النوع",
+      "address": "العنوان",
+      "circuits": "المسارات"
+    },
+    "circuitCount_one": "مسار واحد",
+    "circuitCount_other": "{{count}} مسارات",
+    "noCircuitsShort": "لا يوجد مسار",
+    "kind": {
+      "HUB": "مركز",
+      "AGENCY": "وكالة"
+    },
+    "edit": {
+      "action": "تعديل الوكالة {{name}}",
+      "title": "تعديل {{name}}",
+      "description": "الاسم والنوع والعنوان والإحداثيات."
+    },
+    "form": {
+      "codeHelp": "الاسم الكامل بأحرف كبيرة، مثل BOUZID",
+      "codeFixed": "لا يمكن تعديل الرمز."
+    },
+    "empty": {
+      "title": "لا توجد وكالات",
+      "description": "أنشئ المركز ووكالات الشبكة."
+    },
+    "notFound": {
+      "title": "الوكالة غير موجودة",
+      "description": "هذه الوكالة غير موجودة أو مؤرشفة."
+    },
+    "actions": {
+      "menuLabel": "إجراءات الوكالة {{name}}",
+      "edit": "تعديل الوكالة",
+      "editHint": "الاسم والنوع والعنوان والإحداثيات",
+      "delete": "حذف الوكالة",
+      "deleteHint": "تختفي من القوائم ويُحرَّر رمزها",
+      "deleteBlocked_one": "احذف مسارها أولًا",
+      "deleteBlocked_other": "احذف مساراتها ({{count}}) أولًا",
+      "locked": "يتطلب صلاحية «المرجع الجغرافي» بمستوى المصادقة"
+    },
+    "deleteDialog": {
+      "title": "حذف هذه الوكالة؟",
+      "description": "ستختفي {{name}} من القوائم والنطاقات ولن تتلقى مسارات بعد الآن. يمكن استعمال رمزها {{code}} لوكالة جديدة.",
+      "confirm": "حذف الوكالة",
+      "pending": "جارٍ الحذف…",
+      "deleted": "تم حذف الوكالة {{name}}",
+      "inUse": "قبل الحذف:"
+    }
+  },
+  "circuits": {
+    "title": "المسارات",
+    "description": "مسارات الوكالات: المنطقة وأيام المرور والمعتمديات المخدومة.",
+    "caption": "قائمة المسارات",
+    "captionBranch": "مسارات {{name}}",
+    "create": "مسار جديد",
+    "createAction": "إنشاء المسار",
+    "createDescription": "رمزه فريد داخل الوكالة.",
+    "created": "تم إنشاء المسار {{code}}",
+    "saved": "تم حفظ المسار {{code}}",
+    "zone": "المنطقة {{zone}}",
+    "noDays": "لا توجد أيام مرور",
+    "dayOpen": "{{day}}: يوم مرور",
+    "dayClosed": "{{day}}: لا مرور",
+    "searchPlaceholder": "البحث عن مسار",
+    "noneForSearch": "لا يوجد مسار",
+    "columns": {
+      "code": "الرمز",
+      "name": "الاسم",
+      "branch": "الوكالة",
+      "zone": "المنطقة",
+      "openDays": "أيام المرور",
+      "delegations": "المعتمديات"
+    },
+    "filters": {
+      "branch": "الوكالة",
+      "allBranches": "كل الوكالات"
+    },
+    "form": {
+      "chooseBranch": "اختر وكالة",
+      "openDaysHelp": "الأيام التي يُخدم فيها المسار.",
+      "branchValue": "الوكالة: {{name}}"
+    },
+    "edit": {
+      "title": "تعديل المسار {{code}}",
+      "description": "الرمز والاسم والمنطقة وأيام المرور."
+    },
+    "deleteDialog": {
+      "title": "حذف هذا المسار؟",
+      "description": "سيختفي المسار {{code}} التابع لـ {{branch}} من القوائم؛ ويمكن استعمال رمزه لمسار جديد في الوكالة.",
+      "detached_one": "ستصبح معتمديته «بلا مسار» وتفقد وكالتها.",
+      "detached_other": "ستصبح معتمدياته ({{count}}) «بلا مسار» وتفقد وكالتها.",
+      "confirm": "حذف المسار",
+      "pending": "جارٍ الحذف…",
+      "deleted": "تم حذف المسار {{code}}"
+    },
+    "empty": {
+      "title": "لا توجد مسارات",
+      "branch": "لا يوجد مسار لـ {{name}}",
+      "description": "أنشئ مسارًا لتحديد منطقته وأيام مروره ومعتمدياته."
+    },
+    "zoneHelp": {
+      "A": "حضرية يومية · ي+1 · مرور 6 أيام من 7",
+      "B": "شبه حضرية · ي+1 / ي+2 · مرور 3 أيام من 7",
+      "C": "ريفية بعيدة · أيام ثابتة · التخصيص ممنوع في الأيام المغلقة"
+    },
+    "daysHint": "تنص المنطقة {{zone}} على مرور {{expected}} أيام من 7. يمكنك حفظ أيام أخرى.",
+    "delegationsCount_one": "معتمدية واحدة",
+    "delegationsCount_other": "{{count}} معتمديات",
+    "noDelegations": "لا توجد معتمدية",
+    "open": "فتح المسار {{code}}",
+    "backToList": "العودة إلى المسارات",
+    "details": "المعلومات",
+    "notFound": {
+      "title": "المسار غير موجود",
+      "description": "هذا المسار غير موجود أو خارج نطاقك."
+    },
+    "delegations": {
+      "title": "المعتمديات المخدومة",
+      "description": "لكل معتمدية مسار واحد فقط: يحدد وكالتها وأجل توصيلها.",
+      "caption": "معتمديات المسار {{code}}",
+      "add": "إضافة معتمديات",
+      "remove": "إزالة المعتمدية {{name}}",
+      "removeShort": "إزالة",
+      "removed": "أُزيلت المعتمدية {{name}} من المسار",
+      "locked": "يتطلب تعديل المعتمديات حق «المسارات» بالتعديل.",
+      "empty": {
+        "title": "لا توجد معتمدية",
+        "description": "أضف المعتمديات التي يخدمها هذا المسار: سترتبط بوكالة المسار."
+      },
+      "picker": {
+        "title": "إضافة معتمديات إلى المسار {{code}}",
+        "description": "اختر ولاية ثم حدد المعتمديات. تُنقل إلى هنا المعتمدية التابعة لمسار آخر من وكالاتك.",
+        "governorate": "الولاية",
+        "chooseGovernorate": "اختر ولاية",
+        "filter": "تصفية المعتمديات",
+        "list": "معتمديات {{name}}",
+        "free": "بلا مسار",
+        "inThisCircuit": "موجودة في هذا المسار",
+        "inOtherCircuit": "المسار {{code}}: ستُنقل",
+        "inUnlistedCircuit": "مسار آخر: ستُنقل",
+        "foreign": "مسار وكالة أخرى ({{branch}})",
+        "selectFree": "تحديد المعتمديات بلا مسار",
+        "selected_one": "{{count}} محددة",
+        "selected_other": "{{count}} محددة",
+        "moveWarning_one": "ستغيّر معتمدية واحدة مسارها.",
+        "moveWarning_other": "ستغيّر {{count}} معتمديات مسارها.",
+        "submit_one": "إضافة معتمدية واحدة",
+        "submit_other": "إضافة {{count}} معتمديات",
+        "saved_one": "أُضيفت معتمدية واحدة إلى المسار {{code}}",
+        "saved_other": "أُضيفت {{count}} معتمديات إلى المسار {{code}}",
+        "noneInGovernorate": "لا توجد معتمدية في هذه الولاية",
+        "noMatch": "لا توجد معتمدية تطابق «{{query}}»",
+        "pickGovernorateFirst": "اختر ولاية أولًا."
+      },
+      "removeDialog": {
+        "title": "إزالة {{name}} من المسار؟",
+        "description": "لن يخدم المسار {{code}} المعتمدية {{name}} ({{governorate}}) بعد الآن: لن تكون لها وكالة ولا أجل توصيل حتى يأخذها مسار آخر.",
+        "confirm": "إزالة",
+        "pending": "جارٍ الإزالة…"
+      }
+    },
+    "actions": {
+      "menuLabel": "إجراءات المسار {{code}}",
+      "edit": "تعديل المسار",
+      "editHint": "الرمز والاسم والمنطقة وأيام المرور",
+      "editLocked": "يتطلب صلاحية «المسارات» بمستوى التعديل",
+      "delete": "حذف المسار",
+      "deleteHint": "يختفي من القوائم وتصبح معتمدياته بلا مسار",
+      "deleteLocked": "يتطلب صلاحية «المسارات» بمستوى المصادقة"
+    }
+  }
+}

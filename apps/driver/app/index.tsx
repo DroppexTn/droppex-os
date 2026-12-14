@@ -6,18 +6,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { RefreshCwIcon } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { type ApiHealth, fetchApiHealth } from '../src/api-health';
+import { LanguageSwitcher } from '../src/components/language-switcher';
 import { API_URL } from '../src/config';
-
-const DEPENDENCY_LABELS: Record<string, string> = {
-  database: 'PostgreSQL',
-  redis: 'Redis',
-  storage: 'Stockage S3',
-};
+import { APP_NAME } from '../src/i18n';
 
 /** Accueil provisoire du squelette : contrôle de la communication avec l'API (`GET /health`). */
 export default function HomeScreen() {
+  const { t } = useTranslation(['health', 'common']);
   const [health, setHealth] = useState<ApiHealth | null>(null);
   const [checking, setChecking] = useState(true);
   const lastCheck = useRef(0);
@@ -49,12 +47,13 @@ export default function HomeScreen() {
   return (
     <View className="flex-1 justify-center gap-6 bg-background p-6">
       <Text variant="h3" className="text-center">
-        Droppex Livreur
+        {t(`common:appName.${APP_NAME}`)}
       </Text>
+      <LanguageSwitcher />
 
       <Card>
         <CardHeader>
-          <CardTitle>Communication avec l'API</CardTitle>
+          <CardTitle>{t('title')}</CardTitle>
           <CardDescription className="font-mono">{API_URL}/health</CardDescription>
         </CardHeader>
 
@@ -67,12 +66,9 @@ export default function HomeScreen() {
           ) : !health.reachable ? (
             <>
               <Badge variant="destructive" className="self-start">
-                <Text>API injoignable</Text>
+                <Text>{t('unreachable')}</Text>
               </Badge>
-              <Text variant="muted">
-                Vérifier que l'API tourne (pnpm dev), que le téléphone est sur le même réseau que le
-                PC, le pare-feu Windows (port 3000) et EXPO_PUBLIC_API_URL.
-              </Text>
+              <Text variant="muted">{t('driverHint')}</Text>
             </>
           ) : (
             <>
@@ -80,17 +76,16 @@ export default function HomeScreen() {
                 variant={health.report.status === 'ok' ? 'default' : 'destructive'}
                 className="self-start"
               >
-                <Text>
-                  {health.report.status === 'ok'
-                    ? 'API joignable, tous les services répondent'
-                    : 'API joignable, service en panne'}
-                </Text>
+                <Text>{health.report.status === 'ok' ? t('allUp') : t('someDown')}</Text>
               </Badge>
               <View className="flex-row flex-wrap gap-2">
                 {Object.entries(health.report.dependencies).map(([name, state]) => (
                   <Badge key={name} variant={state === 'up' ? 'secondary' : 'destructive'}>
                     <Text>
-                      {DEPENDENCY_LABELS[name] ?? name} : {state === 'up' ? 'OK' : 'en panne'}
+                      {t('dependencyState', {
+                        name: t(`dependencies.${name}`, { defaultValue: name }),
+                        state: state === 'up' ? t('up') : t('down'),
+                      })}
                     </Text>
                   </Badge>
                 ))}
@@ -106,7 +101,7 @@ export default function HomeScreen() {
             onPress={check}
           >
             <Icon as={RefreshCwIcon} className="size-5" />
-            <Text>{checking ? 'Vérification…' : 'Vérifier'}</Text>
+            <Text>{checking ? t('common:checking') : t('common:check')}</Text>
           </Button>
         </CardContent>
       </Card>

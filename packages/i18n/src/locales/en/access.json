@@ -1,0 +1,411 @@
+{
+  "audience": {
+    "STAFF": "Staff",
+    "DRIVER": "Driver"
+  },
+  "status": {
+    "ACTIVE": "Active",
+    "DISABLED": "Disabled"
+  },
+  "levels": {
+    "HIDDEN": "Hidden",
+    "READ": "Read",
+    "WRITE": "Edit",
+    "APPROVE": "Approve"
+  },
+  "featureGroups": {
+    "administration": "Administration and HR",
+    "geo": "Geographic reference data",
+    "ops": "Hub and branch operations",
+    "finance": "Finance",
+    "fleet": "Fleet",
+    "care": "Customer care",
+    "pro": "Pro portal",
+    "office": "Droppex Office",
+    "portal": "Merchant portal"
+  },
+  "features": {
+    "ops_pickup": "Pickups (planning and tracking)",
+    "ops_dock": "Dock reception (EDEP)",
+    "ops_dock_rectify": "Size correction at the dock",
+    "ops_sorting": "Sorting, bagging and Linehaul",
+    "ops_runsheet": "Runsheet generation",
+    "ops_runsheet_print": "Runsheet printing",
+    "ops_circuits": "Circuits (assignment and matrix)",
+    "ops_monitoring": "Live route monitoring",
+    "ops_debrief_physical": "Physical debrief (step 1)",
+    "ops_debrief_financial": "Financial debrief (step 2)",
+    "ops_returns": "Depot stock and return preparation",
+    "ops_tools": "Correction tools",
+    "ops_linehaul": "Linehaul",
+    "ops_inventory": "Inventory",
+    "geo_referential": "Geographic reference data (governorates, delegations, branches)",
+    "finance": "Finance",
+    "finance_cheques": "Cheque circuit",
+    "fleet_vehicles": "Fleet: vehicles",
+    "fleet_fuel": "Fleet: fuel",
+    "fleet_fines": "Fleet: fines",
+    "care": "Customer care",
+    "care_modify": "Customer care: changes",
+    "care_cancel": "Customer care: cancellation",
+    "hr": "HR",
+    "access": "Accounts, roles and permissions",
+    "pro_bank": "Pro: Bank",
+    "pro_liverescue": "Pro: Live Rescue",
+    "pro_team": "Pro: team",
+    "office_counter": "Office: counter",
+    "office_cash": "Office: cash desk",
+    "office_team": "Office: team",
+    "parcels": "Shipments",
+    "labels": "Labels",
+    "pickup": "Pickup requests",
+    "inbound": "Inbound flow",
+    "bank": "Statements and transfers"
+  },
+  "matrix": {
+    "search": "Search a feature",
+    "changed": "Changed",
+    "levelFor": "Level for {{feature}}",
+    "noRights": "No permissions granted",
+    "aboveOwnLevel": "Above your own level: you cannot grant it"
+  },
+  "mfa": {
+    "title": "2FA",
+    "description": "A code is sent by email at each sign-in.",
+    "on": "On",
+    "off": "Off",
+    "switchLabel": "2FA on",
+    "switchHelp": "A 6-digit code is sent by email at each sign-in.",
+    "proposed": "Suggested: one of the chosen roles is sensitive.",
+    "enableImpact": "The account will be signed out and will enter a code at its next sign-in.",
+    "disableLocked": "Requires Approve level",
+    "disableWarning": {
+      "title": "A role of this account is sensitive",
+      "description": "This account will no longer receive a code at sign-in. Keep this for justified cases."
+    }
+  },
+  "scope": {
+    "title": "Scope",
+    "description": "Branches whose data the account can see and handle.",
+    "global": "All branches",
+    "none": "No scope",
+    "branchesCount_one": "{{count}} branch",
+    "branchesCount_other": "{{count}} branches",
+    "unknownBranch": "Unknown branch",
+    "chooseBranches": "Choose branches",
+    "chooseBranch": "Choose the branch",
+    "searchBranch": "Search a branch",
+    "noBranch": "No branch",
+    "branchRequired": "Choose at least one branch",
+    "driverRequired": "Choose the driver’s branch",
+    "driverHelp": "A driver belongs to exactly one branch.",
+    "chooseRoleFirst": "Choose a role first: it sets the account scope.",
+    "imposed": "Required by {{roles}}. {{kind}}",
+    "mixed": "The chosen roles have different scopes: the widest applies ({{kind}}).",
+    "globalNotAllowed": "This scope is global: only a global administrator can grant it.",
+    "singleRequired": "Choose a branch"
+  },
+  "roles": {
+    "title": "Roles and permissions",
+    "description": "System and custom roles, with their permissions per function.",
+    "caption": "Role list",
+    "create": "New role",
+    "createAction": "Create role",
+    "created": "Role “{{name}}” created",
+    "saved": "Role “{{name}}” saved",
+    "new": "New role",
+    "newDescription": "A role groups permissions and is then assigned to accounts.",
+    "system": "System role",
+    "custom": "Custom role",
+    "systemHint": "Provided with the platform: it cannot be deleted.",
+    "customHint": "Created by your team: can be deleted while no account holds it.",
+    "open": "Open role {{name}}",
+    "columns": {
+      "name": "Name",
+      "kind": "Type",
+      "audience": "Accounts",
+      "mfa": "Sensitive",
+      "rights": "Permissions",
+      "holders": "Holders",
+      "scopeKind": "Scope"
+    },
+    "sensitive": "Sensitive",
+    "summary_one": "Permissions granted: {{rights}} · {{count}} holder",
+    "summary_other": "Permissions granted: {{rights}} · {{count}} holders",
+    "empty": {
+      "title": "No roles",
+      "description": "Create a role to group permissions."
+    },
+    "notFound": {
+      "title": "Role not found",
+      "description": "This role does not exist or was deleted."
+    },
+    "backToList": "Back to roles",
+    "superAdmin": {
+      "title": "Super Admin role",
+      "description": "Its permissions are complete and cannot be changed. The name can still be edited.",
+      "short": "Complete permissions, not editable."
+    },
+    "beyondMe": {
+      "title": "Read only",
+      "description": "This role grants permissions above your own: you cannot change it."
+    },
+    "liveImpact_one": "Changes apply immediately to the account holding this role.",
+    "liveImpact_other": "Changes apply immediately to the {{count}} accounts holding this role.",
+    "seeHolders": "See holders",
+    "changes_one": "{{count}} change",
+    "changes_other": "{{count}} changes",
+    "noChanges": "No changes",
+    "saveBar": "Save role",
+    "delete": "Delete role",
+    "deleting": "Deleting…",
+    "deleted": "Role “{{name}}” deleted",
+    "deleteInUse_one": "Assigned to {{count}} account: remove it first.",
+    "deleteInUse_other": "Assigned to {{count}} accounts: remove it from them first.",
+    "deleteConfirm": {
+      "title": "Delete this role?",
+      "description": "Role “{{name}}” will be permanently deleted."
+    },
+    "exceedsOwnRights": "Permissions above your own",
+    "noneForAudience": "No role for this account type",
+    "form": {
+      "general": "General",
+      "name": "Role name",
+      "audience": "Account type",
+      "audienceFixed": "The account type cannot change after creation.",
+      "audienceHelp": {
+        "STAFF": "Head office, branches and depot stations",
+        "DRIVER": "Driver app"
+      },
+      "permissions": "Permissions",
+      "permissionsHelp": "Level of each feature: Hidden, Read, Edit or Approve.",
+      "sensitivity": "Sensitivity",
+      "sensitivityHelp": "Suggest 2FA when creating accounts that receive this role.",
+      "sensitivityOptions": {
+        "STANDARD": {
+          "label": "Standard",
+          "help": "2FA not suggested when creating accounts."
+        },
+        "SENSITIVE": {
+          "label": "Sensitive",
+          "help": "2FA suggested by default when creating accounts."
+        }
+      },
+      "sensitivityExisting_one": "The account holding this role keeps its current 2FA: it is set on each account.",
+      "sensitivityExisting_other": "The {{count}} accounts holding this role keep their current 2FA: it is set on each account.",
+      "sensitivityLocked": "The Super Admin role is always sensitive.",
+      "scopeKind": "Account scope",
+      "scopeKindHelp": "Required for accounts that receive this role. When an account has several roles, the widest applies.",
+      "scopeKindSuperAdmin": "Super Admin is always global.",
+      "scopeKindDriver": "A driver belongs to a single branch.",
+      "scopeKindExisting_one": "The account holding this role keeps its current scope; it must match at the next change of its roles or scope.",
+      "scopeKindExisting_other": "The {{count}} accounts holding this role keep their current scope; each must match at the next change of its roles or scope."
+    }
+  },
+  "users": {
+    "title": "Accounts",
+    "description": "Staff and driver accounts.",
+    "caption": "Account list",
+    "create": "New account",
+    "createTitle": "New account",
+    "createDescription": "The account gets a temporary password to pass on to the person.",
+    "created": "Account for {{name}} created",
+    "saved": "Profile saved",
+    "open": "Open account of {{name}}",
+    "search": "Search an account",
+    "searchPlaceholder": "Name, email or phone",
+    "neverLoggedIn": "Never signed in",
+    "noRoles": "No role",
+    "moreRoles": "+{{count}}",
+    "moreRolesLabel_one": "{{count}} more role: {{names}}",
+    "moreRolesLabel_other": "{{count}} more roles: {{names}}",
+    "backToList": "Back to accounts",
+    "readOnly": "Read only: editing requires the Edit level.",
+    "approveRequired": "Roles and scope: changes require the Approve level.",
+    "rolesSaved": "Roles saved",
+    "scopeSaved": "Scope saved",
+    "mfaSaved": "2FA saved",
+    "passwordReset": "Password of {{name}} reset",
+    "effectiveRights": "Effective permissions",
+    "effectiveRightsHelp": "The highest level of each feature across the account’s roles.",
+    "columns": {
+      "name": "Name",
+      "roles": "Roles",
+      "scope": "Scope",
+      "status": "Status",
+      "lastLogin": "Last sign-in"
+    },
+    "filters": {
+      "status": "Status",
+      "audience": "Account type",
+      "role": "Role",
+      "branch": "Branch",
+      "allStatuses": "All statuses",
+      "allAudiences": "All types",
+      "allRoles": "All roles",
+      "allBranches": "All branches"
+    },
+    "empty": {
+      "title": "No accounts",
+      "description": "Create the first account."
+    },
+    "notFound": {
+      "title": "Account not found",
+      "description": "This account does not exist or is outside your scope."
+    },
+    "self": {
+      "title": "Your own account",
+      "description": "Administration cannot change your own account. Manage it from",
+      "short": "Manage your own account from “My account”."
+    },
+    "tabs": {
+      "profile": "Profile",
+      "access": "Roles and scope",
+      "security": "Security"
+    },
+    "form": {
+      "audience": "Account type",
+      "audienceHelp": {
+        "STAFF": "Head office, branches and depot stations",
+        "DRIVER": "Driver app"
+      },
+      "create": "Create account",
+      "creating": "Creating…",
+      "displayName": "Display name",
+      "email": "Email",
+      "emailHelp": "Used as username and receives sign-in codes.",
+      "phone": "Phone",
+      "phoneHelp": "Tunisian number, also used as username.",
+      "identifierRequired": "Enter an email or a phone number",
+      "identity": "Identity",
+      "identityHelp": "Account type, name and identifiers.",
+      "password": "Temporary password",
+      "passwordHelp": "Pass it on to the person; they will change it from “My account”.",
+      "newPassword": "New password",
+      "profileHelp": "Account name and sign-in identifiers.",
+      "roles": "Roles",
+      "rolesHelp": "Available roles depend on the account type; they set the scope.",
+      "rolesLiveHelp": "The change applies without signing out.",
+      "signIn": "Sign-in",
+      "signInHelp": "Temporary password and 2FA of the account.",
+      "accessTitle": "Roles and scope",
+      "passwordMin": "At least {{min}} characters.",
+      "passwordTooShort": "Password too short: at least {{min}} characters, or tick “Allow weak passwords”."
+    },
+    "security": {
+      "activity": "Activity",
+      "createdAt": "Created on",
+      "password": "Password",
+      "passwordHelp": "Sets a new password to pass on to the person; their sessions are closed.",
+      "resetPassword": "Reset",
+      "resetting": "Resetting…",
+      "sensitive": "Sensitive actions",
+      "sensitiveHelp": "They take effect immediately.",
+      "sessions": "Sessions",
+      "sessionsHelp": "Closes all open sessions of the account.",
+      "revokeSessions": "Sign out all sessions",
+      "revokeTitle": "Sign out all sessions?",
+      "revokeDescription": "{{name}} will have to sign in again on all devices.",
+      "revoking": "Signing out…",
+      "revoked": "Sessions closed",
+      "disable": "Disable account",
+      "disableHelp": "The account can no longer sign in; its sessions are closed.",
+      "disableAction": "Disable",
+      "disableTitle": "Disable this account?",
+      "disableDescription": "{{name}} will no longer be able to sign in and every open session will be closed. The account can be reactivated.",
+      "disabling": "Disabling…",
+      "disabled": "Account disabled",
+      "enable": "Re-enable account",
+      "enableHelp": "The account will be able to sign in again.",
+      "enableAction": "Re-enable",
+      "enableTitle": "Re-enable this account?",
+      "enableDescription": "{{name}} will be able to sign in again.",
+      "enabling": "Re-enabling…",
+      "enabled": "Account re-enabled",
+      "weakPassword": {
+        "title": "Weak passwords",
+        "description": "Accepts simple passwords for this account, without the usual blocking.",
+        "switchLabel": "Weak passwords allowed",
+        "impact": "The current password does not change: the setting applies to the next ones.",
+        "locked": "Editable with the Approve level",
+        "saved": "Password setting saved",
+        "resetWeak": "Password of {{name}} reset, but weak: {{reasons}}.",
+        "help": "Only rule: at least {{weak}} characters. Applies to the reset below and when the person changes their password.",
+        "helpNoValues": "Only rule: a lower minimum length. Applies to the reset and when the person changes their password.",
+        "statusOff": "Standard rule",
+        "alertTitle": "Reduced security",
+        "alertDescription": "Passwords such as “123456” will be accepted: they can be guessed in seconds. Keep this option for accounts that truly need it."
+      }
+    },
+    "scopeMismatch": {
+      "title": "Scope to bring into line",
+      "description": "This account no longer matches the scope required by its roles ({{kind}}). Fix it below."
+    },
+    "accessSaved": "Roles and scope saved",
+    "weakPassword": {
+      "label": "Allow weak passwords",
+      "lessSecure": "Less secure"
+    },
+    "actions": {
+      "menuLabel": "Actions on account {{name}}",
+      "sendEmail": "Send access details by e-mail",
+      "noEmail": "No e-mail on this account",
+      "copy": "Copy access details",
+      "copyHint": "For WhatsApp or another channel",
+      "disable": "Disable account",
+      "enable": "Reactivate account",
+      "deleteItem": "Delete account",
+      "credentialsNote": "A new temporary password replaces the current one and every open session of the account is closed.",
+      "email": {
+        "title": "Send access details by e-mail?",
+        "description": "{{name}} will receive at {{email}} their username, a new temporary password and the sign-in link.",
+        "confirm": "Send access details",
+        "pending": "Sending…",
+        "sent": "Access details sent to {{email}}",
+        "copyInstead": "Copy access details instead"
+      },
+      "generate": {
+        "title": "Generate access details to copy?",
+        "description": "You will get a sign-in message for {{name}}, to send by WhatsApp or another channel.",
+        "confirm": "Generate access details",
+        "pending": "Generating…"
+      },
+      "share": {
+        "title": "Access details for {{name}}",
+        "description": "Copy this message and send it to the person.",
+        "once": "This password will not be shown again once this window is closed.",
+        "messageLabel": "Message to send",
+        "copy": "Copy message",
+        "copied": "Message copied",
+        "copyFailed": "Could not copy: select the text and copy it by hand.",
+        "whatsapp": "Open WhatsApp",
+        "done": "Done",
+        "message": "Hello {{name}},\n\nHere are your Droppex access details:\nUsername: {{identifier}}\nTemporary password: {{password}}\nSign in: {{url}}\n\nChange this password the first time you sign in, from “My account”."
+      },
+      "deleteDialog": {
+        "title": "Delete this account?",
+        "description": "{{name}} will no longer be able to sign in and every open session will be closed. The account disappears from lists; its e-mail and phone can be used for a new account.",
+        "confirm": "Delete account",
+        "pending": "Deleting…",
+        "deleted": "Account {{name}} deleted"
+      },
+      "disableHint": "Closes every open session",
+      "enableHint": "The account can sign in again",
+      "deleteHint": "Permanent, confirmed with a code"
+    }
+  },
+  "scopeKind": {
+    "GLOBAL": {
+      "label": "Global",
+      "help": "Every branch in the network."
+    },
+    "MULTI_BRANCH": {
+      "label": "Several branches",
+      "help": "One or more branches, chosen for each account."
+    },
+    "SINGLE_BRANCH": {
+      "label": "Single branch",
+      "help": "Exactly one branch, chosen for each account."
+    }
+  }
+}

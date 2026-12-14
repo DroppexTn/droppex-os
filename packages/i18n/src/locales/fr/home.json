@@ -1,0 +1,17 @@
+{
+  "title": "Tableau de bord",
+  "greeting": "Bonjour {{name}}, voici votre espace de travail.",
+  "soon": {
+    "badge": "Bientôt disponible",
+    "title": "Votre tableau de bord arrive bientôt",
+    "description": "Les indicateurs de l’activité s’afficheront ici au fil de l’arrivée des modules opérationnels."
+  },
+  "shortcuts": "En attendant, accéder à",
+  "tiles": {
+    "users": "Comptes",
+    "roles": "Rôles et droits",
+    "governorates": "Gouvernorats et délégations",
+    "branches": "Agences",
+    "circuits": "Circuits"
+  }
+}

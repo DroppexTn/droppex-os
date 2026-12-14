@@ -31,5 +31,6 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=preprod.test" \
 - Obtention et renouvellement du certificat : dépendent des domaines et de l'hébergeur (AV-13).
 - Sauvegardes PostgreSQL et test de restauration trimestriel (DAT §16, AV-24).
 - Surveillance (Prometheus, Grafana) : retirée de la pré-production.
-- Envoi d'e-mails, Chromium dans le worker, mesures applicatives, Sentry, journaux JSON (pino).
+- Vrai fournisseur d'e-mails : la pré-production envoie les codes de connexion (décision n° 48) à un Mailpit interne, lisible sur le serveur seulement (`http://127.0.0.1:8025`, par tunnel SSH). Pour un vrai fournisseur : `SMTP_URL` et `MAIL_FROM` dans `staging/.env`.
+- Chromium dans le worker, mesures applicatives, Sentry, journaux JSON (pino).
 - `docker-compose.prod.yml`.

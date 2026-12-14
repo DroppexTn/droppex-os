@@ -1,0 +1,59 @@
+{
+  "main": "Main navigation",
+  "product": "Back office",
+  "skipToContent": "Skip to content",
+  "openMenu": "Open menu",
+  "sidebar": {
+    "collapse": "Collapse menu",
+    "expand": "Expand menu",
+    "language": "Language: {{language}}"
+  },
+  "activeBranch": "Active branch",
+  "allBranches": "All branches",
+  "realtime": {
+    "connected": "Live updates on",
+    "disconnected": "Live updates interrupted, reconnecting…"
+  },
+  "notifications": {
+    "label": "Notifications",
+    "empty": "No notifications",
+    "emptyHelp": "Operational alerts will appear here.",
+    "viewAll": "View all notifications",
+    "page": {
+      "description": "Everything you have been notified of, newest first.",
+      "tabs": {
+        "all": "All",
+        "unread": "Unread ({{n}})"
+      },
+      "unreadEmpty": "No unread notifications",
+      "unreadEmptyHelp": "You are all caught up."
+    }
+  },
+  "search": {
+    "label": "Global search",
+    "help": "Find a screen and go to it",
+    "placeholder": "Search for a screen…",
+    "empty": "No results"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "Device setting",
+    "light": "Light",
+    "dark": "Dark",
+    "toDark": "Switch to dark theme",
+    "toLight": "Switch to light theme"
+  },
+  "account": "My account",
+  "signOut": "Sign out",
+  "userMenu": "Menu for {{name}}",
+  "home": "Dashboard",
+  "users": "Accounts",
+  "roles": "Roles and permissions",
+  "governorates": "Governorates and delegations",
+  "branches": "Branches",
+  "circuits": "Circuits",
+  "groups": {
+    "access": "Access",
+    "referential": "Reference data"
+  }
+}

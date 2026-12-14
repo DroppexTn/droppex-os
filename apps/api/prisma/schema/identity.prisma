@@ -1,0 +1,191 @@
+// identity : utilisateurs, rôles, droits à 4 niveaux, périmètres, sessions (DAT §5, §7 « identity », §10).
+// Étape 0 seulement. Plus tard : pin_* et elevations (étape 1, AV-06, OP-19), devices (App Livreur),
+// otp_challenges (étape 5, AV-23), api_keys (integrations).
+
+/// Public de l'utilisateur (DAT §7)
+/// Type de périmètre porté par un rôle (décision n° 59, écart au DAT §7 et §10)
+enum RoleScopeKind {
+  GLOBAL
+  MULTI_BRANCH
+  SINGLE_BRANCH
+
+  @@schema("identity")
+}
+
+enum UserAudience {
+  STAFF
+  DRIVER
+  MERCHANT
+  OFFICE
+
+  @@schema("identity")
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+
+  @@schema("identity")
+}
+
+/// Langue de l'interface (décision n° 45) : fr par défaut ; ar proposé sur le portail seulement
+enum Locale {
+  fr
+  en
+  ar
+
+  @@schema("identity")
+}
+
+/// Niveaux de droit (DAT §10, §17.6) : HIDDEN < READ < WRITE < APPROVE
+enum PermissionLevel {
+  HIDDEN
+  READ
+  WRITE
+  APPROVE
+
+  @@schema("identity")
+}
+
+/// Périmètres (DAT §10)
+enum ScopeType {
+  GLOBAL
+  BRANCH
+  ACCOUNT
+  SUB_ACCOUNT
+  WAREHOUSE
+  OFFICE
+
+  @@schema("identity")
+}
+
+model User {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  audience          UserAudience
+  /// En minuscules, sans espaces (normalisé par l'application)
+  email             String?      @unique
+  /// Format international +216…
+  phone             String?      @unique
+  displayName       String       @map("display_name")
+  /// argon2id (DAT §10)
+  passwordHash      String       @map("password_hash")
+  status            UserStatus   @default(ACTIVE)
+  /// Langue choisie (décision n° 45), suit l'utilisateur sur tous ses appareils
+  locale            Locale       @default(fr)
+  // Pas de `mfa_secret_enc` (DAT §7) : la double authentification se fait par code envoyé par e-mail,
+  // gardé dans Redis le temps du défi (décision n° 48)
+  /// Écart au DAT §7 : 2FA du compte, choisie à la création (proposée selon la sensibilité des rôles) puis
+  /// réglable sur le compte ; un changement de rôle ne la modifie pas (décision n° 55)
+  mfaEnabled        Boolean      @default(false) @map("mfa_enabled")
+  /// Écart au DAT §10 : mots de passe faibles autorisés (6 caractères minimum, le reste en avertissement),
+  /// réglé par l’administrateur (décision n° 60)
+  weakPasswordAllowed Boolean    @default(false) @map("weak_password_allowed")
+  /// Écart au DAT §7 : version d'autorisation, incrémentée quand un rôle, un périmètre, le mot de passe
+  /// ou le statut change ; portée par le jeton d'accès, elle le rend invalide immédiatement (DAT §10)
+  authVersion       Int          @default(1) @map("auth_version")
+  lastLoginAt       DateTime?    @map("last_login_at") @db.Timestamptz(3)
+  passwordChangedAt DateTime?    @map("password_changed_at") @db.Timestamptz(3)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy         String?      @map("created_by") @db.Uuid
+  /// Écart au DAT §7 : suppression douce (décision n° 61) ; compte coupé, e-mail et téléphone libérés,
+  /// absent des listes et des fiches, gardé pour l'historique (audit)
+  deletedAt         DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  version           Int          @default(1)
+  roles             UserRole[]
+  scopes            UserScope[]
+  sessions          Session[]
+
+  @@map("users")
+  @@schema("identity")
+}
+
+model Role {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  /// Écart au DAT §7 : code stable des rôles livrés (seed idempotent), absent pour un rôle créé par un gérant
+  code        String?          @unique
+  name        String
+  audience    UserAudience
+  isSystem    Boolean          @default(false) @map("is_system")
+  /// Écart au DAT §7 : rôle sensible, 2FA proposée par défaut à la création d'un compte (décision n° 55) ;
+  /// réglable sur le rôle (décision n° 56)
+  mfaRequired Boolean          @default(false) @map("mfa_required")
+  /// Écart au DAT §7 : périmètre imposé aux comptes qui portent ce rôle, le plus large de leurs rôles
+  /// (décision n° 59) ; null pour les rôles marchands et Office (périmètre compte, plus tard)
+  scopeKind   RoleScopeKind?   @map("scope_kind")
+  /// Rôle créé par un gérant Pro (étape 5)
+  accountId   String?          @map("account_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Écart au DAT §7 : suppression douce, la ligne et ses droits sont gardés (décision n° 67)
+  deletedAt   DateTime?        @map("deleted_at") @db.Timestamptz(3)
+  version     Int              @default(1)
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@map("roles")
+  @@schema("identity")
+}
+
+model RolePermission {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  roleId     String          @map("role_id") @db.Uuid
+  /// `module.fonction` du catalogue (DAT §10)
+  featureKey String          @map("feature_key")
+  level      PermissionLevel
+  role       Role            @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, featureKey])
+  @@map("role_permissions")
+  @@schema("identity")
+}
+
+model UserRole {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  roleId    String   @map("role_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, roleId])
+  @@map("user_roles")
+  @@schema("identity")
+}
+
+model UserScope {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  scopeType ScopeType @map("scope_type")
+  /// Agence, compte, Office… selon le type ; absent pour GLOBAL. Pas de clé étrangère
+  /// entre schémas : l'existence est vérifiée par la façade du module concerné (frontières, DAT §5)
+  scopeId   String?   @map("scope_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, scopeType, scopeId])
+  @@map("user_scopes")
+  @@schema("identity")
+}
+
+/// Une ligne par jeton de renouvellement émis ; `family_id` regroupe les jetons d'une même connexion.
+model Session {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  familyId    String    @map("family_id") @db.Uuid
+  /// HMAC-SHA256 du jeton de renouvellement (jamais le jeton lui-même)
+  refreshHash String    @unique @map("refresh_hash")
+  /// Jeton déjà échangé : sa réutilisation révoque toute la famille (DAT §10)
+  rotatedAt   DateTime? @map("rotated_at") @db.Timestamptz(3)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  userAgent   String?   @map("user_agent")
+  ipHash      String?   @map("ip_hash")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId, revokedAt])
+  @@map("sessions")
+  @@schema("identity")
+}

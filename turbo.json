@@ -2,16 +2,20 @@
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
   "tasks": {
+    "generate": {
+      "outputs": ["src/generated/**"]
+    },
     "dev": {
+      "dependsOn": ["^generate"],
       "persistent": true,
       "cache": false
     },
     "build": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^generate", "generate"],
       "outputs": ["dist/**"]
     },
     "typecheck": {
-      "dependsOn": ["^typecheck"]
+      "dependsOn": ["^typecheck", "^generate", "generate"]
     },
     "lint": {
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/eslint.config.mjs"]
@@ -19,6 +23,8 @@
     "//#lint:root": {
       "inputs": ["eslint.config.mjs", "infra/**/*.mjs"]
     },
-    "test": {}
+    "test": {
+      "dependsOn": ["^generate", "generate"]
+    }
   }
 }

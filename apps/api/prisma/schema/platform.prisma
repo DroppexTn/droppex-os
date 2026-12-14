@@ -1,0 +1,41 @@
+// platform : journal d'audit et paramètres (DAT §5, §7 « platform »).
+
+/// Journal d'audit (DAT §7, §11) : ajout seulement, la base refuse toute modification (déclencheur
+/// dans la migration). Partitionnement mensuel prévu par le DAT, à poser quand le volume le demandera.
+model AuditLog {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  at          DateTime @default(now()) @db.Timestamptz(3)
+  /// Auteur de l'action (absent pour une action du système ou une connexion refusée)
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  /// `module.objet.action_au_passé` (DAT §17)
+  action      String
+  targetType  String?  @map("target_type")
+  targetId    String?  @map("target_id")
+  before      Json?
+  after       Json?
+  /// HMAC de l'adresse IP (jamais l'adresse en clair, DAT §11)
+  ipHash      String?  @map("ip_hash")
+
+  @@index([targetType, targetId, at])
+  @@index([actorUserId, at])
+  @@map("audit_log")
+  @@schema("platform")
+}
+
+/// Paramètres datés (DAT §6, §7) : toute valeur « ex. » des cahiers. La valeur par défaut est
+/// déclarée dans le code (registre des paramètres) ; une ligne ici la remplace.
+model Setting {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  key           String
+  /// GLOBAL pour l'instant ; BRANCH prévu pour les interrupteurs par agence (DAT §6)
+  scopeType     String   @default("GLOBAL") @map("scope_type")
+  scopeId       String?  @map("scope_id") @db.Uuid
+  value         Json
+  effectiveFrom DateTime @default(now()) @map("effective_from") @db.Timestamptz(3)
+  changedBy     String?  @map("changed_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([key, scopeType, scopeId, effectiveFrom])
+  @@map("settings")
+  @@schema("platform")
+}

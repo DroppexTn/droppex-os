@@ -1,0 +1,45 @@
+{
+  "source": "Document Droppex « Tunisie : Nos 8 Agences de Livraison » (fourni le 08/12/2026), décisions n° 40 et 44 (codes en nom complet) de docs/open-questions.md. Les délégations sont rattachées aux agences par les circuits (décision n° 65). Adresses, GPS et circuits non fournis (question n° 36).",
+  "branches": [
+    {
+      "code": "TUNIS",
+      "name": "Agence Tunis",
+      "kind": "AGENCY"
+    },
+    {
+      "code": "SOUSSE",
+      "name": "Agence Sousse (Hub Central)",
+      "kind": "HUB"
+    },
+    {
+      "code": "JENDOUBA",
+      "name": "Agence Jendouba",
+      "kind": "AGENCY"
+    },
+    {
+      "code": "GAFSA",
+      "name": "Agence Gafsa",
+      "kind": "AGENCY"
+    },
+    {
+      "code": "MEDENINE",
+      "name": "Agence Médenine",
+      "kind": "AGENCY"
+    },
+    {
+      "code": "BOUZID",
+      "name": "Agence Bouzid",
+      "kind": "AGENCY"
+    },
+    {
+      "code": "NABEUL",
+      "name": "Agence Nabeul",
+      "kind": "AGENCY"
+    },
+    {
+      "code": "SFAX",
+      "name": "Agence Sfax",
+      "kind": "AGENCY"
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+// geo : référentiel géographique (DAT §5, §7 « geo » ; DS-02 §2.1 ; DS-08 §5.1).
+// linehaul_routes arrive avec l'étape 2 (OP-06).
+
+enum BranchKind {
+  HUB
+  AGENCY
+
+  @@schema("geo")
+}
+
+/// Zone du circuit (DS-02 §2.1, niveau 4)
+enum CircuitZone {
+  A
+  B
+  C
+
+  @@schema("geo")
+}
+
+
+/// Les 24 gouvernorats. code : nom complet en MAJUSCULES et tiret bas (BEN_AROUS, décision n° 44),
+/// inchangé quand le nom est modifié (décision n° 64)
+model Governorate {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  code        String       @unique
+  name        String
+  version     Int          @default(1)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  delegations Delegation[]
+
+  @@map("governorates")
+  @@schema("geo")
+}
+
+/// Délégations (liste officielle Droppex, décision n° 42). Rattachées à une agence par leur seul
+/// circuit principal, sans délai propre : le délai vient de la zone A/B/C du circuit (décision n° 65)
+model Delegation {
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  governorateId      String            @map("governorate_id") @db.Uuid
+  name               String
+  /// Nom de la délégation dans la liste officielle, jamais modifié : le seed la retrouve par lui
+  /// même après un renommage (décision n° 64)
+  sourceName         String            @map("source_name")
+  /// Centre de la délégation (contrôle de distance, AV-10 ouverte) : à fournir
+  centerLat          Decimal?          @map("center_lat") @db.Decimal(9, 6)
+  centerLng          Decimal?          @map("center_lng") @db.Decimal(9, 6)
+  /// Circuit principal (DS-08 §5.1) : seul lien vers l'agence (décision n° 65)
+  defaultCircuitId   String?           @map("default_circuit_id") @db.Uuid
+  /// Délégation retirée : archivée, jamais supprimée (DAT §7)
+  archivedAt         DateTime?         @map("archived_at") @db.Timestamptz(3)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy          String?           @map("created_by") @db.Uuid
+  version            Int               @default(1)
+  governorate        Governorate       @relation(fields: [governorateId], references: [id])
+  defaultCircuit     Circuit?          @relation(fields: [defaultCircuitId], references: [id])
+  localities         Locality[]
+
+  @@unique([governorateId, name])
+  @@unique([governorateId, sourceName])
+  @@index([defaultCircuitId])
+  /// Recherche tolérante aux fautes (pg_trgm, DAT §4)
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "delegations_name_trgm_idx")
+  @@map("delegations")
+  @@schema("geo")
+}
+
+/// Localités et codes postaux (DAT §7). Usage non défini par les SFD : question ouverte n° 34
+model Locality {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  delegationId String     @map("delegation_id") @db.Uuid
+  name         String
+  postalCode   String?    @map("postal_code")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  delegation   Delegation @relation(fields: [delegationId], references: [id])
+
+  @@unique([delegationId, name])
+  @@index([postalCode])
+  @@map("localities")
+  @@schema("geo")
+}
+
+/// Hub et agences (DAT §7). code : nom complet en MAJUSCULES et tiret bas (BOUZID, décision n° 44)
+model Branch {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  /// Vide une fois l'agence supprimée : le code est libéré (décision n° 68)
+  code        String?      @unique
+  name        String
+  kind        BranchKind
+  address     String?
+  lat         Decimal?     @db.Decimal(9, 6)
+  lng         Decimal?     @db.Decimal(9, 6)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?      @map("created_by") @db.Uuid
+  version     Int          @default(1)
+  archivedAt  DateTime?    @map("archived_at") @db.Timestamptz(3)
+  /// Écart au DAT §7 : suppression douce (décisions n° 67 et 68), ligne gardée pour l'historique
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  circuits    Circuit[]
+
+  @@map("branches")
+  @@schema("geo")
+}
+
+/// Circuits d'une agence (DS-08 §5.1, DAT §7)
+model Circuit {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  branchId    String           @map("branch_id") @db.Uuid
+  /// Vide une fois le circuit supprimé : le code est libéré dans l'agence (décision n° 69)
+  code        String?
+  name        String
+  zone        CircuitZone
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?          @map("created_by") @db.Uuid
+  version     Int              @default(1)
+  /// Écart au DAT §7 : suppression douce à la place de l'archivage (décisions n° 67 et 69)
+  deletedAt   DateTime?        @map("deleted_at") @db.Timestamptz(3)
+  branch      Branch           @relation(fields: [branchId], references: [id])
+  openDays    CircuitOpenDay[]
+  delegations Delegation[]
+
+  @@unique([branchId, code])
+  @@map("circuits")
+  @@schema("geo")
+}
+
+/// Jours de passage d'un circuit (DS-02 §2.1). Jour ISO : 1 = lundi … 7 = dimanche.
+model CircuitOpenDay {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  circuitId String  @map("circuit_id") @db.Uuid
+  weekday   Int     @db.SmallInt
+  circuit   Circuit @relation(fields: [circuitId], references: [id], onDelete: Cascade)
+
+  @@unique([circuitId, weekday])
+  @@map("circuit_open_days")
+  @@schema("geo")
+}

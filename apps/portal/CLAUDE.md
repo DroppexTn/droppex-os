@@ -6,7 +6,9 @@ Portail web des clients externes. Voir aussi le `CLAUDE.md` racine et `apps/back
 
 React + Vite, port 5173 (`src/main.tsx`, `src/App.tsx`). Pas de données, pas d'auth.
 
-UI : composants et thème de `@droppex/ui` (voir [packages/ui/CLAUDE.md](../../packages/ui/CLAUDE.md)) ; Tailwind v4 par `@tailwindcss/vite`, alias `@` → `src/`. `src/App.tsx` n'est qu'une page de contrôle des composants, à remplacer par les vrais écrans. Pour ajouter un composant shadcn, le faire depuis `packages/ui`.
+UI : composants et thème de `@droppex/ui` (voir [packages/ui/CLAUDE.md](../../packages/ui/CLAUDE.md)) ; Tailwind v4 par `@tailwindcss/vite`, alias `@` → `src/`. `src/App.tsx` n'est qu'une page de contrôle des composants, à remplacer par les vrais écrans. Pour ajouter un composant shadcn, le faire depuis `packages/ui`. Logo officiel : `DroppexLogo` de `@droppex/ui/components/droppex-logo` (en-tête), icône d’onglet `public/favicon.png` et `public/apple-touch-icon.png`, reprises telles quelles de droppex.com.
+
+Langues (décision n° 45) : fr (par défaut), en, ar (droite à gauche). `src/shared/i18n.ts` crée l'instance i18next (`i18nOptions` de `@droppex/i18n`), lit et mémorise la langue dans `localStorage` (`droppex.language`), met à jour `<html lang dir>` et le titre de l'onglet ; `src/shared/language-switcher.tsx` propose les langues de l'application. **Aucun texte en dur** : `useTranslation()` et `t('espace:clé')`, `<Trans>` pour un texte mêlé de balises, traductions dans `packages/i18n`. Erreurs du serveur : traduire `errors:codes.<code>`. Après la connexion (écrans à venir) : relire la langue du profil (`GET /me`) et l'envoyer au changement (`PATCH /me/locale`).
 
 Temps réel : `src/shared/realtime.ts` (socket.io-client, websocket seul, `autoConnect: false`). Ouvrir avec `realtime.connect()` seulement après la connexion de l'utilisateur ; le serveur refuse tout client non identifié (`AUTH_REQUIRED`). Un message ne porte qu'un identifiant, un état et une version : invalider la requête TanStack Query concernée et recharger par l'API ; tout recharger à la reconnexion. Adresse : `VITE_API_URL` (par défaut http://localhost:3000).
 

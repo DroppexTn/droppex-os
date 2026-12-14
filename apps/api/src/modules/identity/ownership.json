@@ -1,0 +1,5 @@
+{
+  "module": "identity",
+  "schema": "identity",
+  "tables": ["users", "roles", "role_permissions", "user_roles", "user_scopes", "sessions"]
+}

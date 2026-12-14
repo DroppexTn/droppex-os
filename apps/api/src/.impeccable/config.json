@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-11T07:44:31.072Z",
+        "reason": "project decision: CLAUDE.md fixes the Droppex theme font as Inter / JetBrains Mono (packages/ui); flagged file is build output of the 2FA e-mail template"
+      }
+    ]
+  }
+}
