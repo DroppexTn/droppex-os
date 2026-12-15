@@ -28,6 +28,7 @@ Une fonctionnalité n'importe jamais l'intérieur d'une autre : ce qui sert à p
 
 - **Client généré** `@droppex/api-client` (Orval, voir [packages/api-client/CLAUDE.md](../../packages/api-client/CLAUDE.md)) : hooks TanStack Query (`useAuthProfile`, `useAdminUsersList`…), fonctions et schémas Zod des requêtes (`@droppex/api-client/zod`, réutilisés par React Hook Form : mêmes contraintes que le serveur, règle d'or n° 8). Jamais de `fetch` écrit à la main.
 - Configuration dans `shared/auth/session.ts` (`configureApiClient`) : jeton `Bearer`, `Accept-Language`, `X-Droppex-Client: backoffice`, cookie sur `/auth/*` ; un 401 déclenche **un seul** renouvellement partagé puis une seule reprise ; échec → session perdue (cache vidé, notification, retour à `/login?redirect=`).
+- **Anti-doublon** (DAT §12) : la création d'un compte client envoie `Idempotency-Key` (`IdempotencyAttempt` de `@droppex/api-client/http`, une par formulaire) ; même clé tant que l'issue est inconnue (panne réseau, 5xx, demande encore en cours), nouvelle clé après toute autre réponse. Les autres créations l'adopteront avec leurs routes.
 - Après une écriture : `setQueryData` de la réponse puis invalidation des listes concernées. Les écritures portent la `version` lue (`VERSION_CONFLICT` → alerte « modifié entre-temps » avec « Recharger »).
 - Zustand seulement pour les réglages locaux (`shared/stores/preferences.ts` : thème, agence active mémorisée, menu réduit), jamais pour des données du serveur.
 

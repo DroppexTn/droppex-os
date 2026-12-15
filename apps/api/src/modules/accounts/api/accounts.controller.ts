@@ -31,6 +31,7 @@ import { CurrentUser, Permission } from '../../../core/auth/decorators.js';
 import type { Principal } from '../../../core/auth/principal.js';
 import { zodToOpenApi } from '../../../core/docs/zod-to-openapi.js';
 import { ZodBody, ZodQuery } from '../../../core/validation/zod-params.js';
+import { Idempotent } from '../../../core/idempotency/idempotent.decorator.js';
 import { FileErrors } from '../../../core/files/file-errors.js';
 import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
 import { AccountCommands } from '../application/account.commands.js';
@@ -154,6 +155,8 @@ export class AccountsController {
   @Post()
   @Permission('accounts', 'WRITE')
   @Header('Cache-Control', 'no-store')
+  // Double clic, nouvelle tentative après une coupure : un seul compte (DAT §12)
+  @Idempotent({ required: false })
   @ApiOperation({
     summary:
       'Créer un compte client, son adresse de ramassage et son propriétaire ; accès par e-mail ou copie',

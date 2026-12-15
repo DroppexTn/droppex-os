@@ -1,4 +1,5 @@
 import { accountsCreate, getAccountsGetQueryKey, useAccountsDefaults } from '@droppex/api-client';
+import { IdempotencyAttempt, idempotent } from '@droppex/api-client/http';
 import { isoDateInTunis } from '@droppex/i18n';
 import { Button } from '@droppex/ui/components/button';
 import { Checkbox } from '@droppex/ui/components/checkbox';
@@ -75,6 +76,8 @@ export function AccountCreatePage() {
   const [error, setError] = useState<unknown>(null);
   const [created, setCreated] = useState<string | null>(null);
   const [shared, setShared] = useState<SharedCredentials | null>(null);
+  // Même clé tant que l'issue est inconnue : double envoi ou reprise après coupure = un seul compte (DAT §12)
+  const [attempt] = useState(() => new IdempotencyAttempt());
 
   const today = isoDateInTunis(new Date(now));
   // Décision n° 93 : avec Validation, le commercial responsable se choisit (obligatoire)
@@ -145,7 +148,8 @@ export function AccountCreatePage() {
       return;
     }
     try {
-      const result = await accountsCreate(createBody(values));
+      const result = await accountsCreate(createBody(values), idempotent(attempt.key()));
+      attempt.settle();
       queryClient.setQueryData(getAccountsGetQueryKey(result.account.id), result.account);
       await invalidatePaths(queryClient, API_PATHS.accounts);
       if (result.password) {
@@ -160,6 +164,7 @@ export function AccountCreatePage() {
       }
       setCreated(result.account.id);
     } catch (caught) {
+      attempt.settle(caught);
       if (applyServerFieldErrors(t, caught, form.setError, SERVER_FIELDS, SERVER_PATHS)) {
         focusFirstError();
         return;

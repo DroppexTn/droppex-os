@@ -5,6 +5,7 @@ import { EventConsumers } from './core/events/event-consumers.js';
 import { EventDispatcher } from './core/events/event-dispatcher.js';
 import { EventsProcessor } from './core/events/events.processor.js';
 import { OutboxRelay } from './core/events/outbox-relay.js';
+import { IdempotencyMaintenance } from './core/idempotency/idempotency-maintenance.js';
 import { FilesMaintenance } from './core/files/files-maintenance.js';
 import { QUEUES, type QueueName } from './core/jobs/queues.js';
 import { ScheduledProcessor } from './core/jobs/scheduled.processor.js';
@@ -20,7 +21,12 @@ import { AccountsEventsModule } from './modules/accounts/accounts-events.module.
 const PROVIDERS_BY_QUEUE: Partial<Record<QueueName, Provider[]>> = {
   // Relais de l'outbox et distribution des événements (DAT §6 : worker critique seulement)
   [QUEUES.events]: [EventConsumers, OutboxRelay, EventDispatcher, EventsProcessor],
-  [QUEUES.scheduled]: [SchedulerService, ScheduledProcessor, FilesMaintenance],
+  [QUEUES.scheduled]: [
+    SchedulerService,
+    ScheduledProcessor,
+    FilesMaintenance,
+    IdempotencyMaintenance,
+  ],
 };
 
 /**

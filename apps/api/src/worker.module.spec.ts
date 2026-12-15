@@ -4,6 +4,7 @@ import { EventDispatcher } from './core/events/event-dispatcher.js';
 import { EventsProcessor } from './core/events/events.processor.js';
 import { OutboxRelay } from './core/events/outbox-relay.js';
 import { FilesMaintenance } from './core/files/files-maintenance.js';
+import { IdempotencyMaintenance } from './core/idempotency/idempotency-maintenance.js';
 import { QUEUES } from './core/jobs/queues.js';
 import { ScheduledProcessor } from './core/jobs/scheduled.processor.js';
 import { SchedulerService } from './core/jobs/scheduler.service.js';
@@ -24,6 +25,7 @@ describe('WorkerModule : traitements chargés selon WORKER_QUEUES (DAT §9)', ()
       SchedulerService,
       ScheduledProcessor,
       FilesMaintenance,
+      IdempotencyMaintenance,
     ]);
   });
 

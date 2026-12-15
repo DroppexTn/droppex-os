@@ -383,6 +383,44 @@ describe('DS-07 §6.1 : création d’un compte client', { timeout: 15_000 }, ()
     expect(body).toMatchObject({ branchId: BRANCH_SOUSSE, salesRepId: REP_SOUSSE });
   });
 
+  it('DAT §12 : même clé anti-doublon tant que l’issue est inconnue, nouvelle clé après une réponse', async () => {
+    serveReferential();
+    const keys: (string | null)[] = [];
+    const replies = [
+      () => problem(503, 'SERVICE_UNAVAILABLE'),
+      () => problem(503, 'SERVICE_UNAVAILABLE'),
+      () => problem(409, 'USER_IDENTIFIER_TAKEN'),
+      () => problem(409, 'USER_IDENTIFIER_TAKEN'),
+    ];
+    server.use(
+      http.post(api('/accounts/files'), () =>
+        HttpResponse.json({ fileId: FILE_ID, mime: 'image/png', size: 3 }, { status: 201 }),
+      ),
+      http.post(api('/accounts'), ({ request }) => {
+        keys.push(request.headers.get('Idempotency-Key'));
+        return replies[keys.length - 1]!();
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await fillRequired(user);
+    await user.upload(fileInputs()[0]!, new File(['png'], 'cin.png', { type: 'image/png' }));
+    await screen.findByText(/Envoyé/);
+    for (let sent = 1; sent <= replies.length; sent += 1) {
+      await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+      await waitFor(() => expect(keys).toHaveLength(sent));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Créer le compte' })).toBeEnabled(),
+      );
+    }
+
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    // Panne : l'action a pu passer, la reprise garde la clé ; après le refus, une nouvelle clé
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).toBe(keys[0]);
+    expect(keys[3]).not.toBe(keys[0]);
+  });
+
   it('identifiant déjà pris : l’erreur du serveur va sous le téléphone 1', async () => {
     serveReferential();
     server.use(

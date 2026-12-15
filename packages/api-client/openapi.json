@@ -243,7 +243,18 @@
       },
       "post": {
         "operationId": "accountsCreate",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "UUID créé par le client, un par tentative d’action : la même clé renvoie la première réponse",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

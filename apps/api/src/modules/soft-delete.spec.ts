@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
  * et l'après) peuvent être effacées.
  */
 const REPLACED_LINK_MODELS = new Set(['userRole', 'userScope', 'rolePermission', 'circuitOpenDay']);
+/** Lignes techniques, pas des objets métier : clés anti-doublon libérées ou purgées (DAT §12). */
+const TECHNICAL_MODELS = new Set(['idempotencyKey']);
 
 const srcDir = new URL('../', import.meta.url);
 
@@ -30,7 +32,8 @@ function violations(): string[] {
     for (const [, model, method] of content.matchAll(
       /\b(?:db|tx|prisma)\.(\w+)\.(delete|deleteMany)\(/g,
     )) {
-      if (!REPLACED_LINK_MODELS.has(model!)) found.push(`${where} : ${model}.${method}`);
+      if (!REPLACED_LINK_MODELS.has(model!) && !TECHNICAL_MODELS.has(model!))
+        found.push(`${where} : ${model}.${method}`);
     }
     if (/\bDELETE\s+FROM\b/i.test(content)) found.push(`${where} : DELETE FROM`);
   }
