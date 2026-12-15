@@ -6,7 +6,7 @@ Client de l'API Droppex pour les sites web (DAT §13, §17) : fonctions, hooks T
 
 1. `openapi.json` : copie du document OpenAPI de l'API, **versionnée**, seule entrée d'Orval. Jamais écrite à la main : `pnpm --filter @droppex/api openapi:export` la régénère (sans serveur lancé, clés triées). Le test d'intégration `apps/api/test/openapi-snapshot.int-spec.ts` échoue si elle n'est plus à jour : après toute route ou tout schéma changé dans l'API, relancer l'export.
 2. `pnpm generate` (racine, par turbo) ou `pnpm --filter @droppex/api-client generate` : Orval (`orval.config.ts`) écrit `src/generated/` (ignoré par git, comme le client Prisma).
-   - `endpoints/<tag>/` : fonctions et hooks `use…` (`useAuthProfile`, `useAdminUsersList`, `useCircuitsList`…) avec leurs clés de cache (`get…QueryKey`). `adminUsersList` et `accountsList` ont aussi leur version infinie (curseur : `useAdminUsersListInfinite`, `useAccountsListInfinite`).
+   - `endpoints/<tag>/` : fonctions et hooks `use…` (`useAuthProfile`, `useAdminUsersList`, `useCircuitsList`…) avec leurs clés de cache (`get…QueryKey`). Plus de version infinie : les listes se lisent par pages numérotées (`useAccountsList`, `useAdminUsersList` ; décision n° 96).
    - `model/` : types ; Orval les nomme d'après l'opération (`AdminUsersGet200`), d'où les noms lisibles de `src/types.ts` (`Me`, `AdminUser`, `Role`, `Branch`, `Circuit`, `ZoneSearchResult`…).
    - `zod/` : schémas Zod des entrées (`AdminUsersCreateBody`…), pour React Hook Form (règle d'or n° 8 : mêmes contraintes que le serveur).
 3. turbo : `typecheck`, `test` et `build` dépendent de `generate` ; le Dockerfile web lance la génération avant la construction des sites.

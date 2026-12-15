@@ -58,22 +58,34 @@ export class AccountQueries {
     // Décision n° 93 : hors Validation, ses comptes seulement ; un autre commercial demandé = rien
     const own = portfolioSalesRep(actor);
     const requested = query.salesRepId === 'none' ? null : query.salesRepId;
-    if (own && requested !== undefined && requested !== own) return { items: [], nextCursor: null };
+    const { page, pageSize } = query;
+    if (own && requested !== undefined && requested !== own) {
+      return { items: [], page, pageSize, total: 0 };
+    }
     // Recherche aussi par nom du commercial responsable ; le portefeuille reste dans le filtre
     const salesRepIdsMatchingQ = query.q ? await this.identity.findStaffIdsByName(query.q) : [];
-    const rows = await this.repository.list({
-      ...query,
+    const filter = {
+      q: query.q,
+      branchId: query.branchId,
+      offer: query.offer,
+      status: query.status,
       salesRepIdsMatchingQ,
       salesRepId: own ?? requested,
       branchIds: actor.scope.global ? undefined : actor.scope.branchIds,
-    });
-    const page = rows.slice(0, query.limit);
+    };
+    // Page numérotée et total (décision n° 96) ; au-delà de la dernière page : `items` vide
+    const [rows, total] = await Promise.all([
+      this.repository.list(filter, { page, pageSize }),
+      this.repository.count(filter),
+    ]);
     const names = await this.identity.getDisplayNames(
-      page.flatMap((row) => (row.salesRepId ? [row.salesRepId] : [])),
+      rows.flatMap((row) => (row.salesRepId ? [row.salesRepId] : [])),
     );
     return {
-      items: page.map((row) => toAccountSummaryDto(row, names)),
-      nextCursor: rows.length > query.limit ? page[page.length - 1]!.id : null,
+      items: rows.map((row) => toAccountSummaryDto(row, names)),
+      page,
+      pageSize,
+      total,
     };
   }
 

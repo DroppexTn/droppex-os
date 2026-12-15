@@ -326,5 +326,9 @@
     "WEBSITE": "https://www.example.tn",
     "OTHER": "https://"
   },
-  "salesRepLine": "المندوب التجاري: {{name}}"
+  "salesRepLine": "المندوب التجاري: {{name}}",
+  "pagination": {
+    "items_one": "حساب",
+    "items_other": "حسابات"
+  }
 }

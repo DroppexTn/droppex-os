@@ -5,6 +5,19 @@
   "empty": "Non renseigné",
   "noResults": "Aucun résultat",
   "noResultsFor": "Aucun résultat pour « {{query}} »",
+  "pagination": {
+    "label": "Pagination",
+    "rowsPerPage": "Lignes par page",
+    "range": "{{from}}–{{to}} sur {{total}} {{items}}",
+    "first": "Première page",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "last": "Dernière page",
+    "goTo": "Aller à la page {{page}}",
+    "page": "Page {{page}} sur {{count}}",
+    "morePages_one": "{{count}} autre page",
+    "morePages_other": "{{count}} autres pages"
+  },
   "actions": {
     "actions": "Actions",
     "backHome": "Retour à l’accueil",

@@ -204,6 +204,10 @@
     }
   },
   "users": {
+    "pagination": {
+      "items_one": "حساب",
+      "items_other": "حسابات"
+    },
     "title": "الحسابات",
     "description": "حسابات الموظفين والموزّعين.",
     "caption": "قائمة الحسابات",

@@ -1,3 +1,4 @@
+import { PageQueryShape, pageSchema } from '../../../core/http/pagination.js';
 import { z } from 'zod';
 import { PERMISSION_LEVELS } from '../../../core/auth/permission-level.js';
 import { MANAGED_AUDIENCES } from '../domain/access-guards.js';
@@ -146,9 +147,8 @@ export const UserListQuerySchema = z.strictObject({
   audience: AudienceSchema.optional(),
   roleId: z.uuid().optional(),
   branchId: z.uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-  /** `nextCursor` de la page précédente (DAT §8) */
-  cursor: z.uuid().optional(),
+  /** Pagination numérotée (décision n° 96) */
+  ...PageQueryShape,
 });
 export type UserListQuery = z.infer<typeof UserListQuerySchema>;
 
@@ -179,11 +179,9 @@ export const AdminUserWithWarningsSchema = AdminUserSchema.extend({
   passwordWarnings: PasswordWarningsSchema,
 });
 
-export const UserPageSchema = z.object({
-  items: z.array(AdminUserSchema),
-  /** À renvoyer dans `cursor` pour la page suivante ; null = dernière page */
-  nextCursor: z.uuid().nullable(),
-});
+/** Page de la liste des comptes (décision n° 96) */
+export const UserPageSchema = pageSchema(AdminUserSchema);
+export type UserPageDto = z.infer<typeof UserPageSchema>;
 
 export const CreateUserBodySchema = z
   .strictObject({

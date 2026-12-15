@@ -86,23 +86,24 @@
           },
           {
             "in": "query",
-            "name": "limit",
+            "name": "page",
             "required": false,
             "schema": {
-              "default": 50,
-              "maximum": 100,
+              "default": 1,
+              "maximum": 100000,
               "minimum": 1,
               "type": "integer"
             }
           },
           {
             "in": "query",
-            "name": "cursor",
+            "name": "pageSize",
             "required": false,
             "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "type": "string"
+              "default": 25,
+              "maximum": 100,
+              "minimum": 10,
+              "type": "integer"
             }
           }
         ],
@@ -201,16 +202,27 @@
                       },
                       "type": "array"
                     },
-                    "nextCursor": {
-                      "format": "uuid",
-                      "nullable": true,
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "type": "string"
+                    "page": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "total": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "items",
-                    "nextCursor"
+                    "page",
+                    "pageSize",
+                    "total"
                   ],
                   "type": "object"
                 }
@@ -4963,23 +4975,24 @@
           },
           {
             "in": "query",
-            "name": "limit",
+            "name": "page",
             "required": false,
             "schema": {
-              "default": 50,
-              "maximum": 100,
+              "default": 1,
+              "maximum": 100000,
               "minimum": 1,
               "type": "integer"
             }
           },
           {
             "in": "query",
-            "name": "cursor",
+            "name": "pageSize",
             "required": false,
             "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "type": "string"
+              "default": 25,
+              "maximum": 100,
+              "minimum": 10,
+              "type": "integer"
             }
           }
         ],
@@ -5144,16 +5157,27 @@
                       },
                       "type": "array"
                     },
-                    "nextCursor": {
-                      "format": "uuid",
-                      "nullable": true,
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "type": "string"
+                    "page": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "total": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "items",
-                    "nextCursor"
+                    "page",
+                    "pageSize",
+                    "total"
                   ],
                   "type": "object"
                 }

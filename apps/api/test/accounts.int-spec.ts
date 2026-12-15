@@ -315,7 +315,7 @@ describe('lecture (décision n° 85)', () => {
     const outsideId = (outside.body.account as Account).id;
     const { account } = await createOk();
 
-    const list = await call<{ items: { id: string }[] }>(api, 'GET', '/accounts?limit=100', {
+    const list = await call<{ items: { id: string }[] }>(api, 'GET', '/accounts?pageSize=100', {
       token: commercialA,
     });
     const ids = list.body.items.map((i) => i.id);
@@ -325,30 +325,42 @@ describe('lecture (décision n° 85)', () => {
       404,
     );
 
-    const all = await call<{ items: { id: string }[] }>(api, 'GET', '/accounts?limit=100', {
+    const all = await call<{ items: { id: string }[] }>(api, 'GET', '/accounts?pageSize=100', {
       token: directeur,
     });
     expect(all.body.items.map((i) => i.id)).toContain(outsideId);
   });
 
-  it('pagination par curseur', async () => {
-    await createOk();
-    await createOk();
-    const first = await call<{ items: { id: string }[]; nextCursor: string | null }>(
-      api,
-      'GET',
-      '/accounts?limit=1',
-      { token: superAdmin },
-    );
-    expect(first.body.items).toHaveLength(1);
-    expect(first.body.nextCursor).toBe(first.body.items[0]!.id);
-    const second = await call<{ items: { id: string }[] }>(
-      api,
-      'GET',
-      `/accounts?limit=1&cursor=${first.body.nextCursor}`,
-      { token: superAdmin },
-    );
-    expect(second.body.items[0]!.id).not.toBe(first.body.items[0]!.id);
+  it('Décision 96 : pagination numérotée avec le total', async () => {
+    type Page = { items: { id: string }[]; page: number; pageSize: number; total: number };
+    const get = (query: string) =>
+      call<Page>(api, 'GET', `/accounts?${query}`, { token: superAdmin });
+    const existing = (await get('pageSize=100')).body.total;
+    for (let i = existing; i < 12; i++) await createOk();
+
+    const all = await get('pageSize=100');
+    const ids = all.body.items.map((i) => i.id);
+    expect(all.body.total).toBe(ids.length);
+    expect(ids.length).toBeGreaterThanOrEqual(12);
+
+    // 25 lignes par défaut, page 1
+    const defaults = await get('');
+    expect(defaults.body).toMatchObject({ page: 1, pageSize: 25, total: all.body.total });
+
+    const first = await get('page=1&pageSize=10');
+    expect(first.body.items.map((i) => i.id)).toEqual(ids.slice(0, 10));
+    const second = await get('page=2&pageSize=10');
+    expect(second.body).toMatchObject({ page: 2, pageSize: 10, total: all.body.total });
+    expect(second.body.items.map((i) => i.id)).toEqual(ids.slice(10, 20));
+
+    // Au-delà de la dernière page : rien, mais le total reste juste
+    const beyond = await get('page=999&pageSize=10');
+    expect(beyond.body.items).toEqual([]);
+    expect(beyond.body.total).toBe(all.body.total);
+
+    // Taille hors liste ou ancien curseur : 400
+    expect((await get('pageSize=7')).status).toBe(400);
+    expect((await get('limit=10')).status).toBe(400);
   });
 });
 
@@ -806,7 +818,7 @@ describe('n° 93 : commercial responsable et portefeuille du Commercial', () => 
     expect(
       (await call(api, 'GET', `/accounts/${account.id}`, { token: otherCommercial })).status,
     ).toBe(404);
-    const list = await call<{ items: { id: string }[] }>(api, 'GET', '/accounts?limit=100', {
+    const list = await call<{ items: { id: string }[] }>(api, 'GET', '/accounts?pageSize=100', {
       token: otherCommercial,
     });
     expect(list.body.items.map((i) => i.id)).not.toContain(account.id);
@@ -873,7 +885,7 @@ describe('n° 93 : commercial responsable et portefeuille du Commercial', () => 
     const byRep = await call<{ items: { id: string; salesRep: unknown }[] }>(
       api,
       'GET',
-      `/accounts?limit=100&salesRepId=${commercialAId}`,
+      `/accounts?pageSize=100&salesRepId=${commercialAId}`,
       { token: directeur },
     );
     expect(byRep.body.items.map((i) => i.id)).toContain(mine.id);
@@ -882,7 +894,7 @@ describe('n° 93 : commercial responsable et portefeuille du Commercial', () => 
     const none = await call<{ items: { id: string; salesRep: unknown }[] }>(
       api,
       'GET',
-      '/accounts?limit=100&salesRepId=none',
+      '/accounts?pageSize=100&salesRepId=none',
       { token: directeur },
     );
     expect(none.body.items.map((i) => i.id)).toContain(orphan.id);
@@ -909,7 +921,7 @@ describe('n° 93 : commercial responsable et portefeuille du Commercial', () => 
       call<{ items: { id: string }[] }>(
         api,
         'GET',
-        `/accounts?limit=100&q=${encodeURIComponent(q)}`,
+        `/accounts?pageSize=100&q=${encodeURIComponent(q)}`,
         { token },
       );
 

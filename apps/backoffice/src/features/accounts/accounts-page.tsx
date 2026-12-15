@@ -1,8 +1,4 @@
-import {
-  useAccountsListInfinite,
-  useAccountsSalesReps,
-  type AccountSummary,
-} from '@droppex/api-client';
+import { useAccountsList, useAccountsSalesReps, type AccountSummary } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
 import { Input } from '@droppex/ui/components/input';
 import {
@@ -12,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@droppex/ui/components/select';
-import { Spinner } from '@droppex/ui/components/spinner';
+import { keepPreviousData } from '@tanstack/react-query';
 import { PlusIcon, SearchIcon, StoreIcon, XIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,9 +17,11 @@ import { useMe } from '@/shared/auth/use-me';
 import { DataTable, type DataColumn } from '@/shared/components/data-table';
 import { PageHeader } from '@/shared/components/page-header';
 import { EmptyState } from '@/shared/components/states';
+import { PaginatedList, TablePagination } from '@/shared/components/table-pagination';
 import { formatPhone } from '@/shared/format';
 import { useActiveBranch, useBranchLookup } from '@/shared/hooks/use-branches';
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value';
+import { usePageResult, useUrlPagination } from '@/shared/hooks/use-url-pagination';
 import { useUrlState } from '@/shared/hooks/use-url-state';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
@@ -31,8 +29,7 @@ import { AccountStatusPill, OfferPill } from './account-pills';
 
 const ANY = 'all';
 const NO_SALES_REP = 'none';
-const FILTERS = ['q', 'status', 'offer', 'branchId', 'salesRepId'] as const;
-const PAGE_SIZE = 50;
+const FILTERS = ['q', 'status', 'offer', 'branchId', 'salesRepId', 'page', 'pageSize'] as const;
 
 /** Comptes clients du périmètre, les plus récents d'abord (DS-07 §6.1, `GET /accounts`). */
 export function AccountsPage() {
@@ -53,32 +50,41 @@ export function AccountsPage() {
   useEffect(() => {
     if (q === lastQ.current) return;
     lastQ.current = q;
-    setFilters({ q });
+    setFilters({ q, page: null });
   }, [q, setFilters]);
 
   // Agence : celle de l'adresse, sinon l'agence active (guide UI/UX §5.4)
   const branchId = filters.branchId || activeBranchId || ANY;
+  // Pages numérotées dans l'adresse (décision n° 96)
+  const pagination = useUrlPagination(filters, setFilters);
   const params = {
-    limit: PAGE_SIZE,
+    page: pagination.page,
+    pageSize: pagination.pageSize,
     ...(filters.q.length > 0 && { q: filters.q }),
     ...(filters.status && { status: filters.status as AccountSummary['status'] }),
     ...(filters.offer && { offer: filters.offer as AccountSummary['offer'] }),
     ...(branchId !== ANY && { branchId }),
     ...(seesAllAccounts && filters.salesRepId && { salesRepId: filters.salesRepId }),
   };
-  const accounts = useAccountsListInfinite(params, {
-    query: {
-      initialPageParam: undefined,
-      getNextPageParam: (page) => page.nextCursor ?? undefined,
-    },
-  });
-  const rows = useMemo(() => accounts.data?.pages.flatMap((page) => page.items), [accounts.data]);
+  // La page affichée reste à l'écran pendant que la suivante arrive (pas de squelette entre deux pages)
+  const accounts = useAccountsList(params, { query: { placeholderData: keepPreviousData } });
+  const result = usePageResult(pagination, accounts);
+  // Tout changement de filtre revient à la première page
+  const setFilter = (patch: Partial<Record<(typeof FILTERS)[number], string | null>>) =>
+    setFilters({ ...patch, page: null });
   const hasFilters = Boolean(
     filters.q || filters.status || filters.offer || filters.branchId || filters.salesRepId,
   );
   const clearFilters = () => {
     setSearch('');
-    setFilters({ q: null, status: null, offer: null, branchId: null, salesRepId: null });
+    setFilters({
+      q: null,
+      status: null,
+      offer: null,
+      branchId: null,
+      salesRepId: null,
+      page: null,
+    });
   };
 
   const columns = useMemo<DataColumn<AccountSummary>[]>(
@@ -172,7 +178,7 @@ export function AccountsPage() {
           <FilterSelect
             label={t('filters.status')}
             value={filters.status || ANY}
-            onChange={(value) => setFilters({ status: value === ANY ? null : value })}
+            onChange={(value) => setFilter({ status: value === ANY ? null : value })}
             options={[
               { value: ANY, label: t('filters.allStatuses') },
               { value: 'ACTIVE', label: t('status.ACTIVE') },
@@ -182,7 +188,7 @@ export function AccountsPage() {
           <FilterSelect
             label={t('filters.offer')}
             value={filters.offer || ANY}
-            onChange={(value) => setFilters({ offer: value === ANY ? null : value })}
+            onChange={(value) => setFilter({ offer: value === ANY ? null : value })}
             options={[
               { value: ANY, label: t('filters.allOffers') },
               { value: 'LITE', label: t('offer.LITE') },
@@ -193,7 +199,7 @@ export function AccountsPage() {
             <FilterSelect
               label={t('filters.branch')}
               value={branchId}
-              onChange={(value) => setFilters({ branchId: value })}
+              onChange={(value) => setFilter({ branchId: value })}
               options={[
                 ...(me.scope.global ? [{ value: ANY, label: t('filters.allBranches') }] : []),
                 ...branchOptions.map((branch) => ({ value: branch.id, label: branch.name })),
@@ -204,7 +210,7 @@ export function AccountsPage() {
             <FilterSelect
               label={t('filters.salesRep')}
               value={filters.salesRepId || ANY}
-              onChange={(value) => setFilters({ salesRepId: value === ANY ? null : value })}
+              onChange={(value) => setFilter({ salesRepId: value === ANY ? null : value })}
               options={[
                 { value: ANY, label: t('filters.allSalesReps') },
                 { value: NO_SALES_REP, label: t('filters.noSalesRep') },
@@ -225,76 +231,74 @@ export function AccountsPage() {
         </div>
       </div>
 
-      <DataTable
-        caption={t('caption')}
-        columns={columns}
-        data={rows}
-        rowKey={(account) => account.id}
-        rowHref={(account) => `/accounts/${account.id}`}
-        rowLabel={(account) => t('open', { name: account.businessName })}
-        isLoading={accounts.isPending}
-        error={accounts.error}
-        onRetry={() => void accounts.refetch()}
-        muted={(account) => account.status === 'DISABLED'}
-        mobileCard={(account) => (
-          <Link
-            to={`/accounts/${account.id}`}
-            aria-label={t('open', { name: account.businessName })}
-            className="block space-y-2 rounded-2xl border bg-card p-4 shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <span className="flex items-start justify-between gap-2">
-              <AccountIdentity account={account} />
-              <AccountStatusPill status={account.status} />
-            </span>
-            <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <OfferPill offer={account.offer} />
-              <span>{branchOf(account.branchId)?.name}</span>
-              <span dir="ltr" className="tabular-nums">
-                {formatPhone(account.phone1)}
+      <PaginatedList listRef={pagination.listRef} label={t('caption')} busy={result.busy}>
+        <DataTable
+          caption={t('caption')}
+          columns={columns}
+          data={accounts.data?.items}
+          rowKey={(account) => account.id}
+          rowHref={(account) => `/accounts/${account.id}`}
+          rowLabel={(account) => t('open', { name: account.businessName })}
+          isLoading={accounts.isPending || result.settling}
+          error={accounts.error}
+          onRetry={() => void accounts.refetch()}
+          muted={(account) => account.status === 'DISABLED'}
+          mobileCard={(account) => (
+            <Link
+              to={`/accounts/${account.id}`}
+              aria-label={t('open', { name: account.businessName })}
+              className="block space-y-2 rounded-2xl border bg-card p-4 shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <span className="flex items-start justify-between gap-2">
+                <AccountIdentity account={account} />
+                <AccountStatusPill status={account.status} />
               </span>
-            </span>
-            {seesAllAccounts && account.salesRep?.name && (
-              <span className="block truncate text-sm text-muted-foreground">
-                {t('salesRepLine', { name: account.salesRep.name })}
+              <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <OfferPill offer={account.offer} />
+                <span>{branchOf(account.branchId)?.name}</span>
+                <span dir="ltr" className="tabular-nums">
+                  {formatPhone(account.phone1)}
+                </span>
               </span>
-            )}
-          </Link>
-        )}
-        empty={
-          hasFilters ? (
-            <EmptyState
-              icon={SearchIcon}
-              title={filters.q ? t('ui:noResultsFor', { query: filters.q }) : t('ui:noResults')}
-              action={
-                <Button variant="outline" onClick={clearFilters}>
-                  {t('ui:actions.clearFilters')}
-                </Button>
-              }
+              {seesAllAccounts && account.salesRep?.name && (
+                <span className="block truncate text-sm text-muted-foreground">
+                  {t('salesRepLine', { name: account.salesRep.name })}
+                </span>
+              )}
+            </Link>
+          )}
+          empty={
+            hasFilters ? (
+              <EmptyState
+                icon={SearchIcon}
+                title={filters.q ? t('ui:noResultsFor', { query: filters.q }) : t('ui:noResults')}
+                action={
+                  <Button variant="outline" onClick={clearFilters}>
+                    {t('ui:actions.clearFilters')}
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={StoreIcon}
+                title={t('empty.title')}
+                description={t('empty.description')}
+                action={createButton}
+              />
+            )
+          }
+          footer={
+            <TablePagination
+              page={result.page}
+              pageSize={pagination.pageSize}
+              total={result.total}
+              onPageChange={pagination.goToPage}
+              onPageSizeChange={pagination.changePageSize}
+              itemLabel={(count) => t('pagination.items', { count })}
             />
-          ) : (
-            <EmptyState
-              icon={StoreIcon}
-              title={t('empty.title')}
-              description={t('empty.description')}
-              action={createButton}
-            />
-          )
-        }
-        footer={
-          accounts.hasNextPage && (
-            <div className="flex justify-center">
-              <Button
-                variant="outline"
-                onClick={() => void accounts.fetchNextPage()}
-                disabled={accounts.isFetchingNextPage}
-              >
-                {accounts.isFetchingNextPage && <Spinner />}
-                {accounts.isFetchingNextPage ? t('ui:loading') : t('ui:actions.showMore')}
-              </Button>
-            </div>
-          )
-        }
-      />
+          }
+        />
+      </PaginatedList>
     </div>
   );
 }

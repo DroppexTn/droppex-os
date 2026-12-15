@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PageQueryShape, pageSchema } from '../../../core/http/pagination.js';
 import { normalizeEmail, normalizePhone } from '../../identity/public/identity.facade.js';
 import {
   ACCOUNT_OFFERS,
@@ -167,9 +168,8 @@ export const AccountListQuerySchema = z.strictObject({
   status: z.enum(ACCOUNT_STATUSES).optional(),
   /** Commercial responsable, ou `none` pour les comptes sans responsable (décision n° 93) */
   salesRepId: z.union([uuid, z.literal('none')]).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-  /** `nextCursor` de la page précédente (DAT §8) */
-  cursor: uuid.optional(),
+  /** Pagination numérotée (décision n° 96) */
+  ...PageQueryShape,
 });
 export type AccountListQuery = z.infer<typeof AccountListQuerySchema>;
 
@@ -258,11 +258,8 @@ export const AccountSummarySchema = AccountSchema.pick({
 });
 export type AccountSummaryDto = z.infer<typeof AccountSummarySchema>;
 
-export const AccountPageSchema = z.object({
-  items: z.array(AccountSummarySchema),
-  /** À renvoyer dans `cursor` pour la page suivante ; null = dernière page */
-  nextCursor: uuid.nullable(),
-});
+/** Page de la liste (décision n° 96) */
+export const AccountPageSchema = pageSchema(AccountSummarySchema);
 export type AccountPageDto = z.infer<typeof AccountPageSchema>;
 
 /** Création ou nouveaux accès : `password` seulement en `COPY`, une seule fois (décision n° 70) */

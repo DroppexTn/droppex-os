@@ -501,7 +501,7 @@ describe('décision n° 50 : comptes', () => {
       expect(
         (await call(api, 'GET', `/admin/users/${target.id}`, { token: superAdmin.token })).status,
       ).toBe(404);
-      const list = await call<{ items: AdminUser[] }>(api, 'GET', '/admin/users?limit=100', {
+      const list = await call<{ items: AdminUser[] }>(api, 'GET', '/admin/users?pageSize=100', {
         token: superAdmin.token,
       });
       expect(list.body.items.map((u) => u.id)).not.toContain(target.id);
@@ -546,31 +546,42 @@ describe('décision n° 50 : comptes', () => {
     });
   });
 
-  it('pagination par curseur, les plus récents d’abord', async () => {
+  it('Décision 96 : pages numérotées avec le total, les plus récents d’abord', async () => {
+    type Page = { items: AdminUser[]; page: number; pageSize: number; total: number };
+    const get = (query: string) =>
+      call<Page>(api, 'GET', `/admin/users?branchId=${branchA}&${query}`, {
+        token: superAdmin.token,
+      });
     const created: string[] = [];
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 12; i++)
       created.push(
         (await createUser(api, { roles: ['MAGASINIER'], scope: { branchIds: [branchA] } })).id,
       );
-    const first = await call<{ items: AdminUser[]; nextCursor: string | null }>(
-      api,
-      'GET',
-      `/admin/users?limit=2&branchId=${branchA}`,
-      { token: superAdmin.token },
-    );
-    expect(first.body.items).toHaveLength(2);
-    expect(first.body.nextCursor).not.toBeNull();
-    const second = await call<{ items: AdminUser[]; nextCursor: string | null }>(
-      api,
-      'GET',
-      `/admin/users?limit=2&branchId=${branchA}&cursor=${first.body.nextCursor}`,
-      { token: superAdmin.token },
-    );
-    expect(second.body.items).toHaveLength(1);
-    expect(second.body.nextCursor).toBeNull();
-    const ids = [...first.body.items, ...second.body.items].map((u) => u.id);
-    // Le dernier compte créé en tête, sans doublon d’une page à l’autre
-    expect(ids).toEqual([...created].reverse());
+
+    const all = await get('pageSize=100');
+    const ids = all.body.items.map((u) => u.id);
+    expect(all.body.total).toBe(ids.length);
+    // Le dernier compte créé en tête
+    expect(ids.slice(0, 12)).toEqual([...created].reverse());
+
+    // 25 lignes par défaut, page 1
+    expect((await get('')).body).toMatchObject({ page: 1, pageSize: 25, total: all.body.total });
+
+    const first = await get('page=1&pageSize=10');
+    expect(first.body.items.map((u) => u.id)).toEqual(ids.slice(0, 10));
+    const second = await get('page=2&pageSize=10');
+    expect(second.body).toMatchObject({ page: 2, pageSize: 10, total: all.body.total });
+    // Sans doublon ni trou d’une page à l’autre
+    expect(second.body.items.map((u) => u.id)).toEqual(ids.slice(10, 20));
+
+    // Au-delà de la dernière page : rien, mais le total reste juste
+    const beyond = await get('page=999&pageSize=10');
+    expect(beyond.body.items).toEqual([]);
+    expect(beyond.body.total).toBe(all.body.total);
+
+    // Taille hors liste ou ancien curseur : 400
+    expect((await get('pageSize=7')).status).toBe(400);
+    expect((await get('limit=10')).status).toBe(400);
   });
 });
 

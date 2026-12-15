@@ -130,8 +130,9 @@ describe('santé de l’API avec les vrais services', () => {
       expect(params('/api/v1/admin/users')).toEqual(
         expect.arrayContaining([
           ['q', false],
-          ['limit', false],
-          ['cursor', false],
+          // Pages numérotées (décision n° 96)
+          ['page', false],
+          ['pageSize', false],
         ]),
       );
     });

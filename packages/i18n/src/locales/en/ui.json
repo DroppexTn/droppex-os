@@ -5,6 +5,19 @@
   "empty": "Not set",
   "noResults": "No results",
   "noResultsFor": "No results for “{{query}}”",
+  "pagination": {
+    "label": "Pagination",
+    "rowsPerPage": "Rows per page",
+    "range": "{{from}}–{{to}} of {{total}} {{items}}",
+    "first": "First page",
+    "previous": "Previous page",
+    "next": "Next page",
+    "last": "Last page",
+    "goTo": "Go to page {{page}}",
+    "page": "Page {{page}} of {{count}}",
+    "morePages_one": "{{count}} more page",
+    "morePages_other": "{{count}} more pages"
+  },
   "actions": {
     "actions": "Actions",
     "backHome": "Back to home",

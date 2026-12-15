@@ -326,5 +326,9 @@
     "WEBSITE": "https://www.exemple.tn",
     "OTHER": "https://"
   },
-  "salesRepLine": "Commercial : {{name}}"
+  "salesRepLine": "Commercial : {{name}}",
+  "pagination": {
+    "items_one": "compte",
+    "items_other": "comptes"
+  }
 }

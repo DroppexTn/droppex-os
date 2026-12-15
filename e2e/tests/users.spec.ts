@@ -1,9 +1,10 @@
 // Administration des comptes (décision n° 50) à chaque taille d'écran.
-import type { Page, TestInfo } from '@playwright/test';
-import { ACCOUNTS, E2E_PASSWORD } from '../support/env.ts';
+import type { APIRequestContext, Page, TestInfo } from '@playwright/test';
+import { ACCOUNTS, API_URL, E2E_PASSWORD } from '../support/env.ts';
 import {
   capture,
   expect,
+  expectNoHorizontalOverflow,
   expectScreen,
   navigate,
   rowLink,
@@ -33,7 +34,8 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await signIn(page, ACCOUNTS.admin);
   await navigate(page, 'Comptes');
   await expectScreen(page, 'Comptes');
-  await expect(rowLink(page, ACCOUNTS.admin.name)).toBeVisible();
+  // Liste chargée, en pages (décision n° 96) : l’admin peut être sur une autre page
+  await expect(page.getByText(/^1–\d+ sur \d+ comptes$/)).toBeVisible();
 
   // Création : erreurs sous les champs, puis compte créé
   await page.getByRole('link', { name: 'Nouveau compte' }).click();
@@ -216,6 +218,8 @@ test('décision n° 50 garde-fou 2 : son propre compte est en lecture seule', as
 }, testInfo) => {
   await signIn(page, ACCOUNTS.admin);
   await navigate(page, 'Comptes');
+  // Liste en pages (décision n° 96) : son compte peut être plus loin, on le cherche par son nom
+  await page.getByRole('searchbox').fill(ACCOUNTS.admin.name);
   await rowLink(page, ACCOUNTS.admin.name).click();
   await expectScreen(page, ACCOUNTS.admin.name);
   await expect(page.getByText('Votre propre compte').first()).toBeVisible();
@@ -223,4 +227,70 @@ test('décision n° 50 garde-fou 2 : son propre compte est en lecture seule', as
   // Décision n° 61 : pas de menu Actions sur son propre compte
   await expect(page.getByRole('button', { name: /^Actions sur le compte/ })).toHaveCount(0);
   await capture(page, testInfo, '27-compte-soi-meme');
+});
+
+/** Crée `count` comptes Magasinier du hub SOUSSE par l'API, tous nommés « `prefix` n » */
+async function createUsersByApi(request: APIRequestContext, prefix: string, count: number) {
+  const url = (path: string) => `${API_URL}/api/v1${path}`;
+  // Contexte de requêtes à part : son cookie de session ne touche pas le navigateur
+  const login = await request.post(url('/auth/login'), {
+    headers: { 'X-Droppex-Client': 'backoffice' },
+    data: { identifier: ACCOUNTS.admin.identifier, password: ACCOUNTS.admin.password },
+  });
+  expect(login.ok()).toBe(true);
+  const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+  const get = async <T>(path: string): Promise<T> => {
+    const response = await request.get(url(path), { headers });
+    expect(response.ok(), path).toBe(true);
+    return (await response.json()) as T;
+  };
+  const branch = (await get<{ id: string; code: string }[]>('/branches')).find(
+    (b) => b.code === 'SOUSSE',
+  )!;
+  const role = (await get<{ id: string; code: string | null }[]>('/admin/roles')).find(
+    (r) => r.code === 'MAGASINIER',
+  )!;
+  const slug = prefix.toLowerCase().replace(/\s+/g, '-');
+  for (let i = 1; i <= count; i++) {
+    const n = String(i).padStart(2, '0');
+    const response = await request.post(url('/admin/users'), {
+      headers,
+      data: {
+        audience: 'STAFF',
+        displayName: `${prefix} ${n}`,
+        email: `${slug}-${n}@droppex.test`,
+        password: E2E_PASSWORD,
+        roleIds: [role.id],
+        scopes: [{ scopeType: 'BRANCH', scopeId: branch.id }],
+        mfaEnabled: false,
+      },
+    });
+    expect(response.status(), await response.text()).toBe(201);
+  }
+}
+
+test('décision n° 96 : la liste des comptes se parcourt par pages numérotées', async ({
+  page,
+  request,
+}, testInfo) => {
+  const prefix = `Pagination ${uniqueSuffix(testInfo)}`;
+  await createUsersByApi(request, prefix, 12);
+  await signIn(page, ACCOUNTS.admin);
+  await page.goto(`/admin/users?pageSize=10&q=${encodeURIComponent(prefix)}`);
+  await expectScreen(page, 'Comptes');
+
+  // Page 1 : 10 lignes, les plus récentes d'abord, plus de bouton « Afficher plus »
+  await expect(page.getByText('1–10 sur 12 comptes')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Afficher plus' })).toHaveCount(0);
+  await expect(rowLink(page, `${prefix} 12`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Page précédente' })).toBeDisabled();
+  await expectNoHorizontalOverflow(page);
+  await capture(page, testInfo, '25-comptes-pagination');
+
+  await page.getByRole('button', { name: 'Page suivante' }).click();
+  await expect(page.getByText('11–12 sur 12 comptes')).toBeVisible();
+  await expect(page).toHaveURL(/[?&]page=2/);
+  await expect(rowLink(page, `${prefix} 01`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dernière page' })).toBeDisabled();
+  await expectNoHorizontalOverflow(page);
 });

@@ -204,6 +204,10 @@
     }
   },
   "users": {
+    "pagination": {
+      "items_one": "compte",
+      "items_other": "comptes"
+    },
     "title": "Comptes",
     "description": "Comptes du personnel et des livreurs.",
     "caption": "Liste des comptes",

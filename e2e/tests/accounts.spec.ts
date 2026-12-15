@@ -1,9 +1,10 @@
 // Comptes clients (DS-07 §6.1, décisions n° 70 à 88) à chaque taille d'écran.
-import type { Page, TestInfo } from '@playwright/test';
-import { ACCOUNTS } from '../support/env.ts';
+import type { APIRequestContext, Page, TestInfo } from '@playwright/test';
+import { ACCOUNTS, API_URL } from '../support/env.ts';
 import {
   capture,
   expect,
+  expectNoHorizontalOverflow,
   expectScreen,
   expectToast,
   navigate,
@@ -267,6 +268,118 @@ test('décisions n° 67 et 79 : le Super Admin désactive, réactive puis suppri
   await dialog.getByRole('button', { name: 'Supprimer le compte' }).click();
   await expectToast(page, `Compte ${business} supprimé`);
   await expectScreen(page, 'Comptes clients');
+});
+
+/**
+ * Crée `count` comptes par l'API (plus rapide que l'écran, déjà vérifié plus haut), tous nommés
+ * « `prefix` n » pour les retrouver par la recherche. Commercial responsable : l'admin lui-même.
+ */
+async function createAccountsByApi(
+  request: APIRequestContext,
+  testInfo: TestInfo,
+  prefix: string,
+  count: number,
+) {
+  const url = (path: string) => `${API_URL}/api/v1${path}`;
+  const login = await request.post(url('/auth/login'), {
+    headers: { 'X-Droppex-Client': 'backoffice' },
+    data: { identifier: ACCOUNTS.admin.identifier, password: ACCOUNTS.admin.password },
+  });
+  expect(login.ok()).toBe(true);
+  const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+  const get = async <T>(path: string): Promise<T> => {
+    const response = await request.get(url(path), { headers });
+    expect(response.ok(), path).toBe(true);
+    return (await response.json()) as T;
+  };
+  const branch = (await get<{ id: string; code: string }[]>('/branches')).find(
+    (b) => b.code === 'SOUSSE',
+  )!;
+  const [delegation] = await get<{ id: string; governorateId: string }[]>(
+    '/geo/governorates/SOUSSE/delegations',
+  );
+  const rep = (await get<{ id: string; name: string }[]>('/accounts/sales-reps')).find(
+    (r) => r.name === ACCOUNTS.admin.name,
+  )!;
+  const digits = `${{ desktop: '2', tablet: '5', mobile: '9' }[testInfo.project.name] ?? '2'}${String(Date.now()).slice(-5)}`;
+  for (let i = 1; i <= count; i++) {
+    const upload = await request.post(url('/accounts/files'), {
+      headers,
+      multipart: { file: image('cin.png') },
+    });
+    expect(upload.ok()).toBe(true);
+    const { fileId } = await upload.json();
+    const n = String(i).padStart(2, '0');
+    const response = await request.post(url('/accounts'), {
+      headers,
+      data: {
+        branchId: branch.id,
+        salesRepId: rep.id,
+        governorateId: delegation!.governorateId,
+        delegationId: delegation!.id,
+        ownerName: 'Sami Ben Salah',
+        businessName: `${prefix} ${n}`,
+        address: '12 rue de la République',
+        phone1: `${digits}${n}`,
+        email: `${prefix.toLowerCase().replace(/\s+/g, '-')}-${n}@droppex.test`,
+        fiscalType: 'INDIVIDUAL',
+        cin: '01234567',
+        birthDate: '1990-05-17',
+        clientType: 'E_COMMERCE',
+        billingMode: 'DIRECT',
+        defaultParcelSize: 'M',
+        deliveryCostMillimes: 8000,
+        returnCostMillimes: 3000,
+        payoutMethod: 'CASH',
+        pickupAddress: { address: '12 rue de la République', delegationId: delegation!.id },
+        credentialsDelivery: 'COPY',
+        documents: [{ kind: 'CIN', fileId }],
+      },
+    });
+    expect(response.status(), await response.text()).toBe(201);
+  }
+}
+
+test('décision n° 96 : la liste des comptes clients se parcourt par pages numérotées', async ({
+  page,
+  request,
+}, testInfo) => {
+  const prefix = `Pagination ${uniqueSuffix(testInfo)}`;
+  await createAccountsByApi(request, testInfo, prefix, 12);
+  await signIn(page, ACCOUNTS.admin);
+  await page.goto(`/accounts?pageSize=10&q=${encodeURIComponent(prefix)}`);
+  await expectScreen(page, 'Comptes clients');
+
+  // Page 1 : 10 lignes, les plus récentes d'abord
+  await expect(page.getByText('1–10 sur 12 comptes')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Lignes par page' })).toContainText('10');
+  await expect(rowLink(page, `Ouvrir le compte ${prefix} 12`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Page précédente' })).toBeDisabled();
+  await expectNoHorizontalOverflow(page);
+  await capture(page, testInfo, '75-comptes-clients-pagination');
+
+  // Page suivante : présente à toutes les tailles (numéros remplacés par « 1 / 2 » sur téléphone)
+  await page.getByRole('button', { name: 'Page suivante' }).click();
+  await expect(page.getByText('11–12 sur 12 comptes')).toBeVisible();
+  await expect(page).toHaveURL(/[?&]page=2/);
+  await expect(rowLink(page, `Ouvrir le compte ${prefix} 01`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dernière page' })).toBeDisabled();
+  if (testInfo.project.name === 'mobile') {
+    await expect(page.getByRole('button', { name: 'Aller à la page 1' })).toBeHidden();
+  } else {
+    await expect(page.getByRole('button', { name: 'Aller à la page 2' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  }
+  await expectNoHorizontalOverflow(page);
+
+  // 25 lignes par page : une seule page, retour en page 1, plus de boutons de pages
+  await page.getByRole('combobox', { name: 'Lignes par page' }).click();
+  await page.getByRole('option', { name: '25' }).click();
+  await expect(page.getByText('1–12 sur 12 comptes')).toBeVisible();
+  await expect(page).not.toHaveURL(/[?&]page=/);
+  await expect(page.getByRole('navigation', { name: 'Pagination' })).toHaveCount(0);
 });
 
 test('DAT §10 : sans la fonction « Comptes clients », le menu ne la montre pas', async ({

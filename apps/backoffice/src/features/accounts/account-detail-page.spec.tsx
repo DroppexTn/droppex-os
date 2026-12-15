@@ -210,7 +210,7 @@ describe('Liste des comptes clients', () => {
     server.use(
       http.get(api('/accounts'), ({ request }) => {
         query = new URL(request.url).search;
-        return HttpResponse.json({ items: [ACCOUNT], nextCursor: null });
+        return HttpResponse.json({ items: [ACCOUNT], page: 1, pageSize: 25, total: 1 });
       }),
       http.get(api('/branches'), () => HttpResponse.json([])),
     );
@@ -236,7 +236,9 @@ describe('Liste des comptes clients', () => {
         queries.push(new URL(request.url).search);
         return HttpResponse.json({
           items: [{ ...ACCOUNT, salesRep: { id: REP_ID, name: 'Karim Sousse' } }],
-          nextCursor: null,
+          page: 1,
+          pageSize: 25,
+          total: 1,
         });
       }),
       http.get(api('/accounts/sales-reps'), () =>

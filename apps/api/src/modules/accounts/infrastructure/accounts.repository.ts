@@ -4,6 +4,7 @@ import {
   type PrismaTransactionHost,
 } from '../../../core/database/transactions.js';
 import { Errors } from '../../../core/errors/domain-error.js';
+import { toSkipTake } from '../../../core/http/pagination.js';
 import type { FileMeta } from '../../../core/files/files.service.js';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import type { AccountDto, AccountSummaryDto } from '../api/accounts.schemas.js';
@@ -27,8 +28,12 @@ export interface AccountListFilter {
   status?: AccountStatus;
   /** Commercial responsable ; `null` = comptes sans responsable (décision n° 93) */
   salesRepId?: string | null;
-  limit: number;
-  cursor?: string;
+}
+
+/** Page demandée (décision n° 96) */
+export interface AccountPageRequest {
+  page: number;
+  pageSize: number;
 }
 
 export interface PickupAddressData {
@@ -143,6 +148,35 @@ export function toAccountSummaryDto(
   };
 }
 
+/** Filtres de la liste ; les comptes supprimés n'y sont jamais (décision n° 67) */
+function listWhere(filter: AccountListFilter): Prisma.AccountWhereInput {
+  const q = filter.q?.trim();
+  const digits = q?.replace(/[\s.()+-]/g, '');
+  return {
+    AND: [
+      { deletedAt: null },
+      filter.branchIds ? { branchId: { in: [...filter.branchIds] } } : {},
+      filter.branchId ? { branchId: filter.branchId } : {},
+      filter.offer ? { offer: filter.offer } : {},
+      filter.status ? { status: filter.status } : {},
+      filter.salesRepId !== undefined ? { salesRepId: filter.salesRepId } : {},
+      q
+        ? {
+            OR: [
+              { businessName: { contains: q, mode: 'insensitive' } },
+              { ownerName: { contains: q, mode: 'insensitive' } },
+              { email: { contains: q.toLowerCase() } },
+              ...(digits ? [{ phone1: { contains: digits } }, { cin: { contains: digits } }] : []),
+              ...(filter.salesRepIdsMatchingQ?.length
+                ? [{ salesRepId: { in: [...filter.salesRepIdsMatchingQ] } }]
+                : []),
+            ],
+          }
+        : {},
+    ],
+  };
+}
+
 /**
  * Accès à la base des comptes clients (DAT §6 « infrastructure »). Toutes les lectures excluent les
  * objets supprimés (décision n° 67).
@@ -172,41 +206,22 @@ export class AccountsRepository {
     });
   }
 
-  /** Pagination par curseur sur l'id (UUID v7, classé dans le temps ; DAT §8) : les plus récents d'abord */
-  list(filter: AccountListFilter): Promise<AccountRow[]> {
-    const q = filter.q?.trim();
-    const digits = q?.replace(/[\s.()+-]/g, '');
+  /**
+   * Page numérotée (décision n° 96) : les plus récents d'abord (id UUID v7, classé dans le temps,
+   * unique : l'ordre reste stable d'une page à l'autre).
+   */
+  list(filter: AccountListFilter, page: AccountPageRequest): Promise<AccountRow[]> {
     return this.db.account.findMany({
-      where: {
-        AND: [
-          { deletedAt: null },
-          filter.branchIds ? { branchId: { in: [...filter.branchIds] } } : {},
-          filter.branchId ? { branchId: filter.branchId } : {},
-          filter.offer ? { offer: filter.offer } : {},
-          filter.status ? { status: filter.status } : {},
-          filter.salesRepId !== undefined ? { salesRepId: filter.salesRepId } : {},
-          filter.cursor ? { id: { lt: filter.cursor } } : {},
-          q
-            ? {
-                OR: [
-                  { businessName: { contains: q, mode: 'insensitive' } },
-                  { ownerName: { contains: q, mode: 'insensitive' } },
-                  { email: { contains: q.toLowerCase() } },
-                  ...(digits
-                    ? [{ phone1: { contains: digits } }, { cin: { contains: digits } }]
-                    : []),
-                  ...(filter.salesRepIdsMatchingQ?.length
-                    ? [{ salesRepId: { in: [...filter.salesRepIdsMatchingQ] } }]
-                    : []),
-                ],
-              }
-            : {},
-        ],
-      },
+      where: listWhere(filter),
       include: activePickupAddresses,
       orderBy: { id: 'desc' },
-      take: filter.limit + 1,
+      ...toSkipTake(page),
     });
+  }
+
+  /** Nombre de comptes qui répondent aux mêmes filtres que `list` */
+  count(filter: AccountListFilter): Promise<number> {
+    return this.db.account.count({ where: listWhere(filter) });
   }
 
   /** Modification conditionnée par `version` : 0 ligne = modifié entre-temps (409, DAT §8) */

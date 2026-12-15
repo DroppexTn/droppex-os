@@ -204,6 +204,10 @@
     }
   },
   "users": {
+    "pagination": {
+      "items_one": "account",
+      "items_other": "accounts"
+    },
     "title": "Accounts",
     "description": "Staff and driver accounts.",
     "caption": "Account list",
