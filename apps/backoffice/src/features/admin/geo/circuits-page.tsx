@@ -13,7 +13,9 @@ import { useTranslation } from 'react-i18next';
 import { useMe } from '@/shared/auth/use-me';
 import { PageHeader } from '@/shared/components/page-header';
 import { EmptyState } from '@/shared/components/states';
+import { PaginatedList, TablePagination } from '@/shared/components/table-pagination';
 import { useActiveBranch, useBranchLookup } from '@/shared/hooks/use-branches';
+import { useLocalPage, useUrlPagination } from '@/shared/hooks/use-url-pagination';
 import { useUrlState } from '@/shared/hooks/use-url-state';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
@@ -31,7 +33,7 @@ export function CircuitsPage() {
   const { t } = useTranslation('geo');
   const me = useMe();
   const canWrite = useCan(FEATURES.circuits, 'WRITE');
-  const [filters, setFilters] = useUrlState(['branchId'] as const);
+  const [filters, setFilters] = useUrlState(['branchId', 'page', 'pageSize'] as const);
   const { activeBranchId, options: branchOptions } = useActiveBranch(me);
   const branchOf = useBranchLookup();
   const [creating, setCreating] = useState(false);
@@ -41,6 +43,9 @@ export function CircuitsPage() {
   const circuits = useCircuitsList(branchId !== ANY ? { branchId } : {}, {
     query: { staleTime: 30_000 },
   });
+  // Pages numérotées dans l'adresse (décision n° 96), découpées dans le navigateur
+  const pagination = useUrlPagination(filters, setFilters);
+  const result = useLocalPage(pagination, circuits.data);
 
   const createButton = canWrite && branchOptions.length > 0 && (
     <Button onClick={() => setCreating(true)}>
@@ -49,6 +54,9 @@ export function CircuitsPage() {
     </Button>
   );
   const branchLabel = branchId === ANY ? null : branchOf(branchId)?.name;
+  const caption = branchLabel
+    ? t('circuits.captionBranch', { name: branchLabel })
+    : t('circuits.caption');
 
   return (
     <div className="space-y-6">
@@ -61,7 +69,10 @@ export function CircuitsPage() {
       />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {branchOptions.length > 1 && (
-          <Select value={branchId} onValueChange={(value) => setFilters({ branchId: value })}>
+          <Select
+            value={branchId}
+            onValueChange={(value) => setFilters({ branchId: value, page: null })}
+          >
             <SelectTrigger className="w-full sm:w-64" aria-label={t('circuits.filters.branch')}>
               <SelectValue />
             </SelectTrigger>
@@ -78,37 +89,47 @@ export function CircuitsPage() {
           </Select>
         )}
       </div>
-      <CircuitsTable
-        caption={
-          branchLabel ? t('circuits.captionBranch', { name: branchLabel }) : t('circuits.caption')
-        }
-        data={circuits.data}
-        isLoading={circuits.isPending}
-        error={circuits.error}
-        onRetry={() => void circuits.refetch()}
-        showBranch
-        empty={
-          branchId !== ANY ? (
-            <EmptyState
-              icon={SearchIcon}
-              title={
-                branchLabel
-                  ? t('circuits.empty.branch', { name: branchLabel })
-                  : t('circuits.empty.title')
-              }
-              description={t('circuits.empty.description')}
-              action={createButton}
+      <PaginatedList listRef={pagination.listRef} label={caption} busy={false}>
+        <CircuitsTable
+          caption={caption}
+          data={result.items}
+          isLoading={circuits.isPending || result.settling}
+          error={circuits.error}
+          onRetry={() => void circuits.refetch()}
+          showBranch
+          footer={
+            <TablePagination
+              page={result.page}
+              pageSize={pagination.pageSize}
+              total={result.total}
+              onPageChange={pagination.goToPage}
+              onPageSizeChange={pagination.changePageSize}
+              itemLabel={(count) => t('circuits.pagination.items', { count })}
             />
-          ) : (
-            <EmptyState
-              icon={RouteIcon}
-              title={t('circuits.empty.title')}
-              description={t('circuits.empty.description')}
-              action={createButton}
-            />
-          )
-        }
-      />
+          }
+          empty={
+            branchId !== ANY ? (
+              <EmptyState
+                icon={SearchIcon}
+                title={
+                  branchLabel
+                    ? t('circuits.empty.branch', { name: branchLabel })
+                    : t('circuits.empty.title')
+                }
+                description={t('circuits.empty.description')}
+                action={createButton}
+              />
+            ) : (
+              <EmptyState
+                icon={RouteIcon}
+                title={t('circuits.empty.title')}
+                description={t('circuits.empty.description')}
+                action={createButton}
+              />
+            )
+          }
+        />
+      </PaginatedList>
       {canWrite && (
         <CircuitDialog
           open={creating}

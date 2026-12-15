@@ -20,6 +20,7 @@ export function CircuitsTable({
   onRetry,
   empty,
   showBranch = false,
+  footer,
 }: {
   caption: string;
   data: Circuit[] | undefined;
@@ -29,6 +30,8 @@ export function CircuitsTable({
   empty: ReactNode;
   /** Colonne Agence : inutile sur la fiche d'une agence */
   showBranch?: boolean;
+  /** Pied de liste (pagination de l'écran Circuits, décision n° 96) */
+  footer?: ReactNode;
 }) {
   const { t } = useTranslation('geo');
   const branchOf = useBranchLookup();
@@ -81,6 +84,7 @@ export function CircuitsTable({
       isLoading={isLoading}
       error={error}
       onRetry={onRetry}
+      footer={footer}
       mobileCard={(circuit) => (
         <div className="space-y-2 rounded-2xl border bg-card p-4 shadow-xs">
           <Link

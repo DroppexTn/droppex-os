@@ -1,10 +1,11 @@
 // Référentiel géographique et circuits (module geo) à chaque taille d'écran.
 import type { Page, TestInfo } from '@playwright/test';
-import { ACCOUNTS } from '../support/env.ts';
+import { ACCOUNTS, API_URL } from '../support/env.ts';
 import {
   capture,
   expect,
   expectNoClippedTable,
+  expectNoHorizontalOverflow,
   expectScreen,
   navigate,
   rowLink,
@@ -386,4 +387,56 @@ test('gouvernorat et fenêtre de délégation en thème sombre', async ({ page }
     .click();
   await expect(page.getByRole('dialog', { name: /^Modifier la délégation / })).toBeVisible();
   await capture(page, testInfo, '48-delegation-fenetre-sombre');
+});
+
+test('décision n° 96 : la liste des circuits se parcourt par pages numérotées', async ({
+  page,
+  request,
+}, testInfo) => {
+  // 11 circuits de l'agence de Gafsa, créés par l'API (contexte à part : cookie non partagé)
+  const url = (path: string) => `${API_URL}/api/v1${path}`;
+  const login = await request.post(url('/auth/login'), {
+    headers: { 'X-Droppex-Client': 'backoffice' },
+    data: { identifier: ACCOUNTS.admin.identifier, password: ACCOUNTS.admin.password },
+  });
+  expect(login.ok()).toBe(true);
+  const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+  const branches = (await (await request.get(url('/branches'), { headers })).json()) as {
+    id: string;
+    code: string;
+  }[];
+  const gafsa = branches.find((b) => b.code === 'GAFSA')!;
+  const suffix = uniqueSuffix(testInfo);
+  for (let i = 1; i <= 11; i++) {
+    const n = String(i).padStart(2, '0');
+    const response = await request.post(url('/circuits'), {
+      headers,
+      data: {
+        branchId: gafsa.id,
+        code: `PG-${suffix}-${n}`,
+        name: `Pagination ${suffix} ${n}`,
+        zone: 'B',
+        openDays: [1, 3, 5],
+      },
+    });
+    expect(response.status(), await response.text()).toBe(201);
+  }
+
+  await signIn(page, ACCOUNTS.admin);
+  await page.goto(`/circuits?branchId=${gafsa.id}&pageSize=10`);
+  await expectScreen(page, 'Circuits');
+  await expect(page.getByText(/^1–10 sur \d+ circuits$/)).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await capture(page, testInfo, '46-circuits-pagination');
+
+  await page.getByRole('button', { name: 'Page suivante' }).click();
+  await expect(page.getByText(/^11–\d+ sur \d+ circuits$/)).toBeVisible();
+  await expect(page).toHaveURL(/[?&]page=2/);
+  await expectNoHorizontalOverflow(page);
+
+  // Changer d'agence revient à la page 1
+  const branch = page.getByRole('combobox', { name: 'Agence' });
+  await branch.click();
+  await page.getByRole('option', { name: 'Toutes les agences' }).click();
+  await expect(page).not.toHaveURL(/[?&]page=/);
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { DEFAULT_PAGE_SIZE, parsePage, parsePageSize } from '@/shared/pagination';
 
 type PageKeys = 'page' | 'pageSize';
@@ -55,4 +55,23 @@ export function usePageResult(
     page: Math.min(page, pageCount),
     busy: query.isPlaceholderData,
   };
+}
+
+/**
+ * Pages d'une liste courte déjà chargée en entier (rôles, circuits) : même pied de liste et même
+ * adresse que les listes paginées par l'API (décision n° 96), découpage fait dans le navigateur.
+ * La route renvoie tout parce que d'autres écrans ont besoin de la liste complète (listes de choix,
+ * comptes par agence) ; une longue liste se pagine par l'API (`usePageResult`).
+ */
+export function useLocalPage<T>(
+  pagination: ReturnType<typeof useUrlPagination>,
+  all: T[] | undefined,
+) {
+  const { page, pageSize } = pagination;
+  const data = useMemo(
+    () => all && { total: all.length, items: all.slice((page - 1) * pageSize, page * pageSize) },
+    [all, page, pageSize],
+  );
+  const result = usePageResult(pagination, { data, isPlaceholderData: false });
+  return { ...result, items: data?.items };
 }

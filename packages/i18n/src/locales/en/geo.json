@@ -147,6 +147,10 @@
     }
   },
   "circuits": {
+    "pagination": {
+      "items_one": "circuit",
+      "items_other": "circuits"
+    },
     "title": "Circuits",
     "description": "Branch circuits: zone, service days and delegations served.",
     "caption": "Circuit list",

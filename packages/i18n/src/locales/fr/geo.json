@@ -147,6 +147,10 @@
     }
   },
   "circuits": {
+    "pagination": {
+      "items_one": "circuit",
+      "items_other": "circuits"
+    },
     "title": "Circuits",
     "description": "Circuits des agences : zone, jours de passage et délégations desservies.",
     "caption": "Liste des circuits",

@@ -107,6 +107,10 @@
     "singleRequired": "اختر وكالة"
   },
   "roles": {
+    "pagination": {
+      "items_one": "دور",
+      "items_other": "أدوار"
+    },
     "title": "الأدوار والصلاحيات",
     "description": "أدوار النظام والأدوار المخصصة، مع صلاحياتها لكل وظيفة.",
     "caption": "قائمة الأدوار",

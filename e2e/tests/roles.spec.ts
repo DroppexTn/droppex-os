@@ -3,6 +3,7 @@ import { ACCOUNTS } from '../support/env.ts';
 import {
   capture,
   expect,
+  expectNoHorizontalOverflow,
   expectScreen,
   navigate,
   rowLink,
@@ -82,4 +83,22 @@ test('Super Admin : droits complets et verrouillés', async ({ page }, testInfo)
   await expect(page.getByRole('radio', { name: /^Global/ })).toBeChecked();
   await expect(page.getByRole('radio', { name: /^Global/ })).toBeDisabled();
   await capture(page, testInfo, '32-role-super-admin');
+});
+
+test('décision n° 96 : la liste des rôles se parcourt par pages numérotées', async ({
+  page,
+}, testInfo) => {
+  await signIn(page, ACCOUNTS.admin);
+  await page.goto('/admin/roles?pageSize=10');
+  await expectScreen(page, 'Rôles et droits');
+  // Rôles livrés : plus de 10, donc au moins deux pages
+  await expect(page.getByText(/^1–10 sur \d+ rôles$/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Page précédente' })).toBeDisabled();
+  await expectNoHorizontalOverflow(page);
+  await capture(page, testInfo, '36-roles-pagination');
+
+  await page.getByRole('button', { name: 'Page suivante' }).click();
+  await expect(page.getByText(/^11–\d+ sur \d+ rôles$/)).toBeVisible();
+  await expect(page).toHaveURL(/[?&]page=2/);
+  await expectNoHorizontalOverflow(page);
 });
