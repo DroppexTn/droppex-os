@@ -17,6 +17,9 @@ COPY apps/backoffice apps/backoffice
 # Adresse publique de l'API, figée dans les sites à la construction
 ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL
+# Adresse publique du portail, citée dans les accès copiés d'un compte client (back-office)
+ARG VITE_PORTAL_URL
+ENV VITE_PORTAL_URL=$VITE_PORTAL_URL
 # Client de l'API généré par Orval depuis openapi.json (packages/api-client), ignoré par git
 RUN pnpm --filter @droppex/api-client generate
 RUN pnpm --filter @droppex/portal build && pnpm --filter @droppex/backoffice build

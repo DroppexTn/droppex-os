@@ -14,6 +14,17 @@ Plus tard : `pin_*` et `elevations` (étape 1, AV-06, OP-19), `devices` (App Liv
 - `BRANCH_ACCOUNT_USAGE` (`BranchAccountUsageService`, `identity-ports.module.ts`, module global) : comptes non supprimés qui ont une agence dans leur périmètre, lu par `geo` avant de supprimer une agence (décision n° 68).
 - `IdentityRealtimeAuthenticator` : remplace `denyAllAuthenticator` dans `ApiModule` ; salles `user:{id}` et `branch:{id}` du périmètre.
 
+## Ce que la façade fournit aux autres modules (`public/identity.facade.ts`)
+
+Importer `IdentityModule` par `public/identity-public.module.ts`. `getUserSummary`, `disableUser`, `normalizeEmail`, `normalizePhone`, et pour le propriétaire d'un **compte client** (module `accounts`, décisions n° 70, 71, 79 ; `application/account-owner.service.ts`, `infrastructure/account-users.repository.ts`). Ces méthodes rejoignent la transaction de l'appelant ; `identity` ne connaît que l'`accountId` :
+
+- `createAccountOwner` : utilisateur `MERCHANT`, rôle livré `MARCHAND_LITE` (offre LITE) ou `PRO_GERANT` (PRO), périmètre `ACCOUNT`, 2FA désactivée, mot de passe provisoire (`generatePassword`), identifiants déjà pris `409 USER_IDENTIFIER_TAKEN`, audit `identity.user.created` ; à appeler **en dernier** (l'e-mail des accès part à la fin, un échec annule tout) ;
+- `listAccountManagers` (personnel actif et non supprimé dont un rôle donne `accounts` Édition ou plus, avec `{ id, displayName, global, branchIds }` : commerciaux responsables admis, décision n° 93) `getDisplayNames(ids)` (noms d'affichage seuls, en une requête) et `findStaffIdsByName(q)` (identifiants du personnel non supprimé dont le nom contient `q`, au plus 200 : recherche des comptes clients par commercial) ; aucune autre donnée personnelle ;
+- `issueAccountOwnerCredentials` (nouveau mot de passe, sessions coupées, audit `credentials_issued`), `updateAccountOwnerIdentifiers` (e-mail et téléphone du propriétaire, audit `updated` avec les noms des champs seulement), `changeAccountOwnerOffer` (rôle de gérant de la nouvelle offre, `auth_version` incrémentée, sessions coupées, audit `roles_changed` avec les codes des rôles, décision n° 94), `setAccountUsersStatus`, `deleteAccountUsers` (suppression douce, identifiants libérés) ;
+- `applyAccessChange` : cache des droits invalidé et familles de jetons révoquées, **après** le commit de l'appelant.
+
+Le lien de l'e-mail des accès (`CredentialsMailer`) dépend du public : `PORTAL_URL` + `/login` pour `MERCHANT` et `OFFICE` (variable `PORTAL_URL`, `http://localhost:5173` par défaut), `BACKOFFICE_URL` + `/login` sinon.
+
 ## Routes (`/api/v1`)
 
 | Route                                            | Accès                                                                                                                                              |
@@ -34,7 +45,7 @@ Comptes **STAFF** et **DRIVER** et leurs rôles seulement (marchands et Offices 
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | `GET /admin/permissions` (catalogue et niveaux), `GET /admin/password-policy` (longueurs minimales, décision n° 60), `GET /admin/roles`, `GET /admin/roles/{id}`                                                                                                        | `access:READ`                                    |
 | `POST /admin/roles`, `PATCH /admin/roles/{id}` (nom, droits partiels, `HIDDEN` retire ; `mfaRequired` refusé, décision n° 55), `DELETE /admin/roles/{id}?version=` (suppression douce, décision n° 67)                                                                  | `access:APPROVE`                                 |
-| `GET /admin/users` (les plus récents d’abord ; filtres `q`, `status`, `audience`, `roleId`, `branchId` ; curseur `limit`, `cursor` → `nextCursor`), `GET /admin/users/{id}`                                                                                             | `access:READ`                                    |
+| `GET /admin/users` (les plus récents d’abord ; filtres `q`, `status`, `audience`, `roleId`, `branchId` ; pages numérotées `page`, `pageSize` (25, 50, 100 ; 25 par défaut) → `{ items, page, pageSize, total }`, décision n° 96), `GET /admin/users/{id}`                                                                                             | `access:READ`                                    |
 | `POST /admin/users`, `PUT /admin/users/{id}/roles`, `PUT /admin/users/{id}/scopes`, `PUT /admin/users/{id}/weak-password` (décision n° 60)                                                                                                                              | `access:APPROVE`                                 |
 | `PATCH /admin/users/{id}` (nom, e-mail, téléphone, langue), `PUT …/mfa`, `POST …/password`, `POST …/disable`, `POST …/enable`, `POST …/sessions/revoke`, `POST …/credentials` (décision n° 61), `DELETE /admin/users/{id}?version=` (suppression douce, décision n° 61) | `access:WRITE` (`mfaEnabled: false` : `APPROVE`) |
 
@@ -66,7 +77,7 @@ Toute modification porte la `version` lue (409 `VERSION_CONFLICT`). Périmètres
 
 ## Comptes par défaut
 
-`src/cli/seed-reference.ts` `seedDefaultUsers` (appelé par `pnpm db:seed`, tous environnements, décision n° 41) : `admin@droppex.com` et un compte par rôle STAFF et DRIVER (`<code-du-rôle>@droppex.com`), hub SOUSSE pour les périmètres d'agence ; les livreurs (DRIVER) sont rattachés à SOUSSE. Mot de passe `Admin123??` ou `SEED_DEFAULT_PASSWORD`, sans contrôle de la politique (exception voulue). 2FA activée pour les rôles sensibles (`defaultMfaFor`). Un compte existant n'est jamais modifié.
+`src/cli/seed-reference.ts` `seedDefaultAdmin` (appelé par `pnpm db:seed`, tous environnements, décisions n° 41 et 95) : `admin@droppex.com` seul (Super Admin, global). Les comptes STAFF et DRIVER (par agence, un compte par rôle d'agence et 8 livreurs ; un compte par rôle global) viennent des données de démo (`src/cli/demo/seed-demo-users.ts`, `pnpm db:seed:demo`, hors production). Mot de passe `Admin123??` ou `SEED_DEFAULT_PASSWORD`, sans contrôle de la politique (exception voulue). 2FA activée pour les rôles sensibles (`defaultMfaFor`). Un compte existant n'est jamais modifié.
 
 ## Outils
 

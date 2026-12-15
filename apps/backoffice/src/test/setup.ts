@@ -36,6 +36,9 @@ Element.prototype.scrollIntoView ??= () => undefined;
 document.elementFromPoint ??= () => null;
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.releasePointerCapture ??= () => undefined;
+// Aperçus d'images (`BlobImage`) et téléchargements (`saveBlob`)
+URL.createObjectURL ??= () => 'blob:test';
+URL.revokeObjectURL ??= () => undefined;
 
 setupApiClient();
 installZodMessages();

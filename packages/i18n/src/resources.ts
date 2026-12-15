@@ -20,6 +20,7 @@ import arAccount from './locales/ar/account.json';
 import arHome from './locales/ar/home.json';
 import arAccess from './locales/ar/access.json';
 import arGeo from './locales/ar/geo.json';
+import arAccounts from './locales/ar/accounts.json';
 import enNav from './locales/en/nav.json';
 import enUi from './locales/en/ui.json';
 import enAuth from './locales/en/auth.json';
@@ -27,6 +28,7 @@ import enAccount from './locales/en/account.json';
 import enHome from './locales/en/home.json';
 import enAccess from './locales/en/access.json';
 import enGeo from './locales/en/geo.json';
+import enAccounts from './locales/en/accounts.json';
 import frNav from './locales/fr/nav.json';
 import frUi from './locales/fr/ui.json';
 import frAuth from './locales/fr/auth.json';
@@ -34,6 +36,7 @@ import frAccount from './locales/fr/account.json';
 import frHome from './locales/fr/home.json';
 import frAccess from './locales/fr/access.json';
 import frGeo from './locales/fr/geo.json';
+import frAccounts from './locales/fr/accounts.json';
 import type { Language } from './languages';
 
 /**
@@ -55,6 +58,7 @@ export const resources = {
     home: frHome,
     access: frAccess,
     geo: frGeo,
+    accounts: frAccounts,
   },
   en: {
     common: enCommon,
@@ -69,6 +73,7 @@ export const resources = {
     home: enHome,
     access: enAccess,
     geo: enGeo,
+    accounts: enAccounts,
   },
   ar: {
     common: arCommon,
@@ -83,6 +88,7 @@ export const resources = {
     home: arHome,
     access: arAccess,
     geo: arGeo,
+    accounts: arAccounts,
   },
 } satisfies Record<Language, Record<string, unknown>>;
 

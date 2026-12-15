@@ -32,7 +32,7 @@ export function Field({ label, required, optional, help, error, className, child
   const describedBy = [errorId, helpId].filter(Boolean).join(' ') || undefined;
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={id} className="text-xs font-semibold">
+      <Label htmlFor={id} className="gap-1 text-xs font-semibold">
         {label}
         {required && (
           <span className="text-destructive" aria-hidden>

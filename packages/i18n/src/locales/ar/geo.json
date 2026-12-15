@@ -28,7 +28,6 @@
   },
   "delegations": {
     "searchTitle": "البحث عن معتمدية",
-    "searchHelp": "تُوجد أيضًا الأسماء المكتوبة بأخطاء.",
     "searchPlaceholder": "اسم المعتمدية، مثلًا الرقاب",
     "minQuery_one": "اكتب حرفًا واحدًا على الأقل",
     "minQuery_other": "اكتب {{count}} أحرف على الأقل",
@@ -148,6 +147,10 @@
     }
   },
   "circuits": {
+    "pagination": {
+      "items_one": "مسار",
+      "items_other": "مسارات"
+    },
     "title": "المسارات",
     "description": "مسارات الوكالات: المنطقة وأيام المرور والمعتمديات المخدومة.",
     "caption": "قائمة المسارات",
@@ -268,5 +271,14 @@
       "deleteHint": "يختفي من القوائم وتصبح معتمدياته بلا مسار",
       "deleteLocked": "يتطلب صلاحية «المسارات» بمستوى المصادقة"
     }
+  },
+  "picker": {
+    "governorate": "الولاية",
+    "delegation": "المعتمدية",
+    "chooseGovernorate": "اختر ولاية",
+    "chooseDelegation": "اختر معتمدية",
+    "searchGovernorate": "ابحث عن ولاية",
+    "searchDelegation": "ابحث عن معتمدية",
+    "governorateFirst": "اختر الولاية أولاً."
   }
 }

@@ -14,7 +14,7 @@ Traductions et formats partagés (DAT §13, §17 ; décision n° 45 de `docs/ope
 
 ## Traductions
 
-- `src/locales/<langue>/<espace>.json` : `common`, `demo` (page de contrôle provisoire du portail), `health`, `errors` (`codes.<CODE_SERVEUR>`, `password.<VIOLATION>`, `validation.<code Zod>`) ; écrans du back-office : `nav`, `ui` (états et actions communs), `auth`, `account`, `home`, `access` (dont `features.<fonction>` : libellé de chaque fonction de droit, points du code remplacés par `_`), `geo`.
+- `src/locales/<langue>/<espace>.json` : `common`, `demo` (page de contrôle provisoire du portail), `health`, `errors` (`codes.<CODE_SERVEUR>`, `password.<VIOLATION>`, `validation.<code Zod>`) ; écrans du back-office : `nav`, `ui` (états et actions communs), `auth`, `account`, `home`, `access` (dont `features.<fonction>` : libellé de chaque fonction de droit, points du code remplacés par `_`), `geo` (dont `picker.*` : choix du gouvernorat puis de la délégation), `accounts` (comptes clients).
 - **Le français fait foi.** L'anglais et l'arabe sont à relire par Droppex (question n° 46).
 - Messages envoyés aux clients (SMS, WhatsApp, e-mails, PDF, Excel) : en français par défaut (décision n° 47) ; modèles par code de message, pour ajouter d'autres langues plus tard.
 - Les codes métier des cahiers (EXCR, CHQ_AGENCE, RG-…) ne se traduisent jamais.
@@ -47,7 +47,7 @@ export const i18n = i18next.createInstance().use(initReactI18next)
 void i18n.init(i18nOptions('portal', pickLanguage('portal', stockée)))
 ```
 
-Formats (`src/format.ts`) : `formatAmount(millimes, lang)` (« 1 420,000 DT », calcul sur l'entier, jamais de nombre à virgule), `formatDate`, `formatDateTime` (heure de Tunisie, chiffres latins dans toutes les langues).
+Formats (`src/format.ts`) : `formatAmount(millimes, lang)` (« 1 420,000 DT », calcul sur l'entier, jamais de nombre à virgule), `formatDate`, `formatDateTime` (heure de Tunisie, chiffres latins dans toutes les langues), `currencyLabel(lang)` (« DT », suffixe des champs de montant), `isoDateInTunis(date)` (`AAAA-MM-JJ` du jour à Tunis, pour comparer à un champ date).
 
 ## Règles
 

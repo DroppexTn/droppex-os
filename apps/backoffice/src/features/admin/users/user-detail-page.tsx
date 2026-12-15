@@ -106,7 +106,7 @@ function UserDetail({ user }: { user: AdminUser }) {
         value={current}
         onValueChange={(value) => setUrl({ tab: value === 'profile' ? null : value })}
       >
-        <TabsList className="max-md:h-12!">
+        <TabsList>
           {TABS.map((value) => (
             <TabsTrigger key={value} value={value}>
               {t(`users.tabs.${value}`)}

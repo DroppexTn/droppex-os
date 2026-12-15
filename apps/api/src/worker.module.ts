@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
 import { CoreModule } from './core/core.module.js';
+import { FilesMaintenance } from './core/files/files-maintenance.js';
 import { ScheduledProcessor } from './core/jobs/scheduled.processor.js';
 import { SchedulerService } from './core/jobs/scheduler.service.js';
 
@@ -11,6 +12,6 @@ import { SchedulerService } from './core/jobs/scheduler.service.js';
  */
 @Module({
   imports: [CoreModule, DiscoveryModule],
-  providers: [SchedulerService, ScheduledProcessor],
+  providers: [SchedulerService, ScheduledProcessor, FilesMaintenance],
 })
 export class WorkerModule {}

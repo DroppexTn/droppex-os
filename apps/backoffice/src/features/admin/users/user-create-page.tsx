@@ -34,7 +34,7 @@ import {
   type ScopeValue,
 } from './access-rules';
 import { MfaSwitch } from './mfa-switch';
-import { PhoneInput } from './phone-input';
+import { PhoneInput } from '@/shared/components/phone-input';
 import { RolePicker } from './role-picker';
 import { isWeakPasswordRefusal, passwordViolations, usePasswordPolicy } from './weak-password';
 import { WeakPasswordCard } from './weak-password-option';

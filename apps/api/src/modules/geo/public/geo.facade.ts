@@ -13,6 +13,11 @@ export interface BranchSummary {
   archived: boolean;
 }
 
+function toSummary(row: Parameters<typeof toBranchDto>[0]): BranchSummary {
+  const { id, code, name, kind, archivedAt } = toBranchDto(row);
+  return { id, code, name, kind, archived: archivedAt !== null };
+}
+
 /**
  * Façade du module `geo` (DAT §5, §6) : seul point d'entrée des autres modules.
  * `geo` est dans la couche basse : il n'appelle aucun autre module.
@@ -30,9 +35,13 @@ export class GeoFacade {
 
   async getBranch(id: string): Promise<BranchSummary | null> {
     const row = await this.repository.findBranch(id);
-    if (!row) return null;
-    const { code, name, kind, archivedAt } = toBranchDto(row);
-    return { id, code, name, kind, archived: archivedAt !== null };
+    return row ? toSummary(row) : null;
+  }
+
+  /** Agence de ce code (`SOUSSE`), non supprimée ; `null` sinon. */
+  async getBranchByCode(code: string): Promise<BranchSummary | null> {
+    const row = await this.repository.findBranchByCode(code);
+    return row ? toSummary(row) : null;
   }
 
   /** Rattachement d'une délégation : circuit principal et agence de ce circuit (décision n° 65). */

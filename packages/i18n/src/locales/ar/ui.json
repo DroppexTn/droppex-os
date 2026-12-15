@@ -5,6 +5,19 @@
   "empty": "غير محدد",
   "noResults": "لا توجد نتائج",
   "noResultsFor": "لا توجد نتائج لـ «{{query}}»",
+  "pagination": {
+    "label": "ترقيم الصفحات",
+    "rowsPerPage": "عدد الأسطر في الصفحة",
+    "range": "{{from}}–{{to}} من {{total}} {{items}}",
+    "first": "الصفحة الأولى",
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "last": "الصفحة الأخيرة",
+    "goTo": "الانتقال إلى الصفحة {{page}}",
+    "page": "الصفحة {{page}} من {{count}}",
+    "morePages_one": "صفحة أخرى واحدة",
+    "morePages_other": "{{count}} صفحات أخرى"
+  },
   "actions": {
     "actions": "إجراءات",
     "backHome": "العودة إلى الرئيسية",
@@ -94,5 +107,10 @@
     "label": "للتأكيد، اكتب هذا الرمز",
     "input": "رمز التأكيد",
     "mismatch": "الرمز غير مطابق."
+  },
+  "date": {
+    "placeholder": "يوم/شهر/سنة",
+    "openCalendar": "اختر من التقويم",
+    "invalid": "التاريخ بصيغة يوم/شهر/سنة."
   }
 }

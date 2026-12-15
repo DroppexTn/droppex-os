@@ -15,6 +15,11 @@ const INTL_LOCALE: Record<Language, string> = {
 
 const CURRENCY_LABEL: Record<Language, string> = { fr: 'DT', en: 'TND', ar: 'د.ت' };
 
+/** Unité monétaire affichée à côté d'un montant ou d'un champ de saisie (DT, TND, د.ت) */
+export function currencyLabel(language: Language): string {
+  return CURRENCY_LABEL[language];
+}
+
 /**
  * Montant en millimes (entier, 1 DT = 1 000) → texte à 3 décimales (guide UI/UX §8 : « 1 420,000 DT »).
  * Jamais de calcul en nombre à virgule : la conversion se fait sur l'entier.
@@ -57,4 +62,14 @@ export function formatDateTime(date: Date, language: Language): string {
   })
     .format(date)
     .replace(',', '');
+}
+
+/** Date du jour à Tunis au format ISO (« 2026-12-14 »), quel que soit le fuseau de l'appareil. */
+export function isoDateInTunis(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
 }

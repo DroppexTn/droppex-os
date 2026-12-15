@@ -71,6 +71,9 @@ model Account {
   /// Agence de rattachement, gouvernorat et délégation (schéma geo) : pas de clé étrangère entre
   /// schémas, l'existence est vérifiée par la façade geo (frontières, DAT §5)
   branchId             String          @map("branch_id") @db.Uuid
+  /// Commercial responsable (`identity.users`, sans clé étrangère entre schémas, décision n° 93) ;
+  /// vide seulement pour un compte ancien que la migration n'a pas su rattacher
+  salesRepId           String?         @map("sales_rep_id") @db.Uuid
   governorateId        String          @map("governorate_id") @db.Uuid
   delegationId         String          @map("delegation_id") @db.Uuid
   ownerName            String          @map("owner_name")
@@ -94,13 +97,18 @@ model Account {
   /// Nature produit : texte libre facultatif (décision n° 74)
   productNature        String?         @map("product_nature")
   billingMode          BillingMode     @map("billing_mode")
+  /// Nombre de livraisons du Pack Prépayé (DS-07 §3.1, décision n° 97) : de 1 à 100 000 en
+  /// `PREPAID`, vide sinon (contrainte CHECK `accounts_prepaid_balance_check`). Le décompte à
+  /// chaque END (`prepaid_movements`) arrive avec la Finance (étape 3)
+  prepaidBalance       Int?            @map("prepaid_balance")
   /// Taille de colis par défaut et coûts du compte en millimes (décision n° 81, remplace `tariffs`)
   defaultParcelSize    ParcelSize      @map("default_parcel_size")
   deliveryCostMillimes BigInt          @map("delivery_cost_millimes")
   returnCostMillimes   BigInt          @map("return_cost_millimes")
   /// Reversement du COD au marchand : espèces à l'agence ou virement (décision n° 82)
   payoutMethod         PayoutMethod    @map("payout_method")
-  /// RIB en clair (décision n° 80), utile en virement ; saisi dans Settings (DS-03 menu 10) : étape 3
+  /// RIB en clair (décision n° 80) : 20 chiffres, clé vérifiée par le serveur ; obligatoire en
+  /// virement, vide en espèces (décision n° 91 ; contrainte CHECK du format dans la migration)
   rib                  String?
   /// Liens de réseaux sociaux, liste libre et facultative (décision n° 83) : tableau JSON
   /// `[{ "network": "Instagram", "url": "https://…" }]`, vide par défaut ; format validé par Zod
@@ -114,8 +122,10 @@ model Account {
   /// Suppression douce (décision n° 67)
   deletedAt            DateTime?       @map("deleted_at") @db.Timestamptz(3)
   pickupAddresses      PickupAddress[]
+  documents            AccountDocument[]
 
   @@index([branchId])
+  @@index([salesRepId])
   @@index([cin])
   @@map("accounts")
   @@schema("accounts")
@@ -142,5 +152,33 @@ model PickupAddress {
 
   @@index([accountId])
   @@map("pickup_addresses")
+  @@schema("accounts")
+}
+
+/// Catégorie d'une image de pièce légale (décision n° 88)
+enum AccountDocumentKind {
+  CIN
+  PATENTE_RNE
+  /// Image ou PDF du RIB, exigé en virement (décision n° 91)
+  RIB
+
+  @@schema("accounts")
+}
+
+/// Image ou PDF d'une pièce légale du compte (décision n° 88) : le fichier est dans `platform.files`
+/// (DAT §7), cité par son identifiant, sans clé étrangère entre schémas (DAT §5).
+model AccountDocument {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  accountId String              @map("account_id") @db.Uuid
+  kind      AccountDocumentKind
+  fileId    String              @unique @map("file_id") @db.Uuid
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String?             @map("created_by") @db.Uuid
+  /// Suppression douce (décision n° 67)
+  deletedAt DateTime?           @map("deleted_at") @db.Timestamptz(3)
+  account   Account             @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@map("account_documents")
   @@schema("accounts")
 }

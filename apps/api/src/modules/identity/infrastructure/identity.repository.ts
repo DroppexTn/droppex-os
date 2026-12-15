@@ -38,6 +38,54 @@ export class IdentityRepository {
     return this.db.user.findUnique({ where: { id: userId }, include: withRights });
   }
 
+  /**
+   * Personnel actif, non supprimé, dont un rôle non supprimé donne `featureKey` à l'un de ces
+   * niveaux ; droits et périmètres inclus pour le calcul effectif.
+   */
+  findStaffGranted(
+    featureKey: string,
+    levels: readonly ('READ' | 'WRITE' | 'APPROVE')[],
+  ): Promise<UserWithRights[]> {
+    return this.db.user.findMany({
+      where: {
+        audience: 'STAFF',
+        status: 'ACTIVE',
+        deletedAt: null,
+        roles: {
+          some: {
+            role: {
+              deletedAt: null,
+              permissions: { some: { featureKey, level: { in: [...levels] } } },
+            },
+          },
+        },
+      },
+      include: withRights,
+      orderBy: { displayName: 'asc' },
+    });
+  }
+
+  /** Noms d'affichage des utilisateurs non supprimés parmi `ids` */
+  findDisplayNames(ids: readonly string[]) {
+    return this.db.user.findMany({
+      where: { id: { in: [...ids] }, deletedAt: null },
+      select: { id: true, displayName: true },
+    });
+  }
+
+  /** Personnel non supprimé dont le nom d'affichage contient `q` : identifiants seuls, bornés */
+  findStaffIdsByName(q: string, limit: number) {
+    return this.db.user.findMany({
+      where: {
+        audience: 'STAFF',
+        deletedAt: null,
+        displayName: { contains: q, mode: 'insensitive' },
+      },
+      select: { id: true },
+      take: limit,
+    });
+  }
+
   markLoggedIn(userId: string, at: Date) {
     return this.db.user.update({ where: { id: userId }, data: { lastLoginAt: at } });
   }

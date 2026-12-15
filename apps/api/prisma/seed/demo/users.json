@@ -1,0 +1,838 @@
+{
+  "source": "Données de DÉMONSTRATION, hors production (pnpm db:seed:demo) : un compte par rôle d'agence (Chef Dépôt, Magasinier, Agent Dispatch, Caissier d'agence, Commercial, Chauffeur Linehaul) dans chacune des 8 agences, 8 livreurs par agence, et un compte par rôle global (le Super Admin vient du seed, admin@droppex.com). Noms et numéros fictifs. Périmètre imposé par le rôle (décision n° 59). Mot de passe : SEED_DEFAULT_PASSWORD, sinon Admin123?? (décisions n° 41 et 95).",
+  "users": [
+    {
+      "role": "CAISSIER_GENERAL",
+      "displayName": "Leila Hammami",
+      "email": "leila.hammami@droppex.com",
+      "phone": "55100105",
+      "branches": []
+    },
+    {
+      "role": "FINANCE",
+      "displayName": "Ines Ben Ammar",
+      "email": "ines.benammar@droppex.com",
+      "phone": "97100106",
+      "branches": []
+    },
+    {
+      "role": "GESTIONNAIRE_PARC",
+      "displayName": "Mohamed Ali Dridi",
+      "email": "mohamedali.dridi@droppex.com",
+      "phone": "23100107",
+      "branches": []
+    },
+    {
+      "role": "SUPERVISEUR_SAV",
+      "displayName": "Rim Bouazizi",
+      "email": "rim.bouazizi@droppex.com",
+      "phone": "52100108",
+      "branches": []
+    },
+    {
+      "role": "AGENT_SAV",
+      "displayName": "Nour Khelifi",
+      "email": "nour.khelifi@droppex.com",
+      "phone": "99100109",
+      "branches": []
+    },
+    {
+      "role": "DIRECTEUR_COMMERCIAL",
+      "displayName": "Walid Ben Youssef",
+      "email": "walid.benyoussef@droppex.com",
+      "phone": "58100111",
+      "branches": []
+    },
+    {
+      "role": "RH",
+      "displayName": "Olfa Mejri",
+      "email": "olfa.mejri@droppex.com",
+      "phone": "92100112",
+      "branches": []
+    },
+    {
+      "role": "CHEF_DEPOT",
+      "displayName": "Ahmed Ben Ali",
+      "email": "ahmed.benali@droppex.com",
+      "phone": "20200101",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "MAGASINIER",
+      "displayName": "Amine Trabelsi",
+      "email": "amine.trabelsi@droppex.com",
+      "phone": "50100102",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "AGENT_DISPATCH",
+      "displayName": "Amira Bouzid",
+      "email": "amira.bouzid@droppex.com",
+      "phone": "21200138",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "CAISSIER_AGENCE",
+      "displayName": "Mohamed Brahmi",
+      "email": "mohamed.brahmi@droppex.com",
+      "phone": "22200175",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "COMMERCIAL",
+      "displayName": "Yassine Jaziri",
+      "email": "yassine.jaziri@droppex.com",
+      "phone": "24100110",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "CHAUFFEUR_LINEHAUL",
+      "displayName": "Mehdi Chebbi",
+      "email": "mehdi.chebbi@droppex.com",
+      "phone": "23200212",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Hamza Dhaouadi",
+      "email": "hamza.dhaouadi@droppex.com",
+      "phone": "24200249",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Oussema Feki",
+      "email": "oussema.feki@droppex.com",
+      "phone": "25200286",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Seifeddine Ghanmi",
+      "email": "seifeddine.ghanmi@droppex.com",
+      "phone": "26200323",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Aymen Hamdi",
+      "email": "aymen.hamdi@droppex.com",
+      "phone": "27200360",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Khalil Jebali",
+      "email": "khalil.jebali@droppex.com",
+      "phone": "28200397",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Wassim Kammoun",
+      "email": "wassim.kammoun@droppex.com",
+      "phone": "29200434",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Firas Karray",
+      "email": "firas.karray@droppex.com",
+      "phone": "50200471",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Skander Laabidi",
+      "email": "skander.laabidi@droppex.com",
+      "phone": "52200508",
+      "branches": ["TUNIS"]
+    },
+    {
+      "role": "CHEF_DEPOT",
+      "displayName": "Karim Ben Salah",
+      "email": "karim.bensalah@droppex.com",
+      "phone": "20100101",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "MAGASINIER",
+      "displayName": "Anis Mabrouk",
+      "email": "anis.mabrouk@droppex.com",
+      "phone": "53200545",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "AGENT_DISPATCH",
+      "displayName": "Asma Masmoudi",
+      "email": "asma.masmoudi@droppex.com",
+      "phone": "54200582",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "CAISSIER_AGENCE",
+      "displayName": "Rami Mzoughi",
+      "email": "rami.mzoughi@droppex.com",
+      "phone": "55200619",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "COMMERCIAL",
+      "displayName": "Nabil Nasri",
+      "email": "nabil.nasri@droppex.com",
+      "phone": "56200656",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "CHAUFFEUR_LINEHAUL",
+      "displayName": "Sami Ouni",
+      "email": "sami.ouni@droppex.com",
+      "phone": "58200693",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Hichem Riahi",
+      "email": "hichem.riahi@droppex.com",
+      "phone": "90200730",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Tarek Saidi",
+      "email": "tarek.saidi@droppex.com",
+      "phone": "92200767",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Fares Sellami",
+      "email": "fares.sellami@droppex.com",
+      "phone": "93200804",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Marouane Selmi",
+      "email": "marouane.selmi@droppex.com",
+      "phone": "94200841",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Achraf Smaoui",
+      "email": "achraf.smaoui@droppex.com",
+      "phone": "95200878",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Houssem Souissi",
+      "email": "houssem.souissi@droppex.com",
+      "phone": "96200915",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Zied Tlili",
+      "email": "zied.tlili@droppex.com",
+      "phone": "97200952",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Slim Toumi",
+      "email": "slim.toumi@droppex.com",
+      "phone": "98200989",
+      "branches": ["SOUSSE"]
+    },
+    {
+      "role": "CHEF_DEPOT",
+      "displayName": "Emna Zouari",
+      "email": "emna.zouari@droppex.com",
+      "phone": "99201026",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "MAGASINIER",
+      "displayName": "Mourad Baccouche",
+      "email": "mourad.baccouche@droppex.com",
+      "phone": "20201063",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "AGENT_DISPATCH",
+      "displayName": "Sana Gharbi",
+      "email": "sana.gharbi@droppex.com",
+      "phone": "98100103",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "CAISSIER_AGENCE",
+      "displayName": "Chokri Ben Hassine",
+      "email": "chokri.benhassine@droppex.com",
+      "phone": "21201100",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "COMMERCIAL",
+      "displayName": "Fatma Ben Mahmoud",
+      "email": "fatma.benmahmoud@droppex.com",
+      "phone": "22201137",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "CHAUFFEUR_LINEHAUL",
+      "displayName": "Lotfi Ben Romdhane",
+      "email": "lotfi.benromdhane@droppex.com",
+      "phone": "23201174",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Imed Bouslama",
+      "email": "imed.bouslama@droppex.com",
+      "phone": "24201211",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Riadh Charfi",
+      "email": "riadh.charfi@droppex.com",
+      "phone": "25201248",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Fethi Dridi",
+      "email": "fethi.dridi@droppex.com",
+      "phone": "26201285",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Jamel Elloumi",
+      "email": "jamel.elloumi@droppex.com",
+      "phone": "27201322",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Moez Fourati",
+      "email": "moez.fourati@droppex.com",
+      "phone": "28201359",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Bassem Gharsallah",
+      "email": "bassem.gharsallah@droppex.com",
+      "phone": "29201396",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Ghassen Haddad",
+      "email": "ghassen.haddad@droppex.com",
+      "phone": "50201433",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Iheb Jlassi",
+      "email": "iheb.jlassi@droppex.com",
+      "phone": "52201470",
+      "branches": ["SFAX"]
+    },
+    {
+      "role": "CHEF_DEPOT",
+      "displayName": "Mootez Khemiri",
+      "email": "mootez.khemiri@droppex.com",
+      "phone": "53201507",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "MAGASINIER",
+      "displayName": "Youssef Abidi",
+      "email": "youssef.abidi@droppex.com",
+      "phone": "54201544",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "AGENT_DISPATCH",
+      "displayName": "Hela Ben Ali",
+      "email": "hela.benali@droppex.com",
+      "phone": "55201581",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "CAISSIER_AGENCE",
+      "displayName": "Mariem Chaabane",
+      "email": "mariem.chaabane@droppex.com",
+      "phone": "22100104",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "COMMERCIAL",
+      "displayName": "Ali Bouzid",
+      "email": "ali.bouzid@droppex.com",
+      "phone": "56201618",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "CHAUFFEUR_LINEHAUL",
+      "displayName": "Omar Brahmi",
+      "email": "omar.brahmi@droppex.com",
+      "phone": "58201655",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Malek Chebbi",
+      "email": "malek.chebbi@droppex.com",
+      "phone": "90201692",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Taha Dhaouadi",
+      "email": "taha.dhaouadi@droppex.com",
+      "phone": "92201729",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Ahmed Feki",
+      "email": "ahmed.feki@droppex.com",
+      "phone": "93201766",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Mohamed Ghanmi",
+      "email": "mohamed.ghanmi@droppex.com",
+      "phone": "94201803",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Mehdi Hamdi",
+      "email": "mehdi.hamdi@droppex.com",
+      "phone": "95201840",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Hamza Jebali",
+      "email": "hamza.jebali@droppex.com",
+      "phone": "96201877",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Oussema Kammoun",
+      "email": "oussema.kammoun@droppex.com",
+      "phone": "97201914",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Seifeddine Karray",
+      "email": "seifeddine.karray@droppex.com",
+      "phone": "98201951",
+      "branches": ["NABEUL"]
+    },
+    {
+      "role": "CHEF_DEPOT",
+      "displayName": "Aymen Laabidi",
+      "email": "aymen.laabidi@droppex.com",
+      "phone": "99201988",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "MAGASINIER",
+      "displayName": "Imen Mabrouk",
+      "email": "imen.mabrouk@droppex.com",
+      "phone": "20202025",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "AGENT_DISPATCH",
+      "displayName": "Khalil Masmoudi",
+      "email": "khalil.masmoudi@droppex.com",
+      "phone": "21202062",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "CAISSIER_AGENCE",
+      "displayName": "Wassim Mzoughi",
+      "email": "wassim.mzoughi@droppex.com",
+      "phone": "22202099",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "COMMERCIAL",
+      "displayName": "Khaoula Nasri",
+      "email": "khaoula.nasri@droppex.com",
+      "phone": "23202136",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "CHAUFFEUR_LINEHAUL",
+      "displayName": "Firas Ouni",
+      "email": "firas.ouni@droppex.com",
+      "phone": "24202173",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Bilel Mansouri",
+      "email": "bilel.mansouri@droppex.com",
+      "phone": "29100114",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Skander Riahi",
+      "email": "skander.riahi@droppex.com",
+      "phone": "25202210",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Anis Saidi",
+      "email": "anis.saidi@droppex.com",
+      "phone": "26202247",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Rami Sellami",
+      "email": "rami.sellami@droppex.com",
+      "phone": "27202284",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Nabil Selmi",
+      "email": "nabil.selmi@droppex.com",
+      "phone": "28202321",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Sami Smaoui",
+      "email": "sami.smaoui@droppex.com",
+      "phone": "29202358",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Hichem Souissi",
+      "email": "hichem.souissi@droppex.com",
+      "phone": "50202395",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Tarek Tlili",
+      "email": "tarek.tlili@droppex.com",
+      "phone": "52202432",
+      "branches": ["JENDOUBA"]
+    },
+    {
+      "role": "CHEF_DEPOT",
+      "displayName": "Fares Toumi",
+      "email": "fares.toumi@droppex.com",
+      "phone": "53202469",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "MAGASINIER",
+      "displayName": "Marouane Zouari",
+      "email": "marouane.zouari@droppex.com",
+      "phone": "54202506",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "AGENT_DISPATCH",
+      "displayName": "Nesrine Baccouche",
+      "email": "nesrine.baccouche@droppex.com",
+      "phone": "55202543",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "CAISSIER_AGENCE",
+      "displayName": "Achraf Ben Hassine",
+      "email": "achraf.benhassine@droppex.com",
+      "phone": "56202580",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "COMMERCIAL",
+      "displayName": "Houssem Ben Mahmoud",
+      "email": "houssem.benmahmoud@droppex.com",
+      "phone": "58202617",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "CHAUFFEUR_LINEHAUL",
+      "displayName": "Zied Ben Romdhane",
+      "email": "zied.benromdhane@droppex.com",
+      "phone": "90202654",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Slim Bouslama",
+      "email": "slim.bouslama@droppex.com",
+      "phone": "92202691",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Mourad Charfi",
+      "email": "mourad.charfi@droppex.com",
+      "phone": "93202728",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Chokri Dridi",
+      "email": "chokri.dridi@droppex.com",
+      "phone": "94202765",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Lotfi Elloumi",
+      "email": "lotfi.elloumi@droppex.com",
+      "phone": "95202802",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Imed Fourati",
+      "email": "imed.fourati@droppex.com",
+      "phone": "96202839",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Riadh Gharsallah",
+      "email": "riadh.gharsallah@droppex.com",
+      "phone": "97202876",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Fethi Haddad",
+      "email": "fethi.haddad@droppex.com",
+      "phone": "98202913",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Jamel Jlassi",
+      "email": "jamel.jlassi@droppex.com",
+      "phone": "99202950",
+      "branches": ["GAFSA"]
+    },
+    {
+      "role": "CHEF_DEPOT",
+      "displayName": "Rania Khemiri",
+      "email": "rania.khemiri@droppex.com",
+      "phone": "20202987",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "MAGASINIER",
+      "displayName": "Moez Abidi",
+      "email": "moez.abidi@droppex.com",
+      "phone": "21203024",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "AGENT_DISPATCH",
+      "displayName": "Bassem Ben Ali",
+      "email": "bassem.benali@droppex.com",
+      "phone": "22203061",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "CAISSIER_AGENCE",
+      "displayName": "Sarra Bouzid",
+      "email": "sarra.bouzid@droppex.com",
+      "phone": "23203098",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "COMMERCIAL",
+      "displayName": "Ghassen Brahmi",
+      "email": "ghassen.brahmi@droppex.com",
+      "phone": "24203135",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "CHAUFFEUR_LINEHAUL",
+      "displayName": "Iheb Chebbi",
+      "email": "iheb.chebbi@droppex.com",
+      "phone": "25203172",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Mootez Dhaouadi",
+      "email": "mootez.dhaouadi@droppex.com",
+      "phone": "26203209",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Youssef Feki",
+      "email": "youssef.feki@droppex.com",
+      "phone": "27203246",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Ali Ghanmi",
+      "email": "ali.ghanmi@droppex.com",
+      "phone": "28203283",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Omar Hamdi",
+      "email": "omar.hamdi@droppex.com",
+      "phone": "29203320",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Malek Jebali",
+      "email": "malek.jebali@droppex.com",
+      "phone": "50203357",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Taha Kammoun",
+      "email": "taha.kammoun@droppex.com",
+      "phone": "52203394",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Ahmed Karray",
+      "email": "ahmed.karray@droppex.com",
+      "phone": "53203431",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Mohamed Laabidi",
+      "email": "mohamed.laabidi@droppex.com",
+      "phone": "54203468",
+      "branches": ["MEDENINE"]
+    },
+    {
+      "role": "CHEF_DEPOT",
+      "displayName": "Mehdi Mabrouk",
+      "email": "mehdi.mabrouk@droppex.com",
+      "phone": "55203505",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "MAGASINIER",
+      "displayName": "Syrine Masmoudi",
+      "email": "syrine.masmoudi@droppex.com",
+      "phone": "56203542",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "AGENT_DISPATCH",
+      "displayName": "Hamza Mzoughi",
+      "email": "hamza.mzoughi@droppex.com",
+      "phone": "58203579",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "CAISSIER_AGENCE",
+      "displayName": "Oussema Nasri",
+      "email": "oussema.nasri@droppex.com",
+      "phone": "90203616",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "COMMERCIAL",
+      "displayName": "Wafa Ouni",
+      "email": "wafa.ouni@droppex.com",
+      "phone": "92203653",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "CHAUFFEUR_LINEHAUL",
+      "displayName": "Hatem Ayari",
+      "email": "hatem.ayari@droppex.com",
+      "phone": "26100113",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Seifeddine Riahi",
+      "email": "seifeddine.riahi@droppex.com",
+      "phone": "93203690",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Aymen Saidi",
+      "email": "aymen.saidi@droppex.com",
+      "phone": "94203727",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Khalil Sellami",
+      "email": "khalil.sellami@droppex.com",
+      "phone": "95203764",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Wassim Selmi",
+      "email": "wassim.selmi@droppex.com",
+      "phone": "96203801",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Firas Smaoui",
+      "email": "firas.smaoui@droppex.com",
+      "phone": "97203838",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Skander Souissi",
+      "email": "skander.souissi@droppex.com",
+      "phone": "98203875",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Anis Tlili",
+      "email": "anis.tlili@droppex.com",
+      "phone": "99203912",
+      "branches": ["BOUZID"]
+    },
+    {
+      "role": "LIVREUR",
+      "displayName": "Rami Toumi",
+      "email": "rami.toumi@droppex.com",
+      "phone": "20203949",
+      "branches": ["BOUZID"]
+    }
+  ]
+}

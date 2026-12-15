@@ -50,6 +50,7 @@
     "care_cancel": "SAV : annulation",
     "hr": "RH",
     "access": "Comptes, rôles et droits",
+    "accounts": "Comptes clients",
     "pro_bank": "Pro : Bank",
     "pro_liverescue": "Pro : Live Rescue",
     "pro_team": "Pro : équipe",
@@ -106,6 +107,10 @@
     "singleRequired": "Choisir une agence"
   },
   "roles": {
+    "pagination": {
+      "items_one": "rôle",
+      "items_other": "rôles"
+    },
     "title": "Rôles et droits",
     "description": "Rôles système et personnalisés, avec leurs droits par fonction.",
     "caption": "Liste des rôles",
@@ -203,6 +208,10 @@
     }
   },
   "users": {
+    "pagination": {
+      "items_one": "compte",
+      "items_other": "comptes"
+    },
     "title": "Comptes",
     "description": "Comptes du personnel et des livreurs.",
     "caption": "Liste des comptes",

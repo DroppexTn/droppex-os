@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PERMISSION_LEVELS } from '../../../../core/auth/permission-level.js';
 import type { Principal } from '../../../../core/auth/principal.js';
 import { Errors } from '../../../../core/errors/domain-error.js';
-import type { AdminUserDto, RoleDto, UserListQuery } from '../../api/admin.schemas.js';
+import type { AdminUserDto, RoleDto, UserListQuery, UserPageDto } from '../../api/admin.schemas.js';
 import { AccessAdminRepository } from '../../infrastructure/access-admin.repository.js';
 import { FEATURES } from '../../public/permissions.js';
 import { AccessAdminSupport, toAdminUserDto } from './access-admin.support.js';
@@ -39,17 +39,14 @@ export class AdminQueries {
     return toRoleDto(role);
   }
 
-  /** Pagination par curseur (DAT §8) : une ligne de plus que la page dit s'il en reste. */
-  async listUsers(
-    actor: Principal,
-    query: UserListQuery,
-  ): Promise<{ items: AdminUserDto[]; nextCursor: string | null }> {
-    const rows = await this.repository.listUsers(actor.scope, query);
-    const page = rows.slice(0, query.limit);
-    return {
-      items: page.map(toAdminUserDto),
-      nextCursor: rows.length > query.limit ? page.at(-1)!.id : null,
-    };
+  /** Page numérotée et total (décision n° 96) ; au-delà de la dernière page : `items` vide. */
+  async listUsers(actor: Principal, query: UserListQuery): Promise<UserPageDto> {
+    const { page, pageSize, ...filter } = query;
+    const [rows, total] = await Promise.all([
+      this.repository.listUsers(actor.scope, filter, { page, pageSize }),
+      this.repository.countUsers(actor.scope, filter),
+    ]);
+    return { items: rows.map(toAdminUserDto), page, pageSize, total };
   }
 
   async getUser(actor: Principal, userId: string): Promise<AdminUserDto> {

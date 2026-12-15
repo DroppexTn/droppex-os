@@ -11,6 +11,16 @@ export interface ProblemFieldError {
 export const CLIENT_ERROR_CODES = ['NETWORK_ERROR', 'UNKNOWN'] as const;
 
 /**
+ * Code d'une réponse sans problem+json, d'après son statut : un proxy devant l'API (Nginx) peut
+ * refuser une requête trop lourde (413) ou d'un type refusé (415) avec une page HTML. Mêmes codes
+ * que le serveur (`problem-details.filter.ts`).
+ */
+const CODE_BY_STATUS: Record<number, string> = {
+  413: 'PAYLOAD_TOO_LARGE',
+  415: 'UNSUPPORTED_MEDIA_TYPE',
+};
+
+/**
  * Erreur d'appel à l'API au format `application/problem+json` : le `code` est stable et sert à
  * traduire le message (`errors:codes.<code>`) ; le `title` est déjà traduit par le serveur.
  */
@@ -43,7 +53,7 @@ export class ApiProblem extends Error {
     this.detail = detail;
   }
 
-  /** Lit une réponse en erreur ; un corps illisible donne le code `UNKNOWN`. */
+  /** Lit une réponse en erreur ; un corps illisible donne le code du statut (413, 415), sinon `UNKNOWN`. */
   static async fromResponse(response: Response): Promise<ApiProblem> {
     const retryAfter = parseRetryAfter(response.headers.get('retry-after'));
     const body: unknown = await response.json().catch(() => null);
@@ -63,7 +73,8 @@ export class ApiProblem extends Error {
         problem.detail,
       );
     }
-    return new ApiProblem(response.status, 'UNKNOWN', response.statusText, [], retryAfter);
+    const code = CODE_BY_STATUS[response.status] ?? 'UNKNOWN';
+    return new ApiProblem(response.status, code, response.statusText, [], retryAfter);
   }
 
   /** Serveur injoignable (réseau coupé, CORS, serveur arrêté). */

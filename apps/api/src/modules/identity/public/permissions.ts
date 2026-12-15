@@ -35,6 +35,7 @@ export const FEATURES = {
   'care.cancel': 'DAT §10 : SAV, annulation (DS-10 §1)',
   hr: 'DAT §10 : RH',
   access: 'DAT §10 : Access Management (rôles et comptes, AV-39)',
+  accounts: 'DS-07 §6.1 : comptes clients (Access Management, décisions n° 71 et 86)',
   // Portail Pro et Office (étape 5)
   'pro.bank': 'DAT §10 : Pro, Bank (DS-04 §3.1)',
   'pro.liverescue': 'DAT §10 : Pro, Live Rescue (DS-04 §3.1)',

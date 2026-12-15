@@ -1,5 +1,5 @@
 {
   "module": "accounts",
   "schema": "accounts",
-  "tables": ["accounts", "pickup_addresses"]
+  "tables": ["accounts", "pickup_addresses", "account_documents"]
 }

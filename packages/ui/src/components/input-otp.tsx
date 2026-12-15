@@ -13,6 +13,9 @@ function InputOTP({
   return (
     <OTPInput
       data-slot="input-otp"
+      // Le champ caché ne s'élargit pas de 40 px pour le badge des gestionnaires de mots de
+      // passe : il ferait défiler la page horizontalement à 375 px
+      pushPasswordManagerStrategy="none"
       containerClassName={cn('flex items-center gap-2 has-disabled:opacity-50', containerClassName)}
       className={cn('disabled:cursor-not-allowed', className)}
       {...props}

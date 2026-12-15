@@ -28,7 +28,6 @@
   },
   "delegations": {
     "searchTitle": "Rechercher une délégation",
-    "searchHelp": "Les noms mal orthographiés sont aussi trouvés.",
     "searchPlaceholder": "Nom de la délégation, par ex. Regueb",
     "minQuery_one": "Saisir au moins {{count}} caractère",
     "minQuery_other": "Saisir au moins {{count}} caractères",
@@ -148,6 +147,10 @@
     }
   },
   "circuits": {
+    "pagination": {
+      "items_one": "circuit",
+      "items_other": "circuits"
+    },
     "title": "Circuits",
     "description": "Circuits des agences : zone, jours de passage et délégations desservies.",
     "caption": "Liste des circuits",
@@ -268,5 +271,14 @@
       "deleteHint": "Disparaît des listes, ses délégations passent sans circuit",
       "deleteLocked": "Demande le droit « Circuits » en validation"
     }
+  },
+  "picker": {
+    "governorate": "Gouvernorat",
+    "delegation": "Délégation",
+    "chooseGovernorate": "Choisir un gouvernorat",
+    "chooseDelegation": "Choisir une délégation",
+    "searchGovernorate": "Rechercher un gouvernorat",
+    "searchDelegation": "Rechercher une délégation",
+    "governorateFirst": "Choisissez d’abord le gouvernorat."
   }
 }

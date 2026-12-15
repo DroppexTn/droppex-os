@@ -50,6 +50,7 @@
     "care_cancel": "Customer care: cancellation",
     "hr": "HR",
     "access": "Accounts, roles and permissions",
+    "accounts": "Client accounts",
     "pro_bank": "Pro: Bank",
     "pro_liverescue": "Pro: Live Rescue",
     "pro_team": "Pro: team",
@@ -106,6 +107,10 @@
     "singleRequired": "Choose a branch"
   },
   "roles": {
+    "pagination": {
+      "items_one": "role",
+      "items_other": "roles"
+    },
     "title": "Roles and permissions",
     "description": "System and custom roles, with their permissions per function.",
     "caption": "Role list",
@@ -203,6 +208,10 @@
     }
   },
   "users": {
+    "pagination": {
+      "items_one": "account",
+      "items_other": "accounts"
+    },
     "title": "Accounts",
     "description": "Staff and driver accounts.",
     "caption": "Account list",

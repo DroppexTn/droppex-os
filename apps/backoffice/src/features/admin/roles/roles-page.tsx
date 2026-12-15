@@ -9,7 +9,10 @@ import { DataTable, type DataColumn } from '@/shared/components/data-table';
 import { PageHeader } from '@/shared/components/page-header';
 import { ScopeKindPill } from '@/shared/components/scope-kind-pill';
 import { EmptyState } from '@/shared/components/states';
+import { PaginatedList, TablePagination } from '@/shared/components/table-pagination';
 import { StatusPill } from '@/shared/components/status-pill';
+import { useLocalPage, useUrlPagination } from '@/shared/hooks/use-url-pagination';
+import { useUrlState } from '@/shared/hooks/use-url-state';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
 import { AudiencePill } from '../users/user-pills';
@@ -21,6 +24,10 @@ export function RolesPage() {
   const { t } = useTranslation('access');
   const canCreate = useCan(FEATURES.access, 'APPROVE');
   const roles = useAdminRolesList();
+  // Pages numérotées dans l'adresse (décision n° 96), découpées dans le navigateur
+  const [pageParams, setPageParams] = useUrlState(['page', 'pageSize'] as const);
+  const pagination = useUrlPagination(pageParams, setPageParams);
+  const result = useLocalPage(pagination, roles.data);
 
   const columns = useMemo<DataColumn<Role>[]>(
     () => [
@@ -103,45 +110,57 @@ export function RolesPage() {
         breadcrumbs={[{ label: t('nav:groups.access') }, { label: t('roles.title') }]}
         actions={createButton}
       />
-      <DataTable
-        caption={t('roles.caption')}
-        columns={columns}
-        data={roles.data ?? []}
-        rowKey={(role) => role.id}
-        rowHref={(role) => `/admin/roles/${role.id}`}
-        rowLabel={(role) => t('roles.open', { name: role.name })}
-        isLoading={roles.isPending}
-        error={roles.error}
-        onRetry={() => void roles.refetch()}
-        mobileCard={(role) => (
-          <Link
-            to={`/admin/roles/${role.id}`}
-            className="block space-y-2 rounded-2xl border bg-card p-4 shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <span className="flex items-start justify-between gap-2">
-              <span className="min-w-0 truncate font-semibold">{role.name}</span>
-              <RoleKindPill system={role.isSystem} />
-            </span>
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              {role.scopeKind && <ScopeKindPill kind={role.scopeKind} />}
-              <span className="text-sm text-muted-foreground">
-                {t('roles.summary', {
-                  rights: grantedCount(role.permissions),
-                  count: role.holders,
-                })}
+      <PaginatedList listRef={pagination.listRef} label={t('roles.caption')} busy={false}>
+        <DataTable
+          caption={t('roles.caption')}
+          columns={columns}
+          data={result.items ?? []}
+          rowKey={(role) => role.id}
+          rowHref={(role) => `/admin/roles/${role.id}`}
+          rowLabel={(role) => t('roles.open', { name: role.name })}
+          isLoading={roles.isPending || result.settling}
+          footer={
+            <TablePagination
+              page={result.page}
+              pageSize={pagination.pageSize}
+              total={result.total}
+              onPageChange={pagination.goToPage}
+              onPageSizeChange={pagination.changePageSize}
+              itemLabel={(count) => t('roles.pagination.items', { count })}
+            />
+          }
+          error={roles.error}
+          onRetry={() => void roles.refetch()}
+          mobileCard={(role) => (
+            <Link
+              to={`/admin/roles/${role.id}`}
+              className="block space-y-2 rounded-2xl border bg-card p-4 shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <span className="flex items-start justify-between gap-2">
+                <span className="min-w-0 truncate font-semibold">{role.name}</span>
+                <RoleKindPill system={role.isSystem} />
               </span>
-            </span>
-          </Link>
-        )}
-        empty={
-          <EmptyState
-            icon={ShieldIcon}
-            title={t('roles.empty.title')}
-            description={t('roles.empty.description')}
-            action={createButton}
-          />
-        }
-      />
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                {role.scopeKind && <ScopeKindPill kind={role.scopeKind} />}
+                <span className="text-sm text-muted-foreground">
+                  {t('roles.summary', {
+                    rights: grantedCount(role.permissions),
+                    count: role.holders,
+                  })}
+                </span>
+              </span>
+            </Link>
+          )}
+          empty={
+            <EmptyState
+              icon={ShieldIcon}
+              title={t('roles.empty.title')}
+              description={t('roles.empty.description')}
+              action={createButton}
+            />
+          }
+        />
+      </PaginatedList>
     </div>
   );
 }

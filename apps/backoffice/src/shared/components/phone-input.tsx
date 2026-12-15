@@ -1,7 +1,7 @@
 import { Input } from '@droppex/ui/components/input';
 import { cn } from '@droppex/ui/lib/utils';
 import type { ComponentProps } from 'react';
-import { localPhoneDigits } from './phone';
+import { localPhoneDigits } from '@/shared/phone/phone';
 
 /**
  * Numéro tunisien à 8 chiffres derrière l'indicatif +216. Un numéro collé avec espaces, points,
@@ -23,7 +23,6 @@ export function PhoneInput({ className, onChange, ...props }: ComponentProps<typ
         type="tel"
         inputMode="numeric"
         autoComplete="off"
-        placeholder="98450123"
         className={cn('rounded-s-none', className)}
       />
     </div>

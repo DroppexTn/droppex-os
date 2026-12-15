@@ -50,6 +50,7 @@
     "care_cancel": "خدمة العملاء: الإلغاء",
     "hr": "الموارد البشرية",
     "access": "الحسابات والأدوار والصلاحيات",
+    "accounts": "حسابات الحرفاء",
     "pro_bank": "Pro: Bank",
     "pro_liverescue": "Pro: Live Rescue",
     "pro_team": "Pro: الفريق",
@@ -106,6 +107,10 @@
     "singleRequired": "اختر وكالة"
   },
   "roles": {
+    "pagination": {
+      "items_one": "دور",
+      "items_other": "أدوار"
+    },
     "title": "الأدوار والصلاحيات",
     "description": "أدوار النظام والأدوار المخصصة، مع صلاحياتها لكل وظيفة.",
     "caption": "قائمة الأدوار",
@@ -203,6 +208,10 @@
     }
   },
   "users": {
+    "pagination": {
+      "items_one": "حساب",
+      "items_other": "حسابات"
+    },
     "title": "الحسابات",
     "description": "حسابات الموظفين والموزّعين.",
     "caption": "قائمة الحسابات",

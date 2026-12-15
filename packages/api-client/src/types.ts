@@ -1,6 +1,17 @@
 // Noms lisibles des formats de l'API. Orval nomme les schémas d'après l'opération
 // (`AdminUsersGet200`) car l'API ne déclare pas de composants partagés (apps/api/CLAUDE.md).
+import { AccountsCreateBodySocialLinksItemNetwork } from './generated/model';
 import type {
+  AccountsSalesReps200Item,
+  AccountsCreateBody as AccountsCreateBodyModel,
+  AccountsDefaults200,
+  AccountsGet200,
+  AccountsGet200DocumentsItem,
+  AccountsGet200PickupAddressesItem,
+  AccountsList200,
+  AccountsList200ItemsItem,
+  AccountsListParams,
+  AccountsUpdateBody as AccountsUpdateBodyModel,
   AdminRolesCatalogue200,
   AdminRolesCatalogue200FeaturesItem,
   AdminRolesGet200,
@@ -59,3 +70,33 @@ export type CircuitFilters = CircuitsListParams;
 export type CircuitDelegation = CircuitsDelegations200Item;
 
 export type HealthReport = HealthCheck200;
+
+/** Compte client (expéditeur) géré par `/accounts` (DS-07 §6.1) */
+export type Account = AccountsGet200;
+export type AccountSummary = AccountsList200ItemsItem;
+export type AccountPage = AccountsList200;
+export type AccountFilters = AccountsListParams;
+export type AccountStatus = Account['status'];
+export type AccountOffer = Account['offer'];
+export type FiscalType = Account['fiscalType'];
+export type ClientType = Account['clientType'];
+export type BillingMode = Account['billingMode'];
+export type ParcelSize = Account['defaultParcelSize'];
+export type PayoutMethod = Account['payoutMethod'];
+/** Réseau d'un lien du compte, choisi dans la liste (décision n° 92) */
+export type SocialNetwork = Account['socialLinks'][number]['network'];
+/** Réseaux dans l'ordre de l'API (décision n° 92) */
+export const SOCIAL_NETWORKS = Object.values(
+  AccountsCreateBodySocialLinksItemNetwork,
+) as readonly SocialNetwork[];
+/** Commercial responsable possible d'un compte, avec ses agences (décision n° 93) */
+export type SalesRep = AccountsSalesReps200Item;
+/** Valeurs proposées à la création d'un compte (`GET /accounts/defaults`, décision n° 92) */
+export type AccountDefaults = AccountsDefaults200;
+/** Image ou PDF d'une pièce légale (décision n° 88) */
+export type AccountDocument = AccountsGet200DocumentsItem;
+export type DocumentKind = AccountDocument['kind'];
+export type PickupAddress = AccountsGet200PickupAddressesItem;
+/** Corps de `POST /accounts` et de `PATCH /accounts/{id}` */
+export type AccountsCreateBody = AccountsCreateBodyModel;
+export type AccountsUpdateBody = AccountsUpdateBodyModel;

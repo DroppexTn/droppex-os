@@ -15,12 +15,7 @@ export default defineConfig({
       override: {
         mutator: { path: './src/http/custom-fetch.ts', name: 'customFetch' },
         fetch: { includeHttpResponseReturnType: false },
-        operations: {
-          // Liste des comptes : pagination par curseur (« Afficher plus »)
-          adminUsersList: {
-            query: { useQuery: true, useInfinite: true, useInfiniteQueryParam: 'cursor' },
-          },
-        },
+        // Listes en pages numérotées (décision n° 96) : le hook simple `use…List` suffit
       },
     },
   },

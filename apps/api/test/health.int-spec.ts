@@ -104,7 +104,11 @@ describe('santé de l’API avec les vrais services', () => {
           { requestBody?: { content: Record<string, { schema?: unknown }> } },
         ][]) {
           if (!operation.requestBody) continue;
-          const schema = operation.requestBody.content['application/json']?.schema;
+          // Envoi de fichier (décision n° 89) : formulaire multipart, décrit lui aussi
+          const schema = (
+            operation.requestBody.content['application/json'] ??
+            operation.requestBody.content['multipart/form-data']
+          )?.schema;
           expect(schema, `${method.toUpperCase()} ${path}`).toHaveProperty('type', 'object');
         }
       }
@@ -126,8 +130,9 @@ describe('santé de l’API avec les vrais services', () => {
       expect(params('/api/v1/admin/users')).toEqual(
         expect.arrayContaining([
           ['q', false],
-          ['limit', false],
-          ['cursor', false],
+          // Pages numérotées (décision n° 96)
+          ['page', false],
+          ['pageSize', false],
         ]),
       );
     });

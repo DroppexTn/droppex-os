@@ -17,7 +17,7 @@ export interface Branches {
   branches: { code: string; name: string; kind: 'HUB' | 'AGENCY' }[];
 }
 
-const readJson = <T>(path: string): T =>
+export const readJson = <T>(path: string): T =>
   JSON.parse(readFileSync(new URL(`../../prisma/seed/${path}`, import.meta.url), 'utf8')) as T;
 
 /** Codes d'agence en nom complet (décision n° 44) ; sinon, erreur. */
@@ -127,65 +127,46 @@ export async function seedReference(
   return report;
 }
 
-/** Rôles du personnel qui reçoivent un compte par défaut (les marchands et Offices attendent leurs modules). */
-const DEFAULT_ACCOUNT_AUDIENCES = new Set(['STAFF', 'DRIVER']);
-/** Agence des comptes par défaut à périmètre agence : le hub de Sousse (décision n° 41). */
-const DEFAULT_BRANCH_CODE = 'SOUSSE';
+/** E-mail du seul compte créé par le seed : le Super Admin (décision n° 41, révisée le 15/12/2026). */
+export const DEFAULT_ADMIN_EMAIL = 'admin@droppex.com';
 
-/** E-mail d'un compte par défaut : admin@droppex.com, sinon le code du rôle (chef-depot@droppex.com). */
-export function defaultEmail(roleCode: string): string {
-  return roleCode === 'SUPER_ADMIN'
-    ? 'admin@droppex.com'
-    : `${roleCode.toLowerCase().replaceAll('_', '-')}@droppex.com`;
+/** Empreinte argon2id d'un mot de passe : mêmes réglages que PasswordHasher (module identity). */
+export function hashSeedPassword(password: string): Promise<string> {
+  return hash(password, { algorithm: 2, memoryCost: 19_456, timeCost: 2, parallelism: 1 });
 }
 
 /**
- * Comptes par défaut (décision n° 41, risque accepté) : un Super Admin et un compte par rôle du
- * personnel, rattachés au hub de Sousse quand le rôle travaille sur une agence. Un compte existant
- * n'est **jamais** modifié : un mot de passe changé reste changé. La 2FA est activée pour les rôles
- * sensibles (Super Admin, Caissier général, Finance, Gestionnaire Parc, Directeur Commercial, RH ;
- * code envoyé par e-mail, décisions n° 48, 55 et 56).
+ * Compte par défaut (décision n° 41, risque accepté ; révisée le 15/12/2026) : le **Super Admin seul**,
+ * global, 2FA activée (rôle sensible, code envoyé par e-mail, décisions n° 48, 55 et 56). Les comptes
+ * du personnel et des livreurs viennent des données de démo (`pnpm db:seed:demo`), jamais du seed.
+ * Un compte existant n'est **jamais** modifié : un mot de passe changé reste changé.
  */
-export async function seedDefaultUsers(prisma: PrismaClient, password: string): Promise<string[]> {
-  const hub = await prisma.branch.findUniqueOrThrow({ where: { code: DEFAULT_BRANCH_CODE } });
-  // Mêmes réglages argon2id que PasswordHasher (module identity)
-  const passwordHash = await hash(password, {
-    algorithm: 2,
-    memoryCost: 19_456,
-    timeCost: 2,
-    parallelism: 1,
-  });
-  let created = 0;
-  for (const role of SYSTEM_ROLES.filter((r) => DEFAULT_ACCOUNT_AUDIENCES.has(r.audience))) {
-    const email = defaultEmail(role.code);
-    if (await prisma.user.findUnique({ where: { email } })) continue;
-    const savedRole = await prisma.role.findUniqueOrThrow({ where: { code: role.code } });
-    const branchScope = { scopeType: 'BRANCH' as const, scopeId: hub.id };
-    // Périmètre imposé par le rôle (décision n° 59) : Global, ou le hub de Sousse pour une ou
-    // plusieurs agences (livreurs compris)
-    const scopes = role.scopeKind === 'GLOBAL' ? [{ scopeType: 'GLOBAL' as const }] : [branchScope];
-    await prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: {
-          audience: role.audience,
-          email,
-          displayName: role.name,
-          passwordHash,
-          mfaEnabled: defaultMfaFor([savedRole]),
-          roles: { create: { roleId: savedRole.id } },
-          scopes: { create: scopes },
-        },
-      });
-      await tx.auditLog.create({
-        data: {
-          action: 'identity.user.created',
-          targetType: 'user',
-          targetId: user.id,
-          after: { role: role.code, scope: scopes.map((s) => s.scopeType), via: 'seed' },
-        },
-      });
-    });
-    created++;
+export async function seedDefaultAdmin(prisma: PrismaClient, password: string): Promise<string[]> {
+  if (await prisma.user.findUnique({ where: { email: DEFAULT_ADMIN_EMAIL } })) {
+    return ['compte admin déjà présent'];
   }
-  return [`${created} comptes par défaut créés`];
+  const role = await prisma.role.findUniqueOrThrow({ where: { code: 'SUPER_ADMIN' } });
+  const passwordHash = await hashSeedPassword(password);
+  await prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({
+      data: {
+        audience: role.audience,
+        email: DEFAULT_ADMIN_EMAIL,
+        displayName: role.name,
+        passwordHash,
+        mfaEnabled: defaultMfaFor([role]),
+        roles: { create: { roleId: role.id } },
+        scopes: { create: [{ scopeType: 'GLOBAL' }] },
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        action: 'identity.user.created',
+        targetType: 'user',
+        targetId: user.id,
+        after: { role: role.code, scope: ['GLOBAL'], via: 'seed' },
+      },
+    });
+  });
+  return ['compte admin créé'];
 }

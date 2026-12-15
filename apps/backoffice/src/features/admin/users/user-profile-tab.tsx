@@ -17,7 +17,7 @@ import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { trimmed } from '@/shared/forms/trimmed';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
-import { PhoneInput } from './phone-input';
+import { PhoneInput } from '@/shared/components/phone-input';
 import { useIdentifierErrors } from './use-identifier-errors';
 import { useUserCache } from './use-user-cache';
 

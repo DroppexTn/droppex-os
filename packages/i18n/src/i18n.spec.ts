@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import i18next from 'i18next';
 import { i18nOptions } from './create-i18n';
-import { formatAmount, formatDate, formatDateTime } from './format';
+import { currencyLabel, formatAmount, formatDate, formatDateTime, isoDateInTunis } from './format';
 import { APP_LANGUAGES, dir, pickLanguage } from './languages';
 import { NAMESPACES, resources } from './resources';
 
@@ -67,5 +67,11 @@ describe('guide UI/UX §8 : formats', () => {
     expect(formatDate(date, 'fr')).toBe('09/12/2026');
     expect(formatDateTime(date, 'fr')).toBe('09/12/2026 00:30');
     expect(formatDateTime(date, 'ar')).toMatch(/2026/);
+    expect(isoDateInTunis(date)).toBe('2026-12-09');
+  });
+
+  it('unité monétaire de chaque langue', () => {
+    expect(currencyLabel('fr')).toBe('DT');
+    expect(currencyLabel('en')).toBe('TND');
   });
 });

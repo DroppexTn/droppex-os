@@ -1,4 +1,11 @@
-import type { AdminUser, Me, PermissionFeature, PermissionMap, Role } from '@droppex/api-client';
+import type {
+  Account,
+  AdminUser,
+  Me,
+  PermissionFeature,
+  PermissionMap,
+  Role,
+} from '@droppex/api-client';
 
 export const BRANCH_SOUSSE = '0b6c8d2e-1f3a-4b5c-8d9e-0a1b2c3d4e5f';
 
@@ -69,4 +76,67 @@ export function makeUser(overrides: Partial<AdminUser> = {}): AdminUser {
     version: 1,
     ...overrides,
   } as AdminUser;
+}
+
+export const GOVERNORATE_TUNIS = '44444444-4444-4444-8444-444444444441';
+export const DELEGATION_BAB_BHAR = '44444444-4444-4444-8444-444444444442';
+
+/** Compte client (`GET /accounts/{id}`) d'une personne physique, avec une image de CIN */
+export function makeAccount(overrides: Partial<Account> = {}): Account {
+  return {
+    id: '55555555-5555-4555-8555-555555555555',
+    offer: 'LITE',
+    status: 'ACTIVE',
+    branchId: BRANCH_SOUSSE,
+    salesRep: null,
+    ownerName: 'Amira Ben Salah',
+    businessName: 'Boutique Amira',
+    legalName: null,
+    fiscalType: 'INDIVIDUAL',
+    cin: '01234567',
+    birthDate: '1990-05-01',
+    rne: null,
+    patente: null,
+    clientType: 'E_COMMERCE',
+    productNature: null,
+    billingMode: 'DIRECT',
+    prepaidBalance: null,
+    defaultParcelSize: 'P',
+    deliveryCostMillimes: 7_000,
+    returnCostMillimes: 4_000,
+    payoutMethod: 'CASH',
+    rib: null,
+    phone1: '+21698450123',
+    phone2: null,
+    email: 'amira@example.tn',
+    governorateId: GOVERNORATE_TUNIS,
+    delegationId: DELEGATION_BAB_BHAR,
+    postalCode: null,
+    address: 'Rue de Marseille 12',
+    socialLinks: [],
+    note: null,
+    pickupAddresses: [
+      {
+        id: '66666666-6666-4666-8666-666666666666',
+        label: null,
+        address: 'Rue de Marseille 12',
+        delegationId: DELEGATION_BAB_BHAR,
+        governorateId: GOVERNORATE_TUNIS,
+        version: 1,
+      },
+    ],
+    documents: [
+      {
+        id: '77777777-7777-4777-8777-777777777777',
+        kind: 'CIN',
+        mime: 'image/png',
+        size: 2048,
+        createdAt: '2026-12-01T08:00:00.000Z',
+      },
+    ],
+    createdAt: '2026-12-01T08:00:00.000Z',
+    updatedAt: '2026-12-01T08:00:00.000Z',
+    version: 1,
+    ...overrides,
+  };
 }

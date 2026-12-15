@@ -7,6 +7,7 @@ import {
   RouteIcon,
   ShieldCheckIcon,
   SparklesIcon,
+  StoreIcon,
   UsersIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ export function HomePage() {
   const me = useMe();
   const can = (feature: string) => hasLevel(me.permissions, feature, 'READ');
   const shortcuts: Shortcut[] = [
+    { to: '/accounts', key: 'accounts', icon: StoreIcon, visible: can(FEATURES.accounts) },
     { to: '/admin/users', key: 'users', icon: UsersIcon, visible: can(FEATURES.access) },
     { to: '/admin/roles', key: 'roles', icon: ShieldCheckIcon, visible: can(FEATURES.access) },
     { to: '/geo/governorates', key: 'governorates', icon: MapIcon, visible: true },

@@ -34,7 +34,9 @@ async function send(url: string, init: RequestInit, retry: boolean): Promise<Res
   if (token) headers.set('Authorization', `Bearer ${token}`);
   headers.set('Accept-Language', config.getLanguage());
   if (config.clientApp) headers.set('X-Droppex-Client', config.clientApp);
-  if (init.body !== undefined && init.body !== null && !headers.has('Content-Type')) {
+  // Un `FormData` (envoi de fichier) garde le type multipart et sa limite, posés par le navigateur
+  const isForm = typeof FormData !== 'undefined' && init.body instanceof FormData;
+  if (init.body !== undefined && init.body !== null && !isForm && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   const isAuthRoute = url.startsWith(AUTH_PATH);
@@ -69,6 +71,9 @@ export async function customFetch<T>(url: string, init: RequestInit = {}): Promi
   if (response.status === 204 || response.headers.get('content-length') === '0') {
     return undefined as T;
   }
+  // Contenu d'un fichier (image, PDF) : rendu tel quel en `Blob`, jamais lu comme du JSON
+  const type = response.headers.get('content-type') ?? '';
+  if (type && !/[/+]json\b/i.test(type)) return (await response.blob()) as T;
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
 }

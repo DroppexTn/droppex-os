@@ -22,6 +22,7 @@ x-server: &server
     S3_BUCKET: ${S3_BUCKET}
     WEB_ORIGINS: https://${PORTAL_DOMAIN},https://${BACKOFFICE_DOMAIN}
     BACKOFFICE_URL: https://${BACKOFFICE_DOMAIN}
+    PORTAL_URL: https://${PORTAL_DOMAIN}
     # Clés du serveur (DAT §10, §11), générées par `pnpm staging:env`
     JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
     JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
@@ -65,6 +66,7 @@ services:
       dockerfile: infra/docker/web.Dockerfile
       args:
         VITE_API_URL: https://${API_DOMAIN:?lancer pnpm staging:env}
+        VITE_PORTAL_URL: https://${PORTAL_DOMAIN:?lancer pnpm staging:env}
     image: droppex-web:${IMAGE_TAG:-local}
     environment:
       PORTAL_DOMAIN: ${PORTAL_DOMAIN:?}

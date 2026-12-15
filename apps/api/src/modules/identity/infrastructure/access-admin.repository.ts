@@ -5,6 +5,7 @@ import {
   type PrismaTransactionHost,
 } from '../../../core/database/transactions.js';
 import { Errors } from '../../../core/errors/domain-error.js';
+import { type PageQuery, toSkipTake } from '../../../core/http/pagination.js';
 import type { ScopeContext } from '../../../core/scope/scope.js';
 import type { Locale, Prisma, UserStatus } from '../../../generated/prisma/client.js';
 import {
@@ -40,8 +41,6 @@ export interface UserListFilter {
   audience?: ManagedAudience;
   roleId?: string;
   branchId?: string;
-  limit: number;
-  cursor?: string;
 }
 
 /**
@@ -78,6 +77,33 @@ function visibleTo(scope: ScopeContext): Prisma.UserWhereInput {
   };
 }
 
+/** Filtres de la liste des comptes, dans le périmètre de l'auteur */
+function userListWhere(scope: ScopeContext, filter: UserListFilter): Prisma.UserWhereInput {
+  const q = filter.q?.trim();
+  return {
+    AND: [
+      visibleTo(scope),
+      // Décision n° 61 : un compte supprimé n’apparaît plus
+      { deletedAt: null },
+      { audience: filter.audience ?? { in: [...MANAGED_AUDIENCES] } },
+      filter.status ? { status: filter.status } : {},
+      filter.roleId ? { roles: { some: { roleId: filter.roleId } } } : {},
+      filter.branchId
+        ? { scopes: { some: { scopeType: 'BRANCH', scopeId: filter.branchId } } }
+        : {},
+      q
+        ? {
+            OR: [
+              { displayName: { contains: q, mode: 'insensitive' } },
+              { email: { contains: q.toLowerCase() } },
+              { phone: { contains: q.replace(/[\s.()-]/g, '') } },
+            ],
+          }
+        : {},
+    ],
+  };
+}
+
 /** Accès à la base de l'administration des accès (DAT §6 « infrastructure », décision n° 50). */
 @Injectable()
 export class AccessAdminRepository {
@@ -89,37 +115,22 @@ export class AccessAdminRepository {
 
   // Comptes
 
-  /** Pagination par curseur sur l'id (UUID v7, classé dans le temps ; DAT §8) : les plus récents d'abord. */
-  listUsers(scope: ScopeContext, filter: UserListFilter): Promise<AdminUserRow[]> {
-    const q = filter.q?.trim();
+  /**
+   * Page numérotée (décision n° 96) : les plus récents d'abord (id UUID v7, classé dans le temps,
+   * unique : l'ordre reste stable d'une page à l'autre).
+   */
+  listUsers(scope: ScopeContext, filter: UserListFilter, page: PageQuery): Promise<AdminUserRow[]> {
     return this.db.user.findMany({
-      where: {
-        AND: [
-          visibleTo(scope),
-          // Décision n° 61 : un compte supprimé n’apparaît plus
-          { deletedAt: null },
-          { audience: filter.audience ?? { in: [...MANAGED_AUDIENCES] } },
-          filter.status ? { status: filter.status } : {},
-          filter.roleId ? { roles: { some: { roleId: filter.roleId } } } : {},
-          filter.branchId
-            ? { scopes: { some: { scopeType: 'BRANCH', scopeId: filter.branchId } } }
-            : {},
-          filter.cursor ? { id: { lt: filter.cursor } } : {},
-          q
-            ? {
-                OR: [
-                  { displayName: { contains: q, mode: 'insensitive' } },
-                  { email: { contains: q.toLowerCase() } },
-                  { phone: { contains: q.replace(/[\s.()-]/g, '') } },
-                ],
-              }
-            : {},
-        ],
-      },
+      where: userListWhere(scope, filter),
       include: withRights,
       orderBy: { id: 'desc' },
-      take: filter.limit + 1,
+      ...toSkipTake(page),
     });
+  }
+
+  /** Nombre de comptes qui répondent aux mêmes filtres que `listUsers` */
+  countUsers(scope: ScopeContext, filter: UserListFilter): Promise<number> {
+    return this.db.user.count({ where: userListWhere(scope, filter) });
   }
 
   findUser(id: string): Promise<AdminUserRow | null> {

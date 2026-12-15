@@ -28,7 +28,6 @@
   },
   "delegations": {
     "searchTitle": "Search a delegation",
-    "searchHelp": "Misspelled names are found too.",
     "searchPlaceholder": "Delegation name, e.g. Regueb",
     "minQuery_one": "Type at least {{count}} character",
     "minQuery_other": "Type at least {{count}} characters",
@@ -148,6 +147,10 @@
     }
   },
   "circuits": {
+    "pagination": {
+      "items_one": "circuit",
+      "items_other": "circuits"
+    },
     "title": "Circuits",
     "description": "Branch circuits: zone, service days and delegations served.",
     "caption": "Circuit list",
@@ -268,5 +271,14 @@
       "deleteHint": "Removed from lists, its delegations become unassigned",
       "deleteLocked": "Requires the “Circuits” right at Approve level"
     }
+  },
+  "picker": {
+    "governorate": "Governorate",
+    "delegation": "Delegation",
+    "chooseGovernorate": "Choose a governorate",
+    "chooseDelegation": "Choose a delegation",
+    "searchGovernorate": "Search for a governorate",
+    "searchDelegation": "Search for a delegation",
+    "governorateFirst": "Choose the governorate first."
   }
 }

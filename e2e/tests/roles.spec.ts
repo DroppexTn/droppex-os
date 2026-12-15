@@ -3,6 +3,7 @@ import { ACCOUNTS } from '../support/env.ts';
 import {
   capture,
   expect,
+  expectNoHorizontalOverflow,
   expectScreen,
   navigate,
   rowLink,
@@ -82,4 +83,21 @@ test('Super Admin : droits complets et verrouillés', async ({ page }, testInfo)
   await expect(page.getByRole('radio', { name: /^Global/ })).toBeChecked();
   await expect(page.getByRole('radio', { name: /^Global/ })).toBeDisabled();
   await capture(page, testInfo, '32-role-super-admin');
+});
+
+test('décision n° 96 : la liste des rôles se parcourt par pages numérotées', async ({
+  page,
+}, testInfo) => {
+  await signIn(page, ACCOUNTS.admin);
+  await navigate(page, 'Rôles et droits');
+  await expectScreen(page, 'Rôles et droits');
+  // Rôles livrés : moins de 25, une seule page, sans boutons de pages
+  await expect(page.getByText(/^1–(\d+) sur \1 rôles$/)).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Pagination' })).toHaveCount(0);
+  // Lignes par page : 25, 50 ou 100
+  await page.getByRole('combobox', { name: 'Lignes par page' }).click();
+  await expect(page.getByRole('option')).toHaveText(['25', '50', '100']);
+  await page.keyboard.press('Escape');
+  await expectNoHorizontalOverflow(page);
+  await capture(page, testInfo, '36-roles-pagination');
 });
