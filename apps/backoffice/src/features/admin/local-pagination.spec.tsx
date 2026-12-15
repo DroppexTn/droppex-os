@@ -56,22 +56,22 @@ describe('Rôles : pagination numérotée (décision n° 96)', () => {
 });
 
 describe('Circuits : pagination numérotée (décision n° 96)', () => {
-  it('Décision 96 : 10 lignes par page dans l’adresse, page au-delà de la fin ramenée', async () => {
+  it('Décision 96 : page au-delà de la fin ramenée à la dernière', async () => {
     server.use(
       http.get(api('/circuits'), () =>
-        HttpResponse.json(Array.from({ length: 12 }, (_, i) => makeCircuit(i + 1))),
+        HttpResponse.json(Array.from({ length: 30 }, (_, i) => makeCircuit(i + 1))),
       ),
       http.get(api('/branches'), () => HttpResponse.json([])),
     );
     const { router } = renderPage(<CircuitsPage />, {
       me: makeMe({ permissions: { 'ops.circuits': 'READ' } }),
       path: '/circuits',
-      at: '/circuits?pageSize=10&page=5',
+      at: '/circuits?page=5',
     });
 
-    expect(await screen.findByText('11–12 sur 12 circuits')).toBeInTheDocument();
-    expect(router.state.location.search).toBe('?pageSize=10&page=2');
-    expect((await screen.findAllByText('Circuit 12', { exact: true })).length).toBeGreaterThan(0);
+    expect(await screen.findByText('26–30 sur 30 circuits')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?page=2');
+    expect((await screen.findAllByText('Circuit 30', { exact: true })).length).toBeGreaterThan(0);
     expect(screen.queryAllByText('Circuit 1', { exact: true })).toHaveLength(0);
   });
 });

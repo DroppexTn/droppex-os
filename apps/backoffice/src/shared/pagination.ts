@@ -1,7 +1,7 @@
 // Pagination numérotée des listes (décision n° 96) : mêmes tailles que l'API
 // (`apps/api/src/core/http/pagination.ts`, qui refuse toute autre valeur).
 
-export const PAGE_SIZES = [10, 25, 50, 100] as const;
+export const PAGE_SIZES = [25, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 25;
 
 /** Un numéro de page, ou une ellipsis qui remplace au moins deux pages masquées */

@@ -393,7 +393,7 @@ test('décision n° 96 : la liste des circuits se parcourt par pages numérotée
   page,
   request,
 }, testInfo) => {
-  // 11 circuits de l'agence de Gafsa, créés par l'API (contexte à part : cookie non partagé)
+  // 26 circuits de l'agence de Gafsa, créés par l'API (contexte à part : cookie non partagé)
   const url = (path: string) => `${API_URL}/api/v1${path}`;
   const login = await request.post(url('/auth/login'), {
     headers: { 'X-Droppex-Client': 'backoffice' },
@@ -407,7 +407,7 @@ test('décision n° 96 : la liste des circuits se parcourt par pages numérotée
   }[];
   const gafsa = branches.find((b) => b.code === 'GAFSA')!;
   const suffix = uniqueSuffix(testInfo);
-  for (let i = 1; i <= 11; i++) {
+  for (let i = 1; i <= 26; i++) {
     const n = String(i).padStart(2, '0');
     const response = await request.post(url('/circuits'), {
       headers,
@@ -423,14 +423,14 @@ test('décision n° 96 : la liste des circuits se parcourt par pages numérotée
   }
 
   await signIn(page, ACCOUNTS.admin);
-  await page.goto(`/circuits?branchId=${gafsa.id}&pageSize=10`);
+  await page.goto(`/circuits?branchId=${gafsa.id}`);
   await expectScreen(page, 'Circuits');
-  await expect(page.getByText(/^1–10 sur \d+ circuits$/)).toBeVisible();
+  await expect(page.getByText(/^1–25 sur \d+ circuits$/)).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await capture(page, testInfo, '46-circuits-pagination');
 
   await page.getByRole('button', { name: 'Page suivante' }).click();
-  await expect(page.getByText(/^11–\d+ sur \d+ circuits$/)).toBeVisible();
+  await expect(page.getByText(/^26–\d+ sur \d+ circuits$/)).toBeVisible();
   await expect(page).toHaveURL(/[?&]page=2/);
   await expectNoHorizontalOverflow(page);
 

@@ -56,6 +56,8 @@ function PaginationLink({
       data-active={isActive}
       className={cn(
         buttonVariants({ variant: isActive ? 'outline' : 'ghost', size }),
+        // Main au survol ; un bouton désactivé n'a pas de survol (`pointer-events-none`)
+        'cursor-pointer',
         isActive && 'border-primary text-primary hover:bg-card',
         className,
       )}

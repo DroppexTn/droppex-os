@@ -274,21 +274,21 @@ test('décision n° 96 : la liste des comptes se parcourt par pages numérotées
   request,
 }, testInfo) => {
   const prefix = `Pagination ${uniqueSuffix(testInfo)}`;
-  await createUsersByApi(request, prefix, 12);
+  await createUsersByApi(request, prefix, 26);
   await signIn(page, ACCOUNTS.admin);
-  await page.goto(`/admin/users?pageSize=10&q=${encodeURIComponent(prefix)}`);
+  await page.goto(`/admin/users?q=${encodeURIComponent(prefix)}`);
   await expectScreen(page, 'Comptes');
 
-  // Page 1 : 10 lignes, les plus récentes d'abord, plus de bouton « Afficher plus »
-  await expect(page.getByText('1–10 sur 12 comptes')).toBeVisible();
+  // Page 1 : 25 lignes, les plus récentes d'abord, plus de bouton « Afficher plus »
+  await expect(page.getByText('1–25 sur 26 comptes')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Afficher plus' })).toHaveCount(0);
-  await expect(rowLink(page, `${prefix} 12`)).toBeVisible();
+  await expect(rowLink(page, `${prefix} 26`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Page précédente' })).toBeDisabled();
   await expectNoHorizontalOverflow(page);
   await capture(page, testInfo, '25-comptes-pagination');
 
   await page.getByRole('button', { name: 'Page suivante' }).click();
-  await expect(page.getByText('11–12 sur 12 comptes')).toBeVisible();
+  await expect(page.getByText('26–26 sur 26 comptes')).toBeVisible();
   await expect(page).toHaveURL(/[?&]page=2/);
   await expect(rowLink(page, `${prefix} 01`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dernière page' })).toBeDisabled();

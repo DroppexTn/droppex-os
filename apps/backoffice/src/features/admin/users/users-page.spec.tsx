@@ -56,19 +56,19 @@ describe('Liste des comptes du personnel : pagination numérotée (décision n°
   });
 
   it('Décision 96 : un filtre revient à la page 1', async () => {
-    const queries = serveUsers(40);
+    const queries = serveUsers(120);
     const user = userEvent.setup();
     const { router } = renderPage(<UsersPage />, {
       me: admin(),
       path: '/admin/users',
-      at: '/admin/users?page=2&pageSize=10',
+      at: '/admin/users?page=2&pageSize=50',
     });
-    expect(await screen.findByText('11–20 sur 40 comptes')).toBeInTheDocument();
+    expect(await screen.findByText('51–100 sur 120 comptes')).toBeInTheDocument();
 
     await user.click(screen.getByRole('combobox', { name: 'Statut' }));
     await user.click(await screen.findByRole('option', { name: 'Désactivé' }));
-    await waitFor(() => expect(router.state.location.search).toBe('?pageSize=10&status=DISABLED'));
+    await waitFor(() => expect(router.state.location.search).toBe('?pageSize=50&status=DISABLED'));
     expect(queries.at(-1)?.get('page')).toBe('1');
-    expect(queries.at(-1)?.get('pageSize')).toBe('10');
+    expect(queries.at(-1)?.get('pageSize')).toBe('50');
   });
 });

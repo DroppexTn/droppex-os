@@ -15,6 +15,7 @@ describe('pagination numérotée (décision n° 96)', () => {
 
   it('Décision 96 : refuse une taille hors liste et une page nulle', () => {
     expect(Query.safeParse({ pageSize: '7' }).success).toBe(false);
+    expect(Query.safeParse({ pageSize: '10' }).success).toBe(false);
     expect(Query.safeParse({ page: '0' }).success).toBe(false);
     expect(Query.safeParse({ page: '1.5' }).success).toBe(false);
   });

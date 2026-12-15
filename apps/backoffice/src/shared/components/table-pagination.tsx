@@ -72,12 +72,12 @@ export function TablePagination({
           {t('pagination.rowsPerPage')}
         </Label>
         <Select value={String(pageSize)} onValueChange={(value) => onPageSizeChange(Number(value))}>
-          <SelectTrigger id={id} className="w-20 max-md:h-11">
+          <SelectTrigger id={id} className="w-20 cursor-pointer max-md:h-11">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {pageSizes.map((size) => (
-              <SelectItem key={size} value={String(size)}>
+              <SelectItem key={size} value={String(size)} className="cursor-pointer">
                 {number.format(size)}
               </SelectItem>
             ))}

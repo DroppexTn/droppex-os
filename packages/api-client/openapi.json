@@ -102,7 +102,7 @@
             "schema": {
               "default": 25,
               "maximum": 100,
-              "minimum": 10,
+              "minimum": 25,
               "type": "integer"
             }
           }
@@ -4991,7 +4991,7 @@
             "schema": {
               "default": 25,
               "maximum": 100,
-              "minimum": 10,
+              "minimum": 25,
               "type": "integer"
             }
           }

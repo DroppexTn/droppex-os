@@ -553,7 +553,7 @@ describe('décision n° 50 : comptes', () => {
         token: superAdmin.token,
       });
     const created: string[] = [];
-    for (let i = 0; i < 12; i++)
+    for (let i = 0; i < 27; i++)
       created.push(
         (await createUser(api, { roles: ['MAGASINIER'], scope: { branchIds: [branchA] } })).id,
       );
@@ -562,25 +562,26 @@ describe('décision n° 50 : comptes', () => {
     const ids = all.body.items.map((u) => u.id);
     expect(all.body.total).toBe(ids.length);
     // Le dernier compte créé en tête
-    expect(ids.slice(0, 12)).toEqual([...created].reverse());
+    expect(ids.slice(0, 27)).toEqual([...created].reverse());
 
     // 25 lignes par défaut, page 1
     expect((await get('')).body).toMatchObject({ page: 1, pageSize: 25, total: all.body.total });
 
-    const first = await get('page=1&pageSize=10');
-    expect(first.body.items.map((u) => u.id)).toEqual(ids.slice(0, 10));
-    const second = await get('page=2&pageSize=10');
-    expect(second.body).toMatchObject({ page: 2, pageSize: 10, total: all.body.total });
+    const first = await get('page=1&pageSize=25');
+    expect(first.body.items.map((u) => u.id)).toEqual(ids.slice(0, 25));
+    const second = await get('page=2&pageSize=25');
+    expect(second.body).toMatchObject({ page: 2, pageSize: 25, total: all.body.total });
     // Sans doublon ni trou d’une page à l’autre
-    expect(second.body.items.map((u) => u.id)).toEqual(ids.slice(10, 20));
+    expect(second.body.items.map((u) => u.id)).toEqual(ids.slice(25, 50));
 
     // Au-delà de la dernière page : rien, mais le total reste juste
-    const beyond = await get('page=999&pageSize=10');
+    const beyond = await get('page=999');
     expect(beyond.body.items).toEqual([]);
     expect(beyond.body.total).toBe(all.body.total);
 
     // Taille hors liste ou ancien curseur : 400
     expect((await get('pageSize=7')).status).toBe(400);
+    expect((await get('pageSize=10')).status).toBe(400);
     expect((await get('limit=10')).status).toBe(400);
   });
 });

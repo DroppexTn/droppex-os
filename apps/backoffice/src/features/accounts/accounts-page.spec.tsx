@@ -78,6 +78,12 @@ describe('Liste des comptes clients : pagination numérotée (décision n° 96)'
     expect(await summary('51–75 sur 120 comptes')).toBeInTheDocument();
 
     await user.click(screen.getByRole('combobox', { name: 'Lignes par page' }));
+    // 25, 50 ou 100 lignes : 10 n'est plus proposé
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      '25',
+      '50',
+      '100',
+    ]);
     await user.click(await screen.findByRole('option', { name: '50' }));
     expect(await summary('1–50 sur 120 comptes')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?pageSize=50');

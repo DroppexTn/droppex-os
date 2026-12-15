@@ -336,30 +336,31 @@ describe('lecture (décision n° 85)', () => {
     const get = (query: string) =>
       call<Page>(api, 'GET', `/accounts?${query}`, { token: superAdmin });
     const existing = (await get('pageSize=100')).body.total;
-    for (let i = existing; i < 12; i++) await createOk();
+    for (let i = existing; i < 27; i++) await createOk();
 
     const all = await get('pageSize=100');
     const ids = all.body.items.map((i) => i.id);
     expect(all.body.total).toBe(ids.length);
-    expect(ids.length).toBeGreaterThanOrEqual(12);
+    expect(ids.length).toBeGreaterThanOrEqual(27);
 
     // 25 lignes par défaut, page 1
     const defaults = await get('');
     expect(defaults.body).toMatchObject({ page: 1, pageSize: 25, total: all.body.total });
 
-    const first = await get('page=1&pageSize=10');
-    expect(first.body.items.map((i) => i.id)).toEqual(ids.slice(0, 10));
-    const second = await get('page=2&pageSize=10');
-    expect(second.body).toMatchObject({ page: 2, pageSize: 10, total: all.body.total });
-    expect(second.body.items.map((i) => i.id)).toEqual(ids.slice(10, 20));
+    const first = await get('page=1&pageSize=25');
+    expect(first.body.items.map((i) => i.id)).toEqual(ids.slice(0, 25));
+    const second = await get('page=2&pageSize=25');
+    expect(second.body).toMatchObject({ page: 2, pageSize: 25, total: all.body.total });
+    expect(second.body.items.map((i) => i.id)).toEqual(ids.slice(25, 50));
 
     // Au-delà de la dernière page : rien, mais le total reste juste
-    const beyond = await get('page=999&pageSize=10');
+    const beyond = await get('page=999');
     expect(beyond.body.items).toEqual([]);
     expect(beyond.body.total).toBe(all.body.total);
 
     // Taille hors liste ou ancien curseur : 400
     expect((await get('pageSize=7')).status).toBe(400);
+    expect((await get('pageSize=10')).status).toBe(400);
     expect((await get('limit=10')).status).toBe(400);
   });
 });

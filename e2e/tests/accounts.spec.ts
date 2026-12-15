@@ -345,22 +345,22 @@ test('décision n° 96 : la liste des comptes clients se parcourt par pages num�
   request,
 }, testInfo) => {
   const prefix = `Pagination ${uniqueSuffix(testInfo)}`;
-  await createAccountsByApi(request, testInfo, prefix, 12);
+  await createAccountsByApi(request, testInfo, prefix, 26);
   await signIn(page, ACCOUNTS.admin);
-  await page.goto(`/accounts?pageSize=10&q=${encodeURIComponent(prefix)}`);
+  await page.goto(`/accounts?q=${encodeURIComponent(prefix)}`);
   await expectScreen(page, 'Comptes clients');
 
-  // Page 1 : 10 lignes, les plus récentes d'abord
-  await expect(page.getByText('1–10 sur 12 comptes')).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Lignes par page' })).toContainText('10');
-  await expect(rowLink(page, `Ouvrir le compte ${prefix} 12`)).toBeVisible();
+  // Page 1 : 25 lignes par défaut, les plus récentes d'abord
+  await expect(page.getByText('1–25 sur 26 comptes')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Lignes par page' })).toContainText('25');
+  await expect(rowLink(page, `Ouvrir le compte ${prefix} 26`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Page précédente' })).toBeDisabled();
   await expectNoHorizontalOverflow(page);
   await capture(page, testInfo, '75-comptes-clients-pagination');
 
   // Page suivante : présente à toutes les tailles (numéros remplacés par « 1 / 2 » sur téléphone)
   await page.getByRole('button', { name: 'Page suivante' }).click();
-  await expect(page.getByText('11–12 sur 12 comptes')).toBeVisible();
+  await expect(page.getByText('26–26 sur 26 comptes')).toBeVisible();
   await expect(page).toHaveURL(/[?&]page=2/);
   await expect(rowLink(page, `Ouvrir le compte ${prefix} 01`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dernière page' })).toBeDisabled();
@@ -374,10 +374,11 @@ test('décision n° 96 : la liste des comptes clients se parcourt par pages num�
   }
   await expectNoHorizontalOverflow(page);
 
-  // 25 lignes par page : une seule page, retour en page 1, plus de boutons de pages
+  // 50 lignes par page (choix 25, 50, 100 : plus de 10) : une seule page, retour en page 1
   await page.getByRole('combobox', { name: 'Lignes par page' }).click();
-  await page.getByRole('option', { name: '25' }).click();
-  await expect(page.getByText('1–12 sur 12 comptes')).toBeVisible();
+  await expect(page.getByRole('option')).toHaveText(['25', '50', '100']);
+  await page.getByRole('option', { name: '50' }).click();
+  await expect(page.getByText('1–26 sur 26 comptes')).toBeVisible();
   await expect(page).not.toHaveURL(/[?&]page=/);
   await expect(page.getByRole('navigation', { name: 'Pagination' })).toHaveCount(0);
 });

@@ -40,6 +40,7 @@ describe('pageWindow (décision n° 96)', () => {
   it('Décision 96 : valeurs de l’adresse nettoyées', () => {
     expect(parsePageSize('50')).toBe(50);
     expect(parsePageSize('7')).toBe(25);
+    expect(parsePageSize('10')).toBe(25);
     expect(parsePageSize('')).toBe(25);
     expect(parsePage('3')).toBe(3);
     expect(parsePage('0')).toBe(1);

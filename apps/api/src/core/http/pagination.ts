@@ -4,14 +4,14 @@ import { z } from 'zod';
 // curseur) : `?page=&pageSize=` en entrée, `{ items, page, pageSize, total }` en sortie.
 
 /** Tailles de page proposées par les écrans ; toute autre valeur est refusée (400) */
-export const PAGE_SIZES = [10, 25, 50, 100] as const;
+export const PAGE_SIZES = [25, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 25;
 
 /** Champs à étaler dans le `z.strictObject` des paramètres d'une liste */
 export const PageQueryShape = {
   /** Numéro de page, à partir de 1 */
   page: z.coerce.number().int().min(1).max(100_000).default(1),
-  /** Lignes par page : 10, 25, 50 ou 100 */
+  /** Lignes par page : 25, 50 ou 100 */
   pageSize: z.coerce
     .number()
     .int()
