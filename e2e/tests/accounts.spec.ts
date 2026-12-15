@@ -40,7 +40,8 @@ const RIB = RIB_BASE + (97n - ((BigInt(RIB_BASE) * 100n) % 97n)).toString().padS
  * Crée un compte personne physique Lite avec une image de CIN, accès copiés ; en virement
  * (`transfer`), avec le RIB et sa copie (décision n° 91). Avec `salesRep`, l’auteur (à Validation)
  * choisit le commercial responsable ; sans, il le devient d’office (décision n° 93). En Pack Prépayé
- * (`prepaid`), avec le nombre de livraisons du pack (DS-07 §3.1, décision n° 97). Renvoie son nom.
+ * (`prepaid`), avec le nombre de livraisons du pack (DS-07 §3.1, décision n° 97). Sans e-mail
+ * (`withoutEmail`, décision n° 98), les accès ne peuvent être que copiés. Renvoie son nom.
  */
 async function createAccount(
   page: Page,
@@ -49,8 +50,15 @@ async function createAccount(
     screenshots = false,
     transfer = false,
     prepaid = false,
+    withoutEmail = false,
     salesRep,
-  }: { screenshots?: boolean; transfer?: boolean; prepaid?: boolean; salesRep?: string } = {},
+  }: {
+    screenshots?: boolean;
+    transfer?: boolean;
+    prepaid?: boolean;
+    withoutEmail?: boolean;
+    salesRep?: string;
+  } = {},
 ): Promise<string> {
   const suffix = uniqueSuffix(testInfo);
   const business = `Boutique ${suffix}`;
@@ -100,10 +108,13 @@ async function createAccount(
     .setInputFiles([image('cin-recto.png')]);
   await expect(page.getByText(/Envoyé/).first()).toBeVisible();
 
-  await page.getByRole('textbox', { name: 'Téléphone 1' }).fill(uniquePhone(testInfo));
-  await page
-    .getByRole('textbox', { name: 'E-mail' })
-    .fill(`client-${suffix.toLowerCase()}@droppex.test`);
+  const phone = uniquePhone(testInfo);
+  await page.getByRole('textbox', { name: 'Téléphone 1' }).fill(phone);
+  if (!withoutEmail) {
+    await page
+      .getByRole('textbox', { name: 'E-mail' })
+      .fill(`client-${suffix.toLowerCase()}@droppex.test`);
+  }
   await page.getByRole('combobox', { name: 'Gouvernorat' }).click();
   await page.getByRole('option', { name: 'Sousse', exact: true }).click();
   await page.getByRole('combobox', { name: 'Délégation' }).click();
@@ -143,7 +154,18 @@ async function createAccount(
     await expect(page.getByText(/Envoyé/)).toHaveCount(2);
     await capture(page, testInfo, '69-compte-client-virement');
   }
-  await page.getByRole('radio', { name: /Copier les accès/ }).check();
+  if (withoutEmail) {
+    // Décision n° 98 : sans e-mail, « Envoyer par e-mail » est indisponible, la copie est retenue
+    await expect(page.getByRole('radio', { name: /Envoyer par e-mail/ })).toBeDisabled();
+    await expect(page.getByRole('radio', { name: /Copier les accès/ })).toBeChecked();
+    await expect(
+      page.getByText('Ajoutez un e-mail au compte pour envoyer les accès ainsi.'),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await capture(page, testInfo, '77-compte-client-sans-email');
+  } else {
+    await page.getByRole('radio', { name: /Copier les accès/ }).check();
+  }
   if (screenshots) await capture(page, testInfo, '62-compte-client-rempli');
   await page.getByRole('button', { name: 'Créer le compte' }).click();
 
@@ -152,6 +174,13 @@ async function createAccount(
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('textbox')).toHaveValue(/Mot de passe provisoire : \S+/);
   await expect(dialog.getByRole('textbox')).toHaveValue(/\/login/);
+  if (withoutEmail) {
+    // Décision n° 98 : identifiant de connexion = téléphone 1
+    const digits = `${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5)}`;
+    await expect(dialog.getByRole('textbox')).toHaveValue(
+      new RegExp(`Identifiant : \\+216 ${digits}`),
+    );
+  }
   if (screenshots) await capture(page, testInfo, '63-compte-client-acces');
   await dialog.getByRole('button', { name: 'Terminé' }).click();
 
@@ -218,6 +247,20 @@ test('décision n° 86 : le Commercial crée, modifie un compte client et gère 
   await capture(page, testInfo, '67-comptes-clients');
   await rowLink(page, business).click();
   await expectScreen(page, business);
+});
+
+test('décision n° 98 : compte client sans e-mail, accès copiés, envoi par e-mail grisé', async ({
+  page,
+}, testInfo) => {
+  await signIn(page, ACCOUNTS.commercial);
+  const business = await createAccount(page, testInfo, { withoutEmail: true });
+  await page.getByRole('button', { name: `Actions du compte ${business}` }).click();
+  const byEmail = actionItem(page, testInfo, /Envoyer les accès par e-mail/);
+  await expect(byEmail).toBeDisabled();
+  await expect(byEmail).toContainText('Aucun e-mail sur ce compte');
+  await expect(actionItem(page, testInfo, /Copier les accès/)).toBeEnabled();
+  await capture(page, testInfo, '78-compte-client-sans-email-actions');
+  await page.keyboard.press('Escape');
 });
 
 test('décisions n° 67 et 79 : le Super Admin désactive, réactive puis supprime un compte client', async ({
@@ -409,6 +452,26 @@ test('décision n° 96 : la liste des comptes clients se parcourt par pages num�
   await expect(page.getByText('1–26 sur 26 comptes')).toBeVisible();
   await expect(page).not.toHaveURL(/[?&]page=/);
   await expect(page.getByRole('navigation', { name: 'Pagination' })).toHaveCount(0);
+});
+
+test('DAT §9 : un compte créé ailleurs apparaît dans la liste ouverte, sans recharger', async ({
+  page,
+  request,
+}, testInfo) => {
+  const prefix = `Direct ${uniqueSuffix(testInfo)}`;
+  await signIn(page, ACCOUNTS.admin);
+  await page.goto(`/accounts?q=${encodeURIComponent(prefix)}`);
+  await expectScreen(page, 'Comptes clients');
+  // Temps réel connecté : la cloche ne signale aucune interruption
+  await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
+  await expect(rowLink(page, `Ouvrir le compte ${prefix} 01`)).toHaveCount(0);
+
+  // Création par une autre session (l'admin en est le commercial responsable : salle user:{id})
+  await createAccountsByApi(request, testInfo, prefix, 1);
+
+  // Outbox → worker → Socket.IO → liste rechargée, sans action sur la page
+  await expect(rowLink(page, `Ouvrir le compte ${prefix} 01`)).toBeVisible({ timeout: 15_000 });
+  await expectNoHorizontalOverflow(page);
 });
 
 test('DAT §10 : sans la fonction « Comptes clients », le menu ne la montre pas', async ({

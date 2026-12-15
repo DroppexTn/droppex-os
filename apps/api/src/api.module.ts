@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AuthGuard } from './core/auth/auth.guard.js';
 import { CoreModule } from './core/core.module.js';
+import { IdempotencyInterceptor } from './core/idempotency/idempotency.interceptor.js';
 import { ProblemDetailsFilter } from './core/errors/problem-details.filter.js';
 import { REALTIME_AUTHENTICATOR } from './core/realtime/realtime-authenticator.js';
 import { RealtimeGateway } from './core/realtime/realtime.gateway.js';
@@ -24,6 +25,8 @@ import { IdentityRealtimeAuthenticator } from './modules/identity/application/re
     { provide: REALTIME_AUTHENTICATOR, useExisting: IdentityRealtimeAuthenticator },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },
+    // Anti-doublon des routes @Idempotent (DAT §6 étape 4) : après le garde, avant la validation
+    { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
   ],
 })
 export class ApiModule {}

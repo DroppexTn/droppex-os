@@ -13,7 +13,7 @@ x-defaults: &defaults
 x-server: &server
   <<: *defaults
   image: droppex-api:${IMAGE_TAG:-local}
-  environment:
+  environment: &server-environment
     DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
     S3_ENDPOINT: http://s3:8333
@@ -104,11 +104,26 @@ services:
     <<: *api
     pull_policy: never
 
-  worker:
+  # Deux workers, même image et même code, qui ne diffèrent que par leurs files (DAT §3, §9) :
+  # un pic de PDF dans le worker lourd ne retarde jamais les événements ni les messages au livreur.
+  worker-critical:
     <<: *server
     pull_policy: never
     command: ['node', 'dist/main.worker.js']
-    mem_limit: 1536m
+    environment:
+      <<: *server-environment
+      WORKER_QUEUES: events,driver-push,scheduled
+    mem_limit: 512m
+
+  worker-heavy:
+    <<: *server
+    pull_policy: never
+    command: ['node', 'dist/main.worker.js']
+    environment:
+      <<: *server-environment
+      WORKER_QUEUES: documents,imports-exports,webhooks,notifications
+    # 4 Go en production (DAT §16, Chromium) ; réduit ici comme PostgreSQL, sur 8 Go partagés
+    mem_limit: 2g
 
   postgres:
     <<: *defaults

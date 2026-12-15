@@ -1009,3 +1009,101 @@ describe('n° 93 : commercial responsable et portefeuille du Commercial', () => 
     expect(own.body.map((rep) => rep.id)).toEqual([commercialAId]);
   });
 });
+
+describe('Décision 98 : e-mail facultatif sur le compte client', () => {
+  /** Corps de création sans le champ `email` */
+  async function bodyWithoutEmail(overrides: Record<string, unknown> = {}) {
+    const body = await accountBody(
+      api,
+      branchA,
+      { salesRepId: commercialAId, ...overrides },
+      superAdmin,
+    );
+    delete body.email;
+    return body;
+  }
+
+  it('Décision 98 : création sans e-mail, accès copiés, connexion par le téléphone 1', async () => {
+    const body = await bodyWithoutEmail();
+    const response = await call<{ account: Account & { email: string | null }; password: string }>(
+      api,
+      'POST',
+      '/accounts',
+      { token: superAdmin, body },
+    );
+    expect(response.status, JSON.stringify(response.body)).toBe(201);
+    const { account, password } = response.body;
+    expect(account.email).toBeNull();
+    const owner = await api.prisma.user.findFirstOrThrow({
+      where: { phone: body.phone1 as string },
+    });
+    expect(owner.email).toBeNull();
+    expect(owner.audience).toBe('MERCHANT');
+    expect((await portalLogin(body.phone1 as string, password)).status).toBe(200);
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'identity.user.created', targetId: owner.id },
+    });
+    expect(audit.after).toMatchObject({ hasEmail: false, hasPhone: true });
+  });
+
+  it('Décision 98 : e-mail vide (null) accepté comme absent', async () => {
+    const { account } = await createOk({ email: null });
+    expect(account.email).toBeNull();
+  });
+
+  it('Décision 98 : accès par e-mail sans e-mail refusés (422), rien n’est créé', async () => {
+    const body = await bodyWithoutEmail({ credentialsDelivery: 'EMAIL' });
+    const response = await call(api, 'POST', '/accounts', { token: superAdmin, body });
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({ code: 'CREDENTIALS_EMAIL_MISSING' });
+    expect(await api.prisma.account.count({ where: { phone1: body.phone1 as string } })).toBe(0);
+    expect(await api.prisma.user.count({ where: { phone: body.phone1 as string } })).toBe(0);
+    expect(api.mailbox.messages).toHaveLength(0);
+  });
+
+  it('Décision 98 : e-mail retiré par PATCH ; nouveaux accès par e-mail refusés, par copie permis', async () => {
+    const { account } = await createOk();
+    const patched = await call<Account & { email: string | null }>(
+      api,
+      'PATCH',
+      `/accounts/${account.id}`,
+      { token: commercialA, body: { version: account.version, email: null } },
+    );
+    expect(patched.status, JSON.stringify(patched.body)).toBe(200);
+    expect(patched.body.email).toBeNull();
+    const owner = await api.prisma.user.findFirstOrThrow({ where: { phone: account.phone1 } });
+    expect(owner.email).toBeNull();
+
+    const byEmail = await call(api, 'POST', `/accounts/${account.id}/credentials`, {
+      token: commercialA,
+      body: { delivery: 'EMAIL' },
+    });
+    expect(byEmail.status).toBe(422);
+    expect(byEmail.body).toMatchObject({ code: 'CREDENTIALS_EMAIL_MISSING' });
+
+    const copied = await call<{ password: string }>(
+      api,
+      'POST',
+      `/accounts/${account.id}/credentials`,
+      { token: commercialA, body: { delivery: 'COPY' } },
+    );
+    expect(copied.status).toBe(200);
+    expect((await portalLogin(account.phone1, copied.body.password)).status).toBe(200);
+  });
+
+  it('Décision 98 : e-mail ajouté plus tard, il devient identifiant du propriétaire', async () => {
+    const body = await bodyWithoutEmail();
+    const created = await call<{ account: Account; password: string }>(api, 'POST', '/accounts', {
+      token: superAdmin,
+      body,
+    });
+    expect(created.status).toBe(201);
+    const email = freshIdentifiers().email;
+    const patched = await call<Account>(api, 'PATCH', `/accounts/${created.body.account.id}`, {
+      token: commercialA,
+      body: { version: created.body.account.version, email },
+    });
+    expect(patched.status).toBe(200);
+    expect((await portalLogin(email, created.body.password)).status).toBe(200);
+  });
+});

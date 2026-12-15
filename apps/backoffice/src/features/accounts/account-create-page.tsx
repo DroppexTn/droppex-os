@@ -1,4 +1,5 @@
 import { accountsCreate, getAccountsGetQueryKey, useAccountsDefaults } from '@droppex/api-client';
+import { IdempotencyAttempt, idempotent } from '@droppex/api-client/http';
 import { isoDateInTunis } from '@droppex/i18n';
 import { Button } from '@droppex/ui/components/button';
 import { Checkbox } from '@droppex/ui/components/checkbox';
@@ -45,6 +46,7 @@ import {
   accountSchema,
   CODE_TO_FIELD,
   createBody,
+  effectiveDelivery,
   DOCUMENT_KINDS_FOR,
   DOCUMENTS_PER_KIND_MAX,
   EMPTY_ACCOUNT,
@@ -75,6 +77,8 @@ export function AccountCreatePage() {
   const [error, setError] = useState<unknown>(null);
   const [created, setCreated] = useState<string | null>(null);
   const [shared, setShared] = useState<SharedCredentials | null>(null);
+  // Même clé tant que l'issue est inconnue : double envoi ou reprise après coupure = un seul compte (DAT §12)
+  const [attempt] = useState(() => new IdempotencyAttempt());
 
   const today = isoDateInTunis(new Date(now));
   // Décision n° 93 : avec Validation, le commercial responsable se choisit (obligatoire)
@@ -130,10 +134,21 @@ export function AccountCreatePage() {
     if (created && !shared) void navigate(`/accounts/${created}`, { replace: true });
   }, [created, shared, navigate]);
 
-  const [fiscalType, pickupSame, pickupGovernorateId, pickupDelegationId] = useWatch({
-    control: form.control,
-    name: ['fiscalType', 'pickupSame', 'pickupAddress.governorateId', 'pickupAddress.delegationId'],
-  });
+  const [fiscalType, pickupSame, pickupGovernorateId, pickupDelegationId, email, delivery] =
+    useWatch({
+      control: form.control,
+      name: [
+        'fiscalType',
+        'pickupSame',
+        'pickupAddress.governorateId',
+        'pickupAddress.delegationId',
+        'email',
+        'credentialsDelivery',
+      ],
+    });
+  // Décision n° 98 : sans e-mail, les accès ne peuvent être que copiés
+  const hasEmail = email.trim() !== '';
+  const shownDelivery = effectiveDelivery({ email, credentialsDelivery: delivery });
   const requiredKind = REQUIRED_DOCUMENT[fiscalType];
   // La pièce exigée d'abord ; une personne physique n'a que la CIN (décision n° 90)
   const kinds = DOCUMENT_KINDS_FOR[fiscalType];
@@ -145,7 +160,8 @@ export function AccountCreatePage() {
       return;
     }
     try {
-      const result = await accountsCreate(createBody(values));
+      const result = await accountsCreate(createBody(values), idempotent(attempt.key()));
+      attempt.settle();
       queryClient.setQueryData(getAccountsGetQueryKey(result.account.id), result.account);
       await invalidatePaths(queryClient, API_PATHS.accounts);
       if (result.password) {
@@ -160,6 +176,7 @@ export function AccountCreatePage() {
       }
       setCreated(result.account.id);
     } catch (caught) {
+      attempt.settle(caught);
       if (applyServerFieldErrors(t, caught, form.setError, SERVER_FIELDS, SERVER_PATHS)) {
         focusFirstError();
         return;
@@ -335,14 +352,15 @@ export function AccountCreatePage() {
             render={({ field }) => (
               <RadioCards
                 id={deliveryId}
-                value={field.value}
+                value={shownDelivery}
                 onChange={field.onChange}
                 options={[
                   {
                     value: 'EMAIL',
                     icon: MailIcon,
                     label: t('delivery.EMAIL'),
-                    help: t('deliveryHelp.EMAIL'),
+                    help: hasEmail ? t('deliveryHelp.EMAIL') : t('deliveryHelp.EMAIL_MISSING'),
+                    disabled: !hasEmail,
                   },
                   {
                     value: 'COPY',

@@ -77,7 +77,9 @@ export function AccountActionsMenu({ account }: { account: Account }) {
               key: 'email',
               icon: MailIcon,
               label: t('actions.sendEmail'),
-              hint: account.email,
+              // Décision n° 98 : sans e-mail, les accès ne peuvent être que copiés
+              hint: account.email ?? t('actions.noEmail'),
+              disabled: !account.email,
               onSelect: () => setPending('email'),
             },
             {
@@ -122,7 +124,7 @@ export function AccountActionsMenu({ account }: { account: Account }) {
       />
 
       <ConfirmDialog
-        open={pending === 'email'}
+        open={pending === 'email' && account.email !== null}
         onOpenChange={(open) => !open && close()}
         icon={MailIcon}
         title={t('actions.emailDialog.title')}

@@ -196,9 +196,14 @@ export async function seedDemoAccounts(
     businessNames.add(businessName);
     const base =
       fiscalType === 'COMPANY' ? `contact.${slug(businessName)}` : slug(`${first}.${last}`);
-    let email = `${base}@${pools.emailDomain}`;
-    for (let n = 2; emails.has(email); n++) email = `${base}${n}@${pools.emailDomain}`;
-    emails.add(email);
+    let generatedEmail = `${base}@${pools.emailDomain}`;
+    for (let n = 2; emails.has(generatedEmail); n++) {
+      generatedEmail = `${base}${n}@${pools.emailDomain}`;
+    }
+    emails.add(generatedEmail);
+    // Décision n° 98 : e-mail facultatif ; un compte sur dix sans e-mail, choisi par son rang pour
+    // ne pas changer les tirages (les comptes déjà créés restent reconnus)
+    const email = i % 10 === 9 ? null : generatedEmail;
     const prefixes = [
       '20',
       '21',
@@ -296,7 +301,14 @@ export async function seedDemoAccounts(
     }
 
     // --- Écriture ---
-    if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
+    // Compte déjà créé : reconnu par l'e-mail du propriétaire, ou par le téléphone 1 sans e-mail
+    const already = email
+      ? await prisma.user.findUnique({ where: { email }, select: { id: true } })
+      : await prisma.account.findFirst({
+          where: { phone1, email: null, deletedAt: null },
+          select: { id: true },
+        });
+    if (already) {
       existing++;
       continue;
     }

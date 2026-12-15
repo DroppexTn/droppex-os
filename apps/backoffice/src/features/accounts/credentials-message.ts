@@ -1,5 +1,6 @@
 import type { Account } from '@droppex/api-client';
 import { PORTAL_URL } from '@/shared/config';
+import { formatPhone } from '@/shared/format';
 import { i18n } from '@/shared/i18n';
 
 /**
@@ -10,7 +11,8 @@ export function credentialsMessage(account: Account, password: string): string {
   return i18n.getFixedT('fr', 'accounts')('credentials.message', {
     name: account.ownerName,
     business: account.businessName,
-    identifier: account.email,
+    // Décision n° 98 : sans e-mail, le propriétaire se connecte avec son téléphone 1
+    identifier: account.email ?? formatPhone(account.phone1),
     password,
     url: `${PORTAL_URL}/login`,
     interpolation: { escapeValue: false },

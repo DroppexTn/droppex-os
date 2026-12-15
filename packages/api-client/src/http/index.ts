@@ -7,3 +7,10 @@ export {
   parseRetryAfter,
   type ProblemFieldError,
 } from './problem';
+export {
+  IDEMPOTENCY_HEADER,
+  IdempotencyAttempt,
+  idempotent,
+  isOutcomeUnknown,
+  newIdempotencyKey,
+} from './idempotency';

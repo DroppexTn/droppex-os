@@ -20,8 +20,10 @@ export class RealtimePublisher implements OnApplicationShutdown {
     this.emitter = new Emitter(this.redis);
   }
 
-  emit(room: string, event: string, payload: unknown): void {
-    this.emitter.to(room).emit(event, payload);
+  /** Une ou plusieurs salles : une connexion présente dans plusieurs salles ne reçoit qu'un message. */
+  emit(room: string | readonly string[], event: string, payload: unknown): void {
+    if (typeof room !== 'string' && room.length === 0) return;
+    this.emitter.to(typeof room === 'string' ? room : [...room]).emit(event, payload);
   }
 
   onApplicationShutdown(): void {

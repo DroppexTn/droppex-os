@@ -171,5 +171,21 @@ sql(
 );
 
 const api = spawn('node', [`${OUT_DIR}/main.api.js`], { cwd: apiDir, env, stdio: 'inherit' });
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => api.kill(signal));
-api.on('exit', (code) => process.exit(code ?? 0));
+// Worker des événements (DAT §9) : distribue l'outbox jusqu'aux écrans ; mêmes base et Redis de test
+const worker = spawn('node', [`${OUT_DIR}/main.worker.js`], {
+  cwd: apiDir,
+  env: { ...env, WORKER_QUEUES: 'events' },
+  stdio: 'inherit',
+});
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.on(signal, () => {
+    api.kill(signal);
+    worker.kill(signal);
+  });
+// L'un des deux s'arrête : tout s'arrête (le test ne passerait plus)
+for (const child of [api, worker])
+  child.on('exit', (code) => {
+    api.kill();
+    worker.kill();
+    process.exit(code ?? 0);
+  });

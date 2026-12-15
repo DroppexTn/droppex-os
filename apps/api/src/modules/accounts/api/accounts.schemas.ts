@@ -84,7 +84,8 @@ const accountFields = {
   postalCode: optionalText(10),
   phone1: PhoneSchema,
   phone2: PhoneSchema.nullable().optional(),
-  email: EmailSchema,
+  /** Facultatif (décision n° 98) : sans e-mail, connexion par le téléphone 1, accès par copie */
+  email: EmailSchema.nullable().optional(),
   fiscalType: z.enum(FISCAL_TYPES),
   patente: optionalText(40),
   rne: optionalText(40),
@@ -222,7 +223,7 @@ export const AccountSchema = z.object({
   postalCode: z.string().nullable(),
   phone1: z.string(),
   phone2: z.string().nullable(),
-  email: z.string(),
+  email: z.string().nullable(),
   fiscalType: z.enum(FISCAL_TYPES),
   patente: z.string().nullable(),
   rne: z.string().nullable(),

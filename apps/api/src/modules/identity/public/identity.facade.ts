@@ -71,7 +71,7 @@ export class IdentityFacade {
 
   updateAccountOwnerIdentifiers(
     accountId: string,
-    identifiers: { email?: string; phone?: string },
+    identifiers: { email?: string | null; phone?: string },
   ): Promise<void> {
     return this.accountOwners.updateOwnerIdentifiers(accountId, identifiers);
   }

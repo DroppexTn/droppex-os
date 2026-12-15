@@ -17,13 +17,14 @@ Client de l'API Droppex pour les sites web (DAT §13, §17) : fonctions, hooks T
 | --- | --- |
 | `@droppex/api-client` | fonctions et hooks générés + types lisibles (`src/types.ts`, `PERMISSION_LEVELS`) |
 | `@droppex/api-client/zod` | schémas Zod des requêtes |
-| `@droppex/api-client/http` | `configureApiClient`, `customFetch`, `refreshOnce`, `ApiProblem`, `isApiProblem`, `parseRetryAfter` |
+| `@droppex/api-client/http` | `configureApiClient`, `customFetch`, `refreshOnce`, `ApiProblem`, `isApiProblem`, `parseRetryAfter`, anti-doublon (`IdempotencyAttempt`, `idempotent`, `newIdempotencyKey`, `isOutcomeUnknown`, `IDEMPOTENCY_HEADER`) |
 
 ## HTTP (`src/http/`)
 
 - `configureApiClient({ baseUrl, getAccessToken, refreshSession, getLanguage, onSessionLost, clientApp })` (`clientApp: 'backoffice'` → en-tête `X-Droppex-Client`, décision n° 52) : appelé une fois par l'application (back-office : `shared/auth/session.ts`). Pas d'état de session dans ce paquet.
 - `customFetch` (mutateur d'Orval) : ajoute `Authorization: Bearer`, `Accept-Language`, `credentials: 'include'` sur `/auth/*` seulement (cookie de renouvellement). Sur un **401** : un seul renouvellement partagé par toutes les requêtes en cours (`refreshOnce`), une seule reprise, puis `onSessionLost`. Corps `FormData` envoyé sans `Content-Type` JSON (le navigateur pose la limite `multipart`) ; réponse non JSON (image, PDF) rendue en `Blob`.
 - `ApiProblem` : erreur lue depuis problem+json (`status`, `code`, `title`, `errors[]` par champ, `retryAfter` en secondes depuis `Retry-After`). Panne réseau → `NETWORK_ERROR` ; corps illisible (page HTML d’un proxy) → code du statut pour 413 (`PAYLOAD_TOO_LARGE`) et 415 (`UNSUPPORTED_MEDIA_TYPE`), sinon `UNKNOWN` (codes traduits dans `errors:codes`).
+- Anti-doublon (`idempotency.ts`, DAT §12) : `accountsCreate(body, idempotent(attempt.key()))`, avec une `IdempotencyAttempt` par formulaire (`useState(() => new IdempotencyAttempt())`) et `attempt.settle(erreur?)` après la réponse. La clé (UUID v4 tiré par `crypto.getRandomValues`, `randomUUID` manquant hors HTTPS) est gardée tant que l'issue est inconnue (panne réseau, 5xx, `IDEMPOTENCY_REQUEST_IN_PROGRESS`) et remplacée après toute autre réponse. L'en-tête n'est pas un argument des fonctions générées (Orval ne génère pas les en-têtes) : il passe par les options de la requête.
 
 ## Règles
 

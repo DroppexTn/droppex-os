@@ -144,6 +144,21 @@ describe('Fiche d’un compte client', () => {
     );
   });
 
+  it('Décision 98 : compte sans e-mail, accès par e-mail grisés avec la raison', async () => {
+    serveAccount({ ...ACCOUNT, email: null });
+    const user = userEvent.setup();
+    renderDetail();
+    await user.click(
+      await screen.findByRole('button', { name: 'Actions du compte Boutique Amira' }),
+    );
+    const byEmail = screen.getByRole('menuitem', { name: /Envoyer les accès par e-mail/ });
+    expect(byEmail).toHaveAttribute('data-disabled');
+    expect(byEmail).toHaveAccessibleDescription('Aucun e-mail sur ce compte');
+    expect(screen.getByRole('menuitem', { name: /Copier les accès/ })).not.toHaveAttribute(
+      'data-disabled',
+    );
+  });
+
   it('n° 79 : le Directeur Commercial désactive le compte avec sa version', async () => {
     serveAccount();
     let body: unknown;

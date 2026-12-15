@@ -49,7 +49,7 @@ export class AccountUsersRepository {
   createOwner(data: {
     accountId: string;
     roleId: string;
-    email: string;
+    email: string | null;
     phone: string;
     displayName: string;
     passwordHash: string;

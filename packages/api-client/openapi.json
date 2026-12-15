@@ -132,6 +132,7 @@
                             "type": "string"
                           },
                           "email": {
+                            "nullable": true,
                             "type": "string"
                           },
                           "id": {
@@ -243,7 +244,18 @@
       },
       "post": {
         "operationId": "accountsCreate",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "UUID créé par le client, un par tentative d’action : la même clé renvoie la première réponse",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -349,6 +361,7 @@
                   "email": {
                     "format": "email",
                     "maxLength": 254,
+                    "nullable": true,
                     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
                     "type": "string"
                   },
@@ -529,7 +542,6 @@
                   "businessName",
                   "address",
                   "phone1",
-                  "email",
                   "fiscalType",
                   "clientType",
                   "billingMode",
@@ -661,6 +673,7 @@
                           "type": "array"
                         },
                         "email": {
+                          "nullable": true,
                           "type": "string"
                         },
                         "fiscalType": {
@@ -1260,6 +1273,7 @@
                       "type": "array"
                     },
                     "email": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "fiscalType": {
@@ -1592,6 +1606,7 @@
                   "email": {
                     "format": "email",
                     "maxLength": 254,
+                    "nullable": true,
                     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
                     "type": "string"
                   },
@@ -1846,6 +1861,7 @@
                       "type": "array"
                     },
                     "email": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "fiscalType": {
@@ -2313,6 +2329,7 @@
                       "type": "array"
                     },
                     "email": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "fiscalType": {
@@ -2740,6 +2757,7 @@
                       "type": "array"
                     },
                     "email": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "fiscalType": {
@@ -3249,6 +3267,7 @@
                       "type": "array"
                     },
                     "email": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "fiscalType": {
@@ -3655,6 +3674,7 @@
                       "type": "array"
                     },
                     "email": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "fiscalType": {
@@ -4071,6 +4091,7 @@
                       "type": "array"
                     },
                     "email": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "fiscalType": {

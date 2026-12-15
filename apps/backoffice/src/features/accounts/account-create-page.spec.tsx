@@ -117,7 +117,9 @@ function fileInputs(): HTMLInputElement[] {
   return [...document.querySelectorAll<HTMLInputElement>('input[type="file"]')];
 }
 
-describe('DS-07 §6.1 : création d’un compte client', () => {
+// Plusieurs tests remplissent tout le formulaire au clavier (près de 3 s seuls) : marge pour la
+// suite complète, où les fichiers tournent en parallèle
+describe('DS-07 §6.1 : création d’un compte client', { timeout: 15_000 }, () => {
   it('n° 92 : le calendrier de la date de naissance s’ouvre sur le 01/01/1990, sans rien remplir', async () => {
     serveReferential();
     const user = userEvent.setup();
@@ -322,6 +324,42 @@ describe('DS-07 §6.1 : création d’un compte client', () => {
     expect(body).not.toHaveProperty('salesRepId');
   });
 
+  it('Décision 98 : sans e-mail, « Par e-mail » est grisé et les accès sont copiés', async () => {
+    serveReferential();
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.post(api('/accounts/files'), () =>
+        HttpResponse.json({ fileId: FILE_ID, mime: 'image/png', size: 3 }, { status: 201 }),
+      ),
+      http.post(api('/accounts'), async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          { account: makeAccount({ email: null }), password: 'Provisoire-123' },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await fillRequired(user);
+    const email = screen.getByRole('textbox', { name: /E-mail/ });
+    // « Par e-mail » choisi par défaut, puis indisponible dès que l’e-mail est vidé
+    expect(screen.getByRole('radio', { name: /Envoyer par e-mail/ })).toBeChecked();
+    await user.clear(email);
+    expect(screen.getByRole('radio', { name: /Envoyer par e-mail/ })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: /Copier les accès/ })).toBeChecked();
+    expect(screen.getByText(/Ajoutez un e-mail au compte/)).toBeInTheDocument();
+    await user.upload(fileInputs()[0]!, new File(['png'], 'cin-recto.png', { type: 'image/png' }));
+    expect(await screen.findByText(/Envoyé/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Accès de Boutique Amira' });
+    const message = (within(dialog).getByRole('textbox') as HTMLTextAreaElement).value;
+    // Identifiant : le téléphone 1, lisible
+    expect(message).toContain('Identifiant : +216 98 450 123');
+    expect(body).toMatchObject({ email: null, credentialsDelivery: 'COPY' });
+  });
+
   it('n° 93 : le Commercial ne choisit pas, il devient le commercial responsable', async () => {
     serveReferential();
     renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
@@ -379,6 +417,44 @@ describe('DS-07 §6.1 : création d’un compte client', () => {
 
     await screen.findByRole('dialog', { name: 'Accès de Boutique Amira' });
     expect(body).toMatchObject({ branchId: BRANCH_SOUSSE, salesRepId: REP_SOUSSE });
+  });
+
+  it('DAT §12 : même clé anti-doublon tant que l’issue est inconnue, nouvelle clé après une réponse', async () => {
+    serveReferential();
+    const keys: (string | null)[] = [];
+    const replies = [
+      () => problem(503, 'SERVICE_UNAVAILABLE'),
+      () => problem(503, 'SERVICE_UNAVAILABLE'),
+      () => problem(409, 'USER_IDENTIFIER_TAKEN'),
+      () => problem(409, 'USER_IDENTIFIER_TAKEN'),
+    ];
+    server.use(
+      http.post(api('/accounts/files'), () =>
+        HttpResponse.json({ fileId: FILE_ID, mime: 'image/png', size: 3 }, { status: 201 }),
+      ),
+      http.post(api('/accounts'), ({ request }) => {
+        keys.push(request.headers.get('Idempotency-Key'));
+        return replies[keys.length - 1]!();
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await fillRequired(user);
+    await user.upload(fileInputs()[0]!, new File(['png'], 'cin.png', { type: 'image/png' }));
+    await screen.findByText(/Envoyé/);
+    for (let sent = 1; sent <= replies.length; sent += 1) {
+      await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+      await waitFor(() => expect(keys).toHaveLength(sent));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Créer le compte' })).toBeEnabled(),
+      );
+    }
+
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    // Panne : l'action a pu passer, la reprise garde la clé ; après le refus, une nouvelle clé
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).toBe(keys[0]);
+    expect(keys[3]).not.toBe(keys[0]);
   });
 
   it('identifiant déjà pris : l’erreur du serveur va sous le téléphone 1', async () => {
