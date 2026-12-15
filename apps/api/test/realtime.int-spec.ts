@@ -9,6 +9,7 @@ import {
   REALTIME_AUTHENTICATOR,
   type RealtimeAuthenticator,
 } from '../src/core/realtime/realtime-authenticator.js';
+import { QUEUES } from '../src/core/jobs/queues.js';
 import { RealtimePublisher } from '../src/core/realtime/realtime-publisher.service.js';
 import { rooms } from '../src/core/realtime/rooms.js';
 import { setupRealtime } from '../src/core/realtime/setup-realtime.js';
@@ -89,7 +90,10 @@ describe('temps réel (Socket.IO)', () => {
     beforeAll(async () => {
       api = await startApi(fakeAuthenticator);
       // Le publieur vient d'un autre processus, comme le worker (DAT §9)
-      worker = await NestFactory.createApplicationContext(WorkerModule, { logger: false });
+      worker = await NestFactory.createApplicationContext(
+        WorkerModule.register(Object.values(QUEUES)),
+        { logger: false },
+      );
       publisher = worker.get(RealtimePublisher);
     });
     afterAll(async () => {

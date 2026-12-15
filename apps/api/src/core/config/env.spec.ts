@@ -1,5 +1,6 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { QUEUES } from '../jobs/queues.js';
 import { parseEnv } from './env.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('ed25519');
@@ -43,6 +44,29 @@ describe('parseEnv', () => {
     }
     expect(message).toContain('DATABASE_URL');
     expect(message).not.toContain('motdepasse');
+  });
+
+  it('WORKER_QUEUES : toutes les files si la variable est absente ou vide (DAT §9)', () => {
+    const all = Object.values(QUEUES);
+    expect(parseEnv(valid).WORKER_QUEUES).toEqual(all);
+    expect(parseEnv({ ...valid, WORKER_QUEUES: '  ' }).WORKER_QUEUES).toEqual(all);
+  });
+
+  it('WORKER_QUEUES : lit une liste séparée par des virgules, sans doublon', () => {
+    expect(parseEnv({ ...valid, WORKER_QUEUES: 'events, scheduled,events' }).WORKER_QUEUES).toEqual(
+      ['events', 'scheduled'],
+    );
+  });
+
+  it('WORKER_QUEUES : refuse une file inconnue sans recopier la valeur', () => {
+    let message = '';
+    try {
+      parseEnv({ ...valid, WORKER_QUEUES: 'events,fileinconnue' });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('WORKER_QUEUES');
+    expect(message).not.toContain('fileinconnue');
   });
 
   it('lit WEB_ORIGINS comme une liste séparée par des virgules', () => {

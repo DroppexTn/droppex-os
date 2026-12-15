@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { QUEUES, type QueueName } from '../jobs/queues.js';
 
 const url = (...protocols: string[]) =>
   z.url({
@@ -18,6 +19,38 @@ const pemBase64 = (label: string) =>
 const key32 = required
   .transform((value) => Buffer.from(value, 'base64'))
   .refine((key) => key.length === 32, 'clé de 32 octets encodée en base64 attendue');
+
+const queueNames = Object.values(QUEUES) as QueueName[];
+/**
+ * Files traitées par un worker (DAT §3, §9), séparées par des virgules : le worker critique et le
+ * worker lourd partagent le même code. Absente ou vide : toutes les files (un seul worker en développement).
+ */
+const workerQueues = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() !== '' ? value : undefined),
+  z
+    .string()
+    .optional()
+    .transform((value, ctx): QueueName[] => {
+      if (value === undefined) return queueNames;
+      const names = [
+        ...new Set(
+          value
+            .split(',')
+            .map((name) => name.trim())
+            .filter(Boolean),
+        ),
+      ];
+      // Le message nomme les files possibles, jamais la valeur reçue (comme les autres variables)
+      if (names.some((name) => !queueNames.includes(name as QueueName))) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `file inconnue (attendu, séparées par des virgules : ${queueNames.join(', ')})`,
+        });
+        return z.NEVER;
+      }
+      return names as QueueName[];
+    }),
+);
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -56,6 +89,7 @@ const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  WORKER_QUEUES: workerQueues,
 });
 
 export type Env = z.infer<typeof envSchema>;
