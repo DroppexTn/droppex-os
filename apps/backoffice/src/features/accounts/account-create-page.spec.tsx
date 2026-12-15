@@ -324,6 +324,42 @@ describe('DS-07 §6.1 : création d’un compte client', { timeout: 15_000 }, ()
     expect(body).not.toHaveProperty('salesRepId');
   });
 
+  it('Décision 98 : sans e-mail, « Par e-mail » est grisé et les accès sont copiés', async () => {
+    serveReferential();
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.post(api('/accounts/files'), () =>
+        HttpResponse.json({ fileId: FILE_ID, mime: 'image/png', size: 3 }, { status: 201 }),
+      ),
+      http.post(api('/accounts'), async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          { account: makeAccount({ email: null }), password: 'Provisoire-123' },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await fillRequired(user);
+    const email = screen.getByRole('textbox', { name: /E-mail/ });
+    // « Par e-mail » choisi par défaut, puis indisponible dès que l’e-mail est vidé
+    expect(screen.getByRole('radio', { name: /Envoyer par e-mail/ })).toBeChecked();
+    await user.clear(email);
+    expect(screen.getByRole('radio', { name: /Envoyer par e-mail/ })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: /Copier les accès/ })).toBeChecked();
+    expect(screen.getByText(/Ajoutez un e-mail au compte/)).toBeInTheDocument();
+    await user.upload(fileInputs()[0]!, new File(['png'], 'cin-recto.png', { type: 'image/png' }));
+    expect(await screen.findByText(/Envoyé/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Accès de Boutique Amira' });
+    const message = (within(dialog).getByRole('textbox') as HTMLTextAreaElement).value;
+    // Identifiant : le téléphone 1, lisible
+    expect(message).toContain('Identifiant : +216 98 450 123');
+    expect(body).toMatchObject({ email: null, credentialsDelivery: 'COPY' });
+  });
+
   it('n° 93 : le Commercial ne choisit pas, il devient le commercial responsable', async () => {
     serveReferential();
     renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });

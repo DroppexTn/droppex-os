@@ -96,6 +96,7 @@
   },
   "deliveryHelp": {
     "EMAIL": "The owner receives a temporary password and the portal link.",
+    "EMAIL_MISSING": "Add an email to the account to send access this way.",
     "COPY": "The password is shown only once, with a ready-to-send message."
   },
   "form": {
@@ -247,6 +248,7 @@
   "actions": {
     "menuLabel": "Actions for account {{name}}",
     "sendEmail": "Send access by email",
+    "noEmail": "No email on this account",
     "copy": "Copy access",
     "copyHint": "New password shown only once",
     "disable": "Disable account",

@@ -38,8 +38,8 @@ export interface AccountOwnerInput {
   accountId: string;
   offer: AccountOffer;
   displayName: string;
-  /** Normalisés par l'appelant (`normalizeEmail`, `normalizePhone`) */
-  email: string;
+  /** Normalisés par l'appelant (`normalizeEmail`, `normalizePhone`) ; e-mail facultatif (n° 98) */
+  email: string | null;
   phone: string;
   locale: Locale;
   delivery: CredentialsDelivery;
@@ -73,6 +73,8 @@ export class AccountOwnerService {
 
   @Transactional()
   async createOwner(input: AccountOwnerInput): Promise<IssuedAccountCredentials> {
+    // Décision n° 98 : sans e-mail, les accès ne se remettent que par copie
+    if (input.delivery === 'EMAIL' && !input.email) throw AccessErrors.credentialsEmailMissing();
     const role = await this.repository.findSystemRoleId(OWNER_ROLE[input.offer]);
     if (!role) throw new Error(`Rôle livré absent : ${OWNER_ROLE[input.offer]} (pnpm db:seed)`);
     const taken = await this.admin.takenIdentifiers({ email: input.email, phone: input.phone });
@@ -105,7 +107,7 @@ export class AccountOwnerService {
         roles: [{ id: role.id, code: OWNER_ROLE[input.offer] }],
         scopes: [{ scopeType: 'ACCOUNT', scopeId: input.accountId }],
         mfaEnabled: false,
-        hasEmail: true,
+        hasEmail: input.email !== null,
         hasPhone: true,
         credentialsDelivery: input.delivery,
       },
@@ -150,11 +152,12 @@ export class AccountOwnerService {
   /**
    * L'e-mail et le téléphone 1 du compte sont les identifiants de connexion du propriétaire : changés
    * ensemble (déjà pris par un autre compte : `409 USER_IDENTIFIER_TAKEN`). Les sessions restent.
+   * `email: null` retire l'adresse (décision n° 98) : le téléphone reste l'identifiant.
    */
   @Transactional()
   async updateOwnerIdentifiers(
     accountId: string,
-    identifiers: { email?: string; phone?: string },
+    identifiers: { email?: string | null; phone?: string },
   ): Promise<void> {
     const owner = await this.repository.findOwner(accountId, OWNER_ROLE_CODES);
     if (!owner) throw Errors.notFound();

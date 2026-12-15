@@ -121,7 +121,8 @@ export function accountSchema(
       }),
       phone1: localPhone,
       phone2: z.union([z.literal(''), localPhone]),
-      email: trimmed(z.email().max(254)),
+      // Décision n° 98 : e-mail facultatif
+      email: z.union([z.literal(''), trimmed(z.email().max(254))]),
       governorateId: z.string().min(1, t('ui:form.required')),
       delegationId: z.string().min(1, t('ui:form.required')),
       postalCode: optionalText(accountsCreateBodyPostalCodeMax),
@@ -290,7 +291,7 @@ export function fromAccount(account: Account): AccountFormValues {
     patente: account.patente ?? '',
     phone1: local(account.phone1),
     phone2: local(account.phone2),
-    email: account.email,
+    email: account.email ?? '',
     governorateId: account.governorateId,
     delegationId: account.delegationId,
     postalCode: account.postalCode ?? '',
@@ -327,7 +328,8 @@ export function accountFields(values: AccountFormValues) {
     patente: individual ? null : orNull(values.patente),
     phone1: `+216${values.phone1}`,
     phone2: values.phone2 ? `+216${values.phone2}` : null,
-    email: values.email.trim().toLowerCase(),
+    // Décision n° 98 : vide → null (sans e-mail, connexion par le téléphone 1)
+    email: values.email.trim().toLowerCase() || null,
     governorateId: values.governorateId,
     delegationId: values.delegationId,
     postalCode: orNull(values.postalCode),
@@ -352,6 +354,16 @@ export function accountFields(values: AccountFormValues) {
   } satisfies Omit<AccountsUpdateBody, 'version'>;
 }
 
+/**
+ * Remise des accès réellement choisie (décisions n° 70 et 98) : sans e-mail, les accès ne peuvent
+ * être que copiés.
+ */
+export function effectiveDelivery(
+  values: Pick<AccountFormValues, 'email' | 'credentialsDelivery'>,
+): AccountFormValues['credentialsDelivery'] {
+  return values.email.trim() ? values.credentialsDelivery : 'COPY';
+}
+
 /** Corps de `POST /accounts` (décisions n° 70, 87, 88) */
 export function createBody(values: AccountFormValues): AccountsCreateBody {
   const fields = accountFields(values);
@@ -374,7 +386,7 @@ export function createBody(values: AccountFormValues): AccountsCreateBody {
     ),
     // Décision n° 47 : messages aux clients en français par défaut
     locale: 'fr',
-    credentialsDelivery: values.credentialsDelivery,
+    credentialsDelivery: effectiveDelivery(values),
   };
 }
 
@@ -456,4 +468,6 @@ export const CODE_TO_FIELD: Record<string, (typeof SERVER_FIELDS)[number]> = {
   ACCOUNT_SALES_REP_FORBIDDEN: 'salesRepId',
   ACCOUNT_DELEGATION_MISMATCH: 'delegationId',
   DELEGATION_NOT_FOUND: 'delegationId',
+  // Décision n° 98 : accès par e-mail demandés sans e-mail
+  CREDENTIALS_EMAIL_MISSING: 'email',
 };

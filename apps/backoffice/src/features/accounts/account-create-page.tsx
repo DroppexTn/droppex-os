@@ -46,6 +46,7 @@ import {
   accountSchema,
   CODE_TO_FIELD,
   createBody,
+  effectiveDelivery,
   DOCUMENT_KINDS_FOR,
   DOCUMENTS_PER_KIND_MAX,
   EMPTY_ACCOUNT,
@@ -133,10 +134,21 @@ export function AccountCreatePage() {
     if (created && !shared) void navigate(`/accounts/${created}`, { replace: true });
   }, [created, shared, navigate]);
 
-  const [fiscalType, pickupSame, pickupGovernorateId, pickupDelegationId] = useWatch({
-    control: form.control,
-    name: ['fiscalType', 'pickupSame', 'pickupAddress.governorateId', 'pickupAddress.delegationId'],
-  });
+  const [fiscalType, pickupSame, pickupGovernorateId, pickupDelegationId, email, delivery] =
+    useWatch({
+      control: form.control,
+      name: [
+        'fiscalType',
+        'pickupSame',
+        'pickupAddress.governorateId',
+        'pickupAddress.delegationId',
+        'email',
+        'credentialsDelivery',
+      ],
+    });
+  // Décision n° 98 : sans e-mail, les accès ne peuvent être que copiés
+  const hasEmail = email.trim() !== '';
+  const shownDelivery = effectiveDelivery({ email, credentialsDelivery: delivery });
   const requiredKind = REQUIRED_DOCUMENT[fiscalType];
   // La pièce exigée d'abord ; une personne physique n'a que la CIN (décision n° 90)
   const kinds = DOCUMENT_KINDS_FOR[fiscalType];
@@ -340,14 +352,15 @@ export function AccountCreatePage() {
             render={({ field }) => (
               <RadioCards
                 id={deliveryId}
-                value={field.value}
+                value={shownDelivery}
                 onChange={field.onChange}
                 options={[
                   {
                     value: 'EMAIL',
                     icon: MailIcon,
                     label: t('delivery.EMAIL'),
-                    help: t('deliveryHelp.EMAIL'),
+                    help: hasEmail ? t('deliveryHelp.EMAIL') : t('deliveryHelp.EMAIL_MISSING'),
+                    disabled: !hasEmail,
                   },
                   {
                     value: 'COPY',

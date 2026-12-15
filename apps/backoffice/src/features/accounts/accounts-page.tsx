@@ -299,13 +299,14 @@ export function AccountsPage() {
   );
 }
 
-/** Nom commercial, puis propriétaire et e-mail */
+/** Nom commercial, puis propriétaire et e-mail (facultatif, décision n° 98) */
 function AccountIdentity({ account }: { account: AccountSummary }) {
   return (
     <span className="block min-w-0">
       <span className="block truncate font-medium">{account.businessName}</span>
       <span className="block truncate text-xs text-muted-foreground">
-        {account.ownerName} · {account.email}
+        {account.ownerName}
+        {account.email && ` · ${account.email}`}
       </span>
     </span>
   );

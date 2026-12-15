@@ -264,17 +264,28 @@ describe('seedDemoAccounts', () => {
       if (a.offer === 'LITE') expect(a.pickupAddresses).toHaveLength(1);
     }
 
+    // Décision n° 98 : e-mail facultatif, un compte sur dix sans e-mail ; son propriétaire non plus
+    const withoutEmail = accounts.filter((a) => a.email === null);
+    expect(withoutEmail.length).toBeGreaterThan(0);
+    for (const a of withoutEmail) {
+      const owner = await api.prisma.user.findFirstOrThrow({
+        where: { scopes: { some: { scopeId: a.id } } },
+      });
+      expect(owner.email).toBeNull();
+      expect(owner.phone).toBe(a.phone1);
+    }
+
     // Propriétaire : rôle selon l'offre, périmètre du compte, connexion avec le mot de passe du seed
-    const active = accounts.find((a) => a.status === 'ACTIVE')!;
+    const active = accounts.find((a) => a.status === 'ACTIVE' && a.email !== null)!;
     const owner = await api.prisma.user.findUniqueOrThrow({
-      where: { email: active.email },
+      where: { email: active.email! },
       include: { scopes: true, roles: { include: { role: true } } },
     });
     expect(owner.audience).toBe('MERCHANT');
     expect(owner.roles[0]!.role.code).toBe(active.offer === 'PRO' ? 'PRO_GERANT' : 'MARCHAND_LITE');
     expect(owner.scopes).toMatchObject([{ scopeType: 'ACCOUNT', scopeId: active.id }]);
     const login = await call<{ status: string }>(api, 'POST', '/auth/login', {
-      body: { identifier: active.email, password: PASSWORD },
+      body: { identifier: active.email!, password: PASSWORD },
     });
     expect(login.body.status).toBe('AUTHENTICATED');
   });

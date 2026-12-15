@@ -223,7 +223,7 @@ export function ContactSection({ form }: { form: Form }) {
           {(control) => <PhoneInput {...control} {...form.register('phone2')} />}
         </Field>
       </div>
-      <Field label={t('form.email')} required error={errors.email?.message}>
+      <Field label={t('form.email')} optional error={errors.email?.message}>
         {(control) => (
           <Input
             {...control}

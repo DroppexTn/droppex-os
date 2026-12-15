@@ -142,6 +142,26 @@ describe('Formulaire d’un compte client', () => {
     });
   });
 
+  it('Décision 98 : e-mail facultatif ; sans e-mail, null et accès copiés seulement', () => {
+    expect(issuesOf({ ...valid, email: '' })).toEqual([]);
+    expect(issuesOf({ ...valid, email: 'pas-un-email' })).toEqual(['email']);
+    expect(createBody({ ...valid, email: '  ', credentialsDelivery: 'EMAIL' })).toMatchObject({
+      email: null,
+      credentialsDelivery: 'COPY',
+    });
+  });
+
+  it('Décision 98 : e-mail vidé sur la fiche : null envoyé ; fiche sans e-mail lue vide', () => {
+    const account = makeAccount({ version: 3 });
+    expect(updateBody({ ...fromAccount(account), email: '' }, account)).toEqual({
+      email: null,
+      version: 3,
+    });
+    const without = makeAccount({ email: null });
+    expect(fromAccount(without).email).toBe('');
+    expect(updateBody(fromAccount(without), without)).toBeNull();
+  });
+
   it('passage en personne morale : CIN et date de naissance effacées, RNE envoyé', () => {
     const account = makeAccount();
     const body = updateBody(

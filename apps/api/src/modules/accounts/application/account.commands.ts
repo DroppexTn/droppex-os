@@ -149,7 +149,7 @@ export class AccountCommands {
         postalCode: body.postalCode ?? null,
         phone1: body.phone1,
         phone2: body.phone2 ?? null,
-        email: body.email,
+        email: body.email ?? null,
         fiscalType: body.fiscalType,
         patente: body.patente ?? null,
         rne: body.rne ?? null,

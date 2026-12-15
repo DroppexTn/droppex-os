@@ -96,6 +96,7 @@
   },
   "deliveryHelp": {
     "EMAIL": "Le propriétaire reçoit son mot de passe provisoire et le lien du portail.",
+    "EMAIL_MISSING": "Ajoutez un e-mail au compte pour envoyer les accès ainsi.",
     "COPY": "Le mot de passe s’affiche une seule fois, avec un message prêt à envoyer."
   },
   "form": {
@@ -247,6 +248,7 @@
   "actions": {
     "menuLabel": "Actions du compte {{name}}",
     "sendEmail": "Envoyer les accès par e-mail",
+    "noEmail": "Aucun e-mail sur ce compte",
     "copy": "Copier les accès",
     "copyHint": "Nouveau mot de passe affiché une seule fois",
     "disable": "Désactiver le compte",
