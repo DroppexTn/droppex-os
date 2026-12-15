@@ -12,6 +12,14 @@ if (process.env.DATABASE_URL && !process.env.DATABASE_URL_TEST_APPLIED) {
   process.env.DATABASE_URL = url.toString();
   process.env.DATABASE_URL_TEST_APPLIED = '1';
 }
+// Redis à part aussi (base 1 ; les tests de bout en bout prennent la 2) : un worker de développement
+// lancé à côté ne prend jamais les tâches des tests (outbox, files BullMQ), ni l'inverse
+if (process.env.REDIS_URL && !process.env.REDIS_URL_TEST_APPLIED) {
+  const url = new URL(process.env.REDIS_URL);
+  url.pathname = '/1';
+  process.env.REDIS_URL = url.toString();
+  process.env.REDIS_URL_TEST_APPLIED = '1';
+}
 
 export default defineConfig({
   test: {

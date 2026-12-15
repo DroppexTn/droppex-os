@@ -93,7 +93,7 @@ fr (par défaut), en. `shared/i18n.ts` crée l'instance i18next, mémorise la la
 
 ### Temps réel
 
-`shared/realtime.ts` (socket.io-client, websocket seul) : ouvert après la connexion avec le jeton d'accès, mis à jour à chaque renouvellement, fermé à la déconnexion. Une reconnexion invalide toutes les requêtes. Un message ne porte qu'un identifiant, un état et une version : invalider la requête concernée et relire par l'API.
+`shared/realtime.ts` (socket.io-client, websocket seul) : ouvert après la connexion avec le jeton d'accès, mis à jour à chaque renouvellement, fermé à la déconnexion. Une reconnexion invalide toutes les requêtes. Un message ne porte qu'un identifiant, un état et une version : invalider la requête concernée et relire par l'API. Écouteurs branchés une fois au démarrage (`main.tsx`), un par fonctionnalité : `listenAccountChanges` (`features/accounts/accounts-realtime.ts`) recharge les listes de comptes clients à chaque `accounts.account.changed`, et la fiche seulement si celle en cache est plus ancienne (même version : l'action vient de cet écran) ; message mal formé ignoré.
 
 ### Tests
 

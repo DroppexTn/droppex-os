@@ -3,11 +3,16 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppProviders } from './app/providers';
 import { SessionGate } from './app/session-gate';
+import { listenAccountChanges } from './features/accounts/accounts-realtime';
+import { queryClient } from './shared/api/query-client';
 import { restoreSession, setupApiClient } from './shared/auth/session';
 import { installZodMessages } from './shared/forms/zod-messages';
+import { realtime } from './shared/realtime';
 
 setupApiClient();
 installZodMessages();
+// Écrans tenus à jour par les messages du serveur (DAT §9)
+listenAccountChanges(realtime, queryClient);
 // Reprise de la session par le cookie de renouvellement, avant le premier écran (DAT §10)
 void restoreSession();
 

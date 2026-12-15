@@ -1,10 +1,15 @@
-import { type DynamicModule, Module, type Provider } from '@nestjs/common';
+import { type DynamicModule, Module, type Provider, type Type } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
 import { CoreModule } from './core/core.module.js';
+import { EventConsumers } from './core/events/event-consumers.js';
+import { EventDispatcher } from './core/events/event-dispatcher.js';
+import { EventsProcessor } from './core/events/events.processor.js';
+import { OutboxRelay } from './core/events/outbox-relay.js';
 import { FilesMaintenance } from './core/files/files-maintenance.js';
 import { QUEUES, type QueueName } from './core/jobs/queues.js';
 import { ScheduledProcessor } from './core/jobs/scheduled.processor.js';
 import { SchedulerService } from './core/jobs/scheduler.service.js';
+import { AccountsEventsModule } from './modules/accounts/accounts-events.module.js';
 
 /**
  * Traitements du worker, rangés par file (DAT §9). Chaque traitement (`@Processor(QUEUES.x)`)
@@ -13,8 +18,21 @@ import { SchedulerService } from './core/jobs/scheduler.service.js';
  * Les tâches programmées vont sous `scheduled` : elles tournent dans le worker critique.
  */
 const PROVIDERS_BY_QUEUE: Partial<Record<QueueName, Provider[]>> = {
+  // Relais de l'outbox et distribution des événements (DAT §6 : worker critique seulement)
+  [QUEUES.events]: [EventConsumers, OutboxRelay, EventDispatcher, EventsProcessor],
   [QUEUES.scheduled]: [SchedulerService, ScheduledProcessor, FilesMaintenance],
 };
+
+/**
+ * Consommateurs d'événements des modules (`@OnEvent`), un module léger par module métier
+ * (`<module>-events.module.ts`), chargés avec la file `events`.
+ */
+const EVENT_CONSUMER_MODULES: Type[] = [AccountsEventsModule];
+
+/** Modules à importer pour les files données. */
+export function workerImports(queues: readonly QueueName[]): Type[] {
+  return queues.includes(QUEUES.events) ? EVENT_CONSUMER_MODULES : [];
+}
 
 /** Fournisseurs à charger pour les files données (ordre de `QUEUES`, sans doublon). */
 export function workerProviders(queues: readonly QueueName[]): Provider[] {
@@ -34,7 +52,7 @@ export class WorkerModule {
   static register(queues: readonly QueueName[]): DynamicModule {
     return {
       module: WorkerModule,
-      imports: [CoreModule, DiscoveryModule],
+      imports: [CoreModule, DiscoveryModule, ...workerImports(queues)],
       providers: workerProviders(queues),
     };
   }

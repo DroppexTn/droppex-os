@@ -4,6 +4,7 @@ import type { Principal } from '../../../core/auth/principal.js';
 import { businessDate, CLOCK, type Clock } from '../../../core/clock/clock.js';
 import { Transactional } from '../../../core/database/transactions.js';
 import { DomainError, Errors } from '../../../core/errors/domain-error.js';
+import { EventsService } from '../../../core/events/events.service.js';
 import { IMAGE_MIMES, PDF_MIME } from '../../../core/files/file-content.js';
 import { FilesService, type StoredFile } from '../../../core/files/files.service.js';
 import { SettingsService } from '../../../core/settings/settings.service.js';
@@ -15,6 +16,11 @@ import {
   type CredentialsDelivery,
 } from '../../identity/public/identity.facade.js';
 import type { AccountOffer } from '../domain/account-rules.js';
+import {
+  ACCOUNT_EVENTS,
+  type AccountChangedPayload,
+  type AccountEventType,
+} from '../public/events.js';
 import type {
   AccountDto,
   AddAccountDocumentsBody,
@@ -85,6 +91,7 @@ export class AccountCommands {
     @Inject(FilesService) private readonly files: FilesService,
     @Inject(SettingsService) private readonly settings: SettingsService,
     @Inject(AccountView) private readonly view: AccountView,
+    @Inject(EventsService) private readonly events: EventsService,
   ) {}
 
   /**
@@ -188,6 +195,7 @@ export class AccountCommands {
         documents: countDocuments(body.documents),
       },
     });
+    await this.publish(ACCOUNT_EVENTS.created, row, row.version);
     // En dernier : l'e-mail des accès part à la fin, un échec annule tout (décisions n° 61 et 70)
     const credentials = await this.withAccountFields(() =>
       this.identity.createAccountOwner({
@@ -297,7 +305,9 @@ export class AccountCommands {
       before: auditedValues(changed, current),
       after: { changed, ...auditedValues(changed, data) },
     });
-    return this.view.dto((await this.repository.find(id))!);
+    const updated = (await this.repository.find(id))!;
+    await this.publish(ACCOUNT_EVENTS.updated, updated, updated.version, current);
+    return this.view.dto(updated);
   }
 
   /** Remplace l'adresse de ramassage (décision n° 87 ; une seule en Lite, DS-03 §1.1) */
@@ -327,7 +337,9 @@ export class AccountCommands {
       targetId: id,
       after: { delegationId: body.delegationId },
     });
-    return this.view.dto((await this.repository.find(id))!);
+    const updated = (await this.repository.find(id))!;
+    await this.publish(ACCOUNT_EVENTS.pickupAddressReplaced, updated, updated.version);
+    return this.view.dto(updated);
   }
 
   /** Nouveaux accès du propriétaire : e-mail ou copie (décision n° 70) */
@@ -380,7 +392,13 @@ export class AccountCommands {
       before: { status: current.status },
       after: { status },
     });
-    return { account: await this.view.dto((await this.repository.find(id))!), change };
+    const updated = (await this.repository.find(id))!;
+    await this.publish(
+      status === 'DISABLED' ? ACCOUNT_EVENTS.disabled : ACCOUNT_EVENTS.enabled,
+      updated,
+      updated.version,
+    );
+    return { account: await this.view.dto(updated), change };
   }
 
   /**
@@ -419,7 +437,9 @@ export class AccountCommands {
       before: { offer: current.offer },
       after: { offer },
     });
-    return { account: await this.view.dto((await this.repository.find(id))!), change };
+    const updated = (await this.repository.find(id))!;
+    await this.publish(ACCOUNT_EVENTS.offerChanged, updated, updated.version);
+    return { account: await this.view.dto(updated), change };
   }
 
   /**
@@ -446,6 +466,8 @@ export class AccountCommands {
       targetId: id,
       before: { status: current.status, offer: current.offer, branchId: current.branchId },
     });
+    // Le compte n'existe plus pour les lectures : pas de version
+    await this.publish(ACCOUNT_EVENTS.deleted, current, null);
     return change;
   }
 
@@ -467,7 +489,9 @@ export class AccountCommands {
       targetId: id,
       after: { documents: body.documents.map((d) => ({ kind: d.kind, fileId: d.fileId })) },
     });
-    return this.view.dto((await this.repository.find(id))!);
+    const updated = (await this.repository.find(id))!;
+    await this.publish(ACCOUNT_EVENTS.documentAdded, updated, updated.version);
+    return this.view.dto(updated);
   }
 
   /** Retire une image ; jamais la dernière exigée par le type fiscal (décision n° 88) */
@@ -491,6 +515,34 @@ export class AccountCommands {
       targetType: 'account',
       targetId: id,
       before: { documentId, kind: document.kind, fileId: document.fileId },
+    });
+    // `update` a monté la version d'une unité
+    await this.publish(ACCOUNT_EVENTS.documentRemoved, current, version + 1);
+  }
+
+  /**
+   * Événement du compte (DAT §9, règle d'or n° 4), dans la transaction de l'action. `before` :
+   * l'état d'avant, pour prévenir aussi l'ancienne agence ou l'ancien commercial s'ils ont changé.
+   */
+  private async publish(
+    type: AccountEventType,
+    row: { id: string; branchId: string; salesRepId: string | null },
+    version: number | null,
+    before?: { branchId: string; salesRepId: string | null },
+  ): Promise<void> {
+    const moved =
+      before && (before.branchId !== row.branchId || before.salesRepId !== row.salesRepId);
+    const payload: AccountChangedPayload = {
+      accountId: row.id,
+      branchId: row.branchId,
+      salesRepId: row.salesRepId,
+      ...(moved && { previous: { branchId: before.branchId, salesRepId: before.salesRepId } }),
+    };
+    await this.events.publish({
+      type,
+      aggregate: { type: 'account', id: row.id, version },
+      scope: { branchId: row.branchId, accountId: row.id },
+      payload,
     });
   }
 

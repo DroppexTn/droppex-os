@@ -411,6 +411,26 @@ test('décision n° 96 : la liste des comptes clients se parcourt par pages num�
   await expect(page.getByRole('navigation', { name: 'Pagination' })).toHaveCount(0);
 });
 
+test('DAT §9 : un compte créé ailleurs apparaît dans la liste ouverte, sans recharger', async ({
+  page,
+  request,
+}, testInfo) => {
+  const prefix = `Direct ${uniqueSuffix(testInfo)}`;
+  await signIn(page, ACCOUNTS.admin);
+  await page.goto(`/accounts?q=${encodeURIComponent(prefix)}`);
+  await expectScreen(page, 'Comptes clients');
+  // Temps réel connecté : la cloche ne signale aucune interruption
+  await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
+  await expect(rowLink(page, `Ouvrir le compte ${prefix} 01`)).toHaveCount(0);
+
+  // Création par une autre session (l'admin en est le commercial responsable : salle user:{id})
+  await createAccountsByApi(request, testInfo, prefix, 1);
+
+  // Outbox → worker → Socket.IO → liste rechargée, sans action sur la page
+  await expect(rowLink(page, `Ouvrir le compte ${prefix} 01`)).toBeVisible({ timeout: 15_000 });
+  await expectNoHorizontalOverflow(page);
+});
+
 test('DAT §10 : sans la fonction « Comptes clients », le menu ne la montre pas', async ({
   page,
 }) => {

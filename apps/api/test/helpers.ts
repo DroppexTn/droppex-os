@@ -83,7 +83,7 @@ export async function resetData(api: TestApi): Promise<void> {
   await api.prisma.$executeRawUnsafe(
     'TRUNCATE identity.sessions, identity.user_scopes, identity.user_roles, identity.users, ' +
       'accounts.account_documents, accounts.pickup_addresses, accounts.accounts, platform.files, ' +
-      'platform.audit_log, platform.settings',
+      'platform.audit_log, platform.settings, platform.outbox, platform.processed_events',
   );
   // Rôles personnalisés créés par les tests (décision n° 50) ; les rôles livrés restent
   await api.prisma.$executeRawUnsafe('DELETE FROM identity.roles WHERE is_system = false');

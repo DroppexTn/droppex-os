@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ClsPluginTransactional } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import type { Request } from 'express';
@@ -20,6 +21,7 @@ export const RequestContextModule = ClsModule.forRootAsync({
       mount: true,
       setup: (cls, req: Request) => {
         if (req.ip) cls.set(CONTEXT_KEYS.ipHash, crypto.hmac(req.ip));
+        cls.set(CONTEXT_KEYS.correlationId, randomUUID());
       },
     },
   }),

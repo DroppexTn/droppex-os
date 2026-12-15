@@ -117,7 +117,9 @@ function fileInputs(): HTMLInputElement[] {
   return [...document.querySelectorAll<HTMLInputElement>('input[type="file"]')];
 }
 
-describe('DS-07 §6.1 : création d’un compte client', () => {
+// Plusieurs tests remplissent tout le formulaire au clavier (près de 3 s seuls) : marge pour la
+// suite complète, où les fichiers tournent en parallèle
+describe('DS-07 §6.1 : création d’un compte client', { timeout: 15_000 }, () => {
   it('n° 92 : le calendrier de la date de naissance s’ouvre sur le 01/01/1990, sans rien remplir', async () => {
     serveReferential();
     const user = userEvent.setup();
