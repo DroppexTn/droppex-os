@@ -36,9 +36,6 @@ export function prepaidProblems(
     : [];
 }
 
-/** Tailles de colis (décision n° 19), codes métier non traduits */
-export const PARCEL_SIZES = ['P', 'M', 'G', 'TG'] as const;
-
 /** Reversement du COD au marchand (décision n° 82) */
 export const PAYOUT_METHODS = ['CASH', 'BANK_TRANSFER'] as const;
 export type PayoutMethod = (typeof PAYOUT_METHODS)[number];

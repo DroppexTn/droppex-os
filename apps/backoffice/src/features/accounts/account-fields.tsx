@@ -30,7 +30,7 @@ import { FormSection } from '@/shared/components/form-section';
 import { MoneyInput } from '@/shared/components/money-input';
 import { PhoneInput } from '@/shared/components/phone-input';
 import { RadioCards } from '@/shared/components/radio-cards';
-import { BIRTH_DATE_SUGGESTED, type AccountFormValues } from './account-form';
+import { BIRTH_DATE_SUGGESTED, COST_FIELDS, type AccountFormValues } from './account-form';
 import { SocialNetworkIcon } from './social-network-icon';
 
 type Form = UseFormReturn<AccountFormValues>;
@@ -286,8 +286,9 @@ export function AddressSection({ form, children }: { form: Form; children?: Reac
 }
 
 /**
- * Tarifs (décision n° 81), facturation (DS-07 §3.1) et reversement du COD (décision n° 82).
- * L'explication du mode de facturation choisi est écrite sous le champ. En Pack Prépayé : nombre de livraisons du
+ * Tarifs (décisions n° 81 et 99) : coût de livraison de base (colis Petit) et coût de retour, puis
+ * suppléments de taille Moyen et Grand ajoutés au coût de base ; sans taille par défaut.
+ * Facturation (DS-07 §3.1) et reversement du COD (décision n° 82). L'explication du mode de facturation choisi est écrite sous le champ. En Pack Prépayé : nombre de livraisons du
  * pack, obligatoire (décision n° 97). En virement (décision n° 91) : RIB obligatoire, et `ribDocuments`
  * (zone d'envoi de la copie du RIB à la création) ; en espèces, le RIB n'est pas demandé.
  */
@@ -299,20 +300,18 @@ export function PricingSection({ form, ribDocuments }: { form: Form; ribDocument
   const prepaid = billingMode === 'PREPAID';
   return (
     <FormSection title={t('form.pricing')} description={t('form.pricingHelp')}>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <EnumSelect
-          form={form}
-          name="defaultParcelSize"
-          label={t('form.defaultParcelSize')}
-          values={['P', 'M', 'G', 'TG']}
-          labelOf={(value) => t(`parcelSize.${value}`)}
-        />
-        <Field label={t('form.deliveryCost')} required error={errors.deliveryCost?.message}>
-          {(control) => <MoneyInput {...control} {...form.register('deliveryCost')} />}
-        </Field>
-        <Field label={t('form.returnCost')} required error={errors.returnCost?.message}>
-          {(control) => <MoneyInput {...control} {...form.register('returnCost')} />}
-        </Field>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {COST_FIELDS.map((field) => (
+          <Field
+            key={field}
+            label={t(`form.${field}`)}
+            help={t(`form.${field}Help`)}
+            required
+            error={errors[field]?.message}
+          >
+            {(control) => <MoneyInput {...control} {...form.register(field)} />}
+          </Field>
+        ))}
       </div>
       <div className={cn('grid grid-cols-1 gap-4', prepaid ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
         <EnumSelect

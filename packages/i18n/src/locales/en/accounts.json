@@ -80,12 +80,6 @@
     "MONTHLY": "100% of the COD is paid out as it comes in; services are invoiced at the end of the month (key accounts, B2B).",
     "PREPAID": "Deliveries paid in advance: one less for each parcel in Pickup requested (END), alert at 10 remaining."
   },
-  "parcelSize": {
-    "P": "P · Small",
-    "M": "M · Medium",
-    "G": "G · Large",
-    "TG": "TG · Extra large"
-  },
   "payoutMethod": {
     "CASH": "Cash",
     "BANK_TRANSFER": "Bank transfer"
@@ -136,9 +130,14 @@
     "pickupStreet": "Pickup address",
     "pricing": "Prices and payout",
     "pricingHelp": "Amounts in dinars, up to 3 decimals.",
-    "defaultParcelSize": "Default parcel size",
-    "deliveryCost": "Delivery cost",
+    "deliveryCost": "Base delivery cost",
+    "deliveryCostHelp": "Price of a Small (P) parcel.",
     "returnCost": "Return cost",
+    "returnCostHelp": "Charged for a parcel returned to the sender.",
+    "mediumSupplement": "Medium surcharge (M)",
+    "mediumSupplementHelp": "Added to the base cost for a Medium parcel.",
+    "largeSupplement": "Large surcharge (G)",
+    "largeSupplementHelp": "Added to the base cost for a Large parcel.",
     "amountFormat": "Amount in dinars, up to 3 decimals (e.g. 7.500).",
     "billingMode": "Billing mode",
     "prepaidBalance": "Deliveries in the pack",

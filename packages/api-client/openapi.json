@@ -311,15 +311,6 @@
                     ],
                     "type": "string"
                   },
-                  "defaultParcelSize": {
-                    "enum": [
-                      "P",
-                      "M",
-                      "G",
-                      "TG"
-                    ],
-                    "type": "string"
-                  },
                   "delegationId": {
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -377,6 +368,11 @@
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string"
                   },
+                  "largeSupplementMillimes": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
                   "legalName": {
                     "maxLength": 160,
                     "minLength": 1,
@@ -391,6 +387,11 @@
                       "ar"
                     ],
                     "type": "string"
+                  },
+                  "mediumSupplementMillimes": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
                   },
                   "note": {
                     "maxLength": 2000,
@@ -545,9 +546,10 @@
                   "fiscalType",
                   "clientType",
                   "billingMode",
-                  "defaultParcelSize",
                   "deliveryCostMillimes",
                   "returnCostMillimes",
+                  "mediumSupplementMillimes",
+                  "largeSupplementMillimes",
                   "payoutMethod",
                   "pickupAddress",
                   "documents",
@@ -609,15 +611,6 @@
                         "createdAt": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                          "type": "string"
-                        },
-                        "defaultParcelSize": {
-                          "enum": [
-                            "P",
-                            "M",
-                            "G",
-                            "TG"
-                          ],
                           "type": "string"
                         },
                         "delegationId": {
@@ -693,9 +686,19 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string"
                         },
+                        "largeSupplementMillimes": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
                         "legalName": {
                           "nullable": true,
                           "type": "string"
+                        },
+                        "mediumSupplementMillimes": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
                         },
                         "note": {
                           "nullable": true,
@@ -895,9 +898,10 @@
                         "productNature",
                         "billingMode",
                         "prepaidBalance",
-                        "defaultParcelSize",
                         "deliveryCostMillimes",
                         "returnCostMillimes",
+                        "mediumSupplementMillimes",
+                        "largeSupplementMillimes",
                         "payoutMethod",
                         "rib",
                         "socialLinks",
@@ -957,6 +961,16 @@
                       "minimum": -9007199254740991,
                       "type": "integer"
                     },
+                    "largeSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "mediumSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "returnCostMillimes": {
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
@@ -966,7 +980,9 @@
                   "required": [
                     "branchCode",
                     "deliveryCostMillimes",
-                    "returnCostMillimes"
+                    "returnCostMillimes",
+                    "mediumSupplementMillimes",
+                    "largeSupplementMillimes"
                   ],
                   "type": "object"
                 }
@@ -1211,15 +1227,6 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "type": "string"
                     },
-                    "defaultParcelSize": {
-                      "enum": [
-                        "P",
-                        "M",
-                        "G",
-                        "TG"
-                      ],
-                      "type": "string"
-                    },
                     "delegationId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1293,9 +1300,19 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "largeSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "legalName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "mediumSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     },
                     "note": {
                       "nullable": true,
@@ -1495,9 +1512,10 @@
                     "productNature",
                     "billingMode",
                     "prepaidBalance",
-                    "defaultParcelSize",
                     "deliveryCostMillimes",
                     "returnCostMillimes",
+                    "mediumSupplementMillimes",
+                    "largeSupplementMillimes",
                     "payoutMethod",
                     "rib",
                     "socialLinks",
@@ -1584,15 +1602,6 @@
                     ],
                     "type": "string"
                   },
-                  "defaultParcelSize": {
-                    "enum": [
-                      "P",
-                      "M",
-                      "G",
-                      "TG"
-                    ],
-                    "type": "string"
-                  },
                   "delegationId": {
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1622,11 +1631,21 @@
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string"
                   },
+                  "largeSupplementMillimes": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
                   "legalName": {
                     "maxLength": 160,
                     "minLength": 1,
                     "nullable": true,
                     "type": "string"
+                  },
+                  "mediumSupplementMillimes": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
                   },
                   "note": {
                     "maxLength": 2000,
@@ -1799,15 +1818,6 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "type": "string"
                     },
-                    "defaultParcelSize": {
-                      "enum": [
-                        "P",
-                        "M",
-                        "G",
-                        "TG"
-                      ],
-                      "type": "string"
-                    },
                     "delegationId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1881,9 +1891,19 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "largeSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "legalName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "mediumSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     },
                     "note": {
                       "nullable": true,
@@ -2083,9 +2103,10 @@
                     "productNature",
                     "billingMode",
                     "prepaidBalance",
-                    "defaultParcelSize",
                     "deliveryCostMillimes",
                     "returnCostMillimes",
+                    "mediumSupplementMillimes",
+                    "largeSupplementMillimes",
                     "payoutMethod",
                     "rib",
                     "socialLinks",
@@ -2267,15 +2288,6 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "type": "string"
                     },
-                    "defaultParcelSize": {
-                      "enum": [
-                        "P",
-                        "M",
-                        "G",
-                        "TG"
-                      ],
-                      "type": "string"
-                    },
                     "delegationId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -2349,9 +2361,19 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "largeSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "legalName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "mediumSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     },
                     "note": {
                       "nullable": true,
@@ -2551,9 +2573,10 @@
                     "productNature",
                     "billingMode",
                     "prepaidBalance",
-                    "defaultParcelSize",
                     "deliveryCostMillimes",
                     "returnCostMillimes",
+                    "mediumSupplementMillimes",
+                    "largeSupplementMillimes",
                     "payoutMethod",
                     "rib",
                     "socialLinks",
@@ -2695,15 +2718,6 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "type": "string"
                     },
-                    "defaultParcelSize": {
-                      "enum": [
-                        "P",
-                        "M",
-                        "G",
-                        "TG"
-                      ],
-                      "type": "string"
-                    },
                     "delegationId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -2777,9 +2791,19 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "largeSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "legalName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "mediumSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     },
                     "note": {
                       "nullable": true,
@@ -2979,9 +3003,10 @@
                     "productNature",
                     "billingMode",
                     "prepaidBalance",
-                    "defaultParcelSize",
                     "deliveryCostMillimes",
                     "returnCostMillimes",
+                    "mediumSupplementMillimes",
+                    "largeSupplementMillimes",
                     "payoutMethod",
                     "rib",
                     "socialLinks",
@@ -3205,15 +3230,6 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "type": "string"
                     },
-                    "defaultParcelSize": {
-                      "enum": [
-                        "P",
-                        "M",
-                        "G",
-                        "TG"
-                      ],
-                      "type": "string"
-                    },
                     "delegationId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -3287,9 +3303,19 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "largeSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "legalName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "mediumSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     },
                     "note": {
                       "nullable": true,
@@ -3489,9 +3515,10 @@
                     "productNature",
                     "billingMode",
                     "prepaidBalance",
-                    "defaultParcelSize",
                     "deliveryCostMillimes",
                     "returnCostMillimes",
+                    "mediumSupplementMillimes",
+                    "largeSupplementMillimes",
                     "payoutMethod",
                     "rib",
                     "socialLinks",
@@ -3612,15 +3639,6 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "type": "string"
                     },
-                    "defaultParcelSize": {
-                      "enum": [
-                        "P",
-                        "M",
-                        "G",
-                        "TG"
-                      ],
-                      "type": "string"
-                    },
                     "delegationId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -3694,9 +3712,19 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "largeSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "legalName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "mediumSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     },
                     "note": {
                       "nullable": true,
@@ -3896,9 +3924,10 @@
                     "productNature",
                     "billingMode",
                     "prepaidBalance",
-                    "defaultParcelSize",
                     "deliveryCostMillimes",
                     "returnCostMillimes",
+                    "mediumSupplementMillimes",
+                    "largeSupplementMillimes",
                     "payoutMethod",
                     "rib",
                     "socialLinks",
@@ -4029,15 +4058,6 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "type": "string"
                     },
-                    "defaultParcelSize": {
-                      "enum": [
-                        "P",
-                        "M",
-                        "G",
-                        "TG"
-                      ],
-                      "type": "string"
-                    },
                     "delegationId": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -4111,9 +4131,19 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "largeSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
                     "legalName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "mediumSupplementMillimes": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     },
                     "note": {
                       "nullable": true,
@@ -4313,9 +4343,10 @@
                     "productNature",
                     "billingMode",
                     "prepaidBalance",
-                    "defaultParcelSize",
                     "deliveryCostMillimes",
                     "returnCostMillimes",
+                    "mediumSupplementMillimes",
+                    "largeSupplementMillimes",
                     "payoutMethod",
                     "rib",
                     "socialLinks",

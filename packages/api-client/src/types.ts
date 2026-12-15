@@ -81,7 +81,6 @@ export type AccountOffer = Account['offer'];
 export type FiscalType = Account['fiscalType'];
 export type ClientType = Account['clientType'];
 export type BillingMode = Account['billingMode'];
-export type ParcelSize = Account['defaultParcelSize'];
 export type PayoutMethod = Account['payoutMethod'];
 /** Réseau d'un lien du compte, choisi dans la liste (décision n° 92) */
 export type SocialNetwork = Account['socialLinks'][number]['network'];

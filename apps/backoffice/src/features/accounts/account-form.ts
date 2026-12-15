@@ -81,6 +81,17 @@ export function isAdult(birthDate: string, today: string): boolean {
   );
 }
 
+/**
+ * Montants du compte saisis en dinars : coût de livraison de base (colis Petit), coût de retour
+ * (décision n° 81) et suppléments de taille Moyen et Grand (décision n° 99)
+ */
+export const COST_FIELDS = [
+  'deliveryCost',
+  'returnCost',
+  'mediumSupplement',
+  'largeSupplement',
+] as const;
+
 const optionalText = (max: number) => z.string().trim().max(max);
 const localPhone = z.string().regex(/^\d{8}$/);
 
@@ -134,9 +145,11 @@ export function accountSchema(
         delegationId: z.string(),
         address: z.string().trim(),
       }),
-      defaultParcelSize: z.enum(['P', 'M', 'G', 'TG']),
       deliveryCost: z.string(),
       returnCost: z.string(),
+      /** Suppléments de taille Moyen et Grand, ajoutés au coût de base (décision n° 99) */
+      mediumSupplement: z.string(),
+      largeSupplement: z.string(),
       billingMode: z.enum(['DIRECT', 'MONTHLY', 'PREPAID']),
       /** Nombre de livraisons du Pack Prépayé, saisi en texte (DS-07 §3.1, décision n° 97) */
       prepaidBalance: z.string(),
@@ -175,8 +188,8 @@ export function accountSchema(
         issue(['rne'], t('ui:form.required'));
       }
 
-      // Règle d'or n° 2 : coûts en dinars à 3 décimales, envoyés en millimes
-      for (const field of ['deliveryCost', 'returnCost'] as const) {
+      // Règle d'or n° 2 : coûts et suppléments en dinars à 3 décimales, envoyés en millimes
+      for (const field of COST_FIELDS) {
         if (!values[field].trim()) issue([field], t('ui:form.required'));
         else if (parseAmountToMillimes(values[field]) === null) {
           issue([field], t('accounts:form.amountFormat'));
@@ -259,9 +272,10 @@ export const EMPTY_ACCOUNT: AccountFormValues = {
   address: '',
   pickupSame: true,
   pickupAddress: { label: '', governorateId: '', delegationId: '', address: '' },
-  defaultParcelSize: 'P',
   deliveryCost: '',
   returnCost: '',
+  mediumSupplement: '',
+  largeSupplement: '',
   billingMode: 'DIRECT',
   prepaidBalance: '',
   payoutMethod: 'CASH',
@@ -296,9 +310,10 @@ export function fromAccount(account: Account): AccountFormValues {
     delegationId: account.delegationId,
     postalCode: account.postalCode ?? '',
     address: account.address,
-    defaultParcelSize: account.defaultParcelSize,
     deliveryCost: millimesToInput(account.deliveryCostMillimes),
     returnCost: millimesToInput(account.returnCostMillimes),
+    mediumSupplement: millimesToInput(account.mediumSupplementMillimes),
+    largeSupplement: millimesToInput(account.largeSupplementMillimes),
     billingMode: account.billingMode,
     prepaidBalance: account.prepaidBalance === null ? '' : String(account.prepaidBalance),
     payoutMethod: account.payoutMethod,
@@ -334,9 +349,10 @@ export function accountFields(values: AccountFormValues) {
     delegationId: values.delegationId,
     postalCode: orNull(values.postalCode),
     address: values.address.trim(),
-    defaultParcelSize: values.defaultParcelSize,
     deliveryCostMillimes: parseAmountToMillimes(values.deliveryCost) ?? 0,
     returnCostMillimes: parseAmountToMillimes(values.returnCost) ?? 0,
+    mediumSupplementMillimes: parseAmountToMillimes(values.mediumSupplement) ?? 0,
+    largeSupplementMillimes: parseAmountToMillimes(values.largeSupplement) ?? 0,
     billingMode: values.billingMode,
     // Décision n° 97 : en Pack Prépayé seulement
     prepaidBalance:
@@ -449,6 +465,8 @@ export const SERVER_FIELDS = [
   'pickupAddress.address',
   'deliveryCost',
   'returnCost',
+  'mediumSupplement',
+  'largeSupplement',
   'prepaidBalance',
   'payoutMethod',
   'rib',
@@ -460,6 +478,8 @@ export const SERVER_FIELDS = [
 export const SERVER_PATHS: Record<string, string> = {
   deliveryCostMillimes: 'deliveryCost',
   returnCostMillimes: 'returnCost',
+  mediumSupplementMillimes: 'mediumSupplement',
+  largeSupplementMillimes: 'largeSupplement',
 };
 
 /** Codes du serveur sans `errors[]` qui concernent un champ précis */

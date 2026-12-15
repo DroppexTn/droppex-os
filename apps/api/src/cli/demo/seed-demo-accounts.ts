@@ -258,7 +258,9 @@ export async function seedDemoAccounts(
       ? 'BANK_TRANSFER'
       : 'CASH';
     const rib = demoRib(r.pick(BANK_CODES), r.digits(16));
-    const defaultParcelSize = weighted(r, [
+    // Ancien tirage de la taille par défaut, retirée du compte (décision n° 99) : gardé sans usage
+    // pour ne pas décaler la suite des tirages, donc les comptes des versions précédentes
+    weighted(r, [
       ['P', 45],
       ['M', 35],
       ['G', 15],
@@ -267,6 +269,9 @@ export async function seedDemoAccounts(
     const deliveryCostMillimes =
       clientType === 'B2B' ? 6_500 : offer === 'PRO' ? r.pick([7_000, 7_500]) : 8_000;
     const returnCostMillimes = offer === 'PRO' ? 2_500 : 3_000;
+    // Suppléments de taille des cahiers (DS-03 §4.2, DS-08 §3.2 ; décision n° 99)
+    const mediumSupplementMillimes = 3_000;
+    const largeSupplementMillimes = 6_000;
     const socialLinks =
       clientType === 'E_COMMERCE'
         ? [
@@ -374,9 +379,10 @@ export async function seedDemoAccounts(
           productNature,
           billingMode,
           prepaidBalance,
-          defaultParcelSize,
           deliveryCostMillimes: BigInt(deliveryCostMillimes),
           returnCostMillimes: BigInt(returnCostMillimes),
+          mediumSupplementMillimes: BigInt(mediumSupplementMillimes),
+          largeSupplementMillimes: BigInt(largeSupplementMillimes),
           payoutMethod,
           rib: payoutMethod === 'BANK_TRANSFER' ? rib : null,
           socialLinks,

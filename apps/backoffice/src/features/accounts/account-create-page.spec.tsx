@@ -62,6 +62,8 @@ function serveReferential() {
         branchCode: 'SOUSSE',
         deliveryCostMillimes: 8_000,
         returnCostMillimes: 3_000,
+        mediumSupplementMillimes: 3_000,
+        largeSupplementMillimes: 6_000,
       }),
     ),
     http.get(api('/geo/governorates'), () =>
@@ -137,7 +139,7 @@ describe('DS-07 §6.1 : création d’un compte client', { timeout: 15_000 }, ()
     expect(birthDate).toHaveValue('01/01/1990');
   });
 
-  it('n° 92 : Sousse, 8 DT et 3 DT proposés ; réseau choisi dans une liste à logos', async () => {
+  it('n° 92 et 99 : Sousse, 8 DT, 3 DT, +3 DT et +6 DT proposés ; réseaux en liste à logos', async () => {
     serveReferential();
     const user = userEvent.setup();
     renderPage(<AccountCreatePage />, {
@@ -149,6 +151,10 @@ describe('DS-07 §6.1 : création d’un compte client', { timeout: 15_000 }, ()
     await waitFor(() => expect(branchField).toHaveTextContent('Sousse'));
     expect(screen.getByRole('textbox', { name: /Coût de livraison/ })).toHaveValue('8,000');
     expect(screen.getByRole('textbox', { name: /Coût de retour/ })).toHaveValue('3,000');
+    expect(screen.getByRole('textbox', { name: /Supplément Moyen/ })).toHaveValue('3,000');
+    expect(screen.getByRole('textbox', { name: /Supplément Grand/ })).toHaveValue('6,000');
+    // Décision n° 99 : plus de taille de colis par défaut
+    expect(screen.queryByRole('combobox', { name: /Taille/ })).not.toBeInTheDocument();
 
     // Premier lien : Facebook ; le second prend le réseau suivant de la liste
     await user.click(screen.getByRole('button', { name: /Ajouter un lien/ }));
@@ -315,6 +321,9 @@ describe('DS-07 §6.1 : création d’un compte client', { timeout: 15_000 }, ()
       phone1: '+21698450123',
       deliveryCostMillimes: 7_500,
       returnCostMillimes: 4_000,
+      // Décision n° 99 : suppléments proposés gardés
+      mediumSupplementMillimes: 3_000,
+      largeSupplementMillimes: 6_000,
       pickupAddress: { address: 'Rue de Marseille 12', delegationId: DELEGATION_BAB_BHAR },
       documents: [{ kind: 'CIN', fileId: FILE_ID }],
       credentialsDelivery: 'COPY',

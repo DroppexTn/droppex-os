@@ -123,6 +123,9 @@ export function AccountCreatePage() {
     const costs = {
       deliveryCost: defaults.deliveryCostMillimes,
       returnCost: defaults.returnCostMillimes,
+      // Décision n° 99 : suppléments de taille Moyen et Grand proposés (+3 DT, +6 DT)
+      mediumSupplement: defaults.mediumSupplementMillimes,
+      largeSupplement: defaults.largeSupplementMillimes,
     } as const;
     for (const [field, millimes] of Object.entries(costs) as [keyof typeof costs, number][]) {
       if (!form.getValues(field))

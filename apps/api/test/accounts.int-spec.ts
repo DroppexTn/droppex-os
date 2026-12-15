@@ -821,13 +821,15 @@ describe('n° 92 : valeurs proposées à la création et réseaux en liste', () 
     await createBranch(api, 'SOUSSE');
   });
 
-  it('GET /accounts/defaults : Sousse si elle est dans le périmètre, 8 DT et 3 DT', async () => {
+  it('GET /accounts/defaults : Sousse si elle est dans le périmètre, 8 DT, 3 DT, +3 DT et +6 DT', async () => {
     const global = await call(api, 'GET', '/accounts/defaults', { token: superAdmin });
     expect(global.status).toBe(200);
     expect(global.body).toEqual({
       branchCode: 'SOUSSE',
       deliveryCostMillimes: 8000,
       returnCostMillimes: 3000,
+      mediumSupplementMillimes: 3000,
+      largeSupplementMillimes: 6000,
     });
 
     // Le Commercial de l'agence A ne voit pas Sousse : aucune agence proposée
@@ -847,6 +849,59 @@ describe('n° 92 : valeurs proposées à la création et réseaux en liste', () 
       socialLinks: [{ network: 'Insta', url: 'https://instagram.com/boutique' }],
     });
     expect(free.status).toBe(400);
+  });
+});
+
+describe('n° 99 : suppléments de taille Moyen et Grand du compte', () => {
+  it('création : suppléments enregistrés et relus ; plus de taille par défaut', async () => {
+    const { account } = await createOk({
+      mediumSupplementMillimes: 2500,
+      largeSupplementMillimes: 5000,
+    });
+    expect(account).toMatchObject({ mediumSupplementMillimes: 2500, largeSupplementMillimes: 5000 });
+    expect(account).not.toHaveProperty('defaultParcelSize');
+    const read = await call<Account>(api, 'GET', `/accounts/${account.id}`, { token: commercialA });
+    expect(read.body).toMatchObject({ mediumSupplementMillimes: 2500, largeSupplementMillimes: 5000 });
+  });
+
+  it('suppléments obligatoires, entiers et positifs ; taille par défaut refusée', async () => {
+    const missing = await create(superAdmin, branchA, {
+      salesRepId: commercialAId,
+      mediumSupplementMillimes: undefined,
+    });
+    expect(missing.status).toBe(400);
+    for (const value of [-1, 2.5]) {
+      const wrong = await create(superAdmin, branchA, {
+        salesRepId: commercialAId,
+        largeSupplementMillimes: value,
+      });
+      expect(wrong.status).toBe(400);
+    }
+    const size = await create(superAdmin, branchA, {
+      salesRepId: commercialAId,
+      defaultParcelSize: 'M',
+    });
+    expect(size.status).toBe(400);
+  });
+
+  it('modification : suppléments changés, valeurs gardées dans l’audit', async () => {
+    const { account } = await createOk();
+    const response = await call<Account>(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: account.version, mediumSupplementMillimes: 4000 },
+    });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      mediumSupplementMillimes: 4000,
+      largeSupplementMillimes: 6000,
+    });
+    const audit = await api.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'accounts.account.updated', targetId: account.id },
+    });
+    expect(audit).toMatchObject({
+      before: { mediumSupplementMillimes: 3000 },
+      after: { mediumSupplementMillimes: 4000 },
+    });
   });
 });
 

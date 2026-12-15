@@ -45,16 +45,6 @@ enum BillingMode {
   @@schema("accounts")
 }
 
-/// Tailles de colis (décision n° 19) : codes métier, non traduits
-enum ParcelSize {
-  P
-  M
-  G
-  TG
-
-  @@schema("accounts")
-}
-
 /// Mode de reversement du COD au marchand (décision n° 82)
 enum PayoutMethod {
   CASH
@@ -101,10 +91,12 @@ model Account {
   /// `PREPAID`, vide sinon (contrainte CHECK `accounts_prepaid_balance_check`). Le décompte à
   /// chaque END (`prepaid_movements`) arrive avec la Finance (étape 3)
   prepaidBalance       Int?            @map("prepaid_balance")
-  /// Taille de colis par défaut et coûts du compte en millimes (décision n° 81, remplace `tariffs`)
-  defaultParcelSize    ParcelSize      @map("default_parcel_size")
-  deliveryCostMillimes BigInt          @map("delivery_cost_millimes")
-  returnCostMillimes   BigInt          @map("return_cost_millimes")
+  /// Coûts du compte en millimes (décision n° 81, remplace `tariffs`) : livraison de base (colis
+  /// Petit) et retour ; suppléments de taille Moyen et Grand ajoutés au coût de base (n° 99)
+  deliveryCostMillimes     BigInt          @map("delivery_cost_millimes")
+  returnCostMillimes       BigInt          @map("return_cost_millimes")
+  mediumSupplementMillimes BigInt          @map("medium_supplement_millimes")
+  largeSupplementMillimes  BigInt          @map("large_supplement_millimes")
   /// Reversement du COD au marchand : espèces à l'agence ou virement (décision n° 82)
   payoutMethod         PayoutMethod    @map("payout_method")
   /// RIB en clair (décision n° 80) : 20 chiffres, clé vérifiée par le serveur ; obligatoire en

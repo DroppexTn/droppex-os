@@ -30,6 +30,8 @@ const valid: AccountFormValues = {
   address: 'Rue de Marseille 12',
   deliveryCost: '7,5',
   returnCost: '4',
+  mediumSupplement: '3',
+  largeSupplement: '6,5',
 };
 
 const issuesOf = (values: AccountFormValues, mode: 'create' | 'edit' = 'create') => {
@@ -81,10 +83,14 @@ describe('Formulaire d’un compte client', () => {
     ]);
   });
 
-  it('règle d’or n° 2 : coûts à 3 décimales au plus', () => {
+  it('règle d’or n° 2, décision 99 : coûts et suppléments obligatoires, 3 décimales au plus', () => {
     expect(issuesOf({ ...valid, deliveryCost: '7,1234', returnCost: '' })).toEqual([
       'deliveryCost',
       'returnCost',
+    ]);
+    expect(issuesOf({ ...valid, mediumSupplement: '', largeSupplement: '-6' })).toEqual([
+      'mediumSupplement',
+      'largeSupplement',
     ]);
   });
 
@@ -93,6 +99,8 @@ describe('Formulaire d’un compte client', () => {
     expect(body).toMatchObject({
       deliveryCostMillimes: 7_500,
       returnCostMillimes: 4_000,
+      mediumSupplementMillimes: 3_000,
+      largeSupplementMillimes: 6_500,
       phone1: '+21698450123',
       phone2: null,
       email: 'amira@example.tn',
@@ -135,8 +143,14 @@ describe('Formulaire d’un compte client', () => {
     const account: Account = makeAccount({ version: 4 });
     const values = fromAccount(account);
     expect(updateBody(values, account)).toBeNull();
-    expect(updateBody({ ...values, deliveryCost: '9', phone2: '22111222' }, account)).toEqual({
+    expect(
+      updateBody(
+        { ...values, deliveryCost: '9', largeSupplement: '7', phone2: '22111222' },
+        account,
+      ),
+    ).toEqual({
       deliveryCostMillimes: 9_000,
+      largeSupplementMillimes: 7_000,
       phone2: '+21622111222',
       version: 4,
     });

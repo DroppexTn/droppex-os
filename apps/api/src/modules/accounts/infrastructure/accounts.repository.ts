@@ -85,10 +85,11 @@ export function toAccountDto(
     productNature: row.productNature,
     billingMode: row.billingMode,
     prepaidBalance: row.prepaidBalance,
-    defaultParcelSize: row.defaultParcelSize,
     // Millimes : bien en deçà de Number.MAX_SAFE_INTEGER (validé à l'entrée)
     deliveryCostMillimes: Number(row.deliveryCostMillimes),
     returnCostMillimes: Number(row.returnCostMillimes),
+    mediumSupplementMillimes: Number(row.mediumSupplementMillimes),
+    largeSupplementMillimes: Number(row.largeSupplementMillimes),
     payoutMethod: row.payoutMethod,
     rib: row.rib,
     socialLinks: row.socialLinks as AccountDto['socialLinks'],

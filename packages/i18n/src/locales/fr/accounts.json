@@ -80,12 +80,6 @@
     "MONTHLY": "100 % du COD est reversé au fil de l’eau ; une facture des prestations est faite en fin de mois (grands comptes, B2B).",
     "PREPAID": "Livraisons payées d’avance : une de moins à chaque colis en Enlèvement demandé (END), alerte à 10 restantes."
   },
-  "parcelSize": {
-    "P": "P · Petit",
-    "M": "M · Moyen",
-    "G": "G · Grand",
-    "TG": "TG · Très grand"
-  },
   "payoutMethod": {
     "CASH": "Espèces",
     "BANK_TRANSFER": "Virement bancaire"
@@ -136,9 +130,14 @@
     "pickupStreet": "Adresse de ramassage",
     "pricing": "Tarifs et reversement",
     "pricingHelp": "Montants en dinars, 3 décimales au plus.",
-    "defaultParcelSize": "Taille de colis par défaut",
-    "deliveryCost": "Coût de livraison",
+    "deliveryCost": "Coût de livraison de base",
+    "deliveryCostHelp": "Prix d’un colis Petit (P).",
     "returnCost": "Coût de retour",
+    "returnCostHelp": "Facturé pour un colis retourné à l’expéditeur.",
+    "mediumSupplement": "Supplément Moyen (M)",
+    "mediumSupplementHelp": "Ajouté au coût de base pour un colis Moyen.",
+    "largeSupplement": "Supplément Grand (G)",
+    "largeSupplementHelp": "Ajouté au coût de base pour un colis Grand.",
     "amountFormat": "Montant en dinars, 3 décimales au plus (ex. 7,500).",
     "billingMode": "Mode de facturation",
     "prepaidBalance": "Nombre de livraisons du pack",

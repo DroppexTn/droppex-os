@@ -67,12 +67,21 @@ const AUDITED_VALUES = new Set([
   'clientType',
   'billingMode',
   'prepaidBalance',
-  'defaultParcelSize',
   'deliveryCostMillimes',
   'returnCostMillimes',
+  'mediumSupplementMillimes',
+  'largeSupplementMillimes',
   'payoutMethod',
   // Identifiant du commercial responsable (décision n° 93), jamais son nom ni son contact
   'salesRepId',
+]);
+
+/** Montants du compte en millimes, colonnes `BIGINT` (règle d'or n° 2 ; décisions n° 81 et 99) */
+const MILLIMES_FIELDS = new Set([
+  'deliveryCostMillimes',
+  'returnCostMillimes',
+  'mediumSupplementMillimes',
+  'largeSupplementMillimes',
 ]);
 
 /**
@@ -159,9 +168,10 @@ export class AccountCommands {
         productNature: body.productNature ?? null,
         billingMode: body.billingMode,
         prepaidBalance,
-        defaultParcelSize: body.defaultParcelSize,
         deliveryCostMillimes: BigInt(body.deliveryCostMillimes),
         returnCostMillimes: BigInt(body.returnCostMillimes),
+        mediumSupplementMillimes: BigInt(body.mediumSupplementMillimes),
+        largeSupplementMillimes: BigInt(body.largeSupplementMillimes),
         payoutMethod: body.payoutMethod,
         rib,
         socialLinks: body.socialLinks,
@@ -293,7 +303,7 @@ export class AccountCommands {
       data[key] =
         key === 'birthDate'
           ? toDbDate((value as string | null) ?? null)
-          : key === 'deliveryCostMillimes' || key === 'returnCostMillimes'
+          : MILLIMES_FIELDS.has(key)
             ? BigInt(value as number)
             : value;
     }

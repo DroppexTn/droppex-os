@@ -36,4 +36,16 @@ export const AccountsSettings = {
     defaultValue: 3_000,
     source: 'Décision n° 92 : coût de retour proposé, 3 DT',
   }),
+  defaultMediumSupplementMillimes: defineSetting({
+    key: 'accounts.default_medium_supplement_millimes',
+    schema: z.number().int().min(0),
+    defaultValue: 3_000,
+    source: 'Décision n° 99, DS-03 §4.2, DS-08 §3.2 : supplément Moyen proposé, +3 DT',
+  }),
+  defaultLargeSupplementMillimes: defineSetting({
+    key: 'accounts.default_large_supplement_millimes',
+    schema: z.number().int().min(0),
+    defaultValue: 6_000,
+    source: 'Décision n° 99, DS-03 §4.2, DS-08 §3.2 : supplément Grand proposé, +6 DT',
+  }),
 };

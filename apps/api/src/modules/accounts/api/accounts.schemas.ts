@@ -9,7 +9,6 @@ import {
   CLIENT_TYPES,
   DOCUMENT_KINDS,
   FISCAL_TYPES,
-  PARCEL_SIZES,
   PAYOUT_METHODS,
   PREPAID_BALANCE_MAX,
   RIB_PATTERN,
@@ -96,9 +95,12 @@ const accountFields = {
   billingMode: z.enum(BILLING_MODES),
   /** Nombre de livraisons du Pack Prépayé : obligatoire en `PREPAID`, ignoré sinon (n° 97) */
   prepaidBalance: z.number().int().min(1).max(PREPAID_BALANCE_MAX).nullable().optional(),
-  defaultParcelSize: z.enum(PARCEL_SIZES),
+  /** Coût de livraison de base, celui d'un colis Petit (décision n° 81) */
   deliveryCostMillimes: MillimesSchema,
   returnCostMillimes: MillimesSchema,
+  /** Suppléments de taille Moyen et Grand, ajoutés au coût de base (décision n° 99) */
+  mediumSupplementMillimes: MillimesSchema,
+  largeSupplementMillimes: MillimesSchema,
   payoutMethod: z.enum(PAYOUT_METHODS),
   /** Obligatoire en virement, vidé en espèces (décision n° 91) */
   rib: RibSchema.nullable().optional(),
@@ -233,9 +235,10 @@ export const AccountSchema = z.object({
   productNature: z.string().nullable(),
   billingMode: z.enum(BILLING_MODES),
   prepaidBalance: z.number().int().nullable(),
-  defaultParcelSize: z.enum(PARCEL_SIZES),
   deliveryCostMillimes: z.number().int(),
   returnCostMillimes: z.number().int(),
+  mediumSupplementMillimes: z.number().int(),
+  largeSupplementMillimes: z.number().int(),
   payoutMethod: z.enum(PAYOUT_METHODS),
   rib: z.string().nullable(),
   socialLinks: z.array(z.object({ network: z.enum(SOCIAL_NETWORKS), url: z.string() })),
@@ -277,12 +280,16 @@ export type AccountWithCredentialsDto = z.infer<typeof AccountWithCredentialsSch
 /** Nouveaux accès : `password` seulement en `COPY`, une seule fois (décision n° 70) */
 export const IssuedAccountCredentialsSchema = z.object({ password: z.string().nullable() });
 
-/** Valeurs proposées à la création d'un compte (décision n° 92 ; paramètres, règle d'or n° 7) */
+/**
+ * Valeurs proposées à la création d'un compte (décisions n° 92 et 99 ; paramètres, règle d'or n° 7)
+ */
 export const AccountDefaultsSchema = z.object({
   /** Code de l'agence choisie d'office, si elle est dans le périmètre de l'utilisateur */
   branchCode: z.string().nullable(),
   deliveryCostMillimes: z.number().int(),
   returnCostMillimes: z.number().int(),
+  mediumSupplementMillimes: z.number().int(),
+  largeSupplementMillimes: z.number().int(),
 });
 export type AccountDefaultsDto = z.infer<typeof AccountDefaultsSchema>;
 

@@ -41,17 +41,32 @@ export class AccountQueries {
 
   /**
    * Valeurs proposées par l'écran de création (décision n° 92) : agence par défaut seulement si
-   * elle existe, est active et entre dans le périmètre ; coûts de livraison et de retour.
+   * elle existe, est active et entre dans le périmètre ; coûts de livraison et de retour,
+   * suppléments de taille Moyen et Grand (décision n° 99).
    */
   async defaults(actor: Principal): Promise<AccountDefaultsDto> {
-    const [code, deliveryCostMillimes, returnCostMillimes] = await Promise.all([
+    const [
+      code,
+      deliveryCostMillimes,
+      returnCostMillimes,
+      mediumSupplementMillimes,
+      largeSupplementMillimes,
+    ] = await Promise.all([
       this.settings.get(AccountsSettings.defaultBranchCode),
       this.settings.get(AccountsSettings.defaultDeliveryCostMillimes),
       this.settings.get(AccountsSettings.defaultReturnCostMillimes),
+      this.settings.get(AccountsSettings.defaultMediumSupplementMillimes),
+      this.settings.get(AccountsSettings.defaultLargeSupplementMillimes),
     ]);
     const branch = code ? await this.geo.getBranchByCode(code) : null;
     const usable = branch !== null && !branch.archived && canSeeBranch(actor.scope, branch.id);
-    return { branchCode: usable ? branch.code : null, deliveryCostMillimes, returnCostMillimes };
+    return {
+      branchCode: usable ? branch.code : null,
+      deliveryCostMillimes,
+      returnCostMillimes,
+      mediumSupplementMillimes,
+      largeSupplementMillimes,
+    };
   }
 
   async list(actor: Principal, query: AccountListQuery): Promise<AccountPageDto> {
