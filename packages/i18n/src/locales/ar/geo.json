@@ -28,7 +28,6 @@
   },
   "delegations": {
     "searchTitle": "البحث عن معتمدية",
-    "searchHelp": "تُوجد أيضًا الأسماء المكتوبة بأخطاء.",
     "searchPlaceholder": "اسم المعتمدية، مثلًا الرقاب",
     "minQuery_one": "اكتب حرفًا واحدًا على الأقل",
     "minQuery_other": "اكتب {{count}} أحرف على الأقل",

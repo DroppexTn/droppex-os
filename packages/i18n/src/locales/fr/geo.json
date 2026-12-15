@@ -28,7 +28,6 @@
   },
   "delegations": {
     "searchTitle": "Rechercher une délégation",
-    "searchHelp": "Les noms mal orthographiés sont aussi trouvés.",
     "searchPlaceholder": "Nom de la délégation, par ex. Regueb",
     "minQuery_one": "Saisir au moins {{count}} caractère",
     "minQuery_other": "Saisir au moins {{count}} caractères",

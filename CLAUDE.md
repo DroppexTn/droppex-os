@@ -100,7 +100,7 @@ Web : React, Vite, TanStack Query, Zustand, shadcn/ui + Tailwind, React Router, 
 - `pnpm test` (unitaires, dont le back-office : Vitest + Testing Library + MSW), `pnpm test:int` (demande `pnpm infra:up`)
 - `pnpm e2e` : parcours du back-office dans Chromium (Playwright) à 1440, 768 et 375 px (demande `pnpm infra:up` ; base `<base>_e2e` recréée, API et site de test lancés seuls, voir [e2e/CLAUDE.md](e2e/CLAUDE.md)) ; `pnpm --filter @droppex/e2e e2e:report` pour le rapport
 - `pnpm staging:env` / `staging:up` / `staging:down` : voir [infra/docker/README.md](infra/docker/README.md)
-- `pnpm db:migrate:dev` (migrations), `pnpm db:seed` (données de référence), `pnpm generate` (client Prisma et client d'API Orval) ; après un changement de route ou de schéma de l'API : `pnpm --filter @droppex/api openapi:export` puis `pnpm generate`
+- `pnpm db:migrate:dev` (migrations), `pnpm db:seed` (données de référence), `pnpm db:seed:demo` (données de démonstration, jamais en production, après `db:seed` : aujourd'hui 45 circuits sur les 8 agences et les 323 délégations rattachées ; idempotent), `pnpm generate` (client Prisma et client d'API Orval) ; après un changement de route ou de schéma de l'API : `pnpm --filter @droppex/api openapi:export` puis `pnpm generate`
 - `pnpm --filter @droppex/api user:create --email … --name … --role <CODE> --scope GLOBAL|BRANCH [--branch <code>]` (mot de passe sur l'entrée standard)
 - Une seule app : `pnpm --filter @droppex/<nom> <script>`
 

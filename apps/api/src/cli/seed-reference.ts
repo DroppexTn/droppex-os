@@ -17,7 +17,7 @@ export interface Branches {
   branches: { code: string; name: string; kind: 'HUB' | 'AGENCY' }[];
 }
 
-const readJson = <T>(path: string): T =>
+export const readJson = <T>(path: string): T =>
   JSON.parse(readFileSync(new URL(`../../prisma/seed/${path}`, import.meta.url), 'utf8')) as T;
 
 /** Codes d'agence en nom complet (décision n° 44) ; sinon, erreur. */

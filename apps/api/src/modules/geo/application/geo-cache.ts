@@ -3,7 +3,8 @@ import { RedisService } from '../../../core/redis/redis.service.js';
 import { SettingsService } from '../../../core/settings/settings.service.js';
 import { GeoSettings } from './geo.settings.js';
 
-const VERSION_KEY = 'droppex:geo:cache-version';
+/** Version du cache : à incrémenter après une écriture faite hors de l'API (seed de démo, tests). */
+export const GEO_CACHE_VERSION_KEY = 'droppex:geo:cache-version';
 
 /**
  * Cache Redis du référentiel (DAT §9). Chaque écriture change la version du cache : toutes les
@@ -17,7 +18,7 @@ export class GeoCache {
   ) {}
 
   async getOrLoad<T>(name: string, load: () => Promise<T>): Promise<T> {
-    const version = (await this.redis.client.get(VERSION_KEY)) ?? '0';
+    const version = (await this.redis.client.get(GEO_CACHE_VERSION_KEY)) ?? '0';
     const key = `droppex:geo:v${version}:${name}`;
     const cached = await this.redis.client.get(key);
     if (cached !== null) return JSON.parse(cached) as T;
@@ -29,6 +30,6 @@ export class GeoCache {
 
   /** À appeler après chaque écriture validée. */
   async invalidate(): Promise<void> {
-    await this.redis.client.incr(VERSION_KEY);
+    await this.redis.client.incr(GEO_CACHE_VERSION_KEY);
   }
 }

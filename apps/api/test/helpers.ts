@@ -11,6 +11,7 @@ import { MAIL_TRANSPORT, type MailMessage } from '../src/core/mail/mail-sender.j
 import { setupRealtime } from '../src/core/realtime/setup-realtime.js';
 import { RedisService } from '../src/core/redis/redis.service.js';
 import { SettingsService } from '../src/core/settings/settings.service.js';
+import { GEO_CACHE_VERSION_KEY } from '../src/modules/geo/application/geo-cache.js';
 import { FEATURE_KEYS } from '../src/modules/identity/public/permissions.js';
 import { SYSTEM_ROLES } from '../src/modules/identity/public/system-roles.js';
 
@@ -94,7 +95,7 @@ export async function resetData(api: TestApi): Promise<void> {
   await api.prisma.$executeRawUnsafe('DELETE FROM geo.circuits');
   await api.prisma.$executeRawUnsafe('DELETE FROM geo.branches');
   // Le référentiel a changé sans passer par l'API : cache geo invalidé
-  await api.redis.client.incr('droppex:geo:cache-version');
+  await api.redis.client.incr(GEO_CACHE_VERSION_KEY);
   api.mailbox.clear();
   const keys = [
     ...(await api.redis.client.keys('droppex:limit:*')),

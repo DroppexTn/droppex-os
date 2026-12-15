@@ -185,16 +185,13 @@ function DelegationSearch({ governorates }: { governorates: Governorate[] }) {
       aria-labelledby="delegation-search-heading"
       className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs sm:p-6"
     >
-      <div className="space-y-1">
-        <h2
-          id="delegation-search-heading"
-          className="flex items-center gap-2 text-lg font-semibold"
-        >
-          <MapPinIcon className="size-5 text-muted-foreground" aria-hidden />
-          {t('delegations.searchTitle')}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('delegations.searchHelp')}</p>
-      </div>
+      <h2
+        id="delegation-search-heading"
+        className="flex items-center gap-2 text-lg font-semibold"
+      >
+        <MapPinIcon className="size-5 text-muted-foreground" aria-hidden />
+        {t('delegations.searchTitle')}
+      </h2>
       <div className="relative">
         <SearchIcon
           className="pointer-events-none absolute start-3 top-3 size-4 text-muted-foreground"

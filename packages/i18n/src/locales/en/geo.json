@@ -28,7 +28,6 @@
   },
   "delegations": {
     "searchTitle": "Search a delegation",
-    "searchHelp": "Misspelled names are found too.",
     "searchPlaceholder": "Delegation name, e.g. Regueb",
     "minQuery_one": "Type at least {{count}} character",
     "minQuery_other": "Type at least {{count}} characters",
