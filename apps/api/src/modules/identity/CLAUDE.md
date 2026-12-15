@@ -77,7 +77,7 @@ Toute modification porte la `version` lue (409 `VERSION_CONFLICT`). Périmètres
 
 ## Comptes par défaut
 
-`src/cli/seed-reference.ts` `seedDefaultUsers` (appelé par `pnpm db:seed`, tous environnements, décision n° 41) : `admin@droppex.com` et un compte par rôle STAFF et DRIVER (`<code-du-rôle>@droppex.com`), hub SOUSSE pour les périmètres d'agence ; les livreurs (DRIVER) sont rattachés à SOUSSE. Mot de passe `Admin123??` ou `SEED_DEFAULT_PASSWORD`, sans contrôle de la politique (exception voulue). 2FA activée pour les rôles sensibles (`defaultMfaFor`). Un compte existant n'est jamais modifié.
+`src/cli/seed-reference.ts` `seedDefaultAdmin` (appelé par `pnpm db:seed`, tous environnements, décisions n° 41 et 95) : `admin@droppex.com` seul (Super Admin, global). Les comptes STAFF et DRIVER (par agence, un compte par rôle d'agence et 8 livreurs ; un compte par rôle global) viennent des données de démo (`src/cli/demo/seed-demo-users.ts`, `pnpm db:seed:demo`, hors production). Mot de passe `Admin123??` ou `SEED_DEFAULT_PASSWORD`, sans contrôle de la politique (exception voulue). 2FA activée pour les rôles sensibles (`defaultMfaFor`). Un compte existant n'est jamais modifié.
 
 ## Outils
 

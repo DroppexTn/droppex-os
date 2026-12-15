@@ -11,8 +11,6 @@ export const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025
 /** Base Redis des tests : séparée du développement (caches, compteurs, files) */
 export const E2E_REDIS_DB = 2;
 
-/** Mot de passe des comptes du seed (décision n° 41) */
-export const SEED_PASSWORD = 'Admin123??';
 /** Mot de passe des comptes créés pour les tests (politique respectée) */
 export const E2E_PASSWORD = 'Quai-Sousse-Tri-2026!';
 
@@ -29,16 +27,20 @@ export interface Account {
 export const ACCOUNTS = {
   /** Super Admin sans double authentification, créé pour les tests */
   admin: { identifier: 'e2e-admin@droppex.test', password: E2E_PASSWORD, name: 'Admin E2E' },
-  /** Chef Dépôt du seed (hub SOUSSE), sans double authentification */
-  chefDepot: { identifier: 'chef-depot@droppex.com', password: SEED_PASSWORD, name: 'Chef Dépôt' },
-  /** Commercial du seed (hub SOUSSE), sans double authentification : `accounts` Édition (n° 86) */
+  /** Chef Dépôt (hub SOUSSE) sans double authentification, créé pour les tests */
+  chefDepot: {
+    identifier: 'e2e-chef-depot@droppex.test',
+    password: E2E_PASSWORD,
+    name: 'Chef Dépôt',
+  },
+  /** Commercial (hub SOUSSE) sans double authentification, créé pour les tests : `accounts` Édition (n° 86) */
   commercial: {
-    identifier: 'commercial@droppex.com',
-    password: SEED_PASSWORD,
+    identifier: 'e2e-commercial@droppex.test',
+    password: E2E_PASSWORD,
     name: 'Commercial',
   },
-  /** Livreur du seed : refusé par le back-office (décision n° 52) */
-  driver: { identifier: 'livreur@droppex.com', password: SEED_PASSWORD, name: 'Livreur' },
+  /** Livreur (hub SOUSSE), créé pour les tests : refusé par le back-office (décision n° 52) */
+  driver: { identifier: 'e2e-livreur@droppex.test', password: E2E_PASSWORD, name: 'Livreur' },
 } satisfies Record<string, Account>;
 
 /** Compte avec double authentification, un par taille d'écran (les codes ne se mélangent pas) */

@@ -10,7 +10,7 @@ Tests de bout en bout (DAT §17, §19 « Parcours web ») : **Playwright**, Chro
 
 `playwright.config.ts` lance deux serveurs :
 
-1. `scripts/start-api.ts` : lit `infra/docker/.env` sans rien afficher, puis **recrée** la base `<base>_e2e` (garde-fou : nom en `_e2e` seulement), vide la base Redis n° 2, applique les migrations, charge le seed (mot de passe `Admin123??`), crée les comptes de test par l'outil `user:create` et relève `identity.login_ip_per_minute` (paramètre, base de test seulement). L'API est compilée dans `apps/api/dist-e2e` (le `nest start --watch` du développement réécrit `dist/`) et écoute sur le port 3100.
+1. `scripts/start-api.ts` : lit `infra/docker/.env` sans rien afficher, puis **recrée** la base `<base>_e2e` (garde-fou : nom en `_e2e` seulement), vide la base Redis n° 2, applique les migrations, charge le seed (mot de passe `Admin123??`), crée les comptes de test par l'outil `user:create` (admin, Chef Dépôt, Commercial et Livreur du hub SOUSSE, comptes à code et en libre-service : le seed ne crée que `admin@droppex.com`, décision n° 95) et relève `identity.login_ip_per_minute` (paramètre, base de test seulement). L'API est compilée dans `apps/api/dist-e2e` (le `nest start --watch` du développement réécrit `dist/`) et écoute sur le port 3100.
 2. Le back-office **construit** (`vite build --outDir dist-e2e`, comme en production) et servi par `vite preview` sur le port 5184, avec `VITE_API_URL` vers l'API de test.
 
 Les codes de connexion sont lus dans Mailpit (http://localhost:8025, `lastMfaCode`). Ports et comptes : `support/env.ts`.

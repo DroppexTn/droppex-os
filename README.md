@@ -17,7 +17,7 @@ Monorepo de la plateforme logistique interne Droppex : une API, deux application
 pnpm install
 pnpm infra:up          # crée infra/docker/.env (variables et clés locales) et démarre les services ; voir .env.example
 pnpm db:migrate:dev    # crée les tables
-pnpm db:seed           # charge les données de référence et les comptes par défaut
+pnpm db:seed           # charge les données de référence et le compte admin
 ```
 
 `infra/docker/.env` contient aussi les clés du serveur (`JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `HMAC_KEY`, `DATA_ENCRYPTION_KEY`). Sur un fichier créé avant leur arrivée, `pnpm infra:up` les ajoute sans toucher aux valeurs existantes.
@@ -27,7 +27,7 @@ pnpm db:seed           # charge les données de référence et les comptes par d
 ```bash
 pnpm infra:up         # démarre les services ; crée infra/docker/.env au premier lancement
 pnpm db:migrate:dev   # applique les migrations et génère le client Prisma
-pnpm db:seed          # données de référence et comptes par défaut (relançable sans effet double)
+pnpm db:seed          # données de référence et compte admin (relançable sans effet double)
 pnpm infra:down       # arrête les services (les données sont conservées)
 ```
 
@@ -41,7 +41,7 @@ pnpm infra:down       # arrête les services (les données sont conservées)
 
 Les identifiants sont dans `infra/docker/.env` (local, ignoré par git). Ils sont fixés à la première initialisation des volumes : si vous recréez ce fichier, PostgreSQL gardera l'ancien mot de passe.
 
-## Données et comptes par défaut
+## Données, compte admin et données de démo
 
 `pnpm db:seed` charge, **dans tous les environnements** (production comprise) :
 
@@ -60,25 +60,33 @@ Les identifiants sont dans `infra/docker/.env` (local, ignoré par git). Ils son
   | SFAX | Agence Sfax | Sfax |
 
 - les 23 rôles livrés et leurs droits (matrice Ops DS-08 §1 ; Super Admin : tout) ;
-- 15 comptes par défaut, tous avec le mot de passe **`Admin123??`** (ou `SEED_DEFAULT_PASSWORD` si la variable est définie) :
+- un seul compte, **`admin@droppex.com`** (Super Admin, global, double authentification), mot de passe **`Admin123??`** (ou `SEED_DEFAULT_PASSWORD` si la variable est définie ; décisions n° 41 et 95).
 
-  | E-mail | Rôle | Périmètre |
+**Données de démonstration** (jamais en production) : `pnpm db:seed:demo`, après `pnpm db:seed`, crée 45 circuits sur les 8 agences (les 323 délégations rattachées) et **119 comptes** du personnel et des livreurs, puis **500 comptes clients** (Lite et Pro, personnes physiques et sociétés, sur les 8 agences, chacun avec son Commercial, ses adresses de ramassage, ses pièces « spécimen » et son propriétaire qui se connecte avec son e-mail `…@droppex-demo.tn` ou son téléphone), même mot de passe que l'admin (relançable sans effet double ; liste complète : [`apps/api/prisma/seed/demo/users.json`](apps/api/prisma/seed/demo/users.json)) :
+
+- dans **chacune des 8 agences** : un Chef Dépôt, un Magasinier, un Agent Dispatch, un Caissier d'agence, un Commercial, un Chauffeur Linehaul et **8 livreurs** ;
+- un compte par rôle global :
+
+  | Nom | E-mail | Rôle |
   | --- | --- | --- |
-  | `admin@droppex.com` | Super Admin / Direction | Global |
-  | `chef-depot@droppex.com` | Chef Dépôt | Hub Sousse |
-  | `magasinier@droppex.com` | Magasinier / Agent de quai | Hub Sousse |
-  | `agent-dispatch@droppex.com` | Agent Dispatch | Hub Sousse |
-  | `caissier-agence@droppex.com` | Caissier d'agence | Hub Sousse |
-  | `caissier-general@droppex.com` | Caissier général (siège) | Global |
-  | `finance@droppex.com` | Finance / Comptabilité siège | Global |
-  | `gestionnaire-parc@droppex.com` | Gestionnaire Parc | Global |
-  | `superviseur-sav@droppex.com` | Superviseur SAV | Global |
-  | `agent-sav@droppex.com` | Agent SAV | Global |
-  | `commercial@droppex.com` | Commercial | Hub Sousse |
-  | `directeur-commercial@droppex.com` | Directeur Commercial | Hub Sousse |
-  | `rh@droppex.com` | RH / DRH | Global |
-  | `chauffeur-linehaul@droppex.com` | Chauffeur Linehaul | Hub Sousse |
-  | `livreur@droppex.com` | Livreur | Hub Sousse |
+  | Leila Hammami | `leila.hammami@droppex.com` | Caissier général (siège) |
+  | Ines Ben Ammar | `ines.benammar@droppex.com` | Finance / Comptabilité siège |
+  | Mohamed Ali Dridi | `mohamedali.dridi@droppex.com` | Gestionnaire Parc |
+  | Rim Bouazizi | `rim.bouazizi@droppex.com` | Superviseur SAV |
+  | Nour Khelifi | `nour.khelifi@droppex.com` | Agent SAV |
+  | Walid Ben Youssef | `walid.benyoussef@droppex.com` | Directeur Commercial |
+  | Olfa Mejri | `olfa.mejri@droppex.com` | RH / DRH |
+
+- par exemple, au hub de Sousse :
+
+  | Nom | E-mail | Rôle |
+  | --- | --- | --- |
+  | Karim Ben Salah | `karim.bensalah@droppex.com` | Chef Dépôt |
+  | Anis Mabrouk | `anis.mabrouk@droppex.com` | Magasinier / Agent de quai |
+  | Asma Masmoudi | `asma.masmoudi@droppex.com` | Agent Dispatch |
+  | Rami Mzoughi | `rami.mzoughi@droppex.com` | Caissier d'agence |
+  | Nabil Nasri | `nabil.nasri@droppex.com` | Commercial |
+  | Sami Ouni | `sami.ouni@droppex.com` | Chauffeur Linehaul |
 
 Seule la matrice Ops est transcrite : les rôles hors Opérations et Super Admin se connectent, mais n'ont encore aucun droit. Les comptes marchands et Office viendront avec leurs modules.
 
@@ -87,7 +95,7 @@ Seule la matrice Ops est transcrite : les rôles hors Opérations et Super Admin
 - Super Admin, Finance, RH et Gestionnaire Parc : double authentification obligatoire par **code envoyé par e-mail** (décision n° 48 ; le SMS viendra plus tard). La connexion répond `MFA_REQUIRED` avec un `challengeToken` et l'adresse masquée ; un code à 6 chiffres part à l'adresse du compte (en développement, il arrive dans Mailpit : <http://localhost:8025>). `POST /api/v1/auth/mfa/verify` `{ "challengeToken", "code" }` termine la connexion ; `POST /api/v1/auth/mfa/resend` `{ "challengeToken" }` envoie un nouveau code.
 - Changer le mot de passe : `POST /api/v1/auth/password` `{ "currentPassword", "newPassword" }` (12 caractères minimum). Toutes les sessions du compte sont alors coupées.
 
-> ⚠️ **Production** : ce mot de passe est public (il est dans le dépôt). Changer celui de chaque compte dès la première connexion, ou définir `SEED_DEFAULT_PASSWORD` avant le premier seed. Le seed ne remplace jamais le mot de passe d'un compte existant (`docs/open-questions.md` n° 41).
+> ⚠️ **Production** : ce mot de passe est public (il est dans le dépôt). Changer celui du compte admin dès la première connexion, ou définir `SEED_DEFAULT_PASSWORD` avant le premier seed. Le seed ne remplace jamais le mot de passe d'un compte existant (`docs/open-questions.md` n° 41).
 
 Autre compte : `pnpm --filter @droppex/api user:create --email … --name … --role <CODE> --scope GLOBAL|BRANCH [--branch SOUSSE] [--mfa on|off]` (mot de passe saisi sur l'entrée standard). 2FA du compte : activée ou désactivée ; sans `--mfa`, activée si le rôle est sensible (décision n° 55).
 
@@ -98,7 +106,7 @@ Ensuite, comptes, rôles et droits se gèrent par l'API `/api/v1/admin` (décisi
 ```bash
 curl -X POST http://localhost:3000/api/v1/auth/login \
   -H 'content-type: application/json' \
-  -d '{"identifier":"chef-depot@droppex.com","password":"Admin123??"}'
+  -d '{"identifier":"karim.bensalah@droppex.com","password":"Admin123??"}'
 # { "status": "AUTHENTICATED", "accessToken": "…", "expiresIn": 600 }
 
 curl http://localhost:3000/api/v1/me -H 'authorization: Bearer <accessToken>'
@@ -197,7 +205,7 @@ pnpm --filter @droppex/driver android:run  # ouvre directement sur l'émulateur 
 ```bash
 pnpm --filter @droppex/api build
 pnpm --filter @droppex/api db:migrate:deploy   # migrations, sans en créer
-node apps/api/dist/cli/seed.js                 # données et comptes par défaut (voir plus haut)
+node apps/api/dist/cli/seed.js                 # données et compte admin (voir plus haut)
 pnpm --filter @droppex/api start          # node dist/main.api.js (variables d'environnement à fournir)
 pnpm --filter @droppex/api start:worker   # node dist/main.worker.js
 ```
@@ -214,7 +222,7 @@ pnpm --filter @droppex/api start:worker   # node dist/main.worker.js
 | `pnpm format`    | Mise en forme (Prettier) de tout le dépôt ; `format:check` pour contrôler |
 | `pnpm test` / `pnpm test:int` | Tests unitaires / d'intégration (base `droppex_test`) |
 | `pnpm db:migrate:dev` | Applique les migrations et génère le client Prisma |
-| `pnpm db:seed`   | Données de référence et comptes par défaut (relançable) |
+| `pnpm db:seed`   | Données de référence et compte admin (relançable) |
 | `pnpm infra:up` / `infra:down` | Démarre / arrête les services de développement |
 
 Chaque application expose aussi `dev`, `build`, `typecheck` et `lint`.

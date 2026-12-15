@@ -2,7 +2,12 @@
 // Seed des agences, des délégations et des comptes par défaut (décisions n° 40 à 42, 65).
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { checkBranchCodes, seedDefaultUsers, seedReference } from '../src/cli/seed-reference.js';
+import {
+  checkBranchCodes,
+  DEFAULT_ADMIN_EMAIL,
+  seedDefaultAdmin,
+  seedReference,
+} from '../src/cli/seed-reference.js';
 import { call, resetData, startApi, type TestApi } from './helpers.js';
 
 let api: TestApi;
@@ -137,65 +142,39 @@ describe('décisions n° 42 et 65 : délégations de la liste officielle', () =>
   });
 });
 
-describe('décision n° 41 : comptes par défaut', () => {
+describe('décision n° 41 (révisée le 15/12/2026) : seul le compte admin', () => {
   const DEFAULT_PASSWORD = 'Admin123??';
   const signIn = (identifier: string, password = DEFAULT_PASSWORD) =>
     call<{ status: string; accessToken?: string }>(api, 'POST', '/auth/login', {
       body: { identifier, password },
     });
 
-  it('crée le Super Admin et un compte par rôle du personnel, rattachés selon leur périmètre', async () => {
+  it('crée le Super Admin global avec la 2FA, et aucun autre compte', async () => {
     await seedReference(api.prisma);
-    expect(await seedDefaultUsers(api.prisma, DEFAULT_PASSWORD)).toEqual([
-      '15 comptes par défaut créés',
-    ]);
-
+    expect(await seedDefaultAdmin(api.prisma, DEFAULT_PASSWORD)).toEqual(['compte admin créé']);
+    expect(await api.prisma.user.count()).toBe(1);
     // Super Admin : code de vérification envoyé par e-mail (DAT §10, décision n° 48)
-    expect((await signIn('admin@droppex.com')).body.status).toBe('MFA_REQUIRED');
-
-    // Chef Dépôt : agence de Sousse, matrice Ops
-    const chef = await signIn('chef-depot@droppex.com');
-    expect(chef.body.status).toBe('AUTHENTICATED');
-    const me = await call<{ scope: { branchIds: string[] }; permissions: Record<string, string> }>(
-      api,
-      'GET',
-      '/me',
-      { token: chef.body.accessToken },
-    );
-    const sousse = await api.prisma.branch.findUniqueOrThrow({ where: { code: 'SOUSSE' } });
-    expect(me.body.scope.branchIds).toEqual([sousse.id]);
-    expect(me.body.permissions['ops.circuits']).toBe('APPROVE');
-
-    // Livreur : agence ; Finance : global et double authentification
-    const livreur = await signIn('livreur@droppex.com');
-    const livreurMe = await call<{ scope: { global: boolean; branchIds: string[] } }>(
-      api,
-      'GET',
-      '/me',
-      {
-        token: livreur.body.accessToken,
-      },
-    );
-    // Livreur : rattaché au hub de Sousse
-    expect(livreurMe.body.scope).toMatchObject({ global: false, branchIds: [sousse.id] });
-    expect((await signIn('finance@droppex.com')).body.status).toBe('MFA_REQUIRED');
+    expect((await signIn(DEFAULT_ADMIN_EMAIL)).body.status).toBe('MFA_REQUIRED');
+    const admin = await api.prisma.user.findUniqueOrThrow({
+      where: { email: DEFAULT_ADMIN_EMAIL },
+      include: { scopes: true, roles: { include: { role: true } } },
+    });
+    expect(admin.scopes.map((s) => s.scopeType)).toEqual(['GLOBAL']);
+    expect(admin.roles.map((r) => r.role.code)).toEqual(['SUPER_ADMIN']);
   });
 
-  it('relancer le seed ne remplace jamais un mot de passe changé', async () => {
+  it('relancer le seed ne remplace jamais le mot de passe', async () => {
     await seedReference(api.prisma);
-    await seedDefaultUsers(api.prisma, DEFAULT_PASSWORD);
-    const chef = await signIn('magasinier@droppex.com');
-    const newPassword = 'Un nouveau mot de passe solide 2026';
-    const changed = await call(api, 'POST', '/auth/password', {
-      token: chef.body.accessToken,
-      body: { currentPassword: DEFAULT_PASSWORD, newPassword },
+    await seedDefaultAdmin(api.prisma, DEFAULT_PASSWORD);
+    const before = await api.prisma.user.findUniqueOrThrow({
+      where: { email: DEFAULT_ADMIN_EMAIL },
     });
-    expect(changed.status).toBe(200);
-
-    expect(await seedDefaultUsers(api.prisma, DEFAULT_PASSWORD)).toEqual([
-      '0 comptes par défaut créés',
+    expect(await seedDefaultAdmin(api.prisma, 'Un autre mot de passe 2026')).toEqual([
+      'compte admin déjà présent',
     ]);
-    expect((await signIn('magasinier@droppex.com')).status).toBe(401);
-    expect((await signIn('magasinier@droppex.com', newPassword)).body.status).toBe('AUTHENTICATED');
+    const after = await api.prisma.user.findUniqueOrThrow({
+      where: { email: DEFAULT_ADMIN_EMAIL },
+    });
+    expect(after.passwordHash).toBe(before.passwordHash);
   });
 });

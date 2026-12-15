@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { Redis } from 'ioredis';
 import pg from 'pg';
 import {
+  ACCOUNTS,
   API_PORT,
   E2E_PASSWORD,
   E2E_REDIS_DB,
@@ -128,6 +129,20 @@ const createUser = (email: string, name: string, role: string, scope: string[], 
   );
 
 createUser('e2e-admin@droppex.test', 'Admin E2E', 'SUPER_ADMIN', ['--scope', 'GLOBAL'], 'off');
+// Le seed ne crée plus que l’admin (décision n° 41 révisée) : comptes de rôle propres aux tests
+for (const [account, role] of [
+  [ACCOUNTS.chefDepot, 'CHEF_DEPOT'],
+  [ACCOUNTS.commercial, 'COMMERCIAL'],
+  [ACCOUNTS.driver, 'LIVREUR'],
+] as const) {
+  createUser(
+    account.identifier,
+    account.name,
+    role,
+    ['--scope', 'BRANCH', '--branch', 'SOUSSE'],
+    'off',
+  );
+}
 for (const viewport of VIEWPORTS) {
   const mfa = mfaAccount(viewport);
   createUser(
