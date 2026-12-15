@@ -157,6 +157,33 @@ function ribWithKey(base: string): string {
   return base + (97n - ((BigInt(base) * 100n) % 97n)).toString().padStart(2, '0');
 }
 
+describe('DS-07 §3.1 : nombre de livraisons du Pack Prépayé (décision n° 97)', () => {
+  const prepaid: AccountFormValues = { ...valid, billingMode: 'PREPAID', prepaidBalance: '100' };
+
+  it('DS-07 §3.1 Pack Prépayé : nombre exigé, entier de 1 à 100 000', () => {
+    expect(issuesOf(prepaid)).toEqual([]);
+    expect(issuesOf({ ...prepaid, prepaidBalance: '1 000' })).toEqual([]);
+    for (const wrong of ['', '0', '2,5', 'abc', '100001']) {
+      expect(issuesOf({ ...prepaid, prepaidBalance: wrong })).toEqual(['prepaidBalance']);
+    }
+  });
+
+  it('DS-07 §3.1 hors Pack Prépayé : nombre ignoré et envoyé vide', () => {
+    expect(issuesOf({ ...valid, prepaidBalance: 'abc' })).toEqual([]);
+    expect(createBody({ ...valid, prepaidBalance: '100' }).prepaidBalance).toBeNull();
+    expect(createBody({ ...prepaid, prepaidBalance: '1 000' }).prepaidBalance).toBe(1000);
+  });
+
+  it('DS-07 §3.1 modification : seul le nombre changé part', () => {
+    const account = makeAccount({ billingMode: 'PREPAID', prepaidBalance: 100 });
+    expect(fromAccount(account).prepaidBalance).toBe('100');
+    expect(updateBody({ ...fromAccount(account), prepaidBalance: '150' }, account)).toEqual({
+      prepaidBalance: 150,
+      version: account.version,
+    });
+  });
+});
+
 describe('Décision n° 91 : RIB du compte client', () => {
   const rib = ribWithKey('080080000123456789');
   const transfer: AccountFormValues = {

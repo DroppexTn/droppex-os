@@ -75,6 +75,11 @@
     "MONTHLY": "Facturation mensuelle",
     "PREPAID": "Pack prépayé"
   },
+  "billingModeHelp": {
+    "DIRECT": "Les frais (livraison, suppléments de taille, assurance, retours) sont déduits à chaque virement du COD.",
+    "MONTHLY": "100 % du COD est reversé au fil de l’eau ; une facture des prestations est faite en fin de mois (grands comptes, B2B).",
+    "PREPAID": "Livraisons payées d’avance : une de moins à chaque colis en Enlèvement demandé (END), alerte à 10 restantes."
+  },
   "parcelSize": {
     "P": "P · Petit",
     "M": "M · Moyen",
@@ -135,6 +140,9 @@
     "returnCost": "Coût de retour",
     "amountFormat": "Montant en dinars, 3 décimales au plus (ex. 7,500).",
     "billingMode": "Mode de facturation",
+    "prepaidBalance": "Nombre de livraisons du pack",
+    "prepaidBalanceHelp": "Livraisons payées d’avance par le client.",
+    "prepaidBalanceRange": "Nombre entier de 1 à {{max}}.",
     "payoutMethod": "Reversement du COD",
     "rib": "RIB",
     "ribHelp": "20 chiffres : banque, agence, compte et clé.",

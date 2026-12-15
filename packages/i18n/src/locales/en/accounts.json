@@ -75,6 +75,11 @@
     "MONTHLY": "Monthly billing",
     "PREPAID": "Prepaid pack"
   },
+  "billingModeHelp": {
+    "DIRECT": "Fees (delivery, size surcharges, insurance, returns) are deducted from each COD transfer.",
+    "MONTHLY": "100% of the COD is paid out as it comes in; services are invoiced at the end of the month (key accounts, B2B).",
+    "PREPAID": "Deliveries paid in advance: one less for each parcel in Pickup requested (END), alert at 10 remaining."
+  },
   "parcelSize": {
     "P": "P · Small",
     "M": "M · Medium",
@@ -135,6 +140,9 @@
     "returnCost": "Return cost",
     "amountFormat": "Amount in dinars, up to 3 decimals (e.g. 7.500).",
     "billingMode": "Billing mode",
+    "prepaidBalance": "Deliveries in the pack",
+    "prepaidBalanceHelp": "Deliveries paid in advance by the client.",
+    "prepaidBalanceRange": "Whole number from 1 to {{max}}.",
     "payoutMethod": "COD payout",
     "rib": "RIB",
     "ribHelp": "20 digits: bank, branch, account and key.",

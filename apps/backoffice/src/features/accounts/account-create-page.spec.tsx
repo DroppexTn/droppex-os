@@ -195,6 +195,31 @@ describe('DS-07 §6.1 : création d’un compte client', () => {
     expect(fileInputs()).toHaveLength(2);
   });
 
+  it('DS-07 §3.1 : explication du mode de facturation choisi et nombre de livraisons du Pack Prépayé', async () => {
+    serveReferential();
+    const user = userEvent.setup();
+    renderPage(<AccountCreatePage />, { me: COMMERCIAL, path: '/accounts/new' });
+    await screen.findByRole('textbox', { name: /Nom du propriétaire/ });
+    const mode = screen.getByRole('combobox', { name: /Mode de facturation/ });
+    // L'explication du mode choisi reste écrite sous le champ (lisible au toucher)
+    expect(mode).toHaveAccessibleDescription(/déduits à chaque virement du COD/);
+    expect(screen.queryByRole('textbox', { name: /Nombre de livraisons/ })).not.toBeInTheDocument();
+
+    await user.click(mode);
+    // Pas d'infobulle sur les options de la liste
+    await user.hover(await screen.findByRole('option', { name: 'Facturation mensuelle' }));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Pack prépayé' }));
+
+    expect(mode).toHaveAccessibleDescription(/Livraisons payées d’avance/);
+    const balance = screen.getByRole('textbox', { name: /Nombre de livraisons du pack/ });
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    await waitFor(() => expect(balance).toHaveAttribute('aria-invalid', 'true'));
+    await user.type(balance, '0');
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    expect(await screen.findByText('Nombre entier de 1 à 100000.')).toBeInTheDocument();
+  });
+
   it('n° 91 : RIB et copie du RIB demandés seulement en virement', async () => {
     serveReferential();
     const user = userEvent.setup();

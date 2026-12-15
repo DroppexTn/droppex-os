@@ -100,6 +100,7 @@ export function makeAccount(overrides: Partial<Account> = {}): Account {
     clientType: 'E_COMMERCE',
     productNature: null,
     billingMode: 'DIRECT',
+    prepaidBalance: null,
     defaultParcelSize: 'P',
     deliveryCostMillimes: 7_000,
     returnCostMillimes: 4_000,

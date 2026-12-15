@@ -39,7 +39,8 @@ const RIB = RIB_BASE + (97n - ((BigInt(RIB_BASE) * 100n) % 97n)).toString().padS
 /**
  * Crée un compte personne physique Lite avec une image de CIN, accès copiés ; en virement
  * (`transfer`), avec le RIB et sa copie (décision n° 91). Avec `salesRep`, l’auteur (à Validation)
- * choisit le commercial responsable ; sans, il le devient d’office (décision n° 93). Renvoie son nom.
+ * choisit le commercial responsable ; sans, il le devient d’office (décision n° 93). En Pack Prépayé
+ * (`prepaid`), avec le nombre de livraisons du pack (DS-07 §3.1, décision n° 97). Renvoie son nom.
  */
 async function createAccount(
   page: Page,
@@ -47,8 +48,9 @@ async function createAccount(
   {
     screenshots = false,
     transfer = false,
+    prepaid = false,
     salesRep,
-  }: { screenshots?: boolean; transfer?: boolean; salesRep?: string } = {},
+  }: { screenshots?: boolean; transfer?: boolean; prepaid?: boolean; salesRep?: string } = {},
 ): Promise<string> {
   const suffix = uniqueSuffix(testInfo);
   const business = `Boutique ${suffix}`;
@@ -119,6 +121,16 @@ async function createAccount(
     .getByRole('textbox', { name: 'Lien' })
     .fill(`https://instagram.com/${suffix.toLowerCase()}`);
   if (screenshots) await capture(page, testInfo, '70-compte-client-reseaux');
+  if (prepaid) {
+    // DS-07 §3.1 : l'explication du mode choisi reste écrite sous le champ
+    const mode = page.getByRole('combobox', { name: 'Mode de facturation' });
+    await expect(mode).toHaveAccessibleDescription(/déduits à chaque virement du COD/);
+    await mode.click();
+    await page.getByRole('option', { name: 'Pack prépayé' }).click();
+    await expect(mode).toHaveAccessibleDescription(/Livraisons payées d’avance/);
+    await page.getByRole('textbox', { name: 'Nombre de livraisons du pack' }).fill('100');
+    if (screenshots) await capture(page, testInfo, '76-compte-client-pack-prepaye');
+  }
   if (transfer) {
     await page.getByRole('combobox', { name: 'Reversement du COD' }).click();
     await page.getByRole('option', { name: 'Virement bancaire' }).click();
@@ -151,8 +163,12 @@ test('décision n° 86 : le Commercial crée, modifie un compte client et gère 
   page,
 }, testInfo) => {
   await signIn(page, ACCOUNTS.commercial);
-  const business = await createAccount(page, testInfo, { screenshots: true });
+  const business = await createAccount(page, testInfo, { screenshots: true, prepaid: true });
   await capture(page, testInfo, '64-compte-client-fiche');
+  // DS-07 §3.1, décision n° 97 : nombre de livraisons du pack relu sur la fiche
+  await expect(page.getByRole('textbox', { name: 'Nombre de livraisons du pack' })).toHaveValue(
+    '100',
+  );
 
   // Fiche : seuls les champs changés partent
   await page.getByRole('textbox', { name: 'Note' }).fill('Client suivi par l’agence de Sousse');

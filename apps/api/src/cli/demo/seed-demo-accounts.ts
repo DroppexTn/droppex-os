@@ -246,6 +246,9 @@ export async function seedDemoAccounts(
       fiscalType === 'COMPANY' ? `${businessName} ${r.pick(pools.companyForms)}` : null;
     const billingMode =
       clientType === 'B2B' ? 'MONTHLY' : r.chance(0.1) ? ('PREPAID' as const) : ('DIRECT' as const);
+    // DS-07 §3.1, décision n° 97 : pack de 50, 100 ou 200 livraisons en Pack Prépayé. Déduit du
+    // rang, sans nouveau tirage, pour ne pas changer les comptes des versions précédentes
+    const prepaidBalance = billingMode === 'PREPAID' ? ([50, 100, 200] as const)[i % 3]! : null;
     const payoutMethod: PayoutMethod = r.chance(clientType === 'B2B' ? 0.8 : 0.35)
       ? 'BANK_TRANSFER'
       : 'CASH';
@@ -358,6 +361,7 @@ export async function seedDemoAccounts(
           clientType,
           productNature,
           billingMode,
+          prepaidBalance,
           defaultParcelSize,
           deliveryCostMillimes: BigInt(deliveryCostMillimes),
           returnCostMillimes: BigInt(returnCostMillimes),
@@ -422,6 +426,7 @@ export async function seedDemoAccounts(
               fiscalType,
               clientType,
               billingMode,
+              prepaidBalance,
               payoutMethod,
               documents: kinds,
               via: 'demo',

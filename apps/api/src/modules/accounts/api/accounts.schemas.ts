@@ -11,6 +11,7 @@ import {
   FISCAL_TYPES,
   PARCEL_SIZES,
   PAYOUT_METHODS,
+  PREPAID_BALANCE_MAX,
   RIB_PATTERN,
   SOCIAL_NETWORKS,
 } from '../domain/account-rules.js';
@@ -92,6 +93,8 @@ const accountFields = {
   clientType: z.enum(CLIENT_TYPES),
   productNature: optionalText(500),
   billingMode: z.enum(BILLING_MODES),
+  /** Nombre de livraisons du Pack Prépayé : obligatoire en `PREPAID`, ignoré sinon (n° 97) */
+  prepaidBalance: z.number().int().min(1).max(PREPAID_BALANCE_MAX).nullable().optional(),
   defaultParcelSize: z.enum(PARCEL_SIZES),
   deliveryCostMillimes: MillimesSchema,
   returnCostMillimes: MillimesSchema,
@@ -228,6 +231,7 @@ export const AccountSchema = z.object({
   clientType: z.enum(CLIENT_TYPES),
   productNature: z.string().nullable(),
   billingMode: z.enum(BILLING_MODES),
+  prepaidBalance: z.number().int().nullable(),
   defaultParcelSize: z.enum(PARCEL_SIZES),
   deliveryCostMillimes: z.number().int(),
   returnCostMillimes: z.number().int(),

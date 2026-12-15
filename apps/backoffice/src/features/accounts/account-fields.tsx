@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from '@droppex/ui/components/select';
 import { Textarea } from '@droppex/ui/components/textarea';
+import { cn } from '@droppex/ui/lib/utils';
 import { Building2Icon, PlusIcon, Trash2Icon, UserRoundIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import {
@@ -284,15 +285,18 @@ export function AddressSection({ form, children }: { form: Form; children?: Reac
   );
 }
 
-/** Tarifs (décision n° 81), facturation (DS-07 §3.1) et reversement du COD (décision n° 82) */
 /**
- * Tarifs et reversement du COD. En virement (décision n° 91) : RIB obligatoire, et `ribDocuments`
+ * Tarifs (décision n° 81), facturation (DS-07 §3.1) et reversement du COD (décision n° 82).
+ * L'explication du mode de facturation choisi est écrite sous le champ. En Pack Prépayé : nombre de livraisons du
+ * pack, obligatoire (décision n° 97). En virement (décision n° 91) : RIB obligatoire, et `ribDocuments`
  * (zone d'envoi de la copie du RIB à la création) ; en espèces, le RIB n'est pas demandé.
  */
 export function PricingSection({ form, ribDocuments }: { form: Form; ribDocuments?: ReactNode }) {
   const { t } = useTranslation('accounts');
   const { errors } = form.formState;
   const payoutMethod = useWatch({ control: form.control, name: 'payoutMethod' });
+  const billingMode = useWatch({ control: form.control, name: 'billingMode' });
+  const prepaid = billingMode === 'PREPAID';
   return (
     <FormSection title={t('form.pricing')} description={t('form.pricingHelp')}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -310,14 +314,34 @@ export function PricingSection({ form, ribDocuments }: { form: Form; ribDocument
           {(control) => <MoneyInput {...control} {...form.register('returnCost')} />}
         </Field>
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className={cn('grid grid-cols-1 gap-4', prepaid ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
         <EnumSelect
           form={form}
           name="billingMode"
           label={t('form.billingMode')}
           values={['DIRECT', 'MONTHLY', 'PREPAID']}
           labelOf={(value) => t(`billingMode.${value}`)}
+          help={t(`billingModeHelp.${billingMode}`)}
         />
+        {prepaid && (
+          <Field
+            label={t('form.prepaidBalance')}
+            required
+            error={errors.prepaidBalance?.message}
+            help={t('form.prepaidBalanceHelp')}
+          >
+            {(control) => (
+              <Input
+                {...control}
+                {...form.register('prepaidBalance')}
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={7}
+                placeholder="100"
+              />
+            )}
+          </Field>
+        )}
         <EnumSelect
           form={form}
           name="payoutMethod"

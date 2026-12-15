@@ -65,6 +65,7 @@
     "ACCOUNT_BIRTH_DATE_REQUIRED": "Date de naissance obligatoire pour une personne physique",
     "ACCOUNT_UNDERAGE": "L’expéditeur doit avoir 18 ans révolus",
     "ACCOUNT_RNE_REQUIRED": "RNE obligatoire pour une personne morale",
+    "ACCOUNT_PREPAID_BALANCE_REQUIRED": "Nombre de livraisons du pack obligatoire en Pack Prépayé",
     "ACCOUNT_RIB_REQUIRED": "RIB obligatoire pour un reversement par virement",
     "ACCOUNT_RIB_INVALID": "RIB invalide : vérifiez les 20 chiffres et la clé",
     "ACCOUNT_DELEGATION_MISMATCH": "La délégation n’appartient pas au gouvernorat choisi",

@@ -6,12 +6,27 @@ import {
   isValidRib,
   legalIdentityProblems,
   pickupAddressLimit,
+  prepaidProblems,
   ribProblems,
   salesRepCoversBranch,
   seesAllAccounts,
 } from './account-rules.js';
 
 const individual = { fiscalType: 'INDIVIDUAL' as const, cin: '01234567', rne: null };
+
+describe('DS-07 §3.1 : nombre de livraisons du Pack Prépayé (décision n° 97)', () => {
+  it('DS-07 §3.1 Pack Prépayé : le nombre de livraisons est obligatoire', () => {
+    expect(prepaidProblems('PREPAID', null)).toEqual([
+      { path: 'prepaidBalance', code: 'ACCOUNT_PREPAID_BALANCE_REQUIRED' },
+    ]);
+    expect(prepaidProblems('PREPAID', 100)).toEqual([]);
+  });
+
+  it('DS-07 §3.1 facturation directe ou mensuelle : aucun nombre exigé', () => {
+    expect(prepaidProblems('DIRECT', null)).toEqual([]);
+    expect(prepaidProblems('MONTHLY', null)).toEqual([]);
+  });
+});
 
 describe('Décision n° 74 : âge minimum de 18 ans', () => {
   it('n° 74 âge : 18 ans le jour même de l’anniversaire est accepté', () => {

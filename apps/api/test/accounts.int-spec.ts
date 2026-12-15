@@ -23,6 +23,7 @@ interface Account {
   id: string;
   version: number;
   status: string;
+  prepaidBalance: number | null;
   offer: string;
   branchId: string;
   governorateId: string;
@@ -638,6 +639,61 @@ describe('n° 88 et 89 : images des pièces légales', () => {
 function ribWithKey(base: string): string {
   return base + (97n - ((BigInt(base) * 100n) % 97n)).toString().padStart(2, '0');
 }
+
+describe('DS-07 §3.1 et n° 97 : nombre de livraisons du Pack Prépayé', () => {
+  it('DS-07 §3.1 Pack Prépayé sans nombre de livraisons : 422, puis lu sur la fiche', async () => {
+    const missing = await create(superAdmin, branchA, { billingMode: 'PREPAID' });
+    expect(missing.status).toBe(422);
+    expect(missing.body).toMatchObject({
+      code: 'ACCOUNT_PREPAID_BALANCE_REQUIRED',
+      errors: [expect.objectContaining({ path: 'prepaidBalance' })],
+    });
+
+    const tooBig = await create(superAdmin, branchA, {
+      billingMode: 'PREPAID',
+      prepaidBalance: 100_001,
+    });
+    expect(tooBig.status).toBe(400);
+
+    const { account } = await createOk({ billingMode: 'PREPAID', prepaidBalance: 100 });
+    expect(account).toMatchObject({ billingMode: 'PREPAID', prepaidBalance: 100 });
+  });
+
+  it('DS-07 §3.1 hors Pack Prépayé : le nombre est ignoré, puis vidé au changement de mode', async () => {
+    const { account: direct } = await createOk({ billingMode: 'DIRECT', prepaidBalance: 50 });
+    expect(direct.prepaidBalance).toBeNull();
+
+    const { account } = await createOk({ billingMode: 'PREPAID', prepaidBalance: 200 });
+    const monthly = await call<Account>(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: account.version, billingMode: 'MONTHLY' },
+    });
+    expect(monthly.status).toBe(200);
+    expect(monthly.body).toMatchObject({ billingMode: 'MONTHLY', prepaidBalance: null });
+  });
+
+  it('DS-07 §3.1 passage en Pack Prépayé par PATCH : nombre exigé, puis modifiable', async () => {
+    const { account } = await createOk();
+    const missing = await call(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: account.version, billingMode: 'PREPAID' },
+    });
+    expect(missing.status).toBe(422);
+    expect(missing.body).toMatchObject({ code: 'ACCOUNT_PREPAID_BALANCE_REQUIRED' });
+
+    const prepaid = await call<Account>(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: account.version, billingMode: 'PREPAID', prepaidBalance: 50 },
+    });
+    expect(prepaid.status).toBe(200);
+    const more = await call<Account>(api, 'PATCH', `/accounts/${account.id}`, {
+      token: commercialA,
+      body: { version: prepaid.body.version, prepaidBalance: 150 },
+    });
+    expect(more.status).toBe(200);
+    expect(more.body.prepaidBalance).toBe(150);
+  });
+});
 
 describe('n° 91 : RIB du compte client', () => {
   const RIB = ribWithKey('080080000123456789');

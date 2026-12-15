@@ -16,6 +16,25 @@ export const CLIENT_TYPES = ['E_COMMERCE', 'B2B', 'C2C'] as const;
 
 /** Modes de facturation (DS-07 §3.1) */
 export const BILLING_MODES = ['DIRECT', 'MONTHLY', 'PREPAID'] as const;
+export type BillingMode = (typeof BILLING_MODES)[number];
+
+/** Nombre de livraisons d'un Pack Prépayé : de 1 à ce maximum (DS-07 §3.1, décision n° 97) */
+export const PREPAID_BALANCE_MAX = 100_000;
+
+export type PrepaidProblem = 'ACCOUNT_PREPAID_BALANCE_REQUIRED';
+
+/**
+ * Pack Prépayé (DS-07 §3.1 « Number of Prepaid Shipping », décision n° 97) : le nombre de livraisons
+ * est obligatoire en `PREPAID` ; il n'a pas de sens dans les autres modes (vidé par l'appelant).
+ */
+export function prepaidProblems(
+  billingMode: BillingMode,
+  prepaidBalance: number | null,
+): { path: 'prepaidBalance'; code: PrepaidProblem }[] {
+  return billingMode === 'PREPAID' && prepaidBalance === null
+    ? [{ path: 'prepaidBalance', code: 'ACCOUNT_PREPAID_BALANCE_REQUIRED' }]
+    : [];
+}
 
 /** Tailles de colis (décision n° 19), codes métier non traduits */
 export const PARCEL_SIZES = ['P', 'M', 'G', 'TG'] as const;

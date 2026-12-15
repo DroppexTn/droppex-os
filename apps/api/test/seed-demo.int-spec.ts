@@ -231,6 +231,9 @@ describe('seedDemoAccounts', () => {
           TODAY,
         ),
       ).toEqual([]);
+      // DS-07 §3.1, décision n° 97 : nombre de livraisons en Pack Prépayé seulement
+      if (a.billingMode === 'PREPAID') expect([50, 100, 200]).toContain(a.prepaidBalance);
+      else expect(a.prepaidBalance).toBeNull();
       // Décision n° 91 : RIB à clé juste en virement, vide en espèces
       if (a.payoutMethod === 'BANK_TRANSFER') expect(isValidRib(a.rib!)).toBe(true);
       else expect(a.rib).toBeNull();

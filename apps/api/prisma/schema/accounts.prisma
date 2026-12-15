@@ -97,6 +97,10 @@ model Account {
   /// Nature produit : texte libre facultatif (décision n° 74)
   productNature        String?         @map("product_nature")
   billingMode          BillingMode     @map("billing_mode")
+  /// Nombre de livraisons du Pack Prépayé (DS-07 §3.1, décision n° 97) : de 1 à 100 000 en
+  /// `PREPAID`, vide sinon (contrainte CHECK `accounts_prepaid_balance_check`). Le décompte à
+  /// chaque END (`prepaid_movements`) arrive avec la Finance (étape 3)
+  prepaidBalance       Int?            @map("prepaid_balance")
   /// Taille de colis par défaut et coûts du compte en millimes (décision n° 81, remplace `tariffs`)
   defaultParcelSize    ParcelSize      @map("default_parcel_size")
   deliveryCostMillimes BigInt          @map("delivery_cost_millimes")

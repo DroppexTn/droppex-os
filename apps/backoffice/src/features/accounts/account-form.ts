@@ -137,6 +137,8 @@ export function accountSchema(
       deliveryCost: z.string(),
       returnCost: z.string(),
       billingMode: z.enum(['DIRECT', 'MONTHLY', 'PREPAID']),
+      /** Nombre de livraisons du Pack Prépayé, saisi en texte (DS-07 §3.1, décision n° 97) */
+      prepaidBalance: z.string(),
       payoutMethod: z.enum(['CASH', 'BANK_TRANSFER']),
       rib: z.string(),
       clientType: z.enum(['E_COMMERCE', 'B2B', 'C2C']),
@@ -177,6 +179,15 @@ export function accountSchema(
         if (!values[field].trim()) issue([field], t('ui:form.required'));
         else if (parseAmountToMillimes(values[field]) === null) {
           issue([field], t('accounts:form.amountFormat'));
+        }
+      }
+
+      // DS-07 §3.1, décision n° 97 : nombre de livraisons obligatoire en Pack Prépayé
+      if (values.billingMode === 'PREPAID') {
+        const text = values.prepaidBalance.trim();
+        if (!text) issue(['prepaidBalance'], t('ui:form.required'));
+        else if (parsePrepaidBalance(text) === null) {
+          issue(['prepaidBalance'], t('accounts:form.prepaidBalanceRange', { max: PREPAID_MAX }));
         }
       }
 
@@ -251,6 +262,7 @@ export const EMPTY_ACCOUNT: AccountFormValues = {
   deliveryCost: '',
   returnCost: '',
   billingMode: 'DIRECT',
+  prepaidBalance: '',
   payoutMethod: 'CASH',
   rib: '',
   clientType: 'E_COMMERCE',
@@ -287,6 +299,7 @@ export function fromAccount(account: Account): AccountFormValues {
     deliveryCost: millimesToInput(account.deliveryCostMillimes),
     returnCost: millimesToInput(account.returnCostMillimes),
     billingMode: account.billingMode,
+    prepaidBalance: account.prepaidBalance === null ? '' : String(account.prepaidBalance),
     payoutMethod: account.payoutMethod,
     rib: account.rib ? formatRib(account.rib) : '',
     clientType: account.clientType,
@@ -323,6 +336,9 @@ export function accountFields(values: AccountFormValues) {
     deliveryCostMillimes: parseAmountToMillimes(values.deliveryCost) ?? 0,
     returnCostMillimes: parseAmountToMillimes(values.returnCost) ?? 0,
     billingMode: values.billingMode,
+    // Décision n° 97 : en Pack Prépayé seulement
+    prepaidBalance:
+      values.billingMode === 'PREPAID' ? parsePrepaidBalance(values.prepaidBalance) : null,
     payoutMethod: values.payoutMethod,
     // Décision n° 91 : RIB en virement seulement, en chiffres
     rib: values.payoutMethod === 'BANK_TRANSFER' ? normalizeRib(values.rib) || null : null,
@@ -383,6 +399,17 @@ export function updateBody(values: AccountFormValues, account: Account): Account
   return { ...changed, version: account.version };
 }
 
+/** Plus grand pack accepté par le serveur (décision n° 97) */
+export const PREPAID_MAX = 100_000;
+
+/** Nombre de livraisons saisi (« 1 000 » permis) → entier de 1 à {@link PREPAID_MAX}, sinon `null` */
+export function parsePrepaidBalance(text: string): number | null {
+  const digits = text.replace(/[\s\u00a0\u202f]/g, '');
+  if (!/^\d+$/.test(digits)) return null;
+  const value = Number(digits);
+  return value >= 1 && value <= PREPAID_MAX ? value : null;
+}
+
 /** Champs du formulaire qui peuvent recevoir une erreur du serveur (`errors[].path`) */
 export const SERVER_FIELDS = [
   'branchId',
@@ -410,6 +437,7 @@ export const SERVER_FIELDS = [
   'pickupAddress.address',
   'deliveryCost',
   'returnCost',
+  'prepaidBalance',
   'payoutMethod',
   'rib',
   'productNature',

@@ -28,7 +28,9 @@ import {
   countDocuments,
   documentProblems,
   legalIdentityProblems,
+  prepaidProblems,
   ribProblems,
+  type BillingMode,
   type AccountStatus,
   type DocumentKind,
   type FiscalType,
@@ -58,6 +60,7 @@ const AUDITED_VALUES = new Set([
   'fiscalType',
   'clientType',
   'billingMode',
+  'prepaidBalance',
   'defaultParcelSize',
   'deliveryCostMillimes',
   'returnCostMillimes',
@@ -119,6 +122,9 @@ export class AccountCommands {
     // Décision n° 91 : RIB en virement seulement
     const rib = body.payoutMethod === 'BANK_TRANSFER' ? (body.rib ?? null) : null;
     this.assertRib(body.payoutMethod, rib);
+    // DS-07 §3.1, décision n° 97 : nombre de livraisons en Pack Prépayé seulement
+    const prepaidBalance = body.billingMode === 'PREPAID' ? (body.prepaidBalance ?? null) : null;
+    this.assertPrepaid(body.billingMode, prepaidBalance);
     await this.assertDocuments(body.fiscalType, body.payoutMethod, countDocuments(body.documents));
     const salesRepId = await this.salesRepForCreation(actor, body.salesRepId, body.branchId);
     const created = await this.repository.create(
@@ -145,6 +151,7 @@ export class AccountCommands {
         clientType: body.clientType,
         productNature: body.productNature ?? null,
         billingMode: body.billingMode,
+        prepaidBalance,
         defaultParcelSize: body.defaultParcelSize,
         deliveryCostMillimes: BigInt(body.deliveryCostMillimes),
         returnCostMillimes: BigInt(body.returnCostMillimes),
@@ -175,6 +182,7 @@ export class AccountCommands {
         fiscalType: row.fiscalType,
         clientType: row.clientType,
         billingMode: row.billingMode,
+        prepaidBalance: row.prepaidBalance,
         payoutMethod: row.payoutMethod,
         credentialsDelivery: body.credentialsDelivery,
         documents: countDocuments(body.documents),
@@ -206,7 +214,13 @@ export class AccountCommands {
     const { version, ...input } = body;
     // Décision n° 91 : en espèces, le RIB est vidé
     const payoutMethod = input.payoutMethod ?? current.payoutMethod;
-    const fields = payoutMethod === 'CASH' ? { ...input, rib: null } : input;
+    // Décision n° 97 : le nombre de livraisons du pack est vidé hors Pack Prépayé
+    const billingMode = input.billingMode ?? current.billingMode;
+    const fields = {
+      ...input,
+      ...(payoutMethod === 'CASH' && { rib: null }),
+      ...(billingMode !== 'PREPAID' && { prepaidBalance: null }),
+    };
     const changed = (Object.keys(fields) as (keyof typeof fields)[]).filter(
       (key) => fields[key] !== undefined && !sameValue(key, fields[key], current),
     );
@@ -242,6 +256,12 @@ export class AccountCommands {
     this.assertLegalIdentity(merged);
     if (changed.includes('payoutMethod') || changed.includes('rib')) {
       this.assertRib(payoutMethod, fields.rib !== undefined ? fields.rib : current.rib);
+    }
+    if (changed.includes('billingMode') || changed.includes('prepaidBalance')) {
+      this.assertPrepaid(
+        billingMode,
+        fields.prepaidBalance !== undefined ? fields.prepaidBalance : current.prepaidBalance,
+      );
     }
     if (changed.includes('fiscalType') || changed.includes('payoutMethod')) {
       await this.assertDocuments(
@@ -555,6 +575,12 @@ export class AccountCommands {
     if (!routing || routing.archived) {
       throw AccountErrors.delegationNotFound('pickupAddress.delegationId');
     }
+  }
+
+  /** Nombre de livraisons obligatoire en Pack Prépayé (DS-07 §3.1, décision n° 97) */
+  private assertPrepaid(billingMode: BillingMode, prepaidBalance: number | null): void {
+    const [problem] = prepaidProblems(billingMode, prepaidBalance);
+    if (problem) throw AccountErrors.prepaid(problem);
   }
 
   /** RIB obligatoire en virement, clé vérifiée (décision n° 91) */

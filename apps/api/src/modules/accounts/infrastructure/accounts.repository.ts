@@ -84,6 +84,7 @@ export function toAccountDto(
     clientType: row.clientType,
     productNature: row.productNature,
     billingMode: row.billingMode,
+    prepaidBalance: row.prepaidBalance,
     defaultParcelSize: row.defaultParcelSize,
     // Millimes : bien en deçà de Number.MAX_SAFE_INTEGER (validé à l'entrée)
     deliveryCostMillimes: Number(row.deliveryCostMillimes),
