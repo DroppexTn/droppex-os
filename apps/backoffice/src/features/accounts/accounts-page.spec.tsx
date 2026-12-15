@@ -35,7 +35,8 @@ function serveAccounts(total: number) {
 }
 
 const reader = () => makeMe({ permissions: { accounts: 'READ' } });
-const summary = (text: string) => screen.findByText(text);
+// 25 lignes à rendre : délai plus long que celui par défaut (1 s) quand toute la suite tourne en parallèle
+const summary = (text: string) => screen.findByText(text, undefined, { timeout: 4000 });
 
 describe('Liste des comptes clients : pagination numérotée (décision n° 96)', () => {
   it('Décision 96 : 25 lignes par défaut, page 2 dans l’adresse, boutons des extrémités', async () => {
@@ -122,6 +123,49 @@ describe('Liste des comptes clients : pagination numérotée (décision n° 96)'
     serveAccounts(3);
     renderPage(<AccountsPage />, { me: reader(), path: '/accounts' });
     expect(await summary('1–3 sur 3 comptes')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
+  });
+
+  // Plusieurs pages de 25 lignes à rendre : délai plus long que les 5 s par défaut
+  it(
+    'Décision 96 : « Précédent » du navigateur revient à la page d’avant',
+    { timeout: 15_000 },
+    async () => {
+      serveAccounts(80);
+      const user = userEvent.setup();
+      const { router } = renderPage(<AccountsPage />, { me: reader(), path: '/accounts' });
+      expect(await summary('1–25 sur 80 comptes')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Page suivante' }));
+      expect(await summary('26–50 sur 80 comptes')).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?page=2');
+
+      await router.navigate(-1);
+      expect(await summary('1–25 sur 80 comptes')).toBeInTheDocument();
+      expect(router.state.location.search).toBe('');
+    },
+  );
+
+  it('Décision 96 : une adresse invalide est corrigée (page=abc, pageSize=10)', async () => {
+    const queries = serveAccounts(60);
+    const { router } = renderPage(<AccountsPage />, {
+      me: reader(),
+      path: '/accounts',
+      at: '/accounts?status=ACTIVE&page=abc&pageSize=10',
+    });
+    expect(await summary('1–25 sur 60 comptes')).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.search).toBe('?status=ACTIVE'));
+    expect(queries.every((q) => q.get('pageSize') === '25')).toBe(true);
+  });
+
+  it('Décision 96 : une page au-delà d’une liste vide revient à la page 1', async () => {
+    serveAccounts(0);
+    const { router } = renderPage(<AccountsPage />, {
+      me: reader(),
+      path: '/accounts',
+      at: '/accounts?page=4',
+    });
+    await waitFor(() => expect(router.state.location.search).toBe(''));
     expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
   });
 });

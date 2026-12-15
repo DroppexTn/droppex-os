@@ -374,6 +374,18 @@ test('décision n° 96 : la liste des comptes clients se parcourt par pages num�
   }
   await expectNoHorizontalOverflow(page);
 
+  // « Précédent » du navigateur : retour en page 1, puis « Suivant » de nouveau en page 2
+  await page.goBack();
+  await expect(page.getByText('1–25 sur 26 comptes')).toBeVisible();
+  await expect(page).not.toHaveURL(/[?&]page=/);
+  await page.goForward();
+  await expect(page.getByText('26–26 sur 26 comptes')).toBeVisible();
+
+  // Adresse invalide (ancienne taille 10, page inconnue) : corrigée, 25 lignes
+  await page.goto(`/accounts?q=${encodeURIComponent(prefix)}&page=abc&pageSize=10`);
+  await expect(page.getByText('1–25 sur 26 comptes')).toBeVisible();
+  await expect(page).not.toHaveURL(/page=|pageSize=/);
+
   // 50 lignes par page (choix 25, 50, 100 : plus de 10) : une seule page, retour en page 1
   await page.getByRole('combobox', { name: 'Lignes par page' }).click();
   await expect(page.getByRole('option')).toHaveText(['25', '50', '100']);

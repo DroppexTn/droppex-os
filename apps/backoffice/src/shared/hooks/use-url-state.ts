@@ -3,18 +3,22 @@ import { useSearchParams } from 'react-router';
 
 /**
  * Filtres, onglet et page dans l'adresse (guide UI/UX §5.1) : une adresse partageable par écran.
- * Une valeur vide retire le paramètre.
+ * Une valeur vide retire le paramètre. L'adresse est remplacée (saisie d'un filtre) ; `push` ajoute
+ * une étape à l'historique, pour que « Précédent » du navigateur y revienne (changement de page).
  */
 export function useUrlState<K extends string>(
   keys: readonly K[],
-): [Record<K, string>, (patch: Partial<Record<K, string | null>>) => void] {
+): [
+  Record<K, string>,
+  (patch: Partial<Record<K, string | null>>, options?: { push?: boolean }) => void,
+] {
   const [params, setParams] = useSearchParams();
   const values = Object.fromEntries(keys.map((key) => [key, params.get(key) ?? ''])) as Record<
     K,
     string
   >;
   const update = useCallback(
-    (patch: Partial<Record<K, string | null>>) => {
+    (patch: Partial<Record<K, string | null>>, options?: { push?: boolean }) => {
       setParams(
         (current) => {
           const next = new URLSearchParams(current);
@@ -24,7 +28,7 @@ export function useUrlState<K extends string>(
           }
           return next;
         },
-        { replace: true },
+        { replace: !options?.push },
       );
     },
     [setParams],
