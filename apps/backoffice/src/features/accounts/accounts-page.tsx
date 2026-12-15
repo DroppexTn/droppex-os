@@ -1,13 +1,6 @@
 import { useAccountsList, useAccountsSalesReps, type AccountSummary } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
 import { Input } from '@droppex/ui/components/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@droppex/ui/components/select';
 import { keepPreviousData } from '@tanstack/react-query';
 import { PlusIcon, SearchIcon, StoreIcon, XIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useMe } from '@/shared/auth/use-me';
 import { DataTable, type DataColumn } from '@/shared/components/data-table';
+import { FilterSelect } from '@/shared/components/filter-select';
 import { PageHeader } from '@/shared/components/page-header';
 import { EmptyState } from '@/shared/components/states';
 import { PaginatedList, TablePagination } from '@/shared/components/table-pagination';
@@ -93,6 +87,8 @@ export function AccountsPage() {
         id: 'name',
         header: t('columns.name'),
         cell: (account) => <AccountIdentity account={account} />,
+        // Largeur bornée : un long e-mail se termine par « … » au lieu de comprimer l'agence
+        className: 'w-[34%] max-w-0',
       },
       {
         id: 'offer',
@@ -161,7 +157,7 @@ export function AccountsPage() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64 lg:w-72">
           <SearchIcon
-            className="pointer-events-none absolute start-3 top-3 size-4 text-muted-foreground"
+            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
           <Input
@@ -312,32 +308,5 @@ function AccountIdentity({ account }: { account: AccountSummary }) {
         {account.ownerName} · {account.email}
       </span>
     </span>
-  );
-}
-
-function FilterSelect({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className="w-full sm:w-auto sm:min-w-40 max-md:h-11">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }

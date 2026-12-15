@@ -31,7 +31,8 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        'inline-flex h-6 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0',
+        // `w-fit` : jamais étirée par une colonne flex (en-tête de carte sur mobile)
+        'inline-flex h-6 w-fit items-center gap-1 rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0',
         TONES[tone],
         className,
       )}

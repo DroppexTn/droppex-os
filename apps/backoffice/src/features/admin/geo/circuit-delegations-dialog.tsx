@@ -202,7 +202,7 @@ function Picker({ circuit, onClose }: Omit<CircuitDelegationsDialogProps, 'open'
           {(control) => (
             <div className="relative">
               <SearchIcon
-                className="pointer-events-none absolute start-3 top-3 size-4 text-muted-foreground"
+                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden
               />
               <Input

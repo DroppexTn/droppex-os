@@ -8,6 +8,7 @@
   },
   "shortcuts": "En attendant, accéder à",
   "tiles": {
+    "accounts": "Comptes clients",
     "users": "Comptes",
     "roles": "Rôles et droits",
     "governorates": "Gouvernorats et délégations",

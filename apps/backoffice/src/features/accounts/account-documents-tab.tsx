@@ -62,7 +62,7 @@ export function AccountDocumentsTab({ account }: { account: Account }) {
     ),
   ];
   return (
-    <div className="space-y-6">
+    <div className="max-w-4xl space-y-6">
       {kinds.map((kind) => (
         <KindSection
           key={kind}

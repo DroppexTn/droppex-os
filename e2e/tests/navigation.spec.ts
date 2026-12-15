@@ -166,6 +166,14 @@ test('adresse inconnue : page introuvable avec retour à l’accueil', async ({ 
   await expectScreen(page, 'Tableau de bord');
 });
 
+test('tableau de bord : l’accès rapide « Comptes clients » ouvre la liste (décision n° 86)', async ({
+  page,
+}) => {
+  await signIn(page, ACCOUNTS.admin);
+  await page.getByRole('main').getByRole('link', { name: 'Comptes clients' }).click();
+  await expectScreen(page, 'Comptes clients');
+});
+
 test('recherche globale : la palette ouvre l’écran choisi', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   await page.getByRole('button', { name: 'Recherche globale' }).locator('visible=true').click();

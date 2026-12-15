@@ -104,7 +104,8 @@ export function CircuitsTable({
               />
             </span>
           </Link>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Toujours deux lignes : « 7 délégations » tenait à côté des jours, pas « 14 délégations » */}
+          <div className="flex flex-col items-start gap-2">
             <OpenDays days={circuit.openDays} />
             <DelegationCount circuit={circuit} />
           </div>

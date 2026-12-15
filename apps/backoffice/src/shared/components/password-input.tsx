@@ -6,6 +6,7 @@ import { useState, type ComponentProps, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { generatePassword } from '@/shared/forms/generate-password';
+import { Hint } from './hint';
 
 /**
  * Mot de passe avec bouton afficher / masquer et avertissement de verrouillage des majuscules.
@@ -50,20 +51,21 @@ export function PasswordInput({
             props.onBlur?.(event);
           }}
         />
-        <div className="absolute end-1 top-1 flex gap-0.5">
+        <div className="absolute inset-y-0 end-1 flex items-center gap-0.5">
           {onGenerate && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="relative max-md:after:absolute max-md:after:-inset-1.5"
-              aria-label={t('ui:password.generate')}
-              title={t('ui:password.generate')}
-              disabled={props.disabled}
-              onClick={() => void generate()}
-            >
-              <WandSparklesIcon aria-hidden />
-            </Button>
+            <Hint label={t('ui:password.generate')}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="relative max-md:after:absolute max-md:after:-inset-1.5"
+                aria-label={t('ui:password.generate')}
+                disabled={props.disabled}
+                onClick={() => void generate()}
+              >
+                <WandSparklesIcon aria-hidden />
+              </Button>
+            </Hint>
           )}
           <Button
             type="button"

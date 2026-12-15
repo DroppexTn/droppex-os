@@ -103,7 +103,12 @@ export function AccountInfoTab({ account }: { account: Account }) {
   }, focusFirstError);
 
   return (
-    <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate className="space-y-6">
+    <form
+      ref={formRef}
+      onSubmit={(event) => void submit(event)}
+      noValidate
+      className="max-w-4xl space-y-6"
+    >
       <UnsavedChangesGuard when={isDirty} />
       {error !== null && (
         <ProblemAlert
