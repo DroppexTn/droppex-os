@@ -16,7 +16,7 @@ import { useMe } from '@/shared/auth/use-me';
 import { isTypingTarget, modShortcut } from '@/shared/keyboard';
 import { lockScreen } from '@/shared/screen-lock/screen-lock-store';
 import { LockShortcutKeys } from '@/shared/screen-lock/shortcut-keys';
-import { allowedNavigation } from './navigation';
+import { paletteGroups } from './navigation';
 
 /** Raccourci affiché selon le poste : ⌘ sur Mac, Ctrl ailleurs (les deux sont acceptés). */
 const MOD_K = modShortcut('k');
@@ -24,7 +24,7 @@ const SHORTCUT = { label: MOD_K.label, aria: `${MOD_K.aria} /` };
 
 /**
  * Recherche globale (guide UI/UX §5.1 : raccourci `/` ou `Ctrl+K`) : palette de commandes
- * qui ouvre les écrans du portail ; la recherche de colis (S…, nom, téléphone du destinataire,
+ * qui ouvre les écrans du portail (menu et en-tête) ; la recherche de colis (S…, nom, téléphone du destinataire,
  * DS-03 §2) viendra avec le module `shipments` (DAT §18).
  */
 export function GlobalSearch() {
@@ -32,7 +32,7 @@ export function GlobalSearch() {
   const me = useMe();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const groups = allowedNavigation();
+  const groups = paletteGroups();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

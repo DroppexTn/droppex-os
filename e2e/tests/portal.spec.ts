@@ -60,6 +60,15 @@ test.describe('Portail : connexion', () => {
     await expect(page.getByRole('link', { name: 'Comptes clients' })).toHaveCount(0);
     await capture(page, testInfo, 'p02-tableau-de-bord');
 
+    // Palette de recherche (guide UI/UX §5.1) : les écrans de l'en-tête y sont aussi
+    await page.getByRole('button', { name: 'Recherche globale' }).locator('visible=true').click();
+    await page.getByPlaceholder('Rechercher un écran…').fill('compte');
+    await page.getByRole('option', { name: 'Mon compte', exact: true }).click();
+    await expectScreen(page, 'Mon compte');
+    await page.keyboard.press('Control+k');
+    await page.getByRole('option', { name: 'Tableau de bord', exact: true }).click();
+    await expectScreen(page, 'Tableau de bord');
+
     // Jeton d'accès en mémoire : le rechargement reprend la session par le cookie du portail
     await page.reload();
     await expectScreen(page, 'Tableau de bord');

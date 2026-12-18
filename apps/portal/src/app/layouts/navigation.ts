@@ -1,4 +1,4 @@
-import { LayoutDashboardIcon, type LucideIcon } from 'lucide-react';
+import { BellIcon, LayoutDashboardIcon, type LucideIcon, UserRoundIcon } from 'lucide-react';
 
 export interface NavItem {
   to: string;
@@ -23,7 +23,22 @@ export const NAVIGATION: NavGroup[] = [
   { items: [{ to: '/', label: 'home', icon: LayoutDashboardIcon, end: true }] },
 ];
 
+/**
+ * Écrans joignables depuis l'en-tête (menu utilisateur, cloche) et non depuis le menu latéral ;
+ * la palette de recherche les propose aussi, pour qu'elle serve à quelque chose tant que le menu
+ * n'a qu'une entrée.
+ */
+export const HEADER_SCREENS: NavItem[] = [
+  { to: '/account', label: 'account', icon: UserRoundIcon },
+  { to: '/notifications', label: 'notifications.label', icon: BellIcon },
+];
+
 /** Groupes du menu ; filtrés par les droits et l'offre dès qu'une entrée le demandera (DAT §10, §13). */
 export function allowedNavigation(): NavGroup[] {
   return NAVIGATION.filter((group) => group.items.length > 0);
+}
+
+/** Écrans proposés par la palette de recherche : ceux du menu, puis ceux de l'en-tête. */
+export function paletteGroups(): NavGroup[] {
+  return [...allowedNavigation(), { items: HEADER_SCREENS }];
 }
