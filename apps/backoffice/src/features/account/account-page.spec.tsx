@@ -9,7 +9,7 @@ describe('Décision n° 60 : changer son mot de passe', () => {
   it('compte aux mots de passe faibles permis : règle affichée, avertissement sans blocage', async () => {
     const user = userEvent.setup();
     renderPage(<AccountPage />, {
-      me: makeMe({ passwordPolicy: { minLength: 6, recommendedLength: 12, weakAllowed: true } }),
+      me: makeMe({ passwordPolicy: { minLength: 6, recommendedLength: 8, weakAllowed: true } }),
     });
     expect(
       await screen.findByText(
@@ -18,14 +18,14 @@ describe('Décision n° 60 : changer son mot de passe', () => {
     ).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Nouveau mot de passe/), '123456');
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Mot de passe faible : moins de 12 caractères, trop simple.',
+      'Mot de passe faible : moins de 8 caractères, trop simple.',
     );
   });
 
   it('règle normale : longueur demandée, pas d’avertissement en direct', async () => {
     const user = userEvent.setup();
     renderPage(<AccountPage />, { me: makeMe() });
-    expect(await screen.findByText(/12 caractères minimum\.$/)).toBeInTheDocument();
+    expect(await screen.findByText(/8 caractères minimum\.$/)).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Nouveau mot de passe/), '123456');
     expect(screen.queryByText('Mot de passe faible :')).not.toBeInTheDocument();
   });

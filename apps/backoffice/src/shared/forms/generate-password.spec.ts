@@ -2,15 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { GENERATED_PASSWORD_LENGTH, generatePassword } from './generate-password';
 
 describe('Mot de passe provisoire généré', () => {
-  it('16 caractères, avec minuscule, majuscule, chiffre et symbole, sans caractère ambigu', () => {
+  it('Décision 100 : 8 caractères, minuscules et chiffres, au moins un de chaque, sans caractère ambigu', () => {
+    expect(GENERATED_PASSWORD_LENGTH).toBe(8);
     for (let run = 0; run < 200; run++) {
       const password = generatePassword();
-      expect(password).toHaveLength(GENERATED_PASSWORD_LENGTH);
+      expect(password).toMatch(/^[a-z2-9]{8}$/);
       expect(password).toMatch(/[a-z]/);
-      expect(password).toMatch(/[A-Z]/);
       expect(password).toMatch(/[2-9]/);
-      expect(password).toMatch(/[!@#$%&*?\-_+=]/);
-      expect(password).not.toMatch(/[01OIl]/);
+      expect(password).not.toMatch(/[l01]/);
     }
   });
 

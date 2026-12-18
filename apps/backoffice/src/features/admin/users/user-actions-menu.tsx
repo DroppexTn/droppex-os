@@ -30,10 +30,10 @@ import {
 } from '@/shared/components/credentials-share-dialog';
 import { DeleteCodeConfirm } from '@/shared/components/delete-code-confirm';
 import { problemCode } from '@/shared/errors';
-import { formatPhone } from '@/shared/format';
 import { useDeleteCode } from '@/shared/hooks/use-delete-code';
 import { FEATURES } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
+import { loginIdentifier } from '@/shared/phone/phone';
 import { useUserCache } from './use-user-cache';
 
 type Pending = 'email' | 'copy' | 'status' | 'delete' | null;
@@ -59,7 +59,7 @@ export function UserActionsMenu({ user }: { user: AdminUser }) {
     title: t('users.actions.share.title', { name: account.displayName }),
     message: i18n.getFixedT(account.locale, 'access')('users.actions.share.message', {
       name: account.displayName,
-      identifier: account.email ?? formatPhone(account.phone),
+      identifier: loginIdentifier(account.email, account.phone),
       password,
       url: `${window.location.origin}/login`,
       interpolation: { escapeValue: false },

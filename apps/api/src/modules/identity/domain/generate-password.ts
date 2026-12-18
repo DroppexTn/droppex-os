@@ -2,18 +2,14 @@ import { randomInt } from 'node:crypto';
 
 /**
  * Mot de passe provisoire généré par le serveur (décision n° 61 : accès envoyés par e-mail ou copiés).
- * Même alphabet que le générateur du back-office : sans caractères ambigus (0/O, 1/l/I) pour qu'il se
- * dicte et se recopie sans erreur ; au moins une minuscule, une majuscule, un chiffre et un symbole.
+ * Décision n° 100 : simple à saisir, minuscules et chiffres seulement, 8 caractères. Même alphabet que
+ * le générateur du back-office, sans caractères ambigus (l, 0, 1) pour qu'il se dicte et se recopie
+ * sans erreur ; au moins une lettre et un chiffre.
  */
-const CLASSES = [
-  'abcdefghijkmnopqrstuvwxyz',
-  'ABCDEFGHJKLMNPQRSTUVWXYZ',
-  '23456789',
-  '!@#$%&*?-_+=',
-] as const;
+const CLASSES = ['abcdefghijkmnopqrstuvwxyz', '23456789'] as const;
 const ALL = CLASSES.join('');
 
-export const GENERATED_PASSWORD_LENGTH = 16;
+export const GENERATED_PASSWORD_LENGTH = 8;
 
 const pick = (chars: string) => chars[randomInt(chars.length)]!;
 

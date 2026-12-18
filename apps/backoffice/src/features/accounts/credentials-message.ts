@@ -1,7 +1,7 @@
 import type { Account } from '@droppex/api-client';
 import { PORTAL_URL } from '@/shared/config';
-import { formatPhone } from '@/shared/format';
 import { i18n } from '@/shared/i18n';
+import { loginIdentifier } from '@/shared/phone/phone';
 
 /**
  * Message d'accès du propriétaire d'un compte client, prêt à envoyer (décision n° 70) : en
@@ -11,8 +11,8 @@ export function credentialsMessage(account: Account, password: string): string {
   return i18n.getFixedT('fr', 'accounts')('credentials.message', {
     name: account.ownerName,
     business: account.businessName,
-    // Décision n° 98 : sans e-mail, le propriétaire se connecte avec son téléphone 1
-    identifier: account.email ?? formatPhone(account.phone1),
+    // Décision n° 98 : sans e-mail, le propriétaire se connecte avec son téléphone 1 (8 chiffres)
+    identifier: loginIdentifier(account.email, account.phone1),
     password,
     url: `${PORTAL_URL}/login`,
     interpolation: { escapeValue: false },

@@ -10,7 +10,7 @@ import { UserSecurityTab } from './user-security-tab';
 function servePolicy() {
   server.use(
     http.get(api('/admin/password-policy'), () =>
-      HttpResponse.json({ minLength: 12, weakMinLength: 6 }),
+      HttpResponse.json({ minLength: 8, weakMinLength: 6 }),
     ),
     http.get(api('/admin/roles'), () => HttpResponse.json([])),
   );

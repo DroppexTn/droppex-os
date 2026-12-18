@@ -140,7 +140,7 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await page.getByRole('alertdialog').getByRole('button', { name: 'Générer les accès' }).click();
   const share = page.getByRole('dialog', { name: `Accès de ${renamed}` });
   await expect(share.getByRole('textbox', { name: 'Message à envoyer' })).toHaveValue(
-    new RegExp(`Identifiant : ${email}[\\s\\S]*Mot de passe provisoire : \\S{16,}`),
+    new RegExp(`Identifiant : ${email}[\\s\\S]*Mot de passe provisoire : [a-z2-9]{8}\\n`),
   );
   await expect(share.getByRole('link', { name: 'Ouvrir WhatsApp' })).toBeVisible();
   await capture(page, testInfo, '25b-compte-acces-a-copier');

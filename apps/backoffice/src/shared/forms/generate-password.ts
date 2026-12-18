@@ -1,18 +1,13 @@
 /**
  * Mot de passe provisoire généré dans le navigateur (`crypto.getRandomValues`), à transmettre à la
- * personne. 16 caractères, bien au-dessus de la longueur minimale du serveur
- * (`identity.password_min_length`), qui reste seul juge. Sans caractères ambigus (0/O, 1/l/I) pour
- * qu'il se dicte et se recopie sans erreur.
+ * personne. Décision n° 100 : simple à saisir, minuscules et chiffres seulement, 8 caractères (la
+ * longueur minimale du serveur, `identity.password_min_length`, qui reste seul juge). Sans caractères
+ * ambigus (l, 0, 1) pour qu'il se dicte et se recopie sans erreur. Même alphabet que le serveur.
  */
-const CLASSES = [
-  'abcdefghijkmnopqrstuvwxyz',
-  'ABCDEFGHJKLMNPQRSTUVWXYZ',
-  '23456789',
-  '!@#$%&*?-_+=',
-] as const;
+const CLASSES = ['abcdefghijkmnopqrstuvwxyz', '23456789'] as const;
 const ALL = CLASSES.join('');
 
-export const GENERATED_PASSWORD_LENGTH = 16;
+export const GENERATED_PASSWORD_LENGTH = 8;
 
 /** Entier uniforme dans [0, max[ (tirage rejeté pour éviter le biais du modulo) */
 function randomBelow(max: number): number {
@@ -26,7 +21,7 @@ function randomBelow(max: number): number {
 
 const pick = (chars: string) => chars[randomBelow(chars.length)]!;
 
-/** Au moins une minuscule, une majuscule, un chiffre et un symbole, dans un ordre aléatoire. */
+/** Au moins une minuscule et un chiffre, dans un ordre aléatoire. */
 export function generatePassword(length = GENERATED_PASSWORD_LENGTH): string {
   const chars = CLASSES.map(pick);
   while (chars.length < length) chars.push(pick(ALL));

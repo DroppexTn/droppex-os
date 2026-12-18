@@ -364,8 +364,8 @@ describe('DS-07 §6.1 : création d’un compte client', { timeout: 15_000 }, ()
 
     const dialog = await screen.findByRole('dialog', { name: 'Accès de Boutique Amira' });
     const message = (within(dialog).getByRole('textbox') as HTMLTextAreaElement).value;
-    // Identifiant : le téléphone 1, lisible
-    expect(message).toContain('Identifiant : +216 98 450 123');
+    // Identifiant : le téléphone 1, en 8 chiffres sans indicatif ni espace
+    expect(message).toContain('Identifiant : 98450123\n');
     expect(body).toMatchObject({ email: null, credentialsDelivery: 'COPY' });
   });
 

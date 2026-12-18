@@ -175,11 +175,8 @@ async function createAccount(
   await expect(dialog.getByRole('textbox')).toHaveValue(/Mot de passe provisoire : \S+/);
   await expect(dialog.getByRole('textbox')).toHaveValue(/\/login/);
   if (withoutEmail) {
-    // Décision n° 98 : identifiant de connexion = téléphone 1
-    const digits = `${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5)}`;
-    await expect(dialog.getByRole('textbox')).toHaveValue(
-      new RegExp(`Identifiant : \\+216 ${digits}`),
-    );
+    // Décision n° 98 : identifiant de connexion = téléphone 1, en 8 chiffres sans indicatif
+    await expect(dialog.getByRole('textbox')).toHaveValue(new RegExp(`Identifiant : ${phone}\n`));
   }
   if (screenshots) await capture(page, testInfo, '63-compte-client-acces');
   await dialog.getByRole('button', { name: 'Terminé' }).click();

@@ -40,7 +40,7 @@ function serveLists() {
     http.get(api('/admin/roles'), () => HttpResponse.json([DISPATCH, FINANCE, COMMERCIAL, DRIVER])),
     http.get(api('/branches'), () => HttpResponse.json([])),
     http.get(api('/admin/password-policy'), () =>
-      HttpResponse.json({ minLength: 12, weakMinLength: 6 }),
+      HttpResponse.json({ minLength: 8, weakMinLength: 6 }),
     ),
   );
 }
@@ -258,7 +258,7 @@ describe('Décision n° 60 : mots de passe faibles autorisés sur le compte', ()
     await user.type(field, '123456');
     expect(await screen.findByRole('checkbox', OPTION)).not.toBeChecked();
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Mot de passe faible : moins de 12 caractères, trop simple. Préférez un mot de passe plus long, avec lettres, chiffres et symboles.',
+      'Mot de passe faible : moins de 8 caractères, trop simple. Préférez un mot de passe plus long, avec lettres, chiffres et symboles.',
     );
   });
 
@@ -278,7 +278,7 @@ describe('Décision n° 60 : mots de passe faibles autorisés sur le compte', ()
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      'Refusé : moins de 12 caractères, trop simple. Choisissez un mot de passe plus complexe : lettres, chiffres et symboles.',
+      'Refusé : moins de 8 caractères, trop simple. Choisissez un mot de passe plus complexe : lettres, chiffres et symboles.',
     );
     // Pas de doublon sous le champ
     expect(screen.queryByText(/^Mot de passe trop court/)).not.toBeInTheDocument();
@@ -306,13 +306,13 @@ describe('Décision n° 60 : mots de passe faibles autorisés sur le compte', ()
     const user = userEvent.setup();
     renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
     await fillAccount(user, '123456');
-    expect(await screen.findByText(/12 caractères minimum\.$/)).toBeInTheDocument();
+    expect(await screen.findByText(/8 caractères minimum\.$/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', OPTION));
     expect(screen.getByText(/6 caractères minimum\.$/)).toBeInTheDocument();
     expect(screen.getByText('Moins sûr')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Mot de passe faible : moins de 12 caractères, trop simple. Accepté pour ce compte, mais facile à deviner.',
+      'Mot de passe faible : moins de 8 caractères, trop simple. Accepté pour ce compte, mais facile à deviner.',
     );
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
 
@@ -331,7 +331,7 @@ describe('Mot de passe provisoire généré', () => {
     await user.click(screen.getByRole('button', { name: 'Générer un mot de passe' }));
 
     const password = (field as HTMLInputElement).value;
-    expect(password).toHaveLength(16);
+    expect(password).toHaveLength(8);
     expect(field).toHaveAttribute('type', 'text');
     expect(await navigator.clipboard.readText()).toBe(password);
   });

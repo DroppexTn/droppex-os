@@ -19,7 +19,7 @@ export function makeMe(overrides: Partial<Me> & { permissions?: PermissionMap } 
     phone: null,
     locale: 'fr',
     mfaRequired: false,
-    passwordPolicy: { minLength: 12, recommendedLength: 12, weakAllowed: false },
+    passwordPolicy: { minLength: 8, recommendedLength: 8, weakAllowed: false },
     roles: [{ id: 'r-admin', name: 'Administrateur', code: 'ADMIN' }],
     permissions: {},
     scope: {

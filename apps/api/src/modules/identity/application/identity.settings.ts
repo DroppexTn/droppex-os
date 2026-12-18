@@ -21,8 +21,9 @@ export const IdentitySettings = {
   passwordMinLength: defineSetting({
     key: 'identity.password_min_length',
     schema: z.number().int().min(8).max(64),
-    defaultValue: 12,
-    source: 'DAT §10 « longueur minimale », OWASP ASVS niveau 2 (DAT §11)',
+    defaultValue: 8,
+    source:
+      'DAT §10 « longueur minimale » ; décision n° 100 : 8 caractères pour tous (au lieu de 12, OWASP ASVS niveau 2, DAT §11)',
   }),
   weakPasswordMinLength: defineSetting({
     key: 'identity.weak_password_min_length',

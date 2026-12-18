@@ -412,7 +412,7 @@ describe('décision n° 50 : comptes', () => {
       );
       expect(response.status).toBe(200);
       expect(response.headers.get('cache-control')).toBe('no-store');
-      expect(response.body.password).toMatch(/^.{16,}$/);
+      expect(response.body.password).toMatch(/^[a-z2-9]{8}$/);
       expect(response.body.user.version).toBe(2);
       expect((await call(api, 'GET', '/me', { token })).status).toBe(401);
       await expect(login(api, target.email)).rejects.toThrow();
@@ -1234,7 +1234,7 @@ describe('décision n° 60 : mots de passe faibles autorisés sur le compte', ()
     const me = await call<{ passwordPolicy: unknown }>(api, 'GET', '/me', { token });
     expect(me.body.passwordPolicy).toEqual({
       minLength: 6,
-      recommendedLength: 12,
+      recommendedLength: 8,
       weakAllowed: true,
     });
     const changed = await call(api, 'POST', '/auth/password', {
@@ -1251,6 +1251,6 @@ describe('décision n° 60 : mots de passe faibles autorisés sur le compte', ()
 
   it('longueurs en vigueur lues par l’interface', async () => {
     const response = await call(api, 'GET', '/admin/password-policy', { token: superAdmin.token });
-    expect(response.body).toEqual({ minLength: 12, weakMinLength: 6 });
+    expect(response.body).toEqual({ minLength: 8, weakMinLength: 6 });
   });
 });
