@@ -49,7 +49,7 @@ import {
   toDbDate,
   type AccountRow,
 } from '../infrastructure/accounts.repository.js';
-import { canSeeAccount } from './account-access.js';
+import { findAccountInScope } from './account-access.js';
 import { AccountView } from './account-view.js';
 import { AccountsSettings } from './accounts.settings.js';
 
@@ -587,10 +587,8 @@ export class AccountCommands {
   }
 
   /** Compte non supprimé du périmètre et du portefeuille ; sinon 404 (DAT §10, décision n° 93) */
-  private async findInScope(actor: Principal, id: string): Promise<AccountRow> {
-    const row = await this.repository.find(id);
-    if (!row || !canSeeAccount(actor, row)) throw Errors.notFound();
-    return row;
+  private findInScope(actor: Principal, id: string): Promise<AccountRow> {
+    return findAccountInScope(this.repository, actor, id);
   }
 
   /**

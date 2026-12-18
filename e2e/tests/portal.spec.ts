@@ -1,12 +1,15 @@
 // Portail des clients (DAT §13 ; DS-03 §2) : connexion du propriétaire d'un compte client avec
 // ses accès copiés (décisions n° 70 et 98), tableau de bord « bientôt disponible », Mon compte
-// (langues fr/en/ar, mot de passe, verrouillage de l'écran, décision n° 101), refus du personnel.
-import { createClientAccount } from '../support/api.ts';
+// (langues fr/en/ar, mot de passe, verrouillage de l'écran, décision n° 101), refus du personnel,
+// « Mes boutiques » du gérant Pro (DS-04 §10, décision n° 104) verrouillée 🔒 PRO chez Lite (DS-03 §1.1).
+import { createClientAccount, image } from '../support/api.ts';
 import { ACCOUNTS, E2E_PASSWORD } from '../support/env.ts';
 import {
   capture,
   expect,
   expectScreen,
+  expectToast,
+  navigate,
   signIn,
   submitLogin,
   test,
@@ -197,5 +200,73 @@ test.describe('Portail : Mon compte', () => {
     await page.getByRole('textbox', { name: 'Code PIN à 4 chiffres' }).fill(PIN);
     await expect(lock).toBeHidden();
     await expectScreen(page, 'Mon compte');
+  });
+});
+
+test.describe('Portail : Mes boutiques', () => {
+  test('décision n° 104 : le gérant Pro crée, modifie et supprime une boutique, sans validation', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const client = await createClientAccount(request, testInfo, {
+      businessName: `Groupe ${uniqueSuffix(testInfo)}`,
+      offer: 'PRO',
+    });
+    const owner = { identifier: client.email!, password: client.password, name: client.ownerName };
+    await signIn(page, owner);
+    await expect(page.getByText('Pro Sender')).toBeVisible();
+    await navigate(page, 'Mes boutiques');
+    await expectScreen(page, 'Mes boutiques');
+    await expect(page.getByText('Aucune boutique')).toBeVisible();
+    await capture(page, testInfo, 'p08-boutiques-vide');
+
+    await page.getByRole('button', { name: 'Ajouter une boutique' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nouvelle boutique' });
+    await dialog.getByRole('textbox', { name: 'Nom commercial' }).fill('Ma marque');
+    await dialog.locator('input[type="file"]').setInputFiles([image('logo.png')]);
+    await expect(dialog.getByText(/Logo envoyé/)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Créer la boutique' }).click();
+    await expectToast(page, 'Boutique créée');
+    await expect(page.getByRole('img', { name: 'Logo de Ma marque' })).toBeVisible();
+    await expectScreen(page, 'Mes boutiques');
+    await capture(page, testInfo, 'p09-boutiques');
+
+    await page.getByRole('button', { name: 'Modifier la boutique Ma marque' }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Modifier la boutique' });
+    await editDialog.getByRole('textbox', { name: 'Nom commercial' }).fill('Ma marque Déco');
+    await editDialog.getByRole('button', { name: 'Enregistrer' }).click();
+    await expectToast(page, 'Boutique modifiée');
+    await expect(page.getByText('Ma marque Déco')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Supprimer la boutique Ma marque Déco' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Supprimer la boutique' })
+      .click();
+    await expectToast(page, 'Boutique supprimée');
+    await expect(page.getByText('Aucune boutique')).toBeVisible();
+  });
+
+  test('DS-03 §1.1 : chez Dropship Lite, « Mes boutiques » est visible mais verrouillée 🔒 PRO', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const client = await createClientAccount(request, testInfo, {
+      businessName: `Lite ${uniqueSuffix(testInfo)}`,
+    });
+    await signIn(page, {
+      identifier: client.email!,
+      password: client.password,
+      name: client.ownerName,
+    });
+    // La pastille « PRO » fait partie du nom du lien
+    await navigate(page, 'Mes boutiques PRO');
+    await expectScreen(page, 'Mes boutiques');
+    await expect(page.getByText('Réservé à l’offre Pro Sender')).toBeVisible();
+    await expect(page.getByText(/contactez votre commercial Droppex/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ajouter une boutique' })).toHaveCount(0);
+    await capture(page, testInfo, 'p10-boutiques-verrouillees');
+    await page.getByRole('link', { name: 'Retour au tableau de bord' }).click();
+    await expectScreen(page, 'Tableau de bord');
   });
 });

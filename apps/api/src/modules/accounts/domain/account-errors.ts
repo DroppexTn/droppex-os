@@ -114,6 +114,27 @@ export const AccountErrors = {
         },
       ],
     ),
+  /** Côté marchand (DAT §10) : aucun compte client non supprimé dans le périmètre `ACCOUNT` de l'utilisateur */
+  accountNotFound: () =>
+    new DomainError('ACCOUNT_NOT_FOUND', 404, 'Aucun compte client rattaché à cet accès'),
+  /** Boutique inconnue, supprimée, d'un autre compte ou hors affectation (DS-04 §3.1 ligne 9) */
+  subAccountNotFound: () => new DomainError('SUB_ACCOUNT_NOT_FOUND', 404, 'Boutique introuvable'),
+  /** Décision n° 104 : nom commercial unique dans le compte, sans tenir compte de la casse */
+  subAccountNameTaken: () =>
+    new DomainError('SUB_ACCOUNT_NAME_TAKEN', 409, 'Une boutique de ce compte porte déjà ce nom', [
+      {
+        path: 'businessName',
+        code: 'SUB_ACCOUNT_NAME_TAKEN',
+        message: 'Une boutique de ce compte porte déjà ce nom',
+      },
+    ]),
+  /** DS-03 §1.1, décision n° 105 : écriture réservée à l'offre Pro ; en Lite, les boutiques sont gelées */
+  subAccountsRequirePro: () =>
+    new DomainError(
+      'SUB_ACCOUNTS_REQUIRE_PRO',
+      409,
+      'Les boutiques sont réservées à l’offre Pro Sender',
+    ),
   /** Erreur d'`identity` dont les champs `phone` deviennent `phone1` (identifiant du compte) */
   renamePhoneField: (error: DomainError) =>
     new DomainError(

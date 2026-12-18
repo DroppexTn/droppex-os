@@ -3,6 +3,9 @@
 import { AccountsCreateBodySocialLinksItemNetwork } from './generated/model';
 import type {
   AccountsSalesReps200Item,
+  AccountsSubAccountsCreateBody,
+  AccountsSubAccountsList200Item,
+  AccountsSubAccountsUpdateBody,
   AccountsCreateBody as AccountsCreateBodyModel,
   AccountsDefaults200,
   AccountsGet200,
@@ -102,3 +105,10 @@ export type PickupAddress = AccountsGet200PickupAddressesItem;
 /** Corps de `POST /accounts` et de `PATCH /accounts/{id}` */
 export type AccountsCreateBody = AccountsCreateBodyModel;
 export type AccountsUpdateBody = AccountsUpdateBodyModel;
+
+/** Boutique (sous-compte) d'un compte Pro Sender : nom commercial et logo (DS-04 §10, décision n° 104) */
+export type SubAccount = AccountsSubAccountsList200Item;
+/** Corps de `POST /accounts/{id}/sub-accounts` et de `POST /sub-accounts` */
+export type SubAccountBody = AccountsSubAccountsCreateBody;
+/** Corps de `PATCH …/sub-accounts/{id}` : champs changés et `version` ; `logoFileId: null` retire le logo */
+export type SubAccountUpdateBody = AccountsSubAccountsUpdateBody;

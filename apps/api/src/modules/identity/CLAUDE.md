@@ -12,7 +12,7 @@ Plus tard : changement rapide d’opérateur par PIN sur les postes partagés et
 
 - `PRINCIPAL_RESOLVER` (`PrincipalResolverService`) : jeton → droits et périmètres, utilisé par `AuthGuard` (`core/auth`). Refuse si le compte est coupé, si `auth_version` a changé ou si la famille de jetons est révoquée.
 - `BRANCH_ACCOUNT_USAGE` (`BranchAccountUsageService`, `identity-ports.module.ts`, module global) : comptes non supprimés qui ont une agence dans leur périmètre, lu par `geo` avant de supprimer une agence (décision n° 68).
-- `IdentityRealtimeAuthenticator` : remplace `denyAllAuthenticator` dans `ApiModule` ; salles `user:{id}` et `branch:{id}` du périmètre.
+- `IdentityRealtimeAuthenticator` : remplace `denyAllAuthenticator` dans `ApiModule` ; salles `user:{id}`, `branch:{id}` et `account:{id}` du périmètre (la salle du compte client porte les messages des boutiques au gérant Pro et à son équipe, décision n° 104).
 
 ## Ce que la façade fournit aux autres modules (`public/identity.facade.ts`)
 

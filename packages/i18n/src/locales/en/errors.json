@@ -85,7 +85,11 @@
     "ACCOUNT_DOCUMENT_LIMIT": "Too many images in this category",
     "ACCOUNT_SALES_REP_REQUIRED": "Choose the account manager",
     "ACCOUNT_SALES_REP_NOT_ELIGIBLE": "This sales rep cannot manage an account of this branch",
-    "ACCOUNT_SALES_REP_FORBIDDEN": "Only the Sales Director and the Super Admin choose the account manager"
+    "ACCOUNT_SALES_REP_FORBIDDEN": "Only the Sales Director and the Super Admin choose the account manager",
+    "ACCOUNT_NOT_FOUND": "No client account is linked to your access",
+    "SUB_ACCOUNT_NOT_FOUND": "Shop not found",
+    "SUB_ACCOUNT_NAME_TAKEN": "A shop of this account already has this name",
+    "SUB_ACCOUNTS_REQUIRE_PRO": "Shops are reserved to the Pro Sender offer: the account is on Dropship Lite"
   },
   "password": {
     "TOO_SHORT": "Password too short",

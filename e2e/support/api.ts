@@ -39,6 +39,8 @@ export interface ClientAccountInput {
   phone?: string;
   /** Sans e-mail : connexion par le téléphone seulement (décision n° 98) */
   email?: string | null;
+  /** Dropship Lite par défaut ; Pro Sender pour les boutiques (DS-04 §10, décision n° 104) */
+  offer?: 'LITE' | 'PRO';
 }
 
 export interface ClientAccount {
@@ -52,8 +54,8 @@ export interface ClientAccount {
 }
 
 /**
- * Crée un compte client Lite (personne physique, image de CIN, hub SOUSSE, l'admin pour
- * commercial responsable) avec les accès du propriétaire **copiés** : renvoie le mot de passe
+ * Crée un compte client Lite (ou Pro avec `offer`) : personne physique, image de CIN, hub SOUSSE,
+ * l'admin pour commercial responsable, accès du propriétaire **copiés** : renvoie le mot de passe
  * provisoire, pour se connecter au portail (décisions n° 70 et 98).
  */
 export async function createClientAccount(
@@ -98,6 +100,7 @@ export async function createClientAccount(
       address: '12 rue de la République',
       phone1: phone,
       ...(email ? { email } : {}),
+      offer: input.offer ?? 'LITE',
       fiscalType: 'INDIVIDUAL',
       cin: '01234567',
       birthDate: '1990-05-17',

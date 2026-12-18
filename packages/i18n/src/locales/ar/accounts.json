@@ -43,7 +43,10 @@
     "info": "المعلومات",
     "pickup": "عنوان الاستلام",
     "documents_one": "المرفقات ({{count}})",
-    "documents_other": "المرفقات ({{count}})"
+    "documents_other": "المرفقات ({{count}})",
+    "shops": "المتاجر",
+    "shops_one": "المتاجر ({{count}})",
+    "shops_other": "المتاجر ({{count}})"
   },
   "status": {
     "ACTIVE": "نشط",
@@ -237,6 +240,57 @@
       "title": "حذف هذه الصورة؟",
       "description": "لن تظهر صورة الوثيقة «{{kind}}» بعد الآن في الحساب.",
       "confirm": "حذف الصورة",
+      "pending": "جارٍ الحذف…"
+    }
+  },
+  "shops": {
+    "title": "المتاجر",
+    "description": "الحسابات الفرعية لحساب Pro Sender (DS-04 §10): لكل متجر اسمه التجاري وشعاره، يُطبعان على بوالصه.",
+    "add": "إضافة متجر",
+    "requiresPro": "مخصص لحسابات Pro Sender",
+    "frozen": {
+      "title": "حساب Dropship Lite: المتاجر مجمّدة",
+      "description": "تُدار المتاجر مع عرض Pro Sender. تبقى مرئية؛ حوّل الحساب إلى Pro Sender لتعديلها."
+    },
+    "empty": "لا يوجد متجر",
+    "emptyHelp": "ستظهر متاجر الحساب هنا.",
+    "emptyHelpAdd": "أضف متجرًا أول: الاسم التجاري والشعار.",
+    "noLogo": "بدون شعار",
+    "createdOn": "أُنشئ في {{date}}",
+    "edit": "تعديل المتجر {{name}}",
+    "delete": "حذف المتجر {{name}}",
+    "logoAlt": "شعار {{name}}",
+    "dialog": {
+      "createTitle": "متجر جديد",
+      "createDescription": "الاسم التجاري وشعار المتجر، ضمن الحساب {{account}}.",
+      "editTitle": "تعديل المتجر",
+      "editDescription": "المتجر «{{name}}» للحساب {{account}}.",
+      "create": "إنشاء المتجر",
+      "creating": "جارٍ الإنشاء…"
+    },
+    "form": {
+      "name": "الاسم التجاري",
+      "nameHelp": "من 2 إلى 80 حرفًا، فريد ضمن الحساب.",
+      "logo": "الشعار",
+      "logoHelp": "JPEG أو PNG أو WebP · {{size}} كحد أقصى",
+      "choose": "اختيار شعار",
+      "replace": "استبدال الشعار",
+      "remove": "إزالة الشعار",
+      "uploading": "جارٍ إرسال الشعار…",
+      "uploaded": "أُرسل الشعار · {{size}}",
+      "waitUpload": "انتظر انتهاء إرسال الشعار.",
+      "problem": {
+        "TYPE": "نوع مرفوض: JPEG أو PNG أو WebP فقط.",
+        "SIZE": "الشعار ثقيل جدًا: {{size}} كحد أقصى."
+      }
+    },
+    "created": "تم إنشاء المتجر",
+    "saved": "تم تعديل المتجر",
+    "deleted": "تم حذف المتجر",
+    "deleteDialog": {
+      "title": "حذف هذا المتجر؟",
+      "description": "لن يُقترح المتجر «{{name}}» وشعاره على الحساب بعد الآن.",
+      "confirm": "حذف المتجر",
       "pending": "جارٍ الحذف…"
     }
   },

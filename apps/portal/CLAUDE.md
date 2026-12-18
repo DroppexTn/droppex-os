@@ -2,7 +2,7 @@
 
 Portail web des clients externes : marchands **Dropship Lite** et **Pro Sender** (et leurs équipes), gérants et agents de **Droppex Office**. Voir aussi le `CLAUDE.md` racine, `apps/backoffice/CLAUDE.md` (mêmes règles web, dont il reprend le code) et le [guide UI/UX](../../docs/ui-ux/README.md) (§5.1 « Coquille du portail »).
 
-## Aujourd'hui (étape 0 : coquille, connexion, tableau de bord « bientôt disponible », Mon compte)
+## Aujourd'hui (étape 0 : coquille, connexion, tableau de bord « bientôt disponible », Mon compte, Mes boutiques)
 
 React + Vite, port 5173. Le code vient du back-office, **recopié puis adapté au client** (choix du maître d'ouvrage le 18/12/2026 : pas de paquet partagé pour l'instant ; la mise en commun viendra quand les deux sites auront assez de recul). Une correction faite d'un côté se reporte de l'autre.
 
@@ -15,9 +15,10 @@ app/        providers.tsx · router.tsx · session-gate.tsx · route-error.tsx
 shared/     api/ (queryClient) · auth/ (session, session-store, use-me, require-auth, redirect)
             screen-lock/ (décision n° 101, clés `droppex.portal.lock`, `lock-ended`, `activity`)
             components/ (PageHeader, états, Field, FormSection, PasswordInput, PinInput, SubmitButton, Hint,
-            PreferencesPill, StatusPill, MfaStatus…) · forms/ · hooks/ · stores/preferences.ts (`droppex.portal.preferences`)
-            errors.ts · format.ts · keyboard.ts · i18n.ts · realtime.ts · config.ts
-features/   auth · home · account · notifications
+            PreferencesPill, StatusPill, MfaStatus, BlobImage…) · permissions/ (FEATURES, hasLevel, useCan, Forbidden)
+            forms/ · hooks/ · stores/preferences.ts (`droppex.portal.preferences`)
+            errors.ts · files.ts (logo : types, 2 Mo) · format.ts · keyboard.ts · i18n.ts · realtime.ts · config.ts
+features/   auth · home · account · notifications · shops (Mes boutiques, DS-04 §10)
 test/       setup.ts · server.ts (MSW) · fixtures.ts (`makeMe` : propriétaire MERCHANT, rôle Marchand Lite) · render.tsx
 ```
 
@@ -31,7 +32,7 @@ Identiques au back-office (client généré `@droppex/api-client`, TanStack Quer
 - **Clients seulement** : après `GET /me`, `startSession` ferme la session d'un compte dont l'audience n'est ni `MERCHANT` ni `OFFICE` (avis `CLIENTS_ONLY`, « Espace réservé aux clients Droppex »). Le serveur accepte encore ces comptes sur le portail : **question n° 103**.
 - Connexion par e-mail ou téléphone 1 (8 chiffres) + mot de passe provisoire reçu du commercial (décisions n° 70, 98, 100), puis code par e-mail si la 2FA du compte est activée (décision n° 48). Mot de passe oublié : « contactez votre commercial » (nouveaux accès depuis la fiche du compte, décision n° 70).
 - Langue : fr (défaut), en, **ar** (droite à gauche, décision n° 45) ; celle du profil (`me.locale`) s'applique, le changement part par `PATCH /me/locale`. Les textes propres au portail vivent dans l'espace `portal` de `packages/i18n` ; les espaces `nav`, `auth`, `account`, `lock`, `home`, `ui`, `common`, `errors` sont réutilisés tels quels.
-- Pas de droits ni de périmètre dans l'interface pour l'instant (`permissions/`, `ScopeSummary` non repris) : rien à masquer tant qu'il n'y a qu'un écran. `GET /me` porte le compte client du marchand (`me.account` : raison sociale et offre, port `CLIENT_ACCOUNT_SUMMARY` fourni par `accounts`) : pastille d'offre `OfferPill` (Dropship Lite ou Pro Sender, même aspect que le back-office) et raison sociale à côté du titre du tableau de bord et dans l'identité de Mon compte.
+- Droits et offre (DAT §10, §13) : `shared/permissions/` recopié du back-office (`FEATURES = { shops: 'pro.shops' }`, `hasLevel`, `useCan`, page `Forbidden`) ; `allowedNavigation(me)` de `navigation.ts` garde une entrée sans droit demandé, affiche une entrée gardée si le droit est détenu (Lecture au moins), la montre **verrouillée 🔒 PRO** quand c'est une fonction Pro Sender (`pro: true`) et que le compte est en Dropship Lite (DS-03 §1.1 : pastille « PRO » avec `Hint`, nom accessible « Mes boutiques PRO »), la cache sinon ; la palette suit (`paletteGroups(me)`). Pas de périmètre affiché (`ScopeSummary` non repris). `GET /me` porte le compte client du marchand (`me.account` : raison sociale et offre, port `CLIENT_ACCOUNT_SUMMARY` fourni par `accounts`) : pastille d'offre `OfferPill` (Dropship Lite ou Pro Sender, même aspect que le back-office) et raison sociale à côté du titre du tableau de bord et dans l'identité de Mon compte.
 
 ### Écrans
 
@@ -40,15 +41,16 @@ Identiques au back-office (client généré `@droppex/api-client`, TanStack Quer
 | `/login`, `/login/verify` | Même écran que le back-office (identifiant, mot de passe, code à 6 chiffres, pilule langue + thème en en-tête, panneau de marque dès 1024 px), textes client : badge « Espace client », promesse (colis suivis, retours et virements, 24 gouvernorats), « Connexion sécurisée, code par e-mail si activé » |
 | `/` | Tableau de bord : salutation par le prénom, pastille de l'offre et raison sociale du compte à côté du titre, carte « Bientôt disponible » (en attente des compteurs de DS-03 §3, DAT §18) avec le lien « Gérer mon compte », puis « Ce qui vous attend » : les **10 menus Lite de DS-03 §2** (Tableau de bord, Créer un colis, Gestion des colis, Suivi des échanges, Mes retours, Importation Excel, Bank et virements, Plaintes et suivi, Centre de téléchargement, Paramètres) en tuiles **informatives** (`<li>`, pastille « À venir », bordure en pointillé, ni lien ni bouton ni survol : rien ne passe pour un écran déjà ouvert) |
 | `/notifications` | Comme le back-office (états vides en attendant le module `notifications`) |
+| `/shops` | **Mes boutiques** (`features/shops/`, DS-04 §10, décisions n° 104 et 105) : `ShopsRoute` choisit l'écran selon `pro.shops` (équipe Pro), la page verrouillée `ProLockedPage` pour un compte Lite (« Réservé à l'offre Pro Sender : contactez votre commercial Droppex », sans prix ni bouton : la fenêtre d'essai / abonnement de DS-03 §9.2 attend la question n° 20), `Forbidden` sinon. `ShopsPage` : cartes (logo `Blob` par `useSubAccountsLogo`, nom, date), pastille de l'offre et raison sociale en en-tête ; avec Édition (gérant) : « Ajouter une boutique », fenêtre `shop-dialog.tsx` recopiée du back-office sur les routes du marchand (`POST /sub-accounts/files`, `subAccountsCreate`, `subAccountsUpdate`), « Modifier / Supprimer la boutique X » (`ConfirmDialog`, `version`) ; en Lecture (Comptable, Confirmateur…) : « en lecture », le serveur ne renvoie que les boutiques affectées. Temps réel : `shops-realtime.ts` (`listenShopChanges` branché dans `main.tsx`) recharge la liste et le logo à chaque `accounts.sub_account.changed` (salle du compte). |
 | `/account` | Mon compte : identité en lecture (nom, e-mail, téléphone, compte client et offre, **rôle**, 2FA ; pas de périmètre ; « gérées par Droppex, contactez votre commercial »), verrouillage de l'écran (décision n° 101, même carte que le back-office), mot de passe (toutes les sessions fermées ensuite), langue fr / en / ar en dernier |
 
-Coquille (guide §5.1–5.2) : barre latérale 256 px réductible à 72 px, tiroir sous 768 px, en-tête 64 px avec palette `Ctrl+K` / `/` (Tableau de bord, Mon compte, Notifications, `paletteGroups()` de `navigation.ts`, et « Verrouiller l'écran » si activé ; la recherche de colis S…, nom, téléphone viendra avec `shipments`), cloche, bouton de verrouillage, menu utilisateur (nom et rôle ; Mon compte, Verrouiller, Se déconnecter) ; pied de barre : pilule langue (fr / en / ar) + thème et réduction. Menu : « Tableau de bord » seul (les 10 menus Lite, puis ceux de DS-04 et DS-05, y entreront avec leurs modules). Infobulles : toujours `Hint`. Trois tailles (1440, 768, 375 px), clair et sombre, arabe de droite à gauche (propriétés logiques seulement).
+Coquille (guide §5.1–5.2) : barre latérale 256 px réductible à 72 px, tiroir sous 768 px, en-tête 64 px avec palette `Ctrl+K` / `/` (Tableau de bord, Mon compte, Notifications, `paletteGroups()` de `navigation.ts`, et « Verrouiller l'écran » si activé ; la recherche de colis S…, nom, téléphone viendra avec `shipments`), cloche, bouton de verrouillage, menu utilisateur (nom et rôle ; Mon compte, Verrouiller, Se déconnecter) ; pied de barre : pilule langue (fr / en / ar) + thème et réduction. Menu : « Tableau de bord » et « Mes boutiques » (verrouillée 🔒 PRO chez Lite ; les 10 menus Lite, puis ceux de DS-04 et DS-05, y entreront avec leurs modules). Infobulles : toujours `Hint`. Trois tailles (1440, 768, 375 px), clair et sombre, arabe de droite à gauche (propriétés logiques seulement).
 
-**Pas encore** (laissé de côté volontairement) : bouton « + Créer colis » de l'en-tête (module `parcel-create`), bouton « Passage au Pro Sender » (AV-34, question n° 20), sélecteur de sous-compte (DS-04 §10), fiche complète du compte et RIB dans le profil (module `accounts` côté portail, question n° 91), RG-LITE-15J (question n° 77), recherche de colis.
+**Pas encore** (laissé de côté volontairement) : bouton « + Créer colis » de l'en-tête (module `parcel-create`), bouton « Passage au Pro Sender » et fenêtre « Activer (Essai / Abonnement) » de DS-03 §9.2 (AV-34, question n° 20), sélecteur de sous-compte actif dans l'en-tête et affectation des membres aux boutiques (module `team`, DS-04 §10), fiche complète du compte et RIB dans le profil (module `accounts` côté portail, question n° 91), RG-LITE-15J (question n° 77), recherche de colis.
 
 ### Tests
 
-- Vitest + jsdom + Testing Library + MSW (`pnpm --filter @droppex/portal test`) : `src/**/*.spec.{ts,tsx}` (connexion et garde d'audience, tableau de bord, Mon compte, verrouillage, pied de barre). Noms commençant par la règle ou la décision.
+- Vitest + jsdom + Testing Library + MSW (`pnpm --filter @droppex/portal test`) : `src/**/*.spec.{ts,tsx}` (connexion et garde d'audience, tableau de bord, Mon compte, verrouillage, pied de barre, Mes boutiques : gérant, Comptable en lecture, Lite verrouillé sans appel à l'API, menu selon droits et offre). Noms commençant par la règle ou la décision.
 - Bout en bout : `e2e/tests/portal.spec.ts`, projets `portal-desktop|tablet|mobile` de `pnpm e2e` (compte client créé par l'API avec ses accès copiés, `createClientAccount` de `e2e/support/api.ts`).
 
 ### Variables

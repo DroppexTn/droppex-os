@@ -40,6 +40,7 @@ export const FEATURES = {
   'pro.bank': 'DAT §10 : Pro, Bank (DS-04 §3.1)',
   'pro.liverescue': 'DAT §10 : Pro, Live Rescue (DS-04 §3.1)',
   'pro.team': 'DAT §10 : Pro, équipe (DS-04 §3)',
+  'pro.shops': 'DS-04 §3.1 ligne 9 et §10 : Pro, sous-comptes (boutiques) ; DAT §13 `shops`',
   'office.counter': 'DAT §10 : Office, guichet (DS-05 §2.2)',
   'office.cash': 'DAT §10 : Office, caisse (DS-05 §2.2)',
   'office.team': 'DAT §8 : Office, équipe (DS-05 §8)',

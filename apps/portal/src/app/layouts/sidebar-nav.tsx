@@ -1,15 +1,19 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@droppex/ui/components/tooltip';
 import { cn } from '@droppex/ui/lib/utils';
+import { LockIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useMatch } from 'react-router';
-import { allowedNavigation, type NavItem } from './navigation';
+import { useMe } from '@/shared/auth/use-me';
+import { Hint } from '@/shared/components/hint';
+import { allowedNavigation, type VisibleNavItem } from './navigation';
 
 /**
  * Menu latéral (guide UI/UX §5.1) : élément actif en `primary` plein et `aria-current`.
  * `collapsed` : icônes seules (barre réduite) ; le libellé reste le nom accessible du lien
  * et s'affiche en infobulle au survol et au focus clavier ; les titres de groupe deviennent
- * un trait de séparation.
+ * un trait de séparation. Une fonction Pro Sender chez Dropship Lite porte la pastille « PRO »
+ * verrouillée (DS-03 §1.1), avec la raison en infobulle.
  */
 export function SidebarNav({
   onNavigate,
@@ -19,7 +23,8 @@ export function SidebarNav({
   collapsed?: boolean;
 }) {
   const { t, i18n } = useTranslation('nav');
-  const groups = allowedNavigation();
+  const me = useMe();
+  const groups = allowedNavigation(me);
   const tooltipSide = i18n.dir() === 'rtl' ? 'left' : 'right';
 
   return (
@@ -45,7 +50,9 @@ export function SidebarNav({
             ))}
           <ul className="space-y-1">
             {group.items.map((item) => {
-              const label = t(item.label);
+              const label = item.locked
+                ? `${t(item.label)} · ${t('portal:pro.badge')}`
+                : t(item.label);
               const link = (
                 <SidebarLink
                   item={item}
@@ -91,11 +98,12 @@ function SidebarLink({
   onClick,
   ...triggerProps
 }: Omit<ComponentProps<'a'>, 'href'> & {
-  item: NavItem;
+  item: VisibleNavItem;
   label: string;
   collapsed: boolean;
   onNavigate?: () => void;
 }) {
+  const { t } = useTranslation('portal');
   const isActive = useMatch({ path: item.to, end: item.end ?? false }) !== null;
   return (
     <NavLink
@@ -116,7 +124,24 @@ function SidebarLink({
       )}
     >
       <item.icon className="size-4 shrink-0" aria-hidden />
-      <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
+      <span className={collapsed ? 'sr-only' : 'truncate'}>
+        {item.locked ? t('nav:' + item.label) : label}
+      </span>
+      {item.locked && !collapsed && (
+        <Hint label={t('pro.lockedHint')}>
+          <span
+            className={cn(
+              'ms-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[10px] font-semibold tracking-wide uppercase',
+              isActive
+                ? 'border-primary-foreground/40 text-primary-foreground'
+                : 'border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-300',
+            )}
+          >
+            <LockIcon className="size-3" aria-hidden />
+            {t('pro.badge')}
+          </span>
+        </Hint>
+      )}
     </NavLink>
   );
 }

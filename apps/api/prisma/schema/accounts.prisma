@@ -1,6 +1,8 @@
 // accounts : comptes clients (expéditeurs Lite et Pro) et adresses de ramassage
 // (DAT §5, §7 « accounts et crm » ; DS-07 §6.1 Access Management, §3.1 ; DS-03 §1.1 ; DS-04 §10).
-// Pas encore : tariffs (question n° 75), sub_accounts (étape 5), catalogue_items (étape 5).
+// Sous-comptes (boutiques) des comptes Pro : décisions n° 104 et 105.
+// Pas encore : tariffs (question n° 75), catalogue_items (étape 5), pickup_addresses.sub_account_id et
+// entrepôts (DS-04 §10.2).
 
 /// Offre du compte (DS-03 §1.1) : choisie à la création, Lite par défaut (décision n° 72)
 enum AccountOffer {
@@ -115,6 +117,7 @@ model Account {
   deletedAt            DateTime?       @map("deleted_at") @db.Timestamptz(3)
   pickupAddresses      PickupAddress[]
   documents            AccountDocument[]
+  subAccounts          SubAccount[]
 
   @@index([branchId])
   @@index([salesRepId])
@@ -172,5 +175,30 @@ model AccountDocument {
 
   @@index([accountId])
   @@map("account_documents")
+  @@schema("accounts")
+}
+
+/// Sous-compte (boutique) d'un compte Pro Sender (DS-04 §10.1, DS-03 §1.1 🔒 PRO ; DAT §7 `sub_accounts`) :
+/// une marque du compte maître, avec son nom commercial et son logo (imprimés plus tard sur le
+/// bordereau). Créée librement par le gérant Pro (décision n° 104) ; gardée mais gelée au retour en
+/// Lite (décision n° 105) ; suppression douce (décision n° 67). Pas encore : adresses de ramassage et
+/// entrepôts par boutique (DS-04 §10.2, `pickup_addresses.sub_account_id` du DAT §7).
+model SubAccount {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  accountId    String    @map("account_id") @db.Uuid
+  /// Nom commercial, unique dans le compte sans tenir compte de la casse (contrôlé par l'application)
+  businessName String    @map("business_name")
+  /// Logo (image de `platform.files`, usage SUB_ACCOUNT_LOGO), sans clé étrangère entre schémas (DAT §5)
+  logoFileId   String?   @unique @map("logo_file_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by") @db.Uuid
+  version      Int       @default(1)
+  /// Suppression douce (décision n° 67)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+  account      Account   @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@map("sub_accounts")
   @@schema("accounts")
 }

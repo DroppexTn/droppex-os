@@ -79,6 +79,7 @@ const allApprove = Object.fromEntries(
  * Rôles livrés au démarrage (DAT §10 « Rôles livrés au démarrage »). Seules les matrices déjà
  * transcrites sont chargées : les autres rôles existent **sans droit** tant que leur matrice
  * (Pro §5.2, Flotte §12.1, SAV §13.1, Finance, RH…) n'est pas relue. Rien n'est inventé.
+ * Rôles Pro : seule la ligne 9 « Sous-comptes » de DS-04 §3.1 est transcrite (`pro.shops`, décision n° 104).
  */
 export const SYSTEM_ROLES: readonly SystemRole[] = [
   {
@@ -234,7 +235,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
     scopeKind: null,
-    permissions: {},
+    // DS-04 §3.1 ligne 9 « Complet » : crée, modifie et supprime les boutiques (décision n° 104)
+    permissions: { 'pro.shops': 'WRITE' },
   },
   {
     code: 'PRO_CONFIRMATEUR',
@@ -243,7 +245,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
     scopeKind: null,
-    permissions: {},
+    // DS-04 §3.1 ligne 9 « Selon affectation » : lecture, filtrée par le périmètre SUB_ACCOUNT
+    permissions: { 'pro.shops': 'READ' },
   },
   {
     code: 'PRO_MAGASINIER',
@@ -252,7 +255,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'WAREHOUSE',
     scopeKind: null,
-    permissions: {},
+    // DS-04 §3.1 ligne 9 « Selon entrepôt » : lecture ; les entrepôts (§10.2) viendront plus tard
+    permissions: { 'pro.shops': 'READ' },
   },
   {
     code: 'PRO_AGENT_SAV',
@@ -261,7 +265,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
     scopeKind: null,
-    permissions: {},
+    // DS-04 §3.1 ligne 9 « Selon affectation » : lecture, filtrée par le périmètre SUB_ACCOUNT
+    permissions: { 'pro.shops': 'READ' },
   },
   {
     code: 'PRO_COMPTABLE',
@@ -270,7 +275,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
     scopeKind: null,
-    permissions: {},
+    // DS-04 §3.1 ligne 9 « Toutes boutiques » : lecture
+    permissions: { 'pro.shops': 'READ' },
   },
   {
     code: 'OFFICE_GERANT',

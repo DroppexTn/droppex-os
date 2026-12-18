@@ -32,7 +32,7 @@ export function GlobalSearch() {
   const me = useMe();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const groups = paletteGroups();
+  const groups = paletteGroups(me);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -105,6 +105,12 @@ export function GlobalSearch() {
                 >
                   <item.icon aria-hidden />
                   {t(item.label)}
+                  {item.locked && (
+                    <span className="ms-auto inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <LockKeyholeIcon className="size-3" aria-hidden />
+                      {t('portal:pro.badge')}
+                    </span>
+                  )}
                 </CommandItem>
               ))}
             </CommandGroup>

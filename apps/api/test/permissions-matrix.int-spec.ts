@@ -20,6 +20,7 @@ import {
   fileForm,
   testImage,
   uploadDocument,
+  uploadImage,
   createBranch,
   createUser,
   resetData,
@@ -41,12 +42,21 @@ interface Context {
   accountBody(token: string): Promise<Record<string, unknown>>;
   /** Fichier envoyé par `token` ; identifiant inconnu si ce rôle ne peut pas envoyer (403 attendu) */
   fileFor(token: string): Promise<string>;
+  /** Compte client Pro de l'agence A, suivi par le Commercial, auquel les appelants marchands sont rattachés */
+  proAccount: { id: string };
+  /** Boutique neuve du compte Pro, avec un logo (Super Admin, depuis la fiche) */
+  freshSubAccount(): Promise<{ id: string; version: number }>;
 }
 
 interface RouteCase {
   method: string;
   /** Chemin tel que déclaré dans le contrôleur (contrôle de couverture) */
   route: string;
+  /**
+   * Route du portail marchand : le compte est celui du périmètre `ACCOUNT` de l'appelant (DAT §10).
+   * Un rôle d'un autre public qui détient le droit (Super Admin) reçoit donc `404 ACCOUNT_NOT_FOUND`.
+   */
+  merchantOnly?: boolean;
   /** `caller.token` : jeton du rôle testé (fichiers envoyés par lui-même) */
   request(context: Context, caller: { token: string }): Promise<{ path: string; body?: unknown }>;
 }
@@ -495,6 +505,102 @@ const ROUTES: RouteCase[] = [
       return { path: `/accounts/${account.id}?version=${account.version}` };
     },
   },
+  // Boutiques (sous-comptes) d'un compte Pro, depuis la fiche du compte (décision n° 104)
+  {
+    method: 'POST',
+    route: 'accounts/sub-account-files',
+    request: async () => ({
+      path: '/accounts/sub-account-files',
+      body: fileForm(await testImage()),
+    }),
+  },
+  {
+    method: 'GET',
+    route: 'accounts/:id/sub-accounts',
+    request: async (c) => ({ path: `/accounts/${c.proAccount.id}/sub-accounts` }),
+  },
+  {
+    method: 'POST',
+    route: 'accounts/:id/sub-accounts',
+    request: async (c) => ({
+      path: `/accounts/${c.proAccount.id}/sub-accounts`,
+      body: { businessName: `Boutique ${code()}` },
+    }),
+  },
+  {
+    method: 'PATCH',
+    route: 'accounts/:id/sub-accounts/:subId',
+    request: async (c) => {
+      const shop = await c.freshSubAccount();
+      return {
+        path: `/accounts/${c.proAccount.id}/sub-accounts/${shop.id}`,
+        body: { version: shop.version, businessName: `Renommée ${code()}` },
+      };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'accounts/:id/sub-accounts/:subId',
+    request: async (c) => {
+      const shop = await c.freshSubAccount();
+      return {
+        path: `/accounts/${c.proAccount.id}/sub-accounts/${shop.id}?version=${shop.version}`,
+      };
+    },
+  },
+  {
+    method: 'GET',
+    route: 'accounts/:id/sub-accounts/:subId/logo',
+    request: async (c) => ({
+      path: `/accounts/${c.proAccount.id}/sub-accounts/${(await c.freshSubAccount()).id}/logo`,
+    }),
+  },
+  // Les mêmes, depuis le portail du marchand (DAT §8 `/sub-accounts`, fonction `pro.shops`)
+  {
+    method: 'GET',
+    route: 'sub-accounts',
+    merchantOnly: true,
+    request: async () => ({ path: '/sub-accounts' }),
+  },
+  {
+    method: 'POST',
+    route: 'sub-accounts/files',
+    merchantOnly: true,
+    request: async () => ({ path: '/sub-accounts/files', body: fileForm(await testImage()) }),
+  },
+  {
+    method: 'POST',
+    route: 'sub-accounts',
+    merchantOnly: true,
+    request: async () => ({ path: '/sub-accounts', body: { businessName: `Boutique ${code()}` } }),
+  },
+  {
+    method: 'PATCH',
+    route: 'sub-accounts/:id',
+    merchantOnly: true,
+    request: async (c) => {
+      const shop = await c.freshSubAccount();
+      return {
+        path: `/sub-accounts/${shop.id}`,
+        body: { version: shop.version, businessName: `Renommée ${code()}` },
+      };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'sub-accounts/:id',
+    merchantOnly: true,
+    request: async (c) => {
+      const shop = await c.freshSubAccount();
+      return { path: `/sub-accounts/${shop.id}?version=${shop.version}` };
+    },
+  },
+  {
+    method: 'GET',
+    route: 'sub-accounts/:id/logo',
+    merchantOnly: true,
+    request: async (c) => ({ path: `/sub-accounts/${(await c.freshSubAccount()).id}/logo` }),
+  },
 ];
 
 let api: TestApi;
@@ -539,8 +645,22 @@ beforeAll(async () => {
   api = await startApi();
   await resetData(api);
   const branchA = await createBranch(api, 'T_MATRIX');
+  const proAccount = { id: '' };
   context = {
     branchA,
+    proAccount,
+    freshSubAccount: async () => {
+      const token = tokens.get('SUPER_ADMIN')!;
+      const logoFileId = await uploadImage(api, token, '/accounts/sub-account-files');
+      const response = await call<{ id: string; version: number }>(
+        api,
+        'POST',
+        `/accounts/${proAccount.id}/sub-accounts`,
+        { token, body: { businessName: `Boutique ${code()}`, logoFileId } },
+      );
+      if (response.status !== 201) throw new Error(JSON.stringify(response.body));
+      return { id: response.body.id, version: response.body.version };
+    },
     freshCircuit: async () => {
       const circuit = await api.prisma.circuit.create({
         data: { branchId: branchA, code: code(), name: 'Circuit', zone: 'B' },
@@ -596,11 +716,18 @@ beforeAll(async () => {
     },
   };
   const tokenService = api.app.get(TokenService);
-  for (const role of SYSTEM_ROLES) {
+  const addCaller = async (role: SystemRole) => {
     const global = role.defaultScope === 'GLOBAL';
     const user = await createUser(api, {
       roles: [role.code],
-      scope: global ? { global } : { branchIds: [branchA] },
+      audience: role.audience,
+      // Marchands et équipes Pro : rattachés au compte Pro (périmètre ACCOUNT, DAT §10)
+      scope:
+        role.audience === 'MERCHANT'
+          ? { accountIds: [proAccount.id] }
+          : global
+            ? { global }
+            : { branchIds: [branchA] },
     });
     // Jeton signé directement : la matrice teste les droits, pas la connexion (couverte par auth.int-spec)
     userIds.set(role.code, user.id);
@@ -611,7 +738,21 @@ beforeAll(async () => {
         600,
       ),
     );
-  }
+  };
+  // D'abord le personnel (le compte Pro demande le Super Admin et le Commercial), puis les marchands
+  for (const role of SYSTEM_ROLES.filter((r) => r.audience !== 'MERCHANT')) await addCaller(role);
+  const created = await call<{ account: { id: string } }>(api, 'POST', '/accounts', {
+    token: tokens.get('SUPER_ADMIN')!,
+    body: await accountBody(
+      api,
+      branchA,
+      { offer: 'PRO', salesRepId: userIds.get('COMMERCIAL') },
+      tokens.get('SUPER_ADMIN')!,
+    ),
+  });
+  if (created.status !== 201) throw new Error(JSON.stringify(created.body));
+  proAccount.id = created.body.account.id;
+  for (const role of SYSTEM_ROLES.filter((r) => r.audience === 'MERCHANT')) await addCaller(role);
 });
 
 afterAll(async () => {
@@ -659,7 +800,11 @@ describe('DAT §10 matrice : chaque route × chaque rôle livré', () => {
           token: tokens.get(role.code),
           body,
         });
-        if (expected(role, permission)) {
+        if (expected(role, permission) && routeCase.merchantOnly && role.audience !== 'MERCHANT') {
+          // Droit détenu, mais aucun compte client dans le périmètre : le compte est introuvable
+          expect(response.status, JSON.stringify(response.body)).toBe(404);
+          expect(response.body).toMatchObject({ code: 'ACCOUNT_NOT_FOUND' });
+        } else if (expected(role, permission)) {
           expect([200, 201, 204], JSON.stringify(response.body)).toContain(response.status);
         } else {
           expect(response.status).toBe(403);

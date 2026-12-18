@@ -10,14 +10,21 @@ export const DOCUMENT_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'ap
 /** Valeur par défaut du paramètre `accounts.document_max_bytes` : 20 Mo (précisée le 14/12/2026) */
 export const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
 
+/** Types acceptés pour le logo d'une boutique (image seulement, décision n° 104) */
+export const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** Valeur par défaut du paramètre `accounts.logo_max_bytes` : 2 Mo */
+export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+
 export type FileProblem = 'TYPE' | 'SIZE' | null;
 
 /** Problème d'un fichier choisi, avant envoi */
 export function fileProblem(
   file: { type: string; size: number },
   maxBytes = DOCUMENT_MAX_BYTES,
+  allowed: readonly string[] = DOCUMENT_MIME_TYPES,
 ): FileProblem {
-  if (!DOCUMENT_MIME_TYPES.includes(file.type)) return 'TYPE';
+  if (!allowed.includes(file.type)) return 'TYPE';
   if (file.size > maxBytes) return 'SIZE';
   return null;
 }
