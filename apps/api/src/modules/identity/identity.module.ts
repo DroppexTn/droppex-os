@@ -5,6 +5,7 @@ import { AdminRolesController } from './api/admin-roles.controller.js';
 import { AdminUsersController } from './api/admin-users.controller.js';
 import { AuthController } from './api/auth.controller.js';
 import { ScreenLockController } from './api/screen-lock.controller.js';
+import { TeamController } from './api/team.controller.js';
 import { AccountOwnerService } from './application/account-owner.service.js';
 import { AccessAdminSupport } from './application/admin/access-admin.support.js';
 import { AdminRoleCommands } from './application/admin/admin-role.commands.js';
@@ -28,6 +29,9 @@ import { CurrentPasswordCheck } from './application/screen-lock/current-password
 import { ScreenLockSessionCommands } from './application/screen-lock/screen-lock-session.commands.js';
 import { ScreenLockSettingsCommands } from './application/screen-lock/screen-lock-settings.commands.js';
 import { ScreenLockStore } from './application/screen-lock/screen-lock.store.js';
+import { TeamAccess } from './application/team/team-access.js';
+import { TeamCommands } from './application/team/team.commands.js';
+import { TeamQueries } from './application/team/team.queries.js';
 import { AccountUsersRepository } from './infrastructure/account-users.repository.js';
 import { AccessAdminRepository } from './infrastructure/access-admin.repository.js';
 import { IdentityRepository } from './infrastructure/identity.repository.js';
@@ -43,7 +47,13 @@ import { IdentityFacade } from './public/identity.facade.js';
 @Module({
   // Agences des périmètres vérifiées par la façade de `geo` (couche basse, sans dépendance en retour)
   imports: [GeoModule, IdentityPortsModule],
-  controllers: [AuthController, ScreenLockController, AdminUsersController, AdminRolesController],
+  controllers: [
+    AuthController,
+    ScreenLockController,
+    AdminUsersController,
+    AdminRolesController,
+    TeamController,
+  ],
   providers: [
     IdentityRepository,
     PasswordHasher,
@@ -78,6 +88,10 @@ import { IdentityFacade } from './public/identity.facade.js';
     // Propriétaires des comptes clients, pour la façade (décisions n° 70 et 71)
     AccountUsersRepository,
     AccountOwnerService,
+    // Équipe des comptes Pro Sender, depuis le portail (DS-04 §3, décision n° 106)
+    TeamAccess,
+    TeamQueries,
+    TeamCommands,
   ],
   exports: [PRINCIPAL_RESOLVER, IdentityRealtimeAuthenticator, IdentityFacade, PasswordHasher],
 })

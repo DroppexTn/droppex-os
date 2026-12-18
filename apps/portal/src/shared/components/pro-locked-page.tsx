@@ -2,10 +2,10 @@ import { Button } from '@droppex/ui/components/button';
 import { LockIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useMe } from '@/shared/auth/use-me';
-import { OfferPill } from '@/shared/components/offer-pill';
-import { PageHeader } from '@/shared/components/page-header';
-import { EmptyState } from '@/shared/components/states';
+import { useMe } from '../auth/use-me';
+import { OfferPill } from './offer-pill';
+import { PageHeader } from './page-header';
+import { EmptyState } from './states';
 
 /**
  * Fonction Pro Sender vue par un compte Dropship Lite (DS-03 §1.1 : visible, verrouillée 🔒 PRO).

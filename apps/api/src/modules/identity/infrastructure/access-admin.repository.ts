@@ -77,6 +77,13 @@ function visibleTo(scope: ScopeContext): Prisma.UserWhereInput {
   };
 }
 
+/** Utilisateurs d’un compte client (équipe Pro) : périmètre `ACCOUNT` sur ce compte, non supprimés */
+const ofClientAccount = (accountId: string): Prisma.UserWhereInput => ({
+  audience: 'MERCHANT',
+  deletedAt: null,
+  scopes: { some: { scopeType: 'ACCOUNT', scopeId: accountId } },
+});
+
 /** Filtres de la liste des comptes, dans le périmètre de l'auteur */
 function userListWhere(scope: ScopeContext, filter: UserListFilter): Prisma.UserWhereInput {
   const q = filter.q?.trim();
@@ -140,6 +147,35 @@ export class AccessAdminRepository {
     });
   }
 
+  // Équipe d’un compte client (DS-04 §3, décision n° 106)
+
+  /**
+   * Utilisateurs d’un compte client avec leurs droits : audience `MERCHANT`, périmètre `ACCOUNT` sur ce
+   * compte, non supprimés (décision n° 61) ; les plus anciens d’abord (le propriétaire en tête).
+   */
+  listAccountUsers(accountId: string): Promise<AdminUserRow[]> {
+    return this.db.user.findMany({
+      where: ofClientAccount(accountId),
+      include: withRights,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  findAccountUser(accountId: string, id: string): Promise<AdminUserRow | null> {
+    return this.db.user.findFirst({
+      where: { id, ...ofClientAccount(accountId) },
+      include: withRights,
+    });
+  }
+
+  /** Rôles livrés par leurs codes (profils de l’équipe Pro), non supprimés */
+  findSystemRoles(codes: readonly string[]): Promise<AdminRoleRow[]> {
+    return this.db.role.findMany({
+      where: { code: { in: [...codes] }, isSystem: true, accountId: null, deletedAt: null },
+      include: roleDetail,
+    });
+  }
+
   /** Identifiants (e-mail, téléphone) déjà portés par un autre compte ; vide si aucun */
   async takenIdentifiers(
     identifiers: { email?: string | null; phone?: string | null },
@@ -160,8 +196,12 @@ export class AccessAdminRepository {
     return taken;
   }
 
+  /**
+   * Création d’un compte avec ses rôles et périmètres : personnel et livreurs (`/admin`, décision
+   * n° 50) ou collaborateur d’un compte client (`/team`, décision n° 106).
+   */
   createUser(data: {
-    audience: ManagedAudience;
+    audience: ManagedAudience | 'MERCHANT';
     email: string | null;
     phone: string | null;
     displayName: string;

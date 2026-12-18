@@ -235,8 +235,9 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
     scopeKind: null,
-    // DS-04 §3.1 ligne 9 « Complet » : crée, modifie et supprime les boutiques (décision n° 104)
-    permissions: { 'pro.shops': 'WRITE' },
+    // DS-04 §3.1 ligne 9 « Complet » : crée, modifie et supprime les boutiques (décision n° 104) ;
+    // DS-04 §3 : seul le gérant gère son équipe (décision n° 106)
+    permissions: { 'pro.shops': 'WRITE', 'pro.team': 'APPROVE' },
   },
   {
     code: 'PRO_CONFIRMATEUR',

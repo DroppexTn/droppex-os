@@ -36,6 +36,8 @@ import { FileErrors } from '../../../core/files/file-errors.js';
 import { ZodValidationPipe } from '../../../core/validation/zod-validation.pipe.js';
 import { AccountCommands } from '../application/account.commands.js';
 import { AccountQueries } from '../application/account.queries.js';
+import { AccountTeamQuery } from '../application/account-team.query.js';
+import { TeamMemberListSchema } from '../../identity/public/team-member.js';
 import { UPLOAD_HARD_LIMIT_BYTES } from '../application/accounts.settings.js';
 import {
   AccountDefaultsSchema,
@@ -83,6 +85,7 @@ export class AccountsController {
   constructor(
     @Inject(AccountQueries) private readonly queries: AccountQueries,
     @Inject(AccountCommands) private readonly commands: AccountCommands,
+    @Inject(AccountTeamQuery) private readonly team: AccountTeamQuery,
   ) {}
 
   @Get()
@@ -150,6 +153,17 @@ export class AccountsController {
   @ApiOkResponse({ schema: zodToOpenApi(AccountSchema) })
   get(@AccountIdParam() id: string, @CurrentUser() user: Principal) {
     return this.queries.get(user, id);
+  }
+
+  @Get(':id/team')
+  @Permission('accounts', 'READ')
+  @ApiOperation({
+    summary:
+      'Équipe du compte en lecture : propriétaire et collaborateurs (DS-04 §3, décision n° 106) ; gérée par le gérant depuis le portail',
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(TeamMemberListSchema) })
+  listTeam(@AccountIdParam() id: string, @CurrentUser() user: Principal) {
+    return this.team.list(user, id);
   }
 
   @Post()

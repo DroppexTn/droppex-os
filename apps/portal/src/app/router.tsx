@@ -56,6 +56,28 @@ export const routes: RouteObject[] = [
                       })),
                   },
                   {
+                    // DS-04 §3 : équipe du compte Pro (décision n° 106) ; verrouillée 🔒 PRO chez Lite
+                    path: 'team',
+                    lazy: () =>
+                      import('@/features/team/team-page').then((m) => ({
+                        Component: m.TeamRoute,
+                      })),
+                  },
+                  {
+                    path: 'team/new',
+                    lazy: () =>
+                      import('@/features/team/member-create-page').then((m) => ({
+                        Component: m.MemberCreateRoute,
+                      })),
+                  },
+                  {
+                    path: 'team/:id',
+                    lazy: () =>
+                      import('@/features/team/member-page').then((m) => ({
+                        Component: m.MemberRoute,
+                      })),
+                  },
+                  {
                     path: 'notifications',
                     lazy: () =>
                       import('@/features/notifications/notifications-page').then((m) => ({

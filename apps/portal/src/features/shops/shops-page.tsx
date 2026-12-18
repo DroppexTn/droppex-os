@@ -23,7 +23,7 @@ import { EmptyState, ErrorState } from '@/shared/components/states';
 import { Forbidden } from '@/shared/permissions/guards';
 import { FEATURES, hasLevel } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
-import { ProLockedPage } from './pro-locked-page';
+import { ProLockedPage } from '@/shared/components/pro-locked-page';
 import { ShopDialog } from './shop-dialog';
 
 /**

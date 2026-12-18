@@ -12,6 +12,8 @@ import {
   type IssuedAccountCredentials,
 } from '../application/account-owner.service.js';
 import { PrincipalCache } from '../application/principal-cache.js';
+import { TeamQueries } from '../application/team/team.queries.js';
+import type { TeamMemberDto } from './team-member.js';
 import { satisfies } from '../../../core/auth/permission-level.js';
 import { effectiveScope, mergePermissions } from '../domain/effective-rights.js';
 import { IdentityRepository } from '../infrastructure/identity.repository.js';
@@ -52,7 +54,16 @@ export class IdentityFacade {
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(AccountOwnerService) private readonly accountOwners: AccountOwnerService,
+    @Inject(TeamQueries) private readonly team: TeamQueries,
   ) {}
+
+  /**
+   * Équipe d'un compte client (propriétaire et collaborateurs, DS-04 §3 ; décision n° 106), en lecture,
+   * pour la fiche du compte dans le back-office. Le compte a été vérifié par l'appelant.
+   */
+  listAccountTeam(accountId: string): Promise<TeamMemberDto[]> {
+    return this.team.listForAccount(accountId);
+  }
 
   // Comptes clients (module `accounts`, décisions n° 70, 71 et 79). Ces méthodes rejoignent la
   // transaction de l'appelant ; `applyAccessChange` s'appelle après son commit.

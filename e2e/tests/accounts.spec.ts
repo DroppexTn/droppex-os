@@ -1,6 +1,12 @@
 // Comptes clients (DS-07 §6.1, décisions n° 70 à 88) à chaque taille d'écran.
 import type { APIRequestContext, Page, TestInfo } from '@playwright/test';
-import { createClientAccount, image, phonePrefix } from '../support/api.ts';
+import {
+  createClientAccount,
+  createShop,
+  createTeamMember,
+  image,
+  phonePrefix,
+} from '../support/api.ts';
 import { ACCOUNTS } from '../support/env.ts';
 import {
   capture,
@@ -401,6 +407,44 @@ test('décisions n° 104 et 105 : onglet « Boutiques » d’un compte Pro, gel�
   await expect(page.getByText('Compte Dropship Lite : boutiques gelées')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ajouter une boutique' })).toBeDisabled();
   await capture(page, testInfo, '81-compte-client-boutiques-lite');
+});
+
+test('décisions n° 106 et 107 : onglet « Équipe » d’un compte Pro en lecture, gelé sur un compte Lite', async ({
+  page,
+  request,
+}, testInfo) => {
+  await signIn(page, ACCOUNTS.admin);
+  const pro = await createClientAccount(request, testInfo, {
+    businessName: `Équipe ${uniqueSuffix(testInfo)}`,
+    offer: 'PRO',
+  });
+  const shop = await createShop(request, pro, 'Boutique Nord');
+  await createTeamMember(request, testInfo, pro, {
+    displayName: 'Amel Confirmatrice',
+    subAccountIds: [shop.id],
+  });
+  await page.goto(`/accounts/${pro.id}?tab=team`);
+  await expectScreen(page, pro.businessName);
+  await expect(page.getByRole('tab', { name: 'Équipe (1)' })).toBeVisible();
+  // Propriétaire en tête, collaborateur avec son profil et sa boutique ; aucune action (DS-04 §3)
+  const team = page.getByRole('tabpanel');
+  await expect(team.getByText(pro.ownerName, { exact: true })).toBeVisible();
+  await expect(team.getByText('Propriétaire', { exact: true })).toBeVisible();
+  await expect(team.getByText('Amel Confirmatrice')).toBeVisible();
+  await expect(team.getByText('Confirmateur (Pro)', { exact: true })).toBeVisible();
+  await expect(team.getByText('Boutique Nord')).toBeVisible();
+  await expect(team.getByText('Jamais connecté')).toBeVisible();
+  await expect(team.getByRole('button', { name: /Ajouter/ })).toHaveCount(0);
+  await capture(page, testInfo, '82-compte-client-equipe');
+
+  // Décision n° 107 : compte Lite, équipe gelée
+  const lite = await createClientAccount(request, testInfo, {
+    businessName: `Lite équipe ${uniqueSuffix(testInfo)}`,
+  });
+  await page.goto(`/accounts/${lite.id}?tab=team`);
+  await expectScreen(page, lite.businessName);
+  await expect(page.getByText('Compte Dropship Lite : équipe gelée')).toBeVisible();
+  await expect(page.getByText('Aucun collaborateur')).toBeVisible();
 });
 
 test('décision n° 96 : la liste des comptes clients se parcourt par pages numérotées', async ({

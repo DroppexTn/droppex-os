@@ -9,6 +9,7 @@ import {
   type ClientAccountSummaryReader,
 } from '../../core/scope/client-account-summary.js';
 import { AccountsRepository } from './infrastructure/accounts.repository.js';
+import { SubAccountsRepository } from './infrastructure/sub-accounts.repository.js';
 
 /** Port `BRANCH_CLIENT_ACCOUNT_USAGE` : comptes clients non supprimés d'une agence (décision n° 68). */
 @Injectable()
@@ -23,7 +24,14 @@ export class BranchClientAccountUsageService implements BranchClientAccountUsage
 /** Port `CLIENT_ACCOUNT_SUMMARY` : raison sociale et offre du compte d'un marchand, pour `GET /me`. */
 @Injectable()
 export class ClientAccountSummaryService implements ClientAccountSummaryReader {
-  constructor(@Inject(AccountsRepository) private readonly repository: AccountsRepository) {}
+  constructor(
+    @Inject(AccountsRepository) private readonly repository: AccountsRepository,
+    @Inject(SubAccountsRepository) private readonly subAccounts: SubAccountsRepository,
+  ) {}
+
+  async activeSubAccountIds(accountId: string): Promise<string[]> {
+    return (await this.subAccounts.listByAccount(accountId)).map((row) => row.id);
+  }
 
   async findClientAccountSummary(accountId: string): Promise<ClientAccountSummary | null> {
     const row = await this.repository.find(accountId);
@@ -40,6 +48,7 @@ export class ClientAccountSummaryService implements ClientAccountSummaryReader {
 @Module({
   providers: [
     AccountsRepository,
+    SubAccountsRepository,
     BranchClientAccountUsageService,
     { provide: BRANCH_CLIENT_ACCOUNT_USAGE, useExisting: BranchClientAccountUsageService },
     ClientAccountSummaryService,

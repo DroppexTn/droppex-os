@@ -46,7 +46,10 @@
     "documents_other": "Pièces jointes ({{count}})",
     "shops": "Boutiques",
     "shops_one": "Boutiques ({{count}})",
-    "shops_other": "Boutiques ({{count}})"
+    "shops_other": "Boutiques ({{count}})",
+    "team": "Équipe",
+    "team_one": "Équipe ({{count}})",
+    "team_other": "Équipe ({{count}})"
   },
   "status": {
     "ACTIVE": "Actif",
@@ -293,6 +296,22 @@
       "confirm": "Supprimer la boutique",
       "pending": "Suppression…"
     }
+  },
+  "team": {
+    "title": "Équipe",
+    "description": "Collaborateurs du compte Pro Sender (DS-04 §3), en lecture : l’équipe est gérée par le gérant depuis le portail. Chaque collaborateur a un profil et, s’il y a lieu, ses boutiques.",
+    "frozen": {
+      "title": "Compte Dropship Lite : équipe gelée",
+      "description": "L’équipe se gère avec l’offre Pro Sender. Les collaborateurs gardent leur accès ; passez le compte en Pro Sender pour que le gérant la modifie."
+    },
+    "empty": "Aucun collaborateur",
+    "emptyHelp": "Les collaborateurs ajoutés par le gérant apparaîtront ici.",
+    "owner": "Propriétaire",
+    "allShops": "Toutes les boutiques",
+    "shopsCount_one": "{{count}} boutique affectée",
+    "shopsCount_other": "{{count}} boutiques affectées",
+    "lastLogin": "Dernière connexion le {{date}}",
+    "neverLoggedIn": "Jamais connecté"
   },
   "credentials": {
     "title": "Accès de {{name}}",

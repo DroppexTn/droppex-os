@@ -89,7 +89,11 @@
     "ACCOUNT_NOT_FOUND": "No client account is linked to your access",
     "SUB_ACCOUNT_NOT_FOUND": "Shop not found",
     "SUB_ACCOUNT_NAME_TAKEN": "A shop of this account already has this name",
-    "SUB_ACCOUNTS_REQUIRE_PRO": "Shops are reserved to the Pro Sender offer: the account is on Dropship Lite"
+    "SUB_ACCOUNTS_REQUIRE_PRO": "Shops are reserved to the Pro Sender offer: the account is on Dropship Lite",
+    "TEAM_REQUIRES_PRO": "The team is reserved to the Pro Sender offer: the account is on Dropship Lite",
+    "TEAM_ROLE_NOT_ALLOWED": "This profile cannot be given to a team member",
+    "TEAM_ASSIGNMENT_NOT_ALLOWED": "This profile sees every shop: no assignment is possible",
+    "TEAM_OWNER_PROTECTED": "The account owner is not managed from the team"
   },
   "password": {
     "TOO_SHORT": "Password too short",
