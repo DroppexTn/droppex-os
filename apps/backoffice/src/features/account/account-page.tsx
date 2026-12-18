@@ -33,6 +33,7 @@ import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { formatPhone } from '@/shared/format';
 import { useLanguageChange } from '@/shared/hooks/use-language';
 import { APP_NAME } from '@/shared/i18n';
+import { ScreenLockCard } from './screen-lock-card';
 
 /** Mon compte (modèle A-08 du guide UI/UX : cartes empilées en max-w-4xl). */
 export function AccountPage() {
@@ -46,8 +47,9 @@ export function AccountPage() {
         breadcrumbs={[{ label: t('nav:home'), to: '/' }, { label: t('title') }]}
       />
       <IdentityCard />
-      <LanguageCard />
+      <ScreenLockCard />
       <PasswordCard />
+      <LanguageCard />
     </div>
   );
 }

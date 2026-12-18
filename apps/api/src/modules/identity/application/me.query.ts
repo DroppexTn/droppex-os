@@ -5,7 +5,13 @@ import { SettingsService } from '../../../core/settings/settings.service.js';
 import type { MeDto } from '../api/identity.schemas.js';
 import { IdentityRepository } from '../infrastructure/identity.repository.js';
 import { IdentitySettings } from './identity.settings.js';
+import { ScreenLockStore } from './screen-lock/screen-lock.store.js';
 import { requiresMfa } from './login.command.js';
+import { SCREEN_LOCK_IDLE_MINUTES, type ScreenLockIdleMinutes } from '../domain/pin-policy.js';
+
+/** Délai enregistré (contrainte CHECK en base) ramené aux valeurs proposées. */
+const idleMinutesOf = (value: number | null): ScreenLockIdleMinutes | null =>
+  SCREEN_LOCK_IDLE_MINUTES.find((minutes) => minutes === value) ?? null;
 
 /** `GET /me` (DAT §8) : profil, droits et périmètres. L'offre viendra avec `accounts` (étape 5). */
 @Injectable()
@@ -13,6 +19,7 @@ export class MeQuery {
   constructor(
     @Inject(IdentityRepository) private readonly repository: IdentityRepository,
     @Inject(SettingsService) private readonly settings: SettingsService,
+    @Inject(ScreenLockStore) private readonly screenLock: ScreenLockStore,
   ) {}
 
   async execute(principal: Principal): Promise<MeDto> {
@@ -34,6 +41,12 @@ export class MeQuery {
         weakAllowed: user.weakPasswordAllowed,
       },
       locale: user.locale,
+      // Décision n° 101 : verrouillage réglé par la personne, état propre à cette session
+      screenLock: {
+        enabled: user.screenLockEnabled,
+        idleMinutes: user.screenLockEnabled ? idleMinutesOf(user.screenLockIdleMinutes) : null,
+        locked: user.screenLockEnabled && (await this.screenLock.isLocked(principal.sessionId)),
+      },
       roles: user.roles.map((ur) => ({ code: ur.role.code, name: ur.role.name })),
       permissions: { ...principal.permissions },
       scope: {

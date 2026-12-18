@@ -89,6 +89,13 @@ export const IdentitySettings = {
     defaultValue: 5,
     source: 'DAT §11 « codes courts bloqués après un nombre d’essais paramétrable » : provisoire',
   }),
+  screenLockMaxAttempts: defineSetting({
+    key: 'identity.screen_lock_max_attempts',
+    schema: z.number().int().min(3).max(10),
+    defaultValue: 5,
+    source:
+      'Décision n° 101 : PIN faux à la suite sur l’écran verrouillé avant la fermeture de la session (DAT §11 « PIN bloqué après quelques essais »)',
+  }),
   principalCacheSeconds: defineSetting({
     key: 'identity.principal_cache_seconds',
     schema: seconds(10, 3_600),

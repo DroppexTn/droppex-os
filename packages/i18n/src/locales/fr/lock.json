@@ -1,0 +1,62 @@
+{
+  "action": "Verrouiller l’écran",
+  "actionHelp": "Cache l’écran sans fermer la session",
+  "notEnabled": "Le verrouillage de l’écran n’est pas activé",
+  "notEnabledHelp": "Choisissez un code PIN dans Mon compte pour l’utiliser.",
+  "configure": "Configurer",
+  "screen": {
+    "documentTitle": "Écran verrouillé",
+    "title": "Écran verrouillé",
+    "prompt": "Saisissez votre code PIN pour reprendre",
+    "pinLabel": "Code PIN à 4 chiffres",
+    "verifying": "Vérification…",
+    "invalid_one": "Code PIN incorrect. Encore {{count}} essai.",
+    "invalid_other": "Code PIN incorrect. Encore {{count}} essais.",
+    "lastAttempt": "Code PIN incorrect. Dernier essai avant la déconnexion.",
+    "network": "Vérification impossible : vérifiez la connexion, puis réessayez.",
+    "sessionKept": "Votre session reste ouverte et le travail en cours continue.",
+    "notYou": "Ce n’est pas vous ?",
+    "signOut": "Se déconnecter",
+    "signOutHelp": "Les modifications non enregistrées seront perdues."
+  },
+  "card": {
+    "title": "Verrouillage de l’écran",
+    "description": "Cachez l’écran en un geste quand vous quittez votre poste, puis reprenez avec un code PIN à 4 chiffres. Votre session et le travail en cours continuent.",
+    "switch": "Verrouillage de l’écran",
+    "enabled": "Activé",
+    "disabled": "Désactivé",
+    "offHelp": "Désactivé : votre écran ne se verrouille jamais.",
+    "pin": "Code PIN",
+    "pinHidden": "Code PIN enregistré",
+    "changePin": "Changer le code PIN",
+    "idle": "Verrouiller automatiquement après",
+    "idleHelp": "Sans aucune activité dans vos onglets du back-office.",
+    "idleNever": "Jamais",
+    "idleMinutes_one": "{{count}} minute",
+    "idleMinutes_other": "{{count}} minutes",
+    "idleSaved": "Délai de verrouillage enregistré",
+    "shortcut": "Raccourci clavier",
+    "lockNow": "Verrouiller maintenant"
+  },
+  "pinDialog": {
+    "enableTitle": "Choisir un code PIN",
+    "changeTitle": "Changer le code PIN",
+    "description": "4 chiffres de votre choix, à garder pour vous.",
+    "pin": "Code PIN",
+    "confirm": "Confirmer le code PIN",
+    "required": "Saisissez les 4 chiffres",
+    "mismatch": "Les deux codes PIN ne correspondent pas",
+    "currentPassword": "Mot de passe actuel",
+    "currentPasswordHelp": "Pour confirmer que c’est bien vous.",
+    "enable": "Activer le verrouillage",
+    "save": "Enregistrer le code PIN",
+    "enabled": "Verrouillage activé. Raccourci : {{shortcut}}",
+    "changed": "Code PIN changé"
+  },
+  "disableDialog": {
+    "title": "Désactiver le verrouillage de l’écran ?",
+    "description": "Votre écran ne se verrouillera plus, ni à la demande ni après une période d’inactivité. Votre code PIN est gardé.",
+    "submit": "Désactiver",
+    "done": "Verrouillage de l’écran désactivé"
+  }
+}

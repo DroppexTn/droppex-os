@@ -15,7 +15,9 @@ import { PreferencesPill } from '@/shared/components/preferences-pill';
 import { DetailSkeleton } from '@/shared/components/states';
 import { usePreferences } from '@/shared/stores/preferences';
 import { Brand } from './brand';
+import { ScreenLockHost } from '@/shared/screen-lock/screen-lock-host';
 import { GlobalSearch } from './global-search';
+import { LockButton } from './lock-button';
 import { Notifications } from './notifications';
 import { SidebarNav } from './sidebar-nav';
 import { SidebarFooter } from './sidebar-footer';
@@ -113,6 +115,7 @@ export function AppShell() {
           <GlobalSearch />
           <div className="flex-1" />
           <Notifications />
+          <LockButton />
           <UserMenu />
         </header>
         <main id="main" tabIndex={-1} className="mx-auto max-w-7xl p-4 outline-none md:p-6 lg:p-8">
@@ -121,6 +124,8 @@ export function AppShell() {
           </Suspense>
         </main>
       </div>
+      {/* Décision n° 101 : écran de verrouillage par-dessus la page, qui reste montée */}
+      <ScreenLockHost />
     </div>
   );
 }

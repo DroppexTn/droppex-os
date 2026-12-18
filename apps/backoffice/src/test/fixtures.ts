@@ -20,6 +20,8 @@ export function makeMe(overrides: Partial<Me> & { permissions?: PermissionMap } 
     locale: 'fr',
     mfaRequired: false,
     passwordPolicy: { minLength: 8, recommendedLength: 8, weakAllowed: false },
+    // Décision n° 101 : verrouillage de l'écran désactivé par défaut
+    screenLock: { enabled: false, idleMinutes: null, locked: false },
     roles: [{ id: 'r-admin', name: 'Administrateur', code: 'ADMIN' }],
     permissions: {},
     scope: {

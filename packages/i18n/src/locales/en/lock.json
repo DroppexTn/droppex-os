@@ -1,0 +1,62 @@
+{
+  "action": "Lock screen",
+  "actionHelp": "Hides the screen without closing the session",
+  "notEnabled": "Screen lock is not turned on",
+  "notEnabledHelp": "Choose a PIN in My account to use it.",
+  "configure": "Set up",
+  "screen": {
+    "documentTitle": "Screen locked",
+    "title": "Screen locked",
+    "prompt": "Enter your PIN to continue",
+    "pinLabel": "4-digit PIN",
+    "verifying": "Checking…",
+    "invalid_one": "Incorrect PIN. {{count}} attempt left.",
+    "invalid_other": "Incorrect PIN. {{count}} attempts left.",
+    "lastAttempt": "Incorrect PIN. Last attempt before you are signed out.",
+    "network": "Unable to check: verify your connection, then try again.",
+    "sessionKept": "Your session stays open and work in progress continues.",
+    "notYou": "Not you?",
+    "signOut": "Sign out",
+    "signOutHelp": "Unsaved changes will be lost."
+  },
+  "card": {
+    "title": "Screen lock",
+    "description": "Hide the screen in one move when you leave your desk, then resume with a 4-digit PIN. Your session and work in progress carry on.",
+    "switch": "Screen lock",
+    "enabled": "On",
+    "disabled": "Off",
+    "offHelp": "Off: your screen never locks.",
+    "pin": "PIN",
+    "pinHidden": "PIN saved",
+    "changePin": "Change PIN",
+    "idle": "Lock automatically after",
+    "idleHelp": "With no activity in any of your back-office tabs.",
+    "idleNever": "Never",
+    "idleMinutes_one": "{{count}} minute",
+    "idleMinutes_other": "{{count}} minutes",
+    "idleSaved": "Lock delay saved",
+    "shortcut": "Keyboard shortcut",
+    "lockNow": "Lock now"
+  },
+  "pinDialog": {
+    "enableTitle": "Choose a PIN",
+    "changeTitle": "Change PIN",
+    "description": "4 digits of your choice. Keep them to yourself.",
+    "pin": "PIN",
+    "confirm": "Confirm PIN",
+    "required": "Enter the 4 digits",
+    "mismatch": "The two PINs do not match",
+    "currentPassword": "Current password",
+    "currentPasswordHelp": "To confirm it is really you.",
+    "enable": "Turn on screen lock",
+    "save": "Save PIN",
+    "enabled": "Screen lock on. Shortcut: {{shortcut}}",
+    "changed": "PIN changed"
+  },
+  "disableDialog": {
+    "title": "Turn off screen lock?",
+    "description": "Your screen will no longer lock, neither on request nor after inactivity. Your PIN is kept.",
+    "submit": "Turn off",
+    "done": "Screen lock turned off"
+  }
+}

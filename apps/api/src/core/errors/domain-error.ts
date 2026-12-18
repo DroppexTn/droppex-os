@@ -7,6 +7,9 @@ export interface FieldProblem {
   message: string;
 }
 
+/** Membres d'extension d'une réponse problem+json (RFC 9457 §3.2). */
+export type ProblemExtensions = Readonly<Record<string, string | number | boolean>>;
+
 /**
  * Erreur métier ou applicative avec un code stable en MAJUSCULES (DAT §6, §17).
  * Transformée en réponse `application/problem+json` par `ProblemDetailsFilter`.
@@ -19,6 +22,11 @@ export class DomainError extends Error {
     readonly errors?: FieldProblem[],
     /** En-têtes à ajouter à la réponse (ex. `Retry-After` pour 429). */
     readonly headers?: Record<string, string>,
+    /**
+     * Membres d'extension du problème (RFC 9457 §3.2), ajoutés au corps : valeurs simples, jamais de
+     * donnée personnelle (ex. `remainingAttempts`, décision n° 101).
+     */
+    readonly extensions?: ProblemExtensions,
   ) {
     super(message ?? code);
     this.name = 'DomainError';

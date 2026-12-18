@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LOCALES } from '../../../core/i18n/locale.js';
 import { PERMISSION_LEVELS } from '../../../core/auth/permission-level.js';
 import { PASSWORD_MAX_LENGTH } from '../domain/password-policy.js';
+import { PIN_PATTERN, SCREEN_LOCK_IDLE_MINUTES } from '../domain/pin-policy.js';
 
 // Formats des routes de connexion et de profil (règle d'or n° 8). Entrées : z.strictObject.
 
@@ -70,6 +71,33 @@ export const LocaleSchema = z.enum(LOCALES);
 export const UpdateLocaleBodySchema = z.strictObject({ locale: LocaleSchema });
 export type UpdateLocaleBody = z.infer<typeof UpdateLocaleBodySchema>;
 
+/** PIN personnel : 4 chiffres (décision n° 101, AV-06) */
+export const PinSchema = z.string().regex(PIN_PATTERN, '4 chiffres');
+
+/** Délai de verrouillage automatique en minutes, ou null = jamais (décision n° 101) */
+export const ScreenLockIdleMinutesSchema = z.literal(SCREEN_LOCK_IDLE_MINUTES).nullable();
+
+/** Activer le verrouillage ou changer le PIN : mot de passe actuel exigé (décision n° 101) */
+export const SetScreenLockPinBodySchema = z.strictObject({
+  currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+  pin: PinSchema,
+});
+export const UpdateScreenLockBodySchema = z.strictObject({
+  idleMinutes: ScreenLockIdleMinutesSchema,
+});
+export const DisableScreenLockBodySchema = z.strictObject({
+  currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+});
+export const UnlockScreenBodySchema = z.strictObject({ pin: PinSchema });
+
+/** Réglage et état du verrouillage de l'écran pour cette session (décision n° 101) */
+export const ScreenLockStateSchema = z.object({
+  enabled: z.boolean(),
+  idleMinutes: ScreenLockIdleMinutesSchema,
+  /** Cette session est verrouillée : afficher l'écran de verrouillage, même après un rechargement */
+  locked: z.boolean(),
+});
+
 export const MeSchema = z.object({
   id: z.uuid(),
   audience: z.enum(['STAFF', 'DRIVER', 'MERCHANT', 'OFFICE']),
@@ -89,6 +117,7 @@ export const MeSchema = z.object({
   }),
   /** Langue choisie ; chaque application ne propose que les siennes (portail : fr, en, ar ; autres : fr, en) */
   locale: LocaleSchema,
+  screenLock: ScreenLockStateSchema,
   roles: z.array(z.object({ code: z.string().nullable(), name: z.string() })),
   /** Fonction → niveau ; une fonction absente est masquée (HIDDEN) */
   permissions: z.record(z.string(), z.enum(PERMISSION_LEVELS)),

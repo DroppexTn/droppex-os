@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { detailMessage, errorTitle, type Locale, resolveLocale } from '../i18n/locale.js';
-import { DomainError, type FieldProblem } from './domain-error.js';
+import { DomainError, type FieldProblem, type ProblemExtensions } from './domain-error.js';
 
 /** Corps `application/problem+json` (RFC 9457) avec un `code` stable (DAT §6, §8). */
 export interface ProblemDetails {
@@ -19,6 +19,8 @@ export interface ProblemDetails {
   detail?: string;
   instance?: string;
   errors?: FieldProblem[];
+  /** Membres d'extension (RFC 9457 §3.2) d'une `DomainError`, ajoutés au corps */
+  [extension: string]: ProblemExtensions[string] | FieldProblem[] | undefined;
 }
 
 const CODE_BY_STATUS: Record<number, string> = {
@@ -69,6 +71,8 @@ export function toProblem(
   if (error instanceof DomainError) {
     return {
       problem: {
+        // Les membres standard gardent toujours le dessus sur une extension du même nom
+        ...error.extensions,
         type: 'about:blank',
         title: error.message,
         status: error.status,

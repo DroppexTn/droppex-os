@@ -1,6 +1,6 @@
 {
   "title": "Mon compte",
-  "description": "Vos informations, votre langue et votre mot de passe.",
+  "description": "Vos informations, le verrouillage de l’écran, votre mot de passe et votre langue.",
   "identity": {
     "title": "Identité",
     "description": "Ces informations sont gérées par un administrateur.",

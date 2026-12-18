@@ -10307,6 +10307,32 @@
                         "officeIds"
                       ],
                       "type": "object"
+                    },
+                    "screenLock": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "idleMinutes": {
+                          "enum": [
+                            5,
+                            15,
+                            30
+                          ],
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "locked": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "idleMinutes",
+                        "locked"
+                      ],
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -10318,6 +10344,7 @@
                     "mfaRequired",
                     "passwordPolicy",
                     "locale",
+                    "screenLock",
                     "roles",
                     "permissions",
                     "scope"
@@ -10379,6 +10406,196 @@
           }
         ],
         "summary": "Langue de l’interface (fr, en, ar), mémorisée dans le profil",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/me/screen-lock": {
+      "patch": {
+        "operationId": "screenLockUpdate",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "idleMinutes": {
+                    "enum": [
+                      5,
+                      15,
+                      30
+                    ],
+                    "nullable": true,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "idleMinutes"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Délai enregistré"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Délai de verrouillage automatique après inactivité : 5, 15, 30 minutes ou null (jamais)",
+        "tags": [
+          "identity"
+        ]
+      },
+      "put": {
+        "operationId": "screenLockSetPin",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "currentPassword": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pin": {
+                    "pattern": "^\\d{4}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currentPassword",
+                  "pin"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "PIN enregistré, verrouillage activé"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Activer le verrouillage de l’écran ou changer son PIN (mot de passe actuel exigé ; 422 CURRENT_PASSWORD_INVALID ; tout PIN de 4 chiffres)",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/me/screen-lock/disable": {
+      "post": {
+        "operationId": "screenLockDisable",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "currentPassword": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currentPassword"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Verrouillage désactivé"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Désactiver le verrouillage de l’écran (mot de passe actuel exigé ; le PIN est gardé)",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/me/screen-lock/lock": {
+      "post": {
+        "operationId": "screenLockLock",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Session notée verrouillée"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verrouiller l’écran de cette session (la session et les actions en cours continuent)",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/me/screen-lock/unlock": {
+      "post": {
+        "operationId": "screenLockUnlock",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "pin": {
+                    "pattern": "^\\d{4}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "pin"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Écran déverrouillé"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Déverrouiller par le PIN ; faux : 422 SCREEN_LOCK_PIN_INVALID avec remainingAttempts ; dernier essai : 403 SCREEN_LOCK_ATTEMPTS_EXCEEDED, session fermée",
         "tags": [
           "identity"
         ]

@@ -101,6 +101,7 @@ export async function resetData(api: TestApi): Promise<void> {
   const keys = [
     ...(await api.redis.client.keys('droppex:limit:*')),
     ...(await api.redis.client.keys('droppex:identity:mfa-code:*')),
+    ...(await api.redis.client.keys('droppex:identity:screen-lock:*')),
   ];
   if (keys.length > 0) await api.redis.client.del(...keys);
   api.app.get(SettingsService).clear();

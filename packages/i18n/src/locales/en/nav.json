@@ -33,7 +33,8 @@
     "label": "Global search",
     "help": "Find a screen and go to it",
     "placeholder": "Search for a screen…",
-    "empty": "No results"
+    "empty": "No results",
+    "actions": "Actions"
   },
   "theme": {
     "label": "Theme",

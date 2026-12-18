@@ -12,7 +12,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { safeRedirect } from '@/shared/auth/redirect';
 import { startSession } from '@/shared/auth/session';
-import { setSession, useSession } from '@/shared/auth/session-store';
+import { setSession, type SessionNotice, useSession } from '@/shared/auth/session-store';
 import { Field } from '@/shared/components/field';
 import { PasswordInput } from '@/shared/components/password-input';
 import { SubmitButton } from '@/shared/components/submit-button';
@@ -27,6 +27,12 @@ import { setChallenge } from './login-flow';
 // Identifiant nettoyé comme sur le serveur (« ␣␣␣ » refusé sous le champ)
 const LoginSchema = AuthSignInBody.extend({ identifier: trimmed(AuthSignInBody.shape.identifier) });
 type LoginValues = z.input<typeof LoginSchema>;
+
+/** Fins de session à signaler en rouge (compte hors personnel, trop de PIN faux : décision n° 101). */
+const WARNING_NOTICES: ReadonlySet<SessionNotice> = new Set([
+  'STAFF_ONLY',
+  'SCREEN_LOCK_SIGNED_OUT',
+]);
 
 /**
  * Connexion du personnel (DAT §10) : e-mail ou téléphone + mot de passe (la connexion par
@@ -88,8 +94,8 @@ export function LoginPage() {
   return (
     <AuthCard title={t('login.title')} description={t('login.description')}>
       {notice && !error && (
-        <Alert variant={notice === 'STAFF_ONLY' ? 'destructive' : 'default'}>
-          {notice === 'STAFF_ONLY' ? <AlertCircleIcon aria-hidden /> : <InfoIcon aria-hidden />}
+        <Alert variant={WARNING_NOTICES.has(notice) ? 'destructive' : 'default'}>
+          {WARNING_NOTICES.has(notice) ? <AlertCircleIcon aria-hidden /> : <InfoIcon aria-hidden />}
           <AlertTitle>{t(`notice.${notice}`)}</AlertTitle>
         </Alert>
       )}

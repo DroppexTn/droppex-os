@@ -1,6 +1,6 @@
 {
   "title": "My account",
-  "description": "Your details, language and password.",
+  "description": "Your details, screen lock, password and language.",
   "identity": {
     "title": "Identity",
     "description": "These details are managed by an administrator.",

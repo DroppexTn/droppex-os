@@ -11,6 +11,7 @@ import { queryClient } from '../api/query-client';
 import { API_URL } from '../config';
 import { APP_NAME, changeLanguage, i18n } from '../i18n';
 import { connectRealtime, disconnectRealtime, realtime, updateRealtimeToken } from '../realtime';
+import { type LockEndReason, resetLock, restoreLock } from '../screen-lock/screen-lock-store';
 import { sessionState, setSession, type SessionNotice } from './session-store';
 
 /** Clé du cache de `GET /me` (droits, périmètre, langue) */
@@ -81,6 +82,8 @@ export async function startSession(accessToken: string): Promise<StartSessionRes
     return 'staff-only';
   }
   await applyProfileLanguage(me);
+  // Décision n° 101 : un écran verrouillé le reste après un rechargement
+  restoreLock(me);
   setSession({ status: 'authenticated' });
   connectRealtime(accessToken);
   return 'ok';
@@ -99,12 +102,19 @@ export async function restoreSession(): Promise<void> {
   }
 }
 
-/** Ferme la session ; `callServer` révoque aussi le jeton de renouvellement côté serveur. */
+/**
+ * Ferme la session ; `callServer` révoque aussi le jeton de renouvellement côté serveur ;
+ * `fromLockScreen` ferme aussi les autres onglets verrouillés (décision n° 101).
+ */
 export async function endSession(
   notice: SessionNotice | null,
-  { callServer = false }: { callServer?: boolean } = {},
+  {
+    callServer = false,
+    fromLockScreen,
+  }: { callServer?: boolean; fromLockScreen?: LockEndReason } = {},
 ): Promise<void> {
   if (callServer && sessionState().accessToken) await authLogout().catch(() => undefined);
+  resetLock(fromLockScreen);
   disconnectRealtime();
   setSession({ status: 'anonymous', accessToken: null, notice });
   queryClient.clear();

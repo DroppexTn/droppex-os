@@ -35,6 +35,8 @@ export class ApiProblem extends Error {
   /** Secondes d'attente demandées par `Retry-After` (429), sinon null */
   readonly retryAfter: number | null;
   readonly detail?: string;
+  /** Membres d'extension (RFC 9457 §3.2), ex. `remainingAttempts` (décision n° 101) */
+  readonly extensions: Readonly<Record<string, unknown>>;
 
   constructor(
     status: number,
@@ -43,6 +45,7 @@ export class ApiProblem extends Error {
     errors: ProblemFieldError[] = [],
     retryAfter: number | null = null,
     detail?: string,
+    extensions: Record<string, unknown> = {},
   ) {
     super(`${status} ${code}`);
     this.status = status;
@@ -51,6 +54,13 @@ export class ApiProblem extends Error {
     this.errors = errors;
     this.retryAfter = retryAfter;
     this.detail = detail;
+    this.extensions = extensions;
+  }
+
+  /** Extension numérique, ou null si absente ou d'un autre type. */
+  numberExtension(name: string): number | null {
+    const value = this.extensions[name];
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
   }
 
   /** Lit une réponse en erreur ; un corps illisible donne le code du statut (413, 415), sinon `UNKNOWN`. */
@@ -64,6 +74,16 @@ export class ApiProblem extends Error {
         detail?: string;
         errors?: ProblemFieldError[];
       };
+      const {
+        type: _type,
+        title: _title,
+        status: _status,
+        code: _code,
+        detail: _detail,
+        instance: _instance,
+        errors: _errors,
+        ...extensions
+      } = body as Record<string, unknown>;
       return new ApiProblem(
         response.status,
         problem.code,
@@ -71,6 +91,7 @@ export class ApiProblem extends Error {
         Array.isArray(problem.errors) ? problem.errors : [],
         retryAfter,
         problem.detail,
+        extensions,
       );
     }
     const code = CODE_BY_STATUS[response.status] ?? 'UNKNOWN';

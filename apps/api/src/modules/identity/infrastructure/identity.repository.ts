@@ -86,8 +86,56 @@ export class IdentityRepository {
     });
   }
 
+  /** Connexion réussie : date gardée et compteur de PIN faux remis à zéro (décision n° 101). */
   markLoggedIn(userId: string, at: Date) {
-    return this.db.user.update({ where: { id: userId }, data: { lastLoginAt: at } });
+    return this.db.user.update({
+      where: { id: userId },
+      data: { lastLoginAt: at, pinAttempts: 0 },
+    });
+  }
+
+  // Verrouillage de l'écran (décision n° 101)
+
+  /** Nouveau PIN : verrouillage activé, compteur remis à zéro. */
+  setPin(userId: string, pinHash: string) {
+    return this.db.user.update({
+      where: { id: userId },
+      data: { pinHash, pinAttempts: 0, screenLockEnabled: true, version: { increment: 1 } },
+    });
+  }
+
+  updateScreenLockIdle(userId: string, idleMinutes: number | null) {
+    return this.db.user.update({
+      where: { id: userId },
+      data: { screenLockIdleMinutes: idleMinutes, version: { increment: 1 } },
+    });
+  }
+
+  /** Verrouillage coupé ; le PIN est gardé (AV-06 : il servira au changement d'opérateur). */
+  disableScreenLock(userId: string) {
+    return this.db.user.update({
+      where: { id: userId },
+      data: {
+        screenLockEnabled: false,
+        screenLockIdleMinutes: null,
+        pinAttempts: 0,
+        version: { increment: 1 },
+      },
+    });
+  }
+
+  /** Compte un essai de PIN **avant** de le vérifier (essais en parallèle compris) ; renvoie le total. */
+  async countPinAttempt(userId: string): Promise<number> {
+    const { pinAttempts } = await this.db.user.update({
+      where: { id: userId },
+      data: { pinAttempts: { increment: 1 } },
+      select: { pinAttempts: true },
+    });
+    return pinAttempts;
+  }
+
+  resetPinAttempts(userId: string) {
+    return this.db.user.update({ where: { id: userId }, data: { pinAttempts: 0 } });
   }
 
   updateLocale(userId: string, locale: Locale) {

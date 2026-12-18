@@ -56,3 +56,10 @@ export const selfServiceAccount = (viewport: string): Account => ({
   password: E2E_PASSWORD,
   name: `Agent ${viewport}`,
 });
+
+/** Compte qui active le verrouillage de l'écran (décision n° 101), un par taille d'écran */
+export const screenLockAccount = (viewport: string): Account => ({
+  identifier: `e2e-lock-${viewport}@droppex.test`,
+  password: E2E_PASSWORD,
+  name: `Verrou ${viewport}`,
+});

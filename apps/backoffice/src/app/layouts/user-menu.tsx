@@ -5,17 +5,22 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@droppex/ui/components/dropdown-menu';
-import { ChevronDownIcon, LogOutIcon, UserRoundIcon } from 'lucide-react';
+import { ChevronDownIcon, LockKeyholeIcon, LogOutIcon, UserRoundIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { signOut } from '@/shared/auth/session';
 import { useMe } from '@/shared/auth/use-me';
 import { initials } from '@/shared/format';
+import { LOCK_SHORTCUT } from '@/shared/screen-lock/lock-actions';
+import { lockScreen } from '@/shared/screen-lock/screen-lock-store';
+import { LockShortcutKeys } from '@/shared/screen-lock/shortcut-keys';
 
 /**
- * Menu de l'utilisateur (guide UI/UX §5.1) : avatar, nom et rôle, puis compte et déconnexion.
+ * Menu de l'utilisateur (guide UI/UX §5.1) : avatar, nom et rôle, puis compte, verrouillage de
+ * l'écran (s'il est activé, décision n° 101) et déconnexion.
  * Langue et thème vivent dans la pilule de préférences (pied du menu latéral, bas du tiroir
  * sous 768 px), plus dans ce menu.
  */
@@ -61,6 +66,15 @@ export function UserMenu() {
             {t('account')}
           </Link>
         </DropdownMenuItem>
+        {me.screenLock.enabled && (
+          <DropdownMenuItem onSelect={() => lockScreen()} aria-keyshortcuts={LOCK_SHORTCUT.aria}>
+            <LockKeyholeIcon aria-hidden />
+            {t('lock:action')}
+            <DropdownMenuShortcut className="hidden md:inline-flex">
+              <LockShortcutKeys />
+            </DropdownMenuShortcut>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut()}>
           <LogOutIcon aria-hidden />

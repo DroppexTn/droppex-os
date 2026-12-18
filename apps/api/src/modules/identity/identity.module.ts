@@ -4,6 +4,7 @@ import { GeoModule } from '../geo/public/geo-public.module.js';
 import { AdminRolesController } from './api/admin-roles.controller.js';
 import { AdminUsersController } from './api/admin-users.controller.js';
 import { AuthController } from './api/auth.controller.js';
+import { ScreenLockController } from './api/screen-lock.controller.js';
 import { AccountOwnerService } from './application/account-owner.service.js';
 import { AccessAdminSupport } from './application/admin/access-admin.support.js';
 import { AdminRoleCommands } from './application/admin/admin-role.commands.js';
@@ -23,6 +24,10 @@ import { PrincipalResolverService } from './application/principal-resolver.servi
 import { IdentityRealtimeAuthenticator } from './application/realtime-authenticator.service.js';
 import { SessionCommand } from './application/session.command.js';
 import { SessionIssuer } from './application/session-issuer.js';
+import { CurrentPasswordCheck } from './application/screen-lock/current-password.check.js';
+import { ScreenLockSessionCommands } from './application/screen-lock/screen-lock-session.commands.js';
+import { ScreenLockSettingsCommands } from './application/screen-lock/screen-lock-settings.commands.js';
+import { ScreenLockStore } from './application/screen-lock/screen-lock.store.js';
 import { AccountUsersRepository } from './infrastructure/account-users.repository.js';
 import { AccessAdminRepository } from './infrastructure/access-admin.repository.js';
 import { IdentityRepository } from './infrastructure/identity.repository.js';
@@ -38,7 +43,7 @@ import { IdentityFacade } from './public/identity.facade.js';
 @Module({
   // Agences des périmètres vérifiées par la façade de `geo` (couche basse, sans dépendance en retour)
   imports: [GeoModule, IdentityPortsModule],
-  controllers: [AuthController, AdminUsersController, AdminRolesController],
+  controllers: [AuthController, ScreenLockController, AdminUsersController, AdminRolesController],
   providers: [
     IdentityRepository,
     PasswordHasher,
@@ -57,6 +62,11 @@ import { IdentityFacade } from './public/identity.facade.js';
     MeQuery,
     UpdateLocaleCommand,
     ChangePasswordCommand,
+    // Verrouillage de l'écran (décision n° 101)
+    ScreenLockStore,
+    CurrentPasswordCheck,
+    ScreenLockSettingsCommands,
+    ScreenLockSessionCommands,
     IdentityFacade,
     // Administration des accès (décision n° 50)
     AccessAdminRepository,

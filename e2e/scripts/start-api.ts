@@ -16,6 +16,7 @@ import {
   VIEWPORTS,
   WEB_URL,
   mfaAccount,
+  screenLockAccount,
   selfServiceAccount,
 } from '../support/env.ts';
 
@@ -156,6 +157,14 @@ for (const viewport of VIEWPORTS) {
   createUser(
     self.identifier,
     self.name,
+    'CHEF_DEPOT',
+    ['--scope', 'BRANCH', '--branch', 'SOUSSE'],
+    'off',
+  );
+  const lock = screenLockAccount(viewport);
+  createUser(
+    lock.identifier,
+    lock.name,
     'CHEF_DEPOT',
     ['--scope', 'BRANCH', '--branch', 'SOUSSE'],
     'off',

@@ -1,7 +1,13 @@
 import { create } from 'zustand';
 
 /** Raison affichée sur l'écran de connexion après une fin de session */
-export type SessionNotice = 'SESSION_EXPIRED' | 'STAFF_ONLY' | 'PASSWORD_CHANGED' | 'SIGNED_OUT';
+export type SessionNotice =
+  | 'SESSION_EXPIRED'
+  | 'STAFF_ONLY'
+  | 'PASSWORD_CHANGED'
+  | 'SIGNED_OUT'
+  /** Trop de PIN faux sur l'écran verrouillé (décision n° 101) */
+  | 'SCREEN_LOCK_SIGNED_OUT';
 
 export type SessionStatus = 'checking' | 'authenticated' | 'anonymous';
 

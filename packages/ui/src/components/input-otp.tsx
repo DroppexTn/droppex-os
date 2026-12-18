@@ -31,10 +31,13 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<'div'>) {
 
 function InputOTPSlot({
   index,
+  masked = false,
   className,
   ...props
 }: React.ComponentProps<'div'> & {
   index: number;
+  /** Code secret (PIN) : un point à la place du chiffre saisi */
+  masked?: boolean;
 }) {
   const inputOTPContext = React.useContext(OTPInputContext);
   const { char, hasFakeCaret, isActive } = inputOTPContext?.slots[index] ?? {};
@@ -49,7 +52,7 @@ function InputOTPSlot({
       )}
       {...props}
     >
-      {char}
+      {masked && char ? <span aria-hidden className="size-2.5 rounded-full bg-foreground" /> : char}
       {hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="h-4 w-px animate-caret-blink bg-foreground duration-1000" />

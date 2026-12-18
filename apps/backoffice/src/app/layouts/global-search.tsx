@@ -6,13 +6,16 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandShortcut,
 } from '@droppex/ui/components/command';
-import { SearchIcon } from 'lucide-react';
+import { LockKeyholeIcon, SearchIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useMe } from '@/shared/auth/use-me';
 import { isTypingTarget, modShortcut } from '@/shared/keyboard';
+import { lockScreen } from '@/shared/screen-lock/screen-lock-store';
+import { LockShortcutKeys } from '@/shared/screen-lock/shortcut-keys';
 import { allowedNavigation } from './navigation';
 
 /** Raccourci affiché selon le poste : ⌘ sur Mac, Ctrl ailleurs (les deux sont acceptés). */
@@ -106,6 +109,23 @@ export function GlobalSearch() {
               ))}
             </CommandGroup>
           ))}
+          {me.screenLock.enabled && (
+            <CommandGroup heading={t('search.actions')}>
+              <CommandItem
+                value={t('lock:action')}
+                onSelect={() => {
+                  setOpen(false);
+                  lockScreen();
+                }}
+              >
+                <LockKeyholeIcon aria-hidden />
+                {t('lock:action')}
+                <CommandShortcut className="hidden md:inline-flex">
+                  <LockShortcutKeys />
+                </CommandShortcut>
+              </CommandItem>
+            </CommandGroup>
+          )}
         </CommandList>
       </CommandDialog>
     </>
