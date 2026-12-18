@@ -79,7 +79,9 @@
     "description": "Your details, screen lock, password and language.",
     "identity": {
       "description": "These details are managed by Droppex: to change them, contact your sales representative.",
-      "role": "Role"
+      "role": "Role",
+      "business": "Client account",
+      "offer": "Plan"
     }
   },
   "ui": {

@@ -35,7 +35,7 @@ Le lien de l'e-mail des accès (`CredentialsMailer`) dépend du public : `PORTAL
 | `POST /auth/password`                            | connecté : changer son mot de passe (actuel + nouveau, politique appliquée) ; coupe toutes ses sessions                                            |
 | `POST /auth/logout`                              | connecté : révoque la famille de jetons de la connexion                                                                                            |
 | `PATCH /me/locale`                               | connecté : langue de l'interface `fr`, `en` ou `ar` (décision n° 45), colonne `users.locale` (fr par défaut), audit `identity.user.locale_changed` |
-| `GET /me`                                        | connecté : profil, droits effectifs, périmètres                                                                                                    |
+| `GET /me`                                        | connecté : profil, droits effectifs, périmètres ; `account` (raison sociale et offre du compte client) pour un marchand, par le port `CLIENT_ACCOUNT_SUMMARY` fourni par `accounts`, `null` sinon |
 | `PUT`, `PATCH /me/screen-lock`, `POST /me/screen-lock/disable`, `…/lock`, `…/unlock` | connecté : verrouillage de l’écran par PIN de 4 chiffres (décision n° 101) : activer ou changer le PIN, délai d’inactivité, désactiver (mot de passe actuel exigé), verrouiller, déverrouiller |
 
 ### Administration des accès (`/admin`, décision n° 50, fonction `access`)

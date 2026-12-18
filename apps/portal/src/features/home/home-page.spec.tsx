@@ -11,6 +11,9 @@ describe('Tableau de bord du client (DS-03 §2 et §3, en attente des modules : 
       await screen.findByRole('heading', { level: 1, name: 'Tableau de bord' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Bonjour Amira, bienvenue dans votre espace Droppex.')).toBeVisible();
+    // Offre et raison sociale du compte, à côté du titre (DS-03)
+    expect(screen.getByText('Dropship Lite')).toBeVisible();
+    expect(screen.getByText('Boutique Amira')).toBeVisible();
     expect(screen.getByText('Bientôt disponible')).toBeVisible();
 
     // Les 10 menus de DS-03 §2, informatifs : ni lien ni bouton
@@ -28,5 +31,14 @@ describe('Tableau de bord du client (DS-03 §2 et §3, en attente des modules : 
       'href',
       '/account',
     );
+  });
+
+  it('compte Pro Sender : la pastille suit l’offre du compte (DS-04)', async () => {
+    renderPage(<HomePage />, {
+      me: makeMe({ account: { id: 'a', businessName: 'Maison Pro', offer: 'PRO' } }),
+    });
+    expect(await screen.findByText('Pro Sender')).toBeVisible();
+    expect(screen.getByText('Maison Pro')).toBeVisible();
+    expect(screen.queryByText('Dropship Lite')).not.toBeInTheDocument();
   });
 });

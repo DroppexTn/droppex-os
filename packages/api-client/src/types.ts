@@ -20,6 +20,7 @@ import type {
   AdminUsersList200,
   AdminUsersListParams,
   AuthProfile200,
+  AuthProfile200Account,
   AuthProfile200Scope,
   AuthSignIn200,
   BranchesGet200,
@@ -35,6 +36,8 @@ import type {
 /** Utilisateur connecté (`GET /me`) */
 export type Me = AuthProfile200;
 export type MeScope = AuthProfile200Scope;
+/** Compte client d'un marchand dans `GET /me` : raison sociale et offre (`null` pour le personnel) */
+export type MeClientAccount = NonNullable<AuthProfile200Account>;
 export type Audience = Me['audience'];
 export type Locale = Me['locale'];
 /** Niveaux de droit, du plus faible au plus fort (DAT §10) */

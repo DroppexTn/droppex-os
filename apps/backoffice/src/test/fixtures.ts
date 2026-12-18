@@ -14,6 +14,7 @@ export function makeMe(overrides: Partial<Me> & { permissions?: PermissionMap } 
   return {
     id: '11111111-1111-4111-8111-111111111111',
     audience: 'STAFF',
+    account: null,
     displayName: 'Amira Ben Salah',
     email: 'amira@droppex.com',
     phone: null,

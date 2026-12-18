@@ -7,6 +7,7 @@ export function makeMe(overrides: Partial<Me> = {}): Me {
   return {
     id: '11111111-1111-4111-8111-111111111111',
     audience: 'MERCHANT',
+    account: { id: ACCOUNT_ID, businessName: 'Boutique Amira', offer: 'LITE' },
     displayName: 'Amira Ben Salah',
     email: 'amira@example.tn',
     phone: '+21698450123',

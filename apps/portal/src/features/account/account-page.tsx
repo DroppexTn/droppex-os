@@ -27,6 +27,7 @@ import { SubmitButton } from '@/shared/components/submit-button';
 import { WeakPasswordWarning } from '@/shared/components/weak-password-warning';
 import { passwordHints, passwordReasons } from '@/shared/forms/password-hints';
 import { MfaStatus } from '@/shared/components/mfa-status';
+import { OfferPill } from '@/shared/components/offer-pill';
 import { applyServerFieldErrors, problemCode } from '@/shared/errors';
 import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { formatPhone } from '@/shared/format';
@@ -79,6 +80,14 @@ function IdentityCard() {
         <Row label={t('identity.phone')}>
           {me.phone ? <bdi dir="ltr">{formatPhone(me.phone)}</bdi> : <Empty />}
         </Row>
+        {me.account && (
+          <>
+            <Row label={t('portal:account.identity.business')}>{me.account.businessName}</Row>
+            <Row label={t('portal:account.identity.offer')}>
+              <OfferPill offer={me.account.offer} />
+            </Row>
+          </>
+        )}
         <Row label={t('portal:account.identity.role')}>
           <span className="flex flex-wrap gap-1.5">
             {me.roles.map((role) => (

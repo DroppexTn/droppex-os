@@ -51,6 +51,9 @@ test.describe('Portail : connexion', () => {
       page.getByText('Bonjour Amira, bienvenue dans votre espace Droppex.'),
     ).toBeVisible();
     await expect(page.getByText('Bientôt disponible')).toBeVisible();
+    // Offre et raison sociale du compte à côté du titre (DS-03)
+    await expect(page.getByText('Dropship Lite')).toBeVisible();
+    await expect(page.getByText(client.businessName)).toBeVisible();
     // Les 10 menus de DS-03 §2, informatifs seulement
     const upcoming = page.getByRole('region', { name: 'Ce qui vous attend' });
     await expect(upcoming.getByRole('listitem')).toHaveCount(10);

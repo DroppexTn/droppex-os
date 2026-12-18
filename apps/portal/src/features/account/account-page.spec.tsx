@@ -16,6 +16,8 @@ describe('Mon compte du client (DS-03 §2 « Settings », étape 0)', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Amira Ben Salah')).toBeInTheDocument();
     expect(screen.getByText('Marchand Lite')).toBeInTheDocument();
+    expect(screen.getByText('Boutique Amira')).toBeInTheDocument();
+    expect(screen.getByText('Dropship Lite')).toBeInTheDocument();
     expect(screen.getByText('Rôle')).toBeInTheDocument();
     expect(screen.queryByText('Périmètre')).not.toBeInTheDocument();
     expect(

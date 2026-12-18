@@ -98,8 +98,17 @@ export const ScreenLockStateSchema = z.object({
   locked: z.boolean(),
 });
 
+/** Compte client d'un marchand : raison sociale et offre (DS-03 Dropship Lite, DS-04 Pro Sender) */
+export const MeClientAccountSchema = z.object({
+  id: z.uuid(),
+  businessName: z.string(),
+  offer: z.enum(['LITE', 'PRO']),
+});
+
 export const MeSchema = z.object({
   id: z.uuid(),
+  /** Compte client du marchand (propriétaire ou équipe) ; `null` pour le personnel, les livreurs et les Offices */
+  account: MeClientAccountSchema.nullable(),
   audience: z.enum(['STAFF', 'DRIVER', 'MERCHANT', 'OFFICE']),
   displayName: z.string(),
   email: z.string().nullable(),

@@ -79,7 +79,9 @@
     "description": "Vos informations, le verrouillage de l’écran, votre mot de passe et votre langue.",
     "identity": {
       "description": "Ces informations sont gérées par Droppex : pour les modifier, contactez votre commercial.",
-      "role": "Rôle"
+      "role": "Rôle",
+      "business": "Compte client",
+      "offer": "Offre"
     }
   },
   "ui": {

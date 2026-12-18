@@ -18,6 +18,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useMe } from '@/shared/auth/use-me';
+import { OfferPill } from '@/shared/components/offer-pill';
 import { PageHeader } from '@/shared/components/page-header';
 
 /** Les 10 menus de la barre latérale Dropship Lite (DS-03 §2), dans l'ordre du cahier. */
@@ -37,7 +38,8 @@ const UPCOMING: { key: string; icon: LucideIcon }[] = [
 /**
  * Tableau de bord du client : en attente des compteurs et des graphiques de DS-03 §3 (DAT §18).
  * Aperçu informatif des services à venir (aucune tuile n'est un lien ni un bouton : rien ne
- * passe pour un écran déjà ouvert) ; seule action réelle : Mon compte.
+ * passe pour un écran déjà ouvert) ; seule action réelle : Mon compte. À côté du titre : l'offre
+ * du compte (Dropship Lite ou Pro Sender) et sa raison sociale, lues dans `GET /me`.
  */
 export function HomePage() {
   const { t } = useTranslation('portal');
@@ -50,6 +52,16 @@ export function HomePage() {
         title={t('home:title')}
         documentTitle={t('home:title')}
         description={t('home.greeting', { name: firstName })}
+        badges={
+          me.account && (
+            <>
+              <OfferPill offer={me.account.offer} />
+              <span className="truncate text-sm font-medium text-muted-foreground">
+                {me.account.businessName}
+              </span>
+            </>
+          )
+        }
       />
 
       <section aria-labelledby="dashboard-soon" className="rounded-2xl border bg-card shadow-xs">
