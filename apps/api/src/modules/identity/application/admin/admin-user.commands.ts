@@ -7,6 +7,7 @@ import { Transactional } from '../../../../core/database/transactions.js';
 import type {
   AdminUserDto,
   CreateUserBody,
+  CreatedUserDto,
   IssueCredentialsBody,
   IssuedCredentialsDto,
   ResetPasswordBody,
@@ -60,26 +61,29 @@ export class AdminUserCommands {
     @Inject(CredentialsMailer) private readonly credentialsMailer: CredentialsMailer,
   ) {}
 
-  async create(
-    actor: Principal,
-    body: CreateUserBody,
-  ): Promise<AdminUserDto & { passwordWarnings: PasswordWarning[] }> {
+  /**
+   * Décision n° 102 : comme pour les nouveaux accès (décision n° 61), le mot de passe provisoire est
+   * généré par le serveur. `EMAIL` l'envoie à l'adresse du compte en dernière étape de la transaction
+   * (envoi impossible : rien n'est créé) ; `COPY` le renvoie une seule fois.
+   */
+  async create(actor: Principal, body: CreateUserBody): Promise<CreatedUserDto> {
     const email = body.email ?? null;
     const phone = body.phone ?? null;
+    if (body.credentialsDelivery === 'EMAIL' && !email) {
+      throw AccessErrors.credentialsEmailMissing();
+    }
+    const { minLength } = await this.support.passwordPolicy();
+    const password = generatePassword(Math.max(GENERATED_PASSWORD_LENGTH, minLength));
     // Décision n° 60 : réglage du compte choisi à la création (`access:APPROVE`)
-    const passwordWarnings = await this.support.checkPassword(
-      body.password,
-      [email, phone],
-      body.weakPasswordAllowed,
-    );
-    const passwordHash = await this.hasher.hash(body.password);
+    await this.support.checkPassword(password, [email, phone], body.weakPasswordAllowed);
+    const passwordHash = await this.hasher.hash(password);
     const user = await this.createInTransaction(actor, body, {
       email,
       phone,
+      password,
       passwordHash,
-      weakPassword: passwordWarnings.length > 0,
     });
-    return { ...user, passwordWarnings };
+    return { ...user, password: body.credentialsDelivery === 'COPY' ? password : null };
   }
 
   @Transactional()
@@ -89,9 +93,9 @@ export class AdminUserCommands {
     {
       email,
       phone,
+      password,
       passwordHash,
-      weakPassword,
-    }: { email: string | null; phone: string | null; passwordHash: string; weakPassword: boolean },
+    }: { email: string | null; phone: string | null; password: string; passwordHash: string },
   ): Promise<AdminUserDto> {
     const roles = await this.support.rolesToGrant(actor, body.audience, body.roleIds);
     const scopes = await this.support.scopesToGrant(actor, body.audience, body.scopes, roles);
@@ -134,9 +138,26 @@ export class AdminUserCommands {
         hasEmail: email !== null,
         hasPhone: phone !== null,
         weakPasswordAllowed: user.weakPasswordAllowed,
-        ...(weakPassword && { weakPassword: true }),
+        credentialsDelivery: body.credentialsDelivery,
       },
     });
+    if (body.credentialsDelivery === 'EMAIL') {
+      // Dernière étape de la transaction : un e-mail non parti annule la création
+      await this.credentialsMailer
+        .send(
+          {
+            email: email!,
+            identifier: email!,
+            displayName: user.displayName,
+            locale: user.locale,
+            audience: user.audience,
+          },
+          password,
+        )
+        .catch(() => {
+          throw AccessErrors.credentialsEmailFailed();
+        });
+    }
     return toAdminUserDto(user);
   }
 

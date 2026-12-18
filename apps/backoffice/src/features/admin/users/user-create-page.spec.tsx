@@ -1,8 +1,8 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
-import { makeMe, makeRole } from '@/test/fixtures';
+import { makeMe, makeRole, makeUser } from '@/test/fixtures';
 import { renderPage } from '@/test/render';
 import { api, problem, server } from '@/test/server';
 import { UserCreatePage } from './user-create-page';
@@ -77,7 +77,6 @@ describe('Décision n° 50 : création d’un compte', () => {
 
     await user.type(await screen.findByLabelText(/^Nom affiché/), 'Karim Trabelsi');
     await user.type(screen.getByLabelText(/^E-mail/), 'karim@droppex.com');
-    await user.type(screen.getByLabelText(/^Mot de passe provisoire/), 'Provisoire-2026!');
     await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
 
@@ -89,7 +88,9 @@ describe('Décision n° 50 : création d’un compte', () => {
       roleIds: [FINANCE.id],
       scopes: [{ scopeType: 'GLOBAL' }],
       mfaEnabled: true,
+      credentialsDelivery: 'EMAIL',
     });
+    expect(sent).not.toHaveProperty('password');
     expect(screen.getByLabelText(/^E-mail/)).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText(/^Téléphone/)).not.toHaveAttribute('aria-invalid', 'true');
   });
@@ -108,7 +109,6 @@ describe('Décision n° 50 : création d’un compte', () => {
 
     await user.type(await screen.findByLabelText(/^Nom affiché/), 'Wassim');
     await user.type(screen.getByLabelText(/^Téléphone/), '53877262');
-    await user.type(screen.getByLabelText(/^Mot de passe provisoire/), 'Provisoire-2026!');
     await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
 
@@ -189,7 +189,6 @@ describe('Décision n° 55 : 2FA choisie à la création, proposée selon la sen
 
     await user.type(await screen.findByLabelText(/^Nom affiché/), 'Sana Gharbi');
     await user.type(screen.getByLabelText(/^E-mail/), 'sana@droppex.com');
-    await user.type(screen.getByLabelText(/^Mot de passe provisoire/), 'Provisoire-2026!');
     await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
 
@@ -235,104 +234,95 @@ describe('Décision n° 59 : périmètre imposé par les rôles', () => {
   });
 });
 
-describe('Décision n° 60 : mots de passe faibles autorisés sur le compte', () => {
-  const fillAccount = async (user: ReturnType<typeof userEvent.setup>, password: string) => {
+describe('Décision n° 102 : accès du compte envoyés par e-mail ou copiés', () => {
+  const fill = async (user: ReturnType<typeof userEvent.setup>, identifier: 'email' | 'phone') => {
     await user.type(await screen.findByLabelText(/^Nom affiché/), 'Sami Kefi');
-    await user.type(screen.getByLabelText(/^E-mail/), 'sami@droppex.com');
-    await user.type(screen.getByLabelText(/^Mot de passe provisoire/), password);
+    if (identifier === 'email')
+      await user.type(screen.getByLabelText(/^E-mail/), 'sami@droppex.com');
+    else await user.type(screen.getByLabelText(/^Téléphone/), '53877262');
     await user.click(await screen.findByRole('checkbox', { name: /Finance/ }));
   };
-  const OPTION = { name: 'Autoriser les mots de passe faibles' };
 
-  it('la case n’apparaît, en ligne, qu’une fois un mot de passe faible tapé', async () => {
+  it('plus de champ mot de passe ; sans e-mail, l’envoi par e-mail est grisé et la copie retenue', async () => {
     serveLists();
     const user = userEvent.setup();
     renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
-    const field = await screen.findByLabelText(/^Mot de passe provisoire/);
-    expect(screen.queryByRole('checkbox', OPTION)).not.toBeInTheDocument();
+    await screen.findByLabelText(/^Nom affiché/);
+    expect(screen.queryByLabelText(/^Mot de passe provisoire/)).not.toBeInTheDocument();
 
-    await user.type(field, 'Plume-Orange-Quai-42');
-    expect(screen.queryByRole('checkbox', OPTION)).not.toBeInTheDocument();
+    const email = screen.getByRole('radio', { name: /Envoyer par e-mail/ });
+    const copy = screen.getByRole('radio', { name: /Copier les accès/ });
+    expect(email).toBeDisabled();
+    expect(copy).toBeChecked();
+    expect(
+      screen.getByText('Ajoutez un e-mail au compte pour envoyer les accès ainsi.'),
+    ).toBeInTheDocument();
 
-    await user.clear(field);
-    await user.type(field, '123456');
-    expect(await screen.findByRole('checkbox', OPTION)).not.toBeChecked();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Mot de passe faible : moins de 8 caractères, trop simple. Préférez un mot de passe plus long, avec lettres, chiffres et symboles.',
-    );
+    await user.type(screen.getByLabelText(/^E-mail/), 'sami@droppex.com');
+    expect(email).toBeEnabled();
+    expect(email).toBeChecked();
   });
 
-  it('refus du serveur sans la case : un seul message, dans la carte, focus sur la case', async () => {
-    serveLists();
-    server.use(
-      http.post(api('/admin/users'), () =>
-        problem(422, 'PASSWORD_POLICY_VIOLATED', {
-          errors: [{ path: 'password', code: 'TOO_SHORT', message: 'TOO_SHORT' }],
-        }),
-      ),
-    );
-    const user = userEvent.setup();
-    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
-    await fillAccount(user, '123456');
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
-
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(
-      'Refusé : moins de 8 caractères, trop simple. Choisissez un mot de passe plus complexe : lettres, chiffres et symboles.',
-    );
-    // Pas de doublon sous le champ
-    expect(screen.queryByText(/^Mot de passe trop court/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/^Mot de passe provisoire/)).not.toHaveAttribute(
-      'aria-invalid',
-      'true',
-    );
-    const option = screen.getByRole('checkbox', OPTION);
-    expect(option).toHaveFocus();
-
-    await user.click(option);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Accepté pour ce compte');
-  });
-
-  it('avec la case : « 123456 » averti en direct, sans blocage, réglage envoyé', async () => {
+  it('envoi par e-mail : notification avec l’adresse, pas de fenêtre de copie', async () => {
     serveLists();
     let sent: Record<string, unknown> | undefined;
     server.use(
       http.post(api('/admin/users'), async ({ request }) => {
         sent = (await request.json()) as Record<string, unknown>;
-        return problem(409, 'USER_IDENTIFIER_TAKEN');
+        return HttpResponse.json(
+          { ...makeUser({ displayName: 'Sami Kefi', email: 'sami@droppex.com' }), password: null },
+          { status: 201 },
+        );
+      }),
+      http.get(api('/admin/users/:id'), () => HttpResponse.json(makeUser())),
+    );
+    const user = userEvent.setup();
+    renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+    await fill(user, 'email');
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+
+    await vi.waitFor(() => expect(sent).toMatchObject({ credentialsDelivery: 'EMAIL' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('copie : le message prêt à envoyer porte le mot de passe renvoyé une seule fois', async () => {
+    serveLists();
+    let sent: Record<string, unknown> | undefined;
+    server.use(
+      http.post(api('/admin/users'), async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          {
+            ...makeUser({ displayName: 'Sami Kefi', email: null, phone: '+21653877262' }),
+            password: 'k7mz4qpa',
+          },
+          { status: 201 },
+        );
       }),
     );
     const user = userEvent.setup();
     renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
-    await fillAccount(user, '123456');
-    expect(await screen.findByText(/8 caractères minimum\.$/)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('checkbox', OPTION));
-    expect(screen.getByText(/6 caractères minimum\.$/)).toBeInTheDocument();
-    expect(screen.getByText('Moins sûr')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Mot de passe faible : moins de 8 caractères, trop simple. Accepté pour ce compte, mais facile à deviner.',
-    );
+    await fill(user, 'phone');
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
 
-    await screen.findByText('E-mail ou téléphone déjà utilisé par un autre compte');
-    expect(sent).toMatchObject({ password: '123456', weakPasswordAllowed: true });
+    const dialog = await screen.findByRole('dialog', { name: 'Accès de Sami Kefi' });
+    const text = (
+      within(dialog).getByRole('textbox', { name: 'Message à envoyer' }) as HTMLTextAreaElement
+    ).value;
+    expect(text).toContain('Identifiant : 53877262');
+    expect(text).toContain('Mot de passe provisoire : k7mz4qpa');
+    expect(sent).toMatchObject({ phone: '+21653877262', credentialsDelivery: 'COPY' });
   });
-});
 
-describe('Mot de passe provisoire généré', () => {
-  it('« Générer un mot de passe » remplit le champ, l’affiche et le copie dans le presse-papiers', async () => {
+  it('e-mail refusé par le serveur (compte sans adresse) : l’erreur va sous l’e-mail', async () => {
     serveLists();
+    server.use(http.post(api('/admin/users'), () => problem(422, 'CREDENTIALS_EMAIL_MISSING')));
     const user = userEvent.setup();
     renderPage(<UserCreatePage />, { me: ADMIN, path: '/admin/users/new' });
+    await fill(user, 'email');
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
 
-    const field = await screen.findByLabelText(/^Mot de passe provisoire/);
-    await user.click(screen.getByRole('button', { name: 'Générer un mot de passe' }));
-
-    const password = (field as HTMLInputElement).value;
-    expect(password).toHaveLength(8);
-    expect(field).toHaveAttribute('type', 'text');
-    expect(await navigator.clipboard.readText()).toBe(password);
+    const email = screen.getByLabelText(/^E-mail/);
+    await vi.waitFor(() => expect(email).toHaveAttribute('aria-invalid', 'true'));
   });
 });

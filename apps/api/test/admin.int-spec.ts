@@ -77,18 +77,23 @@ async function actorWith(
 }
 
 async function createViaApi(body: Record<string, unknown>, token = superAdmin.token) {
-  return call<AdminUser & { code?: string }>(api, 'POST', '/admin/users', {
-    token,
-    body: {
-      audience: 'STAFF',
-      displayName: 'Nouveau compte',
-      email: email(),
-      password: PASSWORD,
-      roleIds: [await roleId('MAGASINIER')],
-      scopes: [{ scopeType: 'BRANCH', scopeId: branchA }],
-      ...body,
+  return call<AdminUser & { code?: string; password?: string | null }>(
+    api,
+    'POST',
+    '/admin/users',
+    {
+      token,
+      body: {
+        audience: 'STAFF',
+        displayName: 'Nouveau compte',
+        email: email(),
+        credentialsDelivery: 'COPY',
+        roleIds: [await roleId('MAGASINIER')],
+        scopes: [{ scopeType: 'BRANCH', scopeId: branchA }],
+        ...body,
+      },
     },
-  });
+  );
 }
 
 async function adminUser(id: string, token = superAdmin.token): Promise<AdminUser> {
@@ -129,8 +134,14 @@ describe('décision n° 50 : comptes', () => {
       permissions: { 'ops.dock': 'WRITE' },
     });
 
-    const token = await login(api, address);
-    const me = await call(api, 'GET', '/me', { token });
+    // Décision n° 102 : mot de passe provisoire généré par le serveur, renvoyé une seule fois
+    expect(created.body.password).toMatch(/^[a-z2-9]{8}$/);
+    expect(created.headers.get('cache-control')).toBe('no-store');
+    const signedIn = await call<{ accessToken: string }>(api, 'POST', '/auth/login', {
+      body: { identifier: address, password: created.body.password },
+    });
+    expect(signedIn.status).toBe(200);
+    const me = await call(api, 'GET', '/me', { token: signedIn.body.accessToken });
     expect(me.body).toMatchObject({ roles: [{ code: 'MAGASINIER' }] });
 
     const audit = await api.prisma.auditLog.findFirstOrThrow({
@@ -143,7 +154,41 @@ describe('décision n° 50 : comptes', () => {
       hasPhone: false,
       mfaEnabled: false,
       mfaProposed: false,
+      credentialsDelivery: 'COPY',
     });
+    expect(JSON.stringify(audit)).not.toContain(created.body.password!);
+  });
+
+  it('décision n° 102 : accès envoyés par e-mail à la création, sans mot de passe dans la réponse', async () => {
+    const address = email();
+    const created = await createViaApi({ email: address, credentialsDelivery: 'EMAIL' });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body.password).toBeNull();
+    const message = api.mailbox.messages.findLast((m) => m.to === address);
+    const password = message?.text.match(/^Mot de passe provisoire : (\S+)$/m)?.[1];
+    expect(message?.text).toContain('/login');
+    expect(password).toBeDefined();
+    const signedIn = await call(api, 'POST', '/auth/login', {
+      body: { identifier: address, password },
+    });
+    expect(signedIn.status).toBe(200);
+
+    const phoneOnly = await createViaApi({
+      email: undefined,
+      phone: '22 987 654',
+      credentialsDelivery: 'EMAIL',
+    });
+    expect(phoneOnly.status).toBe(422);
+    expect(phoneOnly.body).toMatchObject({ code: 'CREDENTIALS_EMAIL_MISSING' });
+
+    // Serveur e-mail en panne : rien n'est créé, l'adresse reste libre
+    const failingAddress = email();
+    api.mailbox.failing = true;
+    const failed = await createViaApi({ email: failingAddress, credentialsDelivery: 'EMAIL' });
+    api.mailbox.failing = false;
+    expect(failed.status).toBe(503);
+    expect(failed.body).toMatchObject({ code: 'CREDENTIALS_EMAIL_FAILED' });
+    expect((await createViaApi({ email: failingAddress })).status).toBe(201);
   });
 
   it('décision n° 55 : 2FA activée à la création → code demandé', async () => {
@@ -151,7 +196,7 @@ describe('décision n° 50 : comptes', () => {
     const created = await createViaApi({ email: address, mfaEnabled: true });
     expect(created.body.mfaEnabled).toBe(true);
     const response = await call(api, 'POST', '/auth/login', {
-      body: { identifier: address, password: PASSWORD },
+      body: { identifier: address, password: created.body.password },
     });
     expect(response.body).toMatchObject({ status: 'MFA_REQUIRED', channel: 'email' });
   });
@@ -193,7 +238,7 @@ describe('décision n° 50 : comptes', () => {
     expect(updated.body).toMatchObject({ mfaEnabled: false, roles: [{ code: 'FINANCE' }] });
   });
 
-  it('refuse un identifiant déjà pris, un compte sans e-mail à double authentification, un mot de passe faible', async () => {
+  it('refuse un identifiant déjà pris, un compte sans e-mail à double authentification, un mot de passe donné', async () => {
     const address = email();
     expect((await createViaApi({ email: address })).status).toBe(201);
     expect((await createViaApi({ email: address })).body).toMatchObject({
@@ -208,9 +253,9 @@ describe('décision n° 50 : comptes', () => {
     expect(phoneOnly.status).toBe(422);
     expect(phoneOnly.body).toMatchObject({ code: 'MFA_EMAIL_REQUIRED' });
 
-    const weak = await createViaApi({ password: 'azerty123' });
-    expect(weak.status).toBe(422);
-    expect(weak.body).toMatchObject({ code: 'PASSWORD_POLICY_VIOLATED' });
+    // Décision n° 102 : le mot de passe ne se donne plus à la création
+    const given = await createViaApi({ password: 'Une phrase de passe 2026' });
+    expect(given.status).toBe(400);
 
     const noIdentifier = await createViaApi({ email: undefined });
     expect(noIdentifier.status).toBe(400);
@@ -512,7 +557,6 @@ describe('décision n° 50 : comptes', () => {
         audience: 'STAFF',
         displayName: 'Même adresse',
         email: target.email,
-        password: 'Une phrase de passe 2026',
         roleIds: [await roleId('MAGASINIER')],
         scopes: [{ scopeType: 'BRANCH', scopeId: branchA }],
       });
@@ -1138,25 +1182,16 @@ describe('décision n° 59 : périmètre imposé par les rôles', () => {
 });
 
 describe('décision n° 60 : mots de passe faibles autorisés sur le compte', () => {
-  it('création : « 123456 » accepté avec le réglage, avertissements renvoyés', async () => {
-    expect((await createViaApi({ password: '123456' })).body).toMatchObject({
-      code: 'PASSWORD_POLICY_VIOLATED',
-    });
-    const created = await createViaApi({ password: '123456', weakPasswordAllowed: true });
+  it('création : réglage du compte enregistré, mot de passe provisoire généré (décision n° 102)', async () => {
+    const created = await createViaApi({ weakPasswordAllowed: true });
     expect(created.status).toBe(201);
-    expect(created.body).toMatchObject({
-      weakPasswordAllowed: true,
-      passwordWarnings: ['TOO_SHORT', 'TOO_COMMON'],
-    });
+    expect(created.body).toMatchObject({ weakPasswordAllowed: true });
+    expect(created.body).not.toHaveProperty('passwordWarnings');
     const audit = await api.prisma.auditLog.findFirstOrThrow({
       where: { action: 'identity.user.created', targetId: created.body.id },
     });
-    expect(audit.after).toMatchObject({ weakPasswordAllowed: true, weakPassword: true });
-    expect(JSON.stringify(audit)).not.toContain('123456');
-    // Seule règle bloquante : 6 caractères
-    expect(
-      (await createViaApi({ password: '12345', weakPasswordAllowed: true })).body,
-    ).toMatchObject({ code: 'PASSWORD_POLICY_VIOLATED', errors: [{ code: 'TOO_SHORT' }] });
+    expect(audit.after).toMatchObject({ weakPasswordAllowed: true });
+    expect((await createViaApi({})).body).toMatchObject({ weakPasswordAllowed: false });
   });
 
   it('réinitialisation : suit le réglage du compte', async () => {

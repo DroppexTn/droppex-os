@@ -219,6 +219,7 @@
     "createTitle": "New account",
     "createDescription": "The account gets a temporary password to pass on to the person.",
     "created": "Account for {{name}} created",
+    "createdEmail": "Account for {{name}} created, access sent to {{email}}",
     "saved": "Profile saved",
     "open": "Open account of {{name}}",
     "search": "Search an account",
@@ -288,18 +289,26 @@
       "identifierRequired": "Enter an email or a phone number",
       "identity": "Identity",
       "identityHelp": "Account type, name and identifiers.",
-      "password": "Temporary password",
-      "passwordHelp": "Pass it on to the person; they will change it from “My account”.",
       "newPassword": "New password",
       "profileHelp": "Account name and sign-in identifiers.",
       "roles": "Roles",
       "rolesHelp": "Available roles depend on the account type; they set the scope.",
       "rolesLiveHelp": "The change applies without signing out.",
-      "signIn": "Sign-in",
-      "signInHelp": "Temporary password and 2FA of the account.",
       "accessTitle": "Roles and scope",
       "passwordMin": "At least {{min}} characters.",
-      "passwordTooShort": "Password too short: at least {{min}} characters, or tick “Allow weak passwords”."
+      "security": "Security",
+      "securityHelp": "2FA of the account.",
+      "credentials": "Account access",
+      "credentialsHelp": "A temporary password is created by the server.",
+      "delivery": {
+        "EMAIL": "Send by email",
+        "COPY": "Copy access"
+      },
+      "deliveryHelp": {
+        "EMAIL": "The person receives a temporary password and the sign-in link.",
+        "EMAIL_MISSING": "Add an email to the account to send access this way.",
+        "COPY": "The password is shown only once, with a ready-to-send message."
+      }
     },
     "security": {
       "activity": "Activity",
@@ -352,7 +361,6 @@
     },
     "accessSaved": "Roles and scope saved",
     "weakPassword": {
-      "label": "Allow weak passwords",
       "lessSecure": "Less secure"
     },
     "actions": {

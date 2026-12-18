@@ -92,7 +92,12 @@ describe('santé de l’API avec les vrais services', () => {
       expect(
         body('/api/v1/admin/users', 'post')?.content['application/json']?.schema,
       ).toMatchObject({
-        required: expect.arrayContaining(['audience', 'displayName', 'password', 'roleIds']),
+        required: expect.arrayContaining([
+          'audience',
+          'displayName',
+          'credentialsDelivery',
+          'roleIds',
+        ]),
       });
       expect(
         body('/api/v1/admin/roles/{id}', 'patch')?.content['application/json']?.schema,

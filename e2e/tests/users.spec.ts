@@ -49,17 +49,12 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await capture(page, testInfo, '21-compte-creation-erreurs');
 
   await page.getByRole('textbox', { name: 'Nom affiché' }).fill(name);
+  // Décision n° 102 : pas de mot de passe à saisir ; sans e-mail, seule la copie des accès est possible
+  await expect(page.getByRole('textbox', { name: 'Mot de passe provisoire' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: /Envoyer par e-mail/ })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: /Copier les accès/ })).toBeChecked();
   await page.getByRole('textbox', { name: 'E-mail' }).fill(email);
-  // Décision n° 60 : mots de passe faibles autorisés sur le compte, « 123456 » averti sans blocage
-  await page.getByRole('textbox', { name: 'Mot de passe provisoire' }).fill('123456');
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Préférez un mot de passe plus long' }),
-  ).toBeVisible();
-  await capture(page, testInfo, '21a-compte-mot-de-passe-faible-propose');
-  await page.getByRole('checkbox', { name: 'Autoriser les mots de passe faibles' }).check();
-  await expect(page.getByText('Moins sûr')).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'Mot de passe faible' })).toBeVisible();
-  await capture(page, testInfo, '21b-compte-mot-de-passe-faible');
+  await expect(page.getByRole('radio', { name: /Envoyer par e-mail/ })).toBeChecked();
   await page.getByRole('checkbox', { name: /^Chef Dépôt/ }).check();
   // Décision n° 55 : rôle non sensible, 2FA non proposée
   await expect(page.getByRole('switch', { name: '2FA activée' })).not.toBeChecked();
@@ -67,10 +62,11 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   await expect(page.getByText(/^Imposé par Chef Dépôt\./)).toBeVisible();
   await page.getByRole('combobox', { name: 'Choisir l’agence' }).click();
   await page.getByRole('option', { name: /Sousse/ }).click();
+  await capture(page, testInfo, '21a-compte-creation-acces');
   await page.getByRole('button', { name: 'Créer le compte' }).click();
 
   await expectScreen(page, name);
-  await expectToast(page, `Compte de ${name} créé`);
+  await expectToast(page, `Compte de ${name} créé, accès envoyés à ${email}`);
   await capture(page, testInfo, '22-compte-profil');
 
   // Profil : nouveau nom
@@ -93,9 +89,9 @@ test('créer un compte puis gérer son profil, ses rôles, son périmètre et sa
   // Sécurité : 2FA activée sur le compte, sessions, désactivation puis réactivation
   await page.getByRole('tab', { name: 'Sécurité' }).click();
   await expect(page).toHaveURL(/tab=security/);
-  await expect(page.getByRole('switch', { name: 'Mots de passe faibles autorisés' })).toBeChecked();
-  await expect(page.getByText('Sécurité réduite')).toBeVisible();
-  await capture(page, testInfo, '23b-compte-securite-mots-de-passe-faibles');
+  await expect(
+    page.getByRole('switch', { name: 'Mots de passe faibles autorisés' }),
+  ).not.toBeChecked();
   await page.getByRole('switch', { name: '2FA activée' }).click();
   await expect(page.getByText('Le compte sera déconnecté', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Enregistrer' }).first().click();
@@ -187,9 +183,6 @@ test('décision n° 50 : téléphone déjà utilisé, l’erreur va sous le tél
     await expectScreen(page, 'Nouveau compte');
     await page.getByRole('textbox', { name: 'Nom affiché' }).fill(name);
     await page.getByRole('textbox', { name: 'Téléphone' }).fill(phone);
-    await page
-      .getByRole('textbox', { name: 'Mot de passe provisoire' })
-      .fill(`Provisoire-${suffix}-2026!`);
     await page.getByRole('checkbox', { name: /^Chef Dépôt/ }).check();
     await page.getByRole('combobox', { name: 'Choisir l’agence' }).click();
     await page.getByRole('option', { name: /Sousse/ }).click();
@@ -198,6 +191,13 @@ test('décision n° 50 : téléphone déjà utilisé, l’erreur va sous le tél
 
   await signIn(page, ACCOUNTS.admin);
   await createWithPhone(`Tel ${suffix}`);
+  // Décision n° 102 : sans e-mail, les accès s'affichent une seule fois, identifiant en 8 chiffres
+  const share = page.getByRole('dialog', { name: `Accès de Tel ${suffix}` });
+  await expect(share.getByRole('textbox', { name: 'Message à envoyer' })).toHaveValue(
+    new RegExp(`Identifiant : ${phone}\\nMot de passe provisoire : [a-z2-9]{8}\\n`),
+  );
+  await capture(page, testInfo, '21b-compte-creation-acces-a-copier');
+  await share.getByRole('button', { name: 'Terminé' }).click();
   await expectScreen(page, `Tel ${suffix}`);
 
   await createWithPhone(`Tel bis ${suffix}`);
@@ -259,7 +259,7 @@ async function createUsersByApi(request: APIRequestContext, prefix: string, coun
         audience: 'STAFF',
         displayName: `${prefix} ${n}`,
         email: `${slug}-${n}@droppex.test`,
-        password: E2E_PASSWORD,
+        credentialsDelivery: 'COPY',
         roleIds: [role.id],
         scopes: [{ scopeType: 'BRANCH', scopeId: branch.id }],
         mfaEnabled: false,

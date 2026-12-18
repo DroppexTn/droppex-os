@@ -29,6 +29,7 @@ import {
   AdminUserSchema,
   AdminUserWithWarningsSchema,
   CreateUserBodySchema,
+  CreatedUserSchema,
   IdParamSchema,
   IssueCredentialsBodySchema,
   IssuedCredentialsSchema,
@@ -89,8 +90,13 @@ export class AdminUsersController {
 
   @Post()
   @Permission('access', 'APPROVE')
-  @ApiOperation({ summary: 'Créer un compte avec ses rôles et périmètres' })
-  @ApiOkResponse({ schema: zodToOpenApi(AdminUserWithWarningsSchema) })
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Créer un compte avec ses rôles et périmètres',
+    description:
+      'Décision n° 102 : mot de passe provisoire généré par le serveur. EMAIL : envoyé à l’adresse du compte (422 CREDENTIALS_EMAIL_MISSING sans e-mail ; rien n’est créé si l’envoi échoue, 503 CREDENTIALS_EMAIL_FAILED). COPY : renvoyé une seule fois dans `password`.',
+  })
+  @ApiOkResponse({ schema: zodToOpenApi(CreatedUserSchema) })
   create(@ZodBody(CreateUserBodySchema) body: CreateUserBody, @CurrentUser() user: Principal) {
     return this.users.create(user, body);
   }

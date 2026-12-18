@@ -219,6 +219,7 @@
     "createTitle": "Nouveau compte",
     "createDescription": "Le compte reçoit un mot de passe provisoire, à transmettre à la personne.",
     "created": "Compte de {{name}} créé",
+    "createdEmail": "Compte de {{name}} créé, accès envoyés à {{email}}",
     "saved": "Profil enregistré",
     "open": "Ouvrir le compte de {{name}}",
     "search": "Rechercher un compte",
@@ -288,18 +289,26 @@
       "identifierRequired": "Renseigner un e-mail ou un téléphone",
       "identity": "Identité",
       "identityHelp": "Type de compte, nom et identifiants.",
-      "password": "Mot de passe provisoire",
-      "passwordHelp": "À transmettre à la personne ; elle le changera depuis « Mon compte ».",
       "newPassword": "Nouveau mot de passe",
       "profileHelp": "Nom et identifiants du compte.",
       "roles": "Rôles",
       "rolesHelp": "Les rôles proposés dépendent du type de compte ; ils fixent le périmètre.",
       "rolesLiveHelp": "Le changement s’applique sans déconnexion.",
-      "signIn": "Connexion",
-      "signInHelp": "Mot de passe provisoire et 2FA du compte.",
       "accessTitle": "Rôles et périmètre",
       "passwordMin": "{{min}} caractères minimum.",
-      "passwordTooShort": "Mot de passe trop court : {{min}} caractères minimum, ou cochez « Autoriser les mots de passe faibles »."
+      "security": "Sécurité",
+      "securityHelp": "2FA du compte.",
+      "credentials": "Accès au compte",
+      "credentialsHelp": "Un mot de passe provisoire est créé par le serveur.",
+      "delivery": {
+        "EMAIL": "Envoyer par e-mail",
+        "COPY": "Copier les accès"
+      },
+      "deliveryHelp": {
+        "EMAIL": "La personne reçoit son mot de passe provisoire et le lien de connexion.",
+        "EMAIL_MISSING": "Ajoutez un e-mail au compte pour envoyer les accès ainsi.",
+        "COPY": "Le mot de passe s’affiche une seule fois, avec un message prêt à envoyer."
+      }
     },
     "security": {
       "activity": "Activité",
@@ -352,7 +361,6 @@
     },
     "accessSaved": "Rôles et périmètre enregistrés",
     "weakPassword": {
-      "label": "Autoriser les mots de passe faibles",
       "lessSecure": "Moins sûr"
     },
     "actions": {

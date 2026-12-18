@@ -5317,6 +5317,7 @@
         ]
       },
       "post": {
+        "description": "Décision n° 102 : mot de passe provisoire généré par le serveur. EMAIL : envoyé à l’adresse du compte (422 CREDENTIALS_EMAIL_MISSING sans e-mail ; rien n’est créé si l’envoi échoue, 503 CREDENTIALS_EMAIL_FAILED). COPY : renvoyé une seule fois dans `password`.",
         "operationId": "adminUsersCreate",
         "parameters": [],
         "requestBody": {
@@ -5329,6 +5330,13 @@
                     "enum": [
                       "STAFF",
                       "DRIVER"
+                    ],
+                    "type": "string"
+                  },
+                  "credentialsDelivery": {
+                    "enum": [
+                      "EMAIL",
+                      "COPY"
                     ],
                     "type": "string"
                   },
@@ -5352,11 +5360,6 @@
                   },
                   "mfaEnabled": {
                     "type": "boolean"
-                  },
-                  "password": {
-                    "maxLength": 128,
-                    "minLength": 1,
-                    "type": "string"
                   },
                   "phone": {
                     "maxLength": 20,
@@ -5409,7 +5412,7 @@
                 "required": [
                   "audience",
                   "displayName",
-                  "password",
+                  "credentialsDelivery",
                   "roleIds",
                   "scopes"
                 ],
@@ -5467,16 +5470,9 @@
                     "mfaEnabled": {
                       "type": "boolean"
                     },
-                    "passwordWarnings": {
-                      "items": {
-                        "enum": [
-                          "TOO_SHORT",
-                          "TOO_COMMON",
-                          "CONTAINS_IDENTIFIER"
-                        ],
-                        "type": "string"
-                      },
-                      "type": "array"
+                    "password": {
+                      "nullable": true,
+                      "type": "string"
                     },
                     "permissions": {
                       "additionalProperties": {
@@ -5582,7 +5578,7 @@
                     "lastLoginAt",
                     "createdAt",
                     "version",
-                    "passwordWarnings"
+                    "password"
                   ],
                   "type": "object"
                 }

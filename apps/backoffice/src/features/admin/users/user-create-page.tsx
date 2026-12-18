@@ -1,10 +1,15 @@
-import { adminUsersCreate, useAdminRolesList, type Audience } from '@droppex/api-client';
+import {
+  adminUsersCreate,
+  useAdminRolesList,
+  type AdminUser,
+  type Audience,
+} from '@droppex/api-client';
 import { AdminUsersCreateBody } from '@droppex/api-client/zod';
 import { Button } from '@droppex/ui/components/button';
 import { Input } from '@droppex/ui/components/input';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { TruckIcon, UserPlusIcon, UserRoundIcon } from 'lucide-react';
+import { CopyIcon, MailIcon, TruckIcon, UserPlusIcon, UserRoundIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -14,8 +19,11 @@ import { z } from 'zod';
 import { API_PATHS, invalidatePaths } from '@/shared/api/invalidate';
 import { Field, FieldSet } from '@/shared/components/field';
 import { FormSection, FormSubsection } from '@/shared/components/form-section';
+import {
+  CredentialsShareDialog,
+  type SharedCredentials,
+} from '@/shared/components/credentials-share-dialog';
 import { PageHeader } from '@/shared/components/page-header';
-import { PasswordInput } from '@/shared/components/password-input';
 import { RadioCards } from '@/shared/components/radio-cards';
 import { ProblemAlert } from '@/shared/components/states';
 import { SubmitButton } from '@/shared/components/submit-button';
@@ -23,8 +31,8 @@ import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes';
 import { applyServerFieldErrors, problemCode, problemMessage } from '@/shared/errors';
 import { useMe } from '@/shared/auth/use-me';
 import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
-import { passwordHints } from '@/shared/forms/password-hints';
 import { trimmed } from '@/shared/forms/trimmed';
+import { loginIdentifier } from '@/shared/phone/phone';
 import { fitScopeToKind, scopeMatchesKind } from '@/shared/scope-kind';
 import {
   canGrantGlobal,
@@ -36,8 +44,6 @@ import {
 import { MfaSwitch } from './mfa-switch';
 import { PhoneInput } from '@/shared/components/phone-input';
 import { RolePicker } from './role-picker';
-import { isWeakPasswordRefusal, passwordViolations, usePasswordPolicy } from './weak-password';
-import { WeakPasswordCard } from './weak-password-option';
 import { ScopeEditor } from './scope-editor';
 import { useIdentifierErrors } from './use-identifier-errors';
 
@@ -49,6 +55,7 @@ const AUDIENCES: { value: Audience; icon: typeof UserRoundIcon }[] = [
 /** Codes d'erreur du serveur qui concernent un champ précis (sans `errors[]` : e-mail ou téléphone pris arrivent avec leur champ) */
 const CODE_TO_FIELD: Record<string, 'email' | 'roleIds' | 'scope'> = {
   MFA_EMAIL_REQUIRED: 'email',
+  CREDENTIALS_EMAIL_MISSING: 'email',
   GRANT_EXCEEDS_OWN_RIGHTS: 'roleIds',
   ROLE_AUDIENCE_MISMATCH: 'roleIds',
   ROLE_NOT_FOUND: 'roleIds',
@@ -57,18 +64,29 @@ const CODE_TO_FIELD: Record<string, 'email' | 'roleIds' | 'scope'> = {
   DRIVER_SCOPE_SINGLE_BRANCH: 'scope',
   SCOPE_NOT_ALLOWED_BY_ROLES: 'scope',
 };
-const FORM_FIELDS = ['displayName', 'email', 'phone', 'password', 'roleIds', 'scope'] as const;
+const FORM_FIELDS = ['displayName', 'email', 'phone', 'roleIds', 'scope'] as const;
 
-/** Création d'un compte du personnel ou d'un livreur (décision n° 50, `POST /admin/users`). */
+type Delivery = 'EMAIL' | 'COPY';
+
+/** Décision n° 102 : sans e-mail, les accès ne peuvent être que copiés (comme un compte client, n° 98) */
+function effectiveDelivery(email: string, delivery: Delivery): Delivery {
+  return email.trim() ? delivery : 'COPY';
+}
+
+/**
+ * Création d'un compte du personnel ou d'un livreur (décision n° 50, `POST /admin/users`) ; mot de
+ * passe provisoire généré par le serveur, envoyé par e-mail ou à copier (décision n° 102).
+ */
 export function UserCreatePage() {
-  const { t } = useTranslation('access');
+  const { t, i18n } = useTranslation('access');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const audienceId = useId();
+  const deliveryId = useId();
   const me = useMe();
   const roles = useAdminRolesList({ query: { staleTime: 60_000 } });
-  const policy = usePasswordPolicy();
   const [error, setError] = useState<unknown>(null);
+  const [shared, setShared] = useState<SharedCredentials | null>(null);
 
   const schema = useMemo(
     () =>
@@ -78,9 +96,8 @@ export function UserCreatePage() {
           displayName: trimmed(AdminUsersCreateBody.shape.displayName),
           email: z.union([z.literal(''), z.email()]),
           phone: z.union([z.literal(''), z.string().regex(/^\d{8}$/)]),
-          password: AdminUsersCreateBody.shape.password,
-          /** Décision n° 60 : mots de passe faibles autorisés sur le compte */
-          weakPasswordAllowed: z.boolean(),
+          /** Décision n° 102 : mot de passe provisoire généré par le serveur, envoyé ou copié */
+          credentialsDelivery: AdminUsersCreateBody.shape.credentialsDelivery,
           locale: z.enum(['fr', 'en', 'ar']),
           roleIds: AdminUsersCreateBody.shape.roleIds,
           scope: z.object({
@@ -137,8 +154,7 @@ export function UserCreatePage() {
       displayName: '',
       email: '',
       phone: '',
-      password: '',
-      weakPasswordAllowed: false,
+      credentialsDelivery: 'EMAIL',
       // Langue non demandée à la création : français par défaut (décision n° 45), changée ensuite par la personne
       locale: 'fr',
       roleIds: [],
@@ -148,14 +164,13 @@ export function UserCreatePage() {
   });
   const { errors, isSubmitting, isDirty } = form.formState;
   const { formRef, focusFirstError } = useFormErrorFocus();
-  // Fiche du compte créé : la navigation attend que le garde de saisie soit levé
+  // Fiche du compte créé : la navigation attend que le garde de saisie soit levé et, pour des
+  // accès à copier, que la fenêtre du message soit fermée
   const [createdId, setCreatedId] = useState<string | null>(null);
-  // Décision n° 60 : refus du serveur porté par la carte « mot de passe faible » (un seul message)
-  const [weakRefused, setWeakRefused] = useState(false);
 
   useEffect(() => {
-    if (createdId) void navigate(`/admin/users/${createdId}`, { replace: true });
-  }, [createdId, navigate]);
+    if (createdId && !shared) void navigate(`/admin/users/${createdId}`, { replace: true });
+  }, [createdId, shared, navigate]);
   const audience = useWatch({ control: form.control, name: 'audience' });
   const roleIds = useWatch({ control: form.control, name: 'roleIds' });
   const audienceRoles = rolesForAudience(roles.data, audience);
@@ -164,18 +179,25 @@ export function UserCreatePage() {
   const mfaProposed = audienceRoles.some((r) => roleIds.includes(r.id) && r.mfaRequired);
   const mfaChoice = useWatch({ control: form.control, name: 'mfaEnabled' });
   const mfaEnabled = mfaChoice ?? mfaProposed;
-  const weakPasswordAllowed = useWatch({ control: form.control, name: 'weakPasswordAllowed' });
-  const passwordMin = weakPasswordAllowed ? policy?.weakMinLength : policy?.minLength;
-  const [password, email, phone] = useWatch({
+  const [email, phone, delivery] = useWatch({
     control: form.control,
-    name: ['password', 'email', 'phone'],
+    name: ['email', 'phone', 'credentialsDelivery'],
   });
   useIdentifierErrors(form, email, phone);
-  // Décision n° 60 : un mot de passe faible tapé fait apparaître l'avertissement et la case, en ligne
-  const hints = policy
-    ? passwordHints(password, { recommendedLength: policy.minLength, identifiers: [email, phone] })
-    : [];
-  const showWeakOption = policy !== undefined && (hints.length > 0 || weakPasswordAllowed);
+  const hasEmail = email.trim() !== '';
+  const shownDelivery = effectiveDelivery(email, delivery);
+  // Message écrit dans la langue du compte (décision n° 47), comme depuis le menu Actions (n° 61)
+  const shareOf = (account: AdminUser, password: string): SharedCredentials => ({
+    title: t('users.actions.share.title', { name: account.displayName }),
+    message: i18n.getFixedT(account.locale, 'access')('users.actions.share.message', {
+      name: account.displayName,
+      identifier: loginIdentifier(account.email, account.phone),
+      password,
+      url: `${window.location.origin}/login`,
+      interpolation: { escapeValue: false },
+    }),
+    phone: account.phone,
+  });
 
   const submit = form.handleSubmit(async (values) => {
     setError(null);
@@ -185,47 +207,30 @@ export function UserCreatePage() {
         displayName: values.displayName,
         ...(values.email && { email: values.email }),
         ...(values.phone && { phone: `+216${values.phone}` }),
-        password: values.password,
-        weakPasswordAllowed: values.weakPasswordAllowed,
+        credentialsDelivery: effectiveDelivery(values.email, values.credentialsDelivery),
         locale: values.locale,
         roleIds: values.roleIds,
         scopes: toScopes(values.scope as ScopeValue),
         mfaEnabled: values.mfaEnabled ?? mfaProposed,
       });
       await invalidatePaths(queryClient, API_PATHS.users, API_PATHS.roles);
-      toast.success(t('users.created', { name: user.displayName }));
+      if (user.password) {
+        toast.success(t('users.created', { name: user.displayName }));
+        setShared(shareOf(user, user.password));
+      } else {
+        toast.success(t('users.createdEmail', { name: user.displayName, email: user.email ?? '' }));
+      }
       setCreatedId(user.id);
     } catch (caught) {
       // Chaque erreur sous son champ (e-mail ou téléphone pris : `errors[]` nomme le champ), puis on y va
       if (applyServerFieldErrors(t, caught, form.setError, FORM_FIELDS, { scopes: 'scope' })) {
         focusFirstError();
-      } else {
-        const field = CODE_TO_FIELD[problemCode(caught)];
-        if (field) form.setError(field, { type: 'server', message: problemMessage(t, caught) });
-        else setError(caught);
-        focusFirstError();
         return;
       }
-      // Décision n° 60 : mot de passe faible refusé ? La carte porte le seul message et propose la case
-      if (isWeakPasswordRefusal(caught) && !values.weakPasswordAllowed && policy) {
-        if (showWeakOption) {
-          form.clearErrors('password');
-          setWeakRefused(true);
-        } else if (passwordViolations(caught).includes('TOO_SHORT')) {
-          // « Trop court » précisé avec la longueur attendue ; les autres raisons (trop courant…) gardées
-          form.setError('password', {
-            type: 'server',
-            message: passwordViolations(caught)
-              .map((code) =>
-                code === 'TOO_SHORT'
-                  ? t('users.form.passwordTooShort', { min: policy.minLength })
-                  : t(`errors:password.${code}`, { defaultValue: '' }),
-              )
-              .filter(Boolean)
-              .join(' · '),
-          });
-        }
-      }
+      const field = CODE_TO_FIELD[problemCode(caught)];
+      if (field) form.setError(field, { type: 'server', message: problemMessage(t, caught) });
+      else setError(caught);
+      focusFirstError();
     }
   }, focusFirstError);
 
@@ -355,69 +360,52 @@ export function UserCreatePage() {
           </FormSubsection>
         </FormSection>
 
-        <FormSection title={t('users.form.signIn')} description={t('users.form.signInHelp')}>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Field
-                label={t('users.form.password')}
-                required
-                error={errors.password?.message}
-                help={
-                  passwordMin === undefined
-                    ? t('users.form.passwordHelp')
-                    : `${t('users.form.passwordHelp')} ${t('users.form.passwordMin', { min: passwordMin })}`
-                }
-              >
-                {(control) => (
-                  <PasswordInput
-                    {...control}
-                    {...form.register('password', { onChange: () => setWeakRefused(false) })}
-                    autoComplete="new-password"
-                    onGenerate={(generated) => {
-                      setWeakRefused(false);
-                      form.setValue('password', generated, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                    }}
-                  />
-                )}
-              </Field>
-              {policy && showWeakOption && (
-                <Controller
-                  control={form.control}
-                  name="weakPasswordAllowed"
-                  render={({ field }) => (
-                    <WeakPasswordCard
-                      hints={hints}
-                      recommendedLength={policy.minLength}
-                      checked={field.value}
-                      refused={weakRefused}
-                      onCheckedChange={(checked) => {
-                        field.onChange(checked);
-                        setWeakRefused(false);
-                        // L'erreur « trop court » ne vaut plus si la règle change
-                        if (errors.password?.type === 'server') form.clearErrors('password');
-                      }}
-                    />
-                  )}
-                />
-              )}
-            </div>
-          </div>
-          <div className="border-t pt-4">
-            <Controller
-              control={form.control}
-              name="mfaEnabled"
-              render={({ field }) => (
-                <MfaSwitch
-                  checked={mfaEnabled}
-                  onCheckedChange={field.onChange}
-                  proposed={mfaProposed}
-                />
-              )}
-            />
-          </div>
+        <FormSection title={t('users.form.security')} description={t('users.form.securityHelp')}>
+          <Controller
+            control={form.control}
+            name="mfaEnabled"
+            render={({ field }) => (
+              <MfaSwitch
+                checked={mfaEnabled}
+                onCheckedChange={field.onChange}
+                proposed={mfaProposed}
+              />
+            )}
+          />
+        </FormSection>
+
+        <FormSection
+          title={t('users.form.credentials')}
+          description={t('users.form.credentialsHelp')}
+        >
+          <Controller
+            control={form.control}
+            name="credentialsDelivery"
+            render={({ field }) => (
+              <RadioCards
+                id={deliveryId}
+                value={shownDelivery}
+                onChange={field.onChange}
+                options={[
+                  {
+                    value: 'EMAIL',
+                    icon: MailIcon,
+                    label: t('users.form.delivery.EMAIL'),
+                    help: hasEmail
+                      ? t('users.form.deliveryHelp.EMAIL')
+                      : t('users.form.deliveryHelp.EMAIL_MISSING'),
+                    disabled: !hasEmail,
+                  },
+                  {
+                    value: 'COPY',
+                    icon: CopyIcon,
+                    label: t('users.form.delivery.COPY'),
+                    help: t('users.form.deliveryHelp.COPY'),
+                  },
+                ]}
+              />
+            )}
+          />
         </FormSection>
 
         <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
@@ -433,6 +421,8 @@ export function UserCreatePage() {
           </SubmitButton>
         </div>
       </form>
+
+      <CredentialsShareDialog shared={shared} onClose={() => setShared(null)} />
     </div>
   );
 }

@@ -189,8 +189,11 @@ export const CreateUserBodySchema = z
     displayName: DisplayNameSchema,
     email: EmailSchema.optional(),
     phone: PhoneSchema.optional(),
-    /** Mot de passe initial (politique appliquée, DAT §10) */
-    password: PasswordSchema,
+    /**
+     * Décision n° 102 : mot de passe provisoire généré par le serveur (décision n° 100), envoyé à
+     * l'adresse du compte (`EMAIL`, e-mail obligatoire) ou renvoyé une seule fois (`COPY`)
+     */
+    credentialsDelivery: z.enum(['EMAIL', 'COPY']),
     /**
      * Décision n° 60 : le compte autorise les mots de passe faibles (seule règle :
      * `identity.weak_password_min_length`, le reste en avertissement), aussi pour ses changements
@@ -210,6 +213,10 @@ export const CreateUserBodySchema = z
     path: ['email'],
   });
 export type CreateUserBody = z.infer<typeof CreateUserBodySchema>;
+
+/** Compte créé (décision n° 102) : mot de passe provisoire renvoyé seulement pour `COPY`, une seule fois */
+export const CreatedUserSchema = AdminUserSchema.extend({ password: z.string().nullable() });
+export type CreatedUserDto = z.infer<typeof CreatedUserSchema>;
 
 export const UpdateUserBodySchema = z.strictObject({
   version,
