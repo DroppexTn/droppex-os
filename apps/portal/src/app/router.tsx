@@ -1,0 +1,75 @@
+import { createBrowserRouter, type RouteObject } from 'react-router';
+import { RequireAnonymous, RequireAuth } from '@/shared/auth/require-auth';
+import { AppShell } from './layouts/app-shell';
+import { AuthLayout } from './layouts/auth-layout';
+import { NotFoundPage, RouteError } from './route-error';
+
+/**
+ * Pages du portail (DAT §13) : une adresse par écran, chargées par fonctionnalité. Les écrans
+ * métier (colis, ramassages, retours, Bank…) viendront avec leurs modules, gardés par droits et
+ * offre ; le serveur reste seul juge (403 / 404 hors périmètre).
+ */
+export const routes: RouteObject[] = [
+  {
+    errorElement: <RouteError />,
+    children: [
+      {
+        element: <RequireAnonymous />,
+        children: [
+          {
+            element: <AuthLayout />,
+            children: [
+              {
+                path: 'login',
+                lazy: () =>
+                  import('@/features/auth/login-page').then((m) => ({ Component: m.LoginPage })),
+              },
+              {
+                path: 'login/verify',
+                lazy: () =>
+                  import('@/features/auth/verify-page').then((m) => ({ Component: m.VerifyPage })),
+              },
+            ],
+          },
+        ],
+      },
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            element: <AppShell />,
+            children: [
+              {
+                errorElement: <RouteError />,
+                children: [
+                  {
+                    index: true,
+                    lazy: () =>
+                      import('@/features/home/home-page').then((m) => ({ Component: m.HomePage })),
+                  },
+                  {
+                    path: 'notifications',
+                    lazy: () =>
+                      import('@/features/notifications/notifications-page').then((m) => ({
+                        Component: m.NotificationsPage,
+                      })),
+                  },
+                  {
+                    path: 'account',
+                    lazy: () =>
+                      import('@/features/account/account-page').then((m) => ({
+                        Component: m.AccountPage,
+                      })),
+                  },
+                  { path: '*', element: <NotFoundPage /> },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];
+
+export const router = createBrowserRouter(routes);

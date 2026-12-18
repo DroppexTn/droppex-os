@@ -1,6 +1,7 @@
 // Comptes clients (DS-07 §6.1, décisions n° 70 à 88) à chaque taille d'écran.
 import type { APIRequestContext, Page, TestInfo } from '@playwright/test';
-import { ACCOUNTS, API_URL } from '../support/env.ts';
+import { createClientAccount, image, phonePrefix } from '../support/api.ts';
+import { ACCOUNTS } from '../support/env.ts';
 import {
   capture,
   expect,
@@ -14,16 +15,9 @@ import {
   uniqueSuffix,
 } from '../support/fixtures.ts';
 
-/** Image PNG valide de 1 × 1 pixel (réencodée par le serveur, décision n° 88) */
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  'base64',
-);
-const image = (name: string) => ({ name, mimeType: 'image/png', buffer: PNG });
-
 /** Téléphone unique par taille d'écran (les trois tailles tournent en parallèle) */
 const uniquePhone = (testInfo: TestInfo) =>
-  `${{ desktop: '2', tablet: '5', mobile: '9' }[testInfo.project.name] ?? '2'}${String(Date.now()).slice(-7)}`;
+  `${phonePrefix(testInfo)}${String(Date.now()).slice(-7)}`;
 
 /** Action du menu « Actions » : menu déroulant dès 640 px, feuille en bas de l'écran sur téléphone */
 function actionItem(page: Page, testInfo: TestInfo, name: string | RegExp) {
@@ -327,8 +321,8 @@ test('décisions n° 67 et 79 : le Super Admin désactive, réactive puis suppri
 });
 
 /**
- * Crée `count` comptes par l'API (plus rapide que l'écran, déjà vérifié plus haut), tous nommés
- * « `prefix` n » pour les retrouver par la recherche. Commercial responsable : l'admin lui-même.
+ * Crée `count` comptes par l'API (`createClientAccount` de support/api.ts), tous nommés « `prefix` n »
+ * pour les retrouver par la recherche. Commercial responsable : l'admin lui-même.
  */
 async function createAccountsByApi(
   request: APIRequestContext,
@@ -336,65 +330,14 @@ async function createAccountsByApi(
   prefix: string,
   count: number,
 ) {
-  const url = (path: string) => `${API_URL}/api/v1${path}`;
-  const login = await request.post(url('/auth/login'), {
-    headers: { 'X-Droppex-Client': 'backoffice' },
-    data: { identifier: ACCOUNTS.admin.identifier, password: ACCOUNTS.admin.password },
-  });
-  expect(login.ok()).toBe(true);
-  const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
-  const get = async <T>(path: string): Promise<T> => {
-    const response = await request.get(url(path), { headers });
-    expect(response.ok(), path).toBe(true);
-    return (await response.json()) as T;
-  };
-  const branch = (await get<{ id: string; code: string }[]>('/branches')).find(
-    (b) => b.code === 'SOUSSE',
-  )!;
-  const [delegation] = await get<{ id: string; governorateId: string }[]>(
-    '/geo/governorates/SOUSSE/delegations',
-  );
-  const rep = (await get<{ id: string; name: string }[]>('/accounts/sales-reps')).find(
-    (r) => r.name === ACCOUNTS.admin.name,
-  )!;
-  const digits = `${{ desktop: '2', tablet: '5', mobile: '9' }[testInfo.project.name] ?? '2'}${String(Date.now()).slice(-5)}`;
+  const digits = `${phonePrefix(testInfo)}${String(Date.now()).slice(-5)}`;
   for (let i = 1; i <= count; i++) {
-    const upload = await request.post(url('/accounts/files'), {
-      headers,
-      multipart: { file: image('cin.png') },
-    });
-    expect(upload.ok()).toBe(true);
-    const { fileId } = await upload.json();
     const n = String(i).padStart(2, '0');
-    const response = await request.post(url('/accounts'), {
-      headers,
-      data: {
-        branchId: branch.id,
-        salesRepId: rep.id,
-        governorateId: delegation!.governorateId,
-        delegationId: delegation!.id,
-        ownerName: 'Sami Ben Salah',
-        businessName: `${prefix} ${n}`,
-        address: '12 rue de la République',
-        phone1: `${digits}${n}`,
-        email: `${prefix.toLowerCase().replace(/\s+/g, '-')}-${n}@droppex.test`,
-        fiscalType: 'INDIVIDUAL',
-        cin: '01234567',
-        birthDate: '1990-05-17',
-        clientType: 'E_COMMERCE',
-        billingMode: 'DIRECT',
-        deliveryCostMillimes: 8000,
-        returnCostMillimes: 3000,
-        // Décision n° 99 : suppléments de taille Moyen et Grand, plus de taille par défaut
-        mediumSupplementMillimes: 3000,
-        largeSupplementMillimes: 6000,
-        payoutMethod: 'CASH',
-        pickupAddress: { address: '12 rue de la République', delegationId: delegation!.id },
-        credentialsDelivery: 'COPY',
-        documents: [{ kind: 'CIN', fileId }],
-      },
+    await createClientAccount(request, testInfo, {
+      businessName: `${prefix} ${n}`,
+      phone: `${digits}${n}`,
+      email: `${prefix.toLowerCase().replace(/\s+/g, '-')}-${n}@droppex.test`,
     });
-    expect(response.status(), await response.text()).toBe(201);
   }
 }
 

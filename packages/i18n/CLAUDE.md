@@ -14,7 +14,7 @@ Traductions et formats partagés (DAT §13, §17 ; décision n° 45 de `docs/ope
 
 ## Traductions
 
-- `src/locales/<langue>/<espace>.json` : `common`, `demo` (page de contrôle provisoire du portail), `health`, `errors` (`codes.<CODE_SERVEUR>`, `password.<VIOLATION>`, `validation.<code Zod>`) ; écrans du back-office : `nav`, `ui` (états et actions communs), `auth`, `account`, `home`, `access` (dont `features.<fonction>` : libellé de chaque fonction de droit, points du code remplacés par `_`), `geo` (dont `picker.*` : choix du gouvernorat puis de la délégation), `accounts` (comptes clients).
+- `src/locales/<langue>/<espace>.json` : `common`, `health`, `errors` (`codes.<CODE_SERVEUR>`, `password.<VIOLATION>`, `validation.<code Zod>`) ; écrans du back-office : `nav`, `ui` (états et actions communs), `auth`, `account`, `home`, `access` (dont `features.<fonction>` : libellé de chaque fonction de droit, points du code remplacés par `_`), `geo` (dont `picker.*` : choix du gouvernorat puis de la délégation), `accounts` (comptes clients) ; portail : `portal` (formulation propre au portail : connexion, tableau de bord, Mon compte ; les autres espaces du back-office sont réutilisés tels quels).
 - **Le français fait foi.** L'anglais et l'arabe sont à relire par Droppex (question n° 46).
 - Messages envoyés aux clients (SMS, WhatsApp, e-mails, PDF, Excel) : en français par défaut (décision n° 47) ; modèles par code de message, pour ajouter d'autres langues plus tard.
 - Les codes métier des cahiers (EXCR, CHQ_AGENCE, RG-…) ne se traduisent jamais.

@@ -1,0 +1,91 @@
+{
+  "product": "Portal",
+  "auth": {
+    "badge": "Client area",
+    "login": {
+      "description": "Your Droppex client area",
+      "forgotten": "Forgot your password? Contact your Droppex sales representative: they will send you new credentials."
+    },
+    "panel": {
+      "tagline": "Your client area",
+      "title": "Your parcels, returns and transfers, all in one place.",
+      "description": "Follow every shipment from pickup to delivery, and keep an eye on your collections.",
+      "features": {
+        "tracking": "Parcels tracked at every step",
+        "returns": "Returns and transfers at a glance",
+        "network": "24 governorates covered"
+      },
+      "secured": "Secure sign-in, email code when enabled"
+    },
+    "notice": {
+      "CLIENTS_ONLY": "Area reserved for Droppex clients"
+    }
+  },
+  "home": {
+    "greeting": "Hello {{name}}, welcome to your Droppex area.",
+    "soon": {
+      "title": "Your client area is on its way",
+      "description": "Your parcels, returns and transfers will appear here as the services open."
+    },
+    "upcoming": {
+      "title": "What is coming",
+      "badge": "Coming soon",
+      "items": {
+        "dashboard": {
+          "label": "Dashboard",
+          "description": "Your counters for the day, the week and the month."
+        },
+        "createParcel": {
+          "label": "Create a parcel",
+          "description": "Simple shipment or delivery with exchange."
+        },
+        "parcels": {
+          "label": "Parcel management",
+          "description": "List, filters and pickup request."
+        },
+        "exchanges": {
+          "label": "Exchange tracking",
+          "description": "Traceability of items collected from your customers."
+        },
+        "returns": {
+          "label": "My returns",
+          "description": "Receive your return batches with the 5-letter code."
+        },
+        "imports": {
+          "label": "Excel import",
+          "description": "Bulk upload of your parcels from a file."
+        },
+        "bank": {
+          "label": "Bank and transfers",
+          "description": "Financial statements, invoices and transfer requests."
+        },
+        "complaints": {
+          "label": "Complaints and tracking",
+          "description": "Claims with customer service."
+        },
+        "downloads": {
+          "label": "Download center",
+          "description": "Documents, labels and user guide."
+        },
+        "settings": {
+          "label": "Settings",
+          "description": "Your profile, your bank details and your plan."
+        }
+      }
+    },
+    "accountShortcut": "Manage my account"
+  },
+  "account": {
+    "description": "Your details, screen lock, password and language.",
+    "identity": {
+      "description": "These details are managed by Droppex: to change them, contact your sales representative.",
+      "role": "Role"
+    }
+  },
+  "ui": {
+    "notFound": "This address does not match any page of your client area."
+  },
+  "lock": {
+    "idleHelp": "With no activity in any of your client area tabs."
+  }
+}

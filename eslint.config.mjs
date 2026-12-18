@@ -107,6 +107,7 @@ export default defineConfig(
     '**/dist/',
     'apps/api/dist-e2e/',
     'apps/backoffice/dist-e2e/',
+    'apps/portal/dist-e2e/',
     'e2e/test-results/',
     'e2e/playwright-report/',
     '**/build/',
