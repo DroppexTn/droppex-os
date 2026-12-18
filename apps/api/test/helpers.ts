@@ -82,7 +82,8 @@ export async function startApi(): Promise<TestApi> {
 export async function resetData(api: TestApi): Promise<void> {
   await api.prisma.$executeRawUnsafe(
     'TRUNCATE identity.sessions, identity.user_scopes, identity.user_roles, identity.users, ' +
-      'accounts.account_documents, accounts.pickup_addresses, accounts.accounts, platform.files, ' +
+      'accounts.sub_accounts, accounts.account_documents, accounts.pickup_addresses, accounts.accounts, ' +
+      'platform.files, ' +
       'platform.audit_log, platform.settings, platform.outbox, platform.processed_events, ' +
       'platform.idempotency_keys',
   );
@@ -119,7 +120,13 @@ let passwordHash: Promise<string> | undefined;
 
 export interface TestUserOptions {
   roles: string[];
-  scope?: { global?: boolean; branchIds?: string[] };
+  /** Périmètres (DAT §10) : global, agences, comptes clients (marchands), boutiques affectées (équipe Pro) */
+  scope?: {
+    global?: boolean;
+    branchIds?: string[];
+    accountIds?: string[];
+    subAccountIds?: string[];
+  };
   status?: 'ACTIVE' | 'DISABLED';
   /** Compte sans e-mail, connexion par téléphone (`email` renvoyé = le téléphone) */
   phoneOnly?: boolean;
@@ -149,6 +156,14 @@ export async function createUser(
     ...(options.scope?.global ? [{ scopeType: 'GLOBAL' as const }] : []),
     ...(options.scope?.branchIds ?? []).map((scopeId) => ({
       scopeType: 'BRANCH' as const,
+      scopeId,
+    })),
+    ...(options.scope?.accountIds ?? []).map((scopeId) => ({
+      scopeType: 'ACCOUNT' as const,
+      scopeId,
+    })),
+    ...(options.scope?.subAccountIds ?? []).map((scopeId) => ({
+      scopeType: 'SUB_ACCOUNT' as const,
       scopeId,
     })),
   ];
@@ -265,18 +280,24 @@ export function fileForm(buffer: Buffer, mime = 'image/png', name = 'piece.png')
   return form;
 }
 
-/** Envoie une image de pièce légale avec ce jeton (`POST /accounts/files`, décision n° 89) */
-export async function uploadDocument(
+/** Envoie une image avec ce jeton sur une route d'envoi (`POST /accounts/files`, `POST /accounts/sub-account-files`, `POST /sub-accounts/files`) */
+export async function uploadImage(
   api: TestApi,
   token: string,
+  path: string,
   buffer?: Buffer,
 ): Promise<string> {
-  const response = await call<{ fileId: string }>(api, 'POST', '/accounts/files', {
+  const response = await call<{ fileId: string }>(api, 'POST', path, {
     token,
     body: fileForm(buffer ?? (await testImage())),
   });
   if (response.status !== 201) throw new Error(`envoi refusé : ${JSON.stringify(response.body)}`);
   return response.body.fileId;
+}
+
+/** Envoie une image de pièce légale avec ce jeton (`POST /accounts/files`, décision n° 89) */
+export function uploadDocument(api: TestApi, token: string, buffer?: Buffer): Promise<string> {
+  return uploadImage(api, token, '/accounts/files', buffer);
 }
 
 /**

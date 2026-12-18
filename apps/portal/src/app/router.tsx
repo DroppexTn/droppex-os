@@ -48,6 +48,14 @@ export const routes: RouteObject[] = [
                       import('@/features/home/home-page').then((m) => ({ Component: m.HomePage })),
                   },
                   {
+                    // DS-04 §10 : boutiques du compte Pro ; verrouillée 🔒 PRO chez Lite (DS-03 §1.1)
+                    path: 'shops',
+                    lazy: () =>
+                      import('@/features/shops/shops-page').then((m) => ({
+                        Component: m.ShopsRoute,
+                      })),
+                  },
+                  {
                     path: 'notifications',
                     lazy: () =>
                       import('@/features/notifications/notifications-page').then((m) => ({

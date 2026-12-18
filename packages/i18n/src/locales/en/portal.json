@@ -75,6 +75,61 @@
     },
     "accountShortcut": "Manage my account"
   },
+  "pro": {
+    "badge": "PRO",
+    "lockedHint": "Pro Sender plan only",
+    "locked": {
+      "title": "Pro Sender plan only",
+      "description": "Shops let you manage several brands under one account, each with its own trade name and logo. To move to the Pro Sender plan, contact your Droppex sales representative.",
+      "back": "Back to the dashboard"
+    }
+  },
+  "shops": {
+    "description": "Your brands under account {{account}}: each shop has its own trade name and logo, printed on its waybills.",
+    "readOnly": "Your shops, read-only: the account manager handles them.",
+    "add": "Add a shop",
+    "empty": "No shop",
+    "emptyHelp": "Your account’s shops will appear here.",
+    "emptyHelpAdd": "Create your first shop: trade name and logo.",
+    "noLogo": "No logo",
+    "createdOn": "Created on {{date}}",
+    "edit": "Edit shop {{name}}",
+    "delete": "Delete shop {{name}}",
+    "logoAlt": "Logo of {{name}}",
+    "dialog": {
+      "createTitle": "New shop",
+      "createDescription": "Trade name and logo of the shop.",
+      "editTitle": "Edit shop",
+      "editDescription": "Shop “{{name}}”.",
+      "create": "Create the shop",
+      "creating": "Creating…"
+    },
+    "form": {
+      "name": "Trade name",
+      "nameHelp": "2 to 80 characters, unique within your account.",
+      "logo": "Logo",
+      "logoHelp": "JPEG, PNG or WebP · {{size}} max",
+      "choose": "Choose a logo",
+      "replace": "Replace the logo",
+      "remove": "Remove the logo",
+      "uploading": "Uploading logo…",
+      "uploaded": "Logo uploaded · {{size}}",
+      "waitUpload": "Wait for the logo upload to finish.",
+      "problem": {
+        "TYPE": "Type refused: JPEG, PNG or WebP only.",
+        "SIZE": "Logo too large: {{size}} at most."
+      }
+    },
+    "created": "Shop created",
+    "saved": "Shop updated",
+    "deleted": "Shop deleted",
+    "deleteDialog": {
+      "title": "Delete this shop?",
+      "description": "The shop “{{name}}” and its logo will no longer be offered.",
+      "confirm": "Delete the shop",
+      "pending": "Deleting…"
+    }
+  },
   "account": {
     "description": "Your details, screen lock, password and language.",
     "identity": {

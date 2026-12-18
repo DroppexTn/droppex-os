@@ -43,6 +43,8 @@ model Setting {
 /// Usage d'un fichier : dit qui peut le rattacher (DAT §11)
 enum FilePurpose {
   ACCOUNT_DOCUMENT
+  /// Logo d'un sous-compte (boutique) d'un compte Pro (décision n° 104)
+  SUB_ACCOUNT_LOGO
 
   @@schema("platform")
 }

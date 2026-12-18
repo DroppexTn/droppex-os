@@ -43,7 +43,10 @@
     "info": "Details",
     "pickup": "Pickup address",
     "documents_one": "Attachments ({{count}})",
-    "documents_other": "Attachments ({{count}})"
+    "documents_other": "Attachments ({{count}})",
+    "shops": "Shops",
+    "shops_one": "Shops ({{count}})",
+    "shops_other": "Shops ({{count}})"
   },
   "status": {
     "ACTIVE": "Active",
@@ -238,6 +241,57 @@
       "description": "The “{{kind}}” image will no longer be visible on the account.",
       "confirm": "Remove image",
       "pending": "Removing…"
+    }
+  },
+  "shops": {
+    "title": "Shops",
+    "description": "Sub-accounts of the Pro Sender account (DS-04 §10): each shop has its own trade name and logo, printed on its waybills.",
+    "add": "Add a shop",
+    "requiresPro": "Pro Sender accounts only",
+    "frozen": {
+      "title": "Dropship Lite account: shops are frozen",
+      "description": "Shops are managed with the Pro Sender offer. They stay visible; switch the account to Pro Sender to change them."
+    },
+    "empty": "No shop",
+    "emptyHelp": "The account’s shops will appear here.",
+    "emptyHelpAdd": "Add a first shop: trade name and logo.",
+    "noLogo": "No logo",
+    "createdOn": "Created on {{date}}",
+    "edit": "Edit shop {{name}}",
+    "delete": "Delete shop {{name}}",
+    "logoAlt": "Logo of {{name}}",
+    "dialog": {
+      "createTitle": "New shop",
+      "createDescription": "Trade name and logo of the shop, under account {{account}}.",
+      "editTitle": "Edit shop",
+      "editDescription": "Shop “{{name}}” of account {{account}}.",
+      "create": "Create the shop",
+      "creating": "Creating…"
+    },
+    "form": {
+      "name": "Trade name",
+      "nameHelp": "2 to 80 characters, unique within the account.",
+      "logo": "Logo",
+      "logoHelp": "JPEG, PNG or WebP · {{size}} max",
+      "choose": "Choose a logo",
+      "replace": "Replace the logo",
+      "remove": "Remove the logo",
+      "uploading": "Uploading logo…",
+      "uploaded": "Logo uploaded · {{size}}",
+      "waitUpload": "Wait for the logo upload to finish.",
+      "problem": {
+        "TYPE": "Type refused: JPEG, PNG or WebP only.",
+        "SIZE": "Logo too large: {{size}} at most."
+      }
+    },
+    "created": "Shop created",
+    "saved": "Shop updated",
+    "deleted": "Shop deleted",
+    "deleteDialog": {
+      "title": "Delete this shop?",
+      "description": "The shop “{{name}}” and its logo will no longer be offered on the account.",
+      "confirm": "Delete the shop",
+      "pending": "Deleting…"
     }
   },
   "credentials": {

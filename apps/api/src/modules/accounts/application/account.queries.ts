@@ -20,7 +20,7 @@ import {
   toAccountSummaryDto,
   type AccountRow,
 } from '../infrastructure/accounts.repository.js';
-import { canSeeAccount, portfolioSalesRep } from './account-access.js';
+import { findAccountInScope, portfolioSalesRep } from './account-access.js';
 import { AccountView } from './account-view.js';
 import { AccountsSettings } from './accounts.settings.js';
 
@@ -144,9 +144,7 @@ export class AccountQueries {
   }
 
   /** Hors périmètre ou hors portefeuille = 404, comme s'il n'existait pas (DAT §10, n° 93) */
-  private async findInScope(actor: Principal, id: string): Promise<AccountRow> {
-    const row = await this.repository.find(id);
-    if (!row || !canSeeAccount(actor, row)) throw Errors.notFound();
-    return row;
+  private findInScope(actor: Principal, id: string): Promise<AccountRow> {
+    return findAccountInScope(this.repository, actor, id);
   }
 }

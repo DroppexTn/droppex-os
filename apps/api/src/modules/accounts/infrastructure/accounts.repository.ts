@@ -248,7 +248,7 @@ export class AccountsRepository {
     await this.db.pickupAddress.create({ data: { ...pickup, accountId } });
   }
 
-  /** Suppression douce du compte, de ses adresses et de ses images (décision n° 67) */
+  /** Suppression douce du compte, de ses adresses, de ses images et de ses boutiques (décision n° 67) */
   async softDelete(id: string, version: number, at: Date): Promise<void> {
     await this.update(id, version, { deletedAt: at });
     await this.db.pickupAddress.updateMany({
@@ -258,6 +258,10 @@ export class AccountsRepository {
     await this.db.accountDocument.updateMany({
       where: { accountId: id, deletedAt: null },
       data: { deletedAt: at },
+    });
+    await this.db.subAccount.updateMany({
+      where: { accountId: id, deletedAt: null },
+      data: { deletedAt: at, version: { increment: 1 } },
     });
   }
 

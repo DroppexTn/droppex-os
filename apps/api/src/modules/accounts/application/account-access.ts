@@ -1,5 +1,7 @@
 import type { Principal } from '../../../core/auth/principal.js';
+import { Errors } from '../../../core/errors/domain-error.js';
 import { canSeeBranch } from '../../../core/scope/scope.js';
+import type { AccountRow, AccountsRepository } from '../infrastructure/accounts.repository.js';
 import { seesAllAccounts } from '../domain/account-rules.js';
 
 /**
@@ -17,4 +19,15 @@ export function canSeeAccount(
 /** Commercial imposé par le portefeuille dans une liste ; `undefined` = tous (Validation) */
 export function portfolioSalesRep(actor: Principal): string | undefined {
   return seesAllAccounts(actor.permissions.accounts) ? undefined : actor.userId;
+}
+
+/** Compte non supprimé du périmètre et du portefeuille ; sinon 404 (DAT §10, décision n° 93) */
+export async function findAccountInScope(
+  repository: AccountsRepository,
+  actor: Principal,
+  id: string,
+): Promise<AccountRow> {
+  const row = await repository.find(id);
+  if (!row || !canSeeAccount(actor, row)) throw Errors.notFound();
+  return row;
 }

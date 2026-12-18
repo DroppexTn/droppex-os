@@ -24,7 +24,7 @@ Projets `desktop` (1440 × 900), `tablet` (768 × 1024, tactile) et `mobile` (37
 
 - `test` : échoue sur toute erreur JavaScript de la page ou tout `console.error` (sauf les réponses 4xx attendues de l'API).
 - `signIn`, `submitLogin`, `navigate` (barre latérale ou tiroir sous 768 px, fermé après navigation) ; mêmes libellés dans les deux sites.
-- `support/api.ts` : données créées par l'API avec la session de l'admin (`adminApi`) ; `createClientAccount(request, testInfo, { businessName, … })` crée un compte client Lite (hub SOUSSE, image de CIN, accès **copiés**) et renvoie le mot de passe provisoire du propriétaire, pour les tests du portail (décisions n° 70 et 98) et les listes de comptes.
+- `support/api.ts` : données créées par l'API avec la session de l'admin (`adminApi`) ; `createClientAccount(request, testInfo, { businessName, offer?, … })` crée un compte client Lite, ou Pro avec `offer: 'PRO'` (hub SOUSSE, image de CIN, accès **copiés**) et renvoie le mot de passe provisoire du propriétaire, pour les tests du portail (décisions n° 70 et 98) et les listes de comptes.
 - `expectScreen(page, titre)` : H1 visible, **aucun défilement horizontal** de la page, **aucun tableau plus large que son cadre**.
 - `capture(page, testInfo, nom)` : capture pleine page dans `screenshots/<taille>/` (ignoré par git), à relire après un changement de mise en page.
 - Sélecteurs par rôle et nom accessible (`getByRole('textbox', { name })`, pas `getByLabel` : l'astérisque des champs obligatoires fait partie du libellé). Les lignes s'ouvrent par un lien qui contient leur nom (tableau ou carte).

@@ -1,4 +1,4 @@
-import { useAccountsGet, type Account } from '@droppex/api-client';
+import { useAccountsGet, useAccountsSubAccountsList, type Account } from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@droppex/ui/components/tabs';
 import { StoreIcon } from 'lucide-react';
@@ -13,12 +13,13 @@ import { AccountActionsMenu } from './account-actions-menu';
 import { AccountDocumentsTab } from './account-documents-tab';
 import { AccountInfoTab } from './account-info-tab';
 import { AccountPickupTab } from './account-pickup-tab';
+import { AccountShopsTab } from './account-shops-tab';
 import { AccountStatusPill, OfferPill } from './account-pills';
 
-const TABS = ['info', 'pickup', 'documents'] as const;
+const TABS = ['info', 'pickup', 'documents', 'shops'] as const;
 type Tab = (typeof TABS)[number];
 
-/** Fiche d'un compte client : informations, adresse de ramassage, pièces légales. */
+/** Fiche d'un compte client : informations, adresse de ramassage, pièces légales, boutiques (DS-04 §10). */
 export function AccountDetailPage() {
   const { t } = useTranslation('accounts');
   const { id = '' } = useParams();
@@ -53,6 +54,8 @@ function AccountDetail({ account }: { account: Account }) {
   const branchOf = useBranchLookup();
   const [{ tab }, setUrl] = useUrlState(['tab'] as const);
   const current: Tab = (TABS as readonly string[]).includes(tab) ? (tab as Tab) : 'info';
+  // Même requête que l'onglet « Boutiques » : le compte dans l'intitulé, sans second appel
+  const shops = useAccountsSubAccountsList(account.id);
 
   return (
     <div className="space-y-6">
@@ -81,17 +84,19 @@ function AccountDetail({ account }: { account: Account }) {
         value={current}
         onValueChange={(value) => setUrl({ tab: value === 'info' ? null : value })}
       >
-        {/* Mobile : trois colonnes égales, libellés sur deux lignes au besoin (pas de défilement horizontal) */}
-        <TabsList className="max-md:h-auto! max-md:w-full">
+        {/* Sous 1024 px (tablette et mobile) : deux lignes de deux onglets, libellés sur deux lignes au besoin (pas de défilement horizontal) */}
+        <TabsList className="max-lg:h-auto! max-lg:w-full max-lg:flex-wrap">
           {TABS.map((value) => (
             <TabsTrigger
               key={value}
               value={value}
-              className="max-md:min-h-11 max-md:basis-0 max-md:px-2 max-md:leading-tight max-md:whitespace-normal"
+              className="max-lg:min-h-11 max-lg:basis-[calc(50%-0.25rem)] max-lg:px-2 max-lg:leading-tight max-lg:whitespace-normal"
             >
               {value === 'documents'
                 ? t('tabs.documents', { count: account.documents.length })
-                : t(`tabs.${value}`)}
+                : value === 'shops' && shops.data
+                  ? t('tabs.shops', { count: shops.data.length })
+                  : t(`tabs.${value}`)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -103,6 +108,9 @@ function AccountDetail({ account }: { account: Account }) {
         </TabsContent>
         <TabsContent value="documents" className="mt-4">
           <AccountDocumentsTab account={account} />
+        </TabsContent>
+        <TabsContent value="shops" className="mt-4">
+          <AccountShopsTab account={account} />
         </TabsContent>
       </Tabs>
     </div>

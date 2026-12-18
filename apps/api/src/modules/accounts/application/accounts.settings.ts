@@ -18,6 +18,13 @@ export const AccountsSettings = {
     defaultValue: 5,
     source: 'Décision n° 88 : 5 fichiers au plus par catégorie (CIN, patente / RNE)',
   }),
+  logoMaxBytes: defineSetting({
+    key: 'accounts.logo_max_bytes',
+    schema: z.number().int().min(50_000).max(UPLOAD_HARD_LIMIT_BYTES),
+    defaultValue: 2 * 1024 * 1024,
+    source:
+      'Décision n° 104 : logo d’une boutique (DS-04 §10.1), 2 Mo au plus ; valeur technique provisoire (18/12/2026)',
+  }),
   defaultBranchCode: defineSetting({
     key: 'accounts.default_branch_code',
     schema: z.string().trim().max(40).nullable(),

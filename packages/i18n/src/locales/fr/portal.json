@@ -75,6 +75,61 @@
     },
     "accountShortcut": "Gérer mon compte"
   },
+  "pro": {
+    "badge": "PRO",
+    "lockedHint": "Réservé à l’offre Pro Sender",
+    "locked": {
+      "title": "Réservé à l’offre Pro Sender",
+      "description": "Les boutiques permettent de gérer plusieurs marques sous un même compte, chacune avec son nom commercial et son logo. Pour passer à l’offre Pro Sender, contactez votre commercial Droppex.",
+      "back": "Retour au tableau de bord"
+    }
+  },
+  "shops": {
+    "description": "Vos marques sous le compte {{account}} : chaque boutique a son nom commercial et son logo, qui figureront sur ses bordereaux.",
+    "readOnly": "Vos boutiques, en lecture : leur gestion revient au gérant du compte.",
+    "add": "Ajouter une boutique",
+    "empty": "Aucune boutique",
+    "emptyHelp": "Les boutiques de votre compte apparaîtront ici.",
+    "emptyHelpAdd": "Créez votre première boutique : nom commercial et logo.",
+    "noLogo": "Sans logo",
+    "createdOn": "Créée le {{date}}",
+    "edit": "Modifier la boutique {{name}}",
+    "delete": "Supprimer la boutique {{name}}",
+    "logoAlt": "Logo de {{name}}",
+    "dialog": {
+      "createTitle": "Nouvelle boutique",
+      "createDescription": "Nom commercial et logo de la boutique.",
+      "editTitle": "Modifier la boutique",
+      "editDescription": "Boutique « {{name}} ».",
+      "create": "Créer la boutique",
+      "creating": "Création…"
+    },
+    "form": {
+      "name": "Nom commercial",
+      "nameHelp": "De 2 à 80 caractères, unique dans votre compte.",
+      "logo": "Logo",
+      "logoHelp": "JPEG, PNG ou WebP · {{size}} max",
+      "choose": "Choisir un logo",
+      "replace": "Remplacer le logo",
+      "remove": "Retirer le logo",
+      "uploading": "Envoi du logo…",
+      "uploaded": "Logo envoyé · {{size}}",
+      "waitUpload": "Attendre la fin de l’envoi du logo.",
+      "problem": {
+        "TYPE": "Type refusé : JPEG, PNG ou WebP seulement.",
+        "SIZE": "Logo trop lourd : {{size}} au plus."
+      }
+    },
+    "created": "Boutique créée",
+    "saved": "Boutique modifiée",
+    "deleted": "Boutique supprimée",
+    "deleteDialog": {
+      "title": "Supprimer cette boutique ?",
+      "description": "La boutique « {{name}} » et son logo ne seront plus proposés.",
+      "confirm": "Supprimer la boutique",
+      "pending": "Suppression…"
+    }
+  },
   "account": {
     "description": "Vos informations, le verrouillage de l’écran, votre mot de passe et votre langue.",
     "identity": {

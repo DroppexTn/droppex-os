@@ -11,8 +11,9 @@ import { PrincipalResolverService } from './principal-resolver.service.js';
 /**
  * Authentification des connexions Socket.IO (DAT §9) : le jeton d'accès est passé dans
  * `auth.token` ; le serveur attribue les salles d'après les périmètres, le client n'en choisit aucune.
- * Salles attribuées : `user:{id}` et une salle `branch:{id}` par agence du périmètre. Les autres
- * salles (compte, Office, livreur, SAV, direction) viendront avec leurs modules.
+ * Salles attribuées : `user:{id}`, une salle `branch:{id}` par agence du périmètre et une salle
+ * `account:{id}` par compte client du périmètre (marchand et son équipe, DAT §9). Les autres salles
+ * (sous-compte, Office, livreur, SAV, direction) viendront avec leurs modules.
  */
 @Injectable()
 export class IdentityRealtimeAuthenticator implements RealtimeAuthenticator {
@@ -28,7 +29,11 @@ export class IdentityRealtimeAuthenticator implements RealtimeAuthenticator {
     const principal = claims ? await this.resolver.resolve(claims) : null;
     if (!principal) return null;
     return {
-      rooms: [rooms.user(principal.userId), ...principal.scope.branchIds.map(rooms.branch)],
+      rooms: [
+        rooms.user(principal.userId),
+        ...principal.scope.branchIds.map(rooms.branch),
+        ...principal.scope.accountIds.map(rooms.account),
+      ],
     };
   }
 }
