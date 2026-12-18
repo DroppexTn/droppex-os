@@ -129,3 +129,79 @@ export async function createClientAccount(
     password: body.password!,
   };
 }
+
+/** Session d'API du propriétaire d'un compte client, depuis le portail (application `web`, décision n° 52) */
+export async function ownerApi(request: APIRequestContext, client: ClientAccount) {
+  const login = await request.post(url('/auth/login'), {
+    data: { identifier: client.email ?? client.phone, password: client.password },
+  });
+  expect(login.ok(), 'connexion du propriétaire').toBe(true);
+  const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+  return { headers, url };
+}
+
+/** Boutique créée par le gérant Pro (`POST /sub-accounts`, décision n° 104) */
+export async function createShop(
+  request: APIRequestContext,
+  client: ClientAccount,
+  businessName: string,
+): Promise<{ id: string; businessName: string }> {
+  const owner = await ownerApi(request, client);
+  const response = await request.post(owner.url('/sub-accounts'), {
+    headers: owner.headers,
+    data: { businessName },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  return (await response.json()) as { id: string; businessName: string };
+}
+
+export interface TeamMemberInput {
+  displayName: string;
+  /** 8 chiffres ; sinon un numéro unique est tiré */
+  phone?: string;
+  email?: string;
+  /** Code du profil livré (DS-04 §3.1) ; Confirmateur par défaut */
+  profile?: 'PRO_CONFIRMATEUR' | 'PRO_MAGASINIER' | 'PRO_AGENT_SAV' | 'PRO_COMPTABLE';
+  subAccountIds?: string[];
+}
+
+/**
+ * Collaborateur créé par le gérant Pro depuis le portail (`POST /team/users`, décision n° 106),
+ * accès copiés : renvoie le mot de passe provisoire pour le connecter au portail.
+ */
+export async function createTeamMember(
+  request: APIRequestContext,
+  testInfo: TestInfo,
+  client: ClientAccount,
+  input: TeamMemberInput,
+): Promise<{ id: string; displayName: string; identifier: string; password: string }> {
+  const owner = await ownerApi(request, client);
+  const rolesResponse = await request.get(owner.url('/team/roles'), { headers: owner.headers });
+  expect(rolesResponse.ok()).toBe(true);
+  const role = ((await rolesResponse.json()) as { id: string; code: string }[]).find(
+    (r) => r.code === (input.profile ?? 'PRO_CONFIRMATEUR'),
+  )!;
+  const phone =
+    input.phone ??
+    `${phonePrefix(testInfo)}${String(Date.now() + Math.floor(Math.random() * 1000)).slice(-7)}`;
+  const response = await request.post(owner.url('/team/users'), {
+    headers: owner.headers,
+    data: {
+      displayName: input.displayName,
+      phone,
+      ...(input.email ? { email: input.email } : {}),
+      credentialsDelivery: 'COPY',
+      roleId: role.id,
+      subAccountIds: input.subAccountIds ?? [],
+    },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  const body = (await response.json()) as { id: string; password: string | null };
+  expect(body.password, 'mot de passe provisoire copié').toBeTruthy();
+  return {
+    id: body.id,
+    displayName: input.displayName,
+    identifier: input.email ?? phone,
+    password: body.password!,
+  };
+}

@@ -5,6 +5,7 @@ import {
   type LucideIcon,
   StoreIcon,
   UserRoundIcon,
+  UsersRoundIcon,
 } from 'lucide-react';
 import { FEATURES, hasLevel } from '@/shared/permissions/permissions';
 
@@ -47,6 +48,8 @@ export const NAVIGATION: NavGroup[] = [
       { to: '/', label: 'home', icon: LayoutDashboardIcon, end: true },
       // DS-04 §10 : boutiques (sous-comptes) du compte Pro Sender, décision n° 104
       { to: '/shops', label: 'shops', icon: StoreIcon, feature: FEATURES.shops, pro: true },
+      // DS-04 §3 : équipe du compte Pro Sender, gérée par le gérant (décision n° 106)
+      { to: '/team', label: 'team', icon: UsersRoundIcon, feature: FEATURES.team, pro: true },
     ],
   },
 ];

@@ -130,6 +130,88 @@
       "pending": "Suppression…"
     }
   },
+  "team": {
+    "description": "Les collaborateurs du compte {{account}} : chacun avec son profil et, s’il y a lieu, ses boutiques.",
+    "frozen": {
+      "title": "Gestion de l’équipe gelée",
+      "description": "Le compte est en Dropship Lite : vos collaborateurs gardent leur accès, mais l’équipe ne se modifie plus. Pour reprendre la main, passez à l’offre Pro Sender auprès de votre commercial Droppex."
+    },
+    "add": "Ajouter un collaborateur",
+    "empty": "Aucun collaborateur",
+    "emptyHelp": "Les collaborateurs du compte apparaîtront ici.",
+    "emptyHelpAdd": "Ajoutez vos confirmateurs, magasiniers, agents SAV et comptables : chacun reçoit ses propres accès.",
+    "owner": "Propriétaire",
+    "ownerHelp": "Gérant du compte : ses informations sont celles du compte client, gérées par Droppex.",
+    "allShops": "Toutes les boutiques",
+    "shopsCount_one": "{{count}} boutique affectée",
+    "shopsCount_other": "{{count}} boutiques affectées",
+    "lastLogin": "Dernière connexion le {{date}}",
+    "neverLoggedIn": "Jamais connecté",
+    "open": "Ouvrir la fiche de {{name}}",
+    "profiles": {
+      "PRO_CONFIRMATEUR": "Crée les expéditions, relance les destinataires et suit les colis en direct.",
+      "PRO_MAGASINIER": "Imprime les bordereaux, prépare les ramassages et réceptionne les lots retours.",
+      "PRO_AGENT_SAV": "Suit les livraisons en direct, ouvre et traite les plaintes.",
+      "PRO_COMPTABLE": "Lit le chiffre d’affaires, prépare les factures et les virements ; voit toutes les boutiques."
+    },
+    "create": {
+      "title": "Nouveau collaborateur",
+      "description": "Un profil par collaborateur ; il reçoit ses propres accès au portail.",
+      "submit": "Créer le collaborateur",
+      "creating": "Création…",
+      "created": "Collaborateur {{name}} créé",
+      "createdEmail": "Collaborateur créé, accès envoyés à {{email}}"
+    },
+    "form": {
+      "identity": "Identité",
+      "identityHelp": "Nom affiché et identifiant de connexion : un e-mail ou un téléphone au moins.",
+      "displayName": "Nom",
+      "email": "E-mail",
+      "emailHelp": "Sert d’identifiant et reçoit les accès.",
+      "phone": "Téléphone",
+      "phoneHelp": "Numéro tunisien, sert aussi d’identifiant.",
+      "language": "Langue de l’interface",
+      "profile": "Profil",
+      "profileHelp": "Un seul profil par collaborateur : il fixe ce qu’il voit et ce qu’il peut faire.",
+      "profileLegend": "Profil du collaborateur",
+      "profileRequired": "Choisir un profil",
+      "shops": "Boutiques",
+      "shopsHelp": "Cochez les boutiques du collaborateur. Sans case cochée, il voit toutes les boutiques du compte.",
+      "shopsAll": "Ce profil voit toutes les boutiques du compte.",
+      "noShops": "Aucune boutique sur le compte : le collaborateur verra tout.",
+      "credentials": "Accès",
+      "credentialsHelp": "Droppex génère un mot de passe provisoire ; choisissez comment le transmettre.",
+      "delivery": {
+        "EMAIL": "Envoyer par e-mail",
+        "COPY": "Copier les accès"
+      },
+      "deliveryHelp": {
+        "EMAIL": "Le collaborateur reçoit son identifiant, son mot de passe provisoire et le lien du portail.",
+        "EMAIL_MISSING": "Ajoutez un e-mail pour envoyer les accès ainsi.",
+        "COPY": "Le mot de passe s’affiche une seule fois : vous le transmettez vous-même."
+      }
+    },
+    "member": {
+      "description": "Identité, profil et boutiques du collaborateur.",
+      "profileSaved": "Profil enregistré",
+      "accessTitle": "Accès",
+      "accessHelp": "Profil et boutiques affectées.",
+      "accessNote": "Changer le profil ou les boutiques ferme les sessions ouvertes du collaborateur.",
+      "accessSaved": "Accès enregistrés",
+      "actions": {
+        "menuLabel": "Actions sur le collaborateur {{name}}",
+        "delete": "Retirer de l’équipe",
+        "deleteHint": "Son accès au portail est supprimé"
+      },
+      "deleteDialog": {
+        "title": "Retirer ce collaborateur ?",
+        "description": "{{name}} ne pourra plus se connecter et toutes ses sessions ouvertes seront fermées. Son e-mail et son téléphone pourront servir à un nouveau collaborateur.",
+        "confirm": "Retirer le collaborateur",
+        "pending": "Suppression…",
+        "deleted": "{{name}} retiré de l’équipe"
+      }
+    }
+  },
   "account": {
     "description": "Vos informations, le verrouillage de l’écran, votre mot de passe et votre langue.",
     "identity": {

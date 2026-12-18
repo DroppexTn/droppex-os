@@ -89,7 +89,11 @@
     "ACCOUNT_NOT_FOUND": "Aucun compte client rattaché à votre accès",
     "SUB_ACCOUNT_NOT_FOUND": "Boutique introuvable",
     "SUB_ACCOUNT_NAME_TAKEN": "Une boutique de ce compte porte déjà ce nom",
-    "SUB_ACCOUNTS_REQUIRE_PRO": "Les boutiques sont réservées à l’offre Pro Sender : le compte est en Dropship Lite"
+    "SUB_ACCOUNTS_REQUIRE_PRO": "Les boutiques sont réservées à l’offre Pro Sender : le compte est en Dropship Lite",
+    "TEAM_REQUIRES_PRO": "L’équipe est réservée à l’offre Pro Sender : le compte est en Dropship Lite",
+    "TEAM_ROLE_NOT_ALLOWED": "Ce profil ne peut pas être attribué à un collaborateur",
+    "TEAM_ASSIGNMENT_NOT_ALLOWED": "Ce profil voit toutes les boutiques : aucune affectation possible",
+    "TEAM_OWNER_PROTECTED": "Le propriétaire du compte ne se gère pas depuis l’équipe"
   },
   "password": {
     "TOO_SHORT": "Mot de passe trop court",

@@ -130,6 +130,88 @@
       "pending": "Deleting…"
     }
   },
+  "team": {
+    "description": "The people working on account {{account}}: each with a profile and, where relevant, their shops.",
+    "frozen": {
+      "title": "Team management frozen",
+      "description": "The account is on Dropship Lite: your team members keep their access, but the team can no longer be changed. To take control again, upgrade to Pro Sender with your Droppex sales rep."
+    },
+    "add": "Add a team member",
+    "empty": "No team members",
+    "emptyHelp": "The account's team members will appear here.",
+    "emptyHelpAdd": "Add your confirmers, warehouse staff, support agents and accountants: each gets their own access.",
+    "owner": "Owner",
+    "ownerHelp": "Account manager: their details are those of the client account, managed by Droppex.",
+    "allShops": "All shops",
+    "shopsCount_one": "{{count}} assigned shop",
+    "shopsCount_other": "{{count}} assigned shops",
+    "lastLogin": "Last signed in on {{date}}",
+    "neverLoggedIn": "Never signed in",
+    "open": "Open {{name}}'s record",
+    "profiles": {
+      "PRO_CONFIRMATEUR": "Creates shipments, follows up with recipients and tracks parcels live.",
+      "PRO_MAGASINIER": "Prints labels, prepares pickups and receives return batches.",
+      "PRO_AGENT_SAV": "Tracks deliveries live, opens and handles complaints.",
+      "PRO_COMPTABLE": "Reads revenue, prepares invoices and transfers; sees all shops."
+    },
+    "create": {
+      "title": "New team member",
+      "description": "One profile per member; they receive their own portal access.",
+      "submit": "Create team member",
+      "creating": "Creating…",
+      "created": "Team member {{name}} created",
+      "createdEmail": "Team member created, access sent to {{email}}"
+    },
+    "form": {
+      "identity": "Identity",
+      "identityHelp": "Display name and sign-in identifier: at least an email or a phone number.",
+      "displayName": "Name",
+      "email": "Email",
+      "emailHelp": "Used as identifier and receives the access details.",
+      "phone": "Phone",
+      "phoneHelp": "Tunisian number, also used as identifier.",
+      "language": "Interface language",
+      "profile": "Profile",
+      "profileHelp": "One profile per member: it sets what they see and what they can do.",
+      "profileLegend": "Member profile",
+      "profileRequired": "Choose a profile",
+      "shops": "Shops",
+      "shopsHelp": "Tick the member's shops. With none ticked, they see all the account's shops.",
+      "shopsAll": "This profile sees all the account's shops.",
+      "noShops": "No shop on the account: the member will see everything.",
+      "credentials": "Access",
+      "credentialsHelp": "Droppex generates a temporary password; choose how to pass it on.",
+      "delivery": {
+        "EMAIL": "Send by email",
+        "COPY": "Copy the access details"
+      },
+      "deliveryHelp": {
+        "EMAIL": "The member receives their identifier, temporary password and the portal link.",
+        "EMAIL_MISSING": "Add an email to send the access details this way.",
+        "COPY": "The password is shown once only: you pass it on yourself."
+      }
+    },
+    "member": {
+      "description": "Identity, profile and shops of the team member.",
+      "profileSaved": "Profile saved",
+      "accessTitle": "Access",
+      "accessHelp": "Profile and assigned shops.",
+      "accessNote": "Changing the profile or the shops signs the member out of all open sessions.",
+      "accessSaved": "Access saved",
+      "actions": {
+        "menuLabel": "Actions for team member {{name}}",
+        "delete": "Remove from team",
+        "deleteHint": "Their portal access is removed"
+      },
+      "deleteDialog": {
+        "title": "Remove this team member?",
+        "description": "{{name}} will no longer be able to sign in and all their open sessions will be closed. Their email and phone can be used for a new member.",
+        "confirm": "Remove team member",
+        "pending": "Removing…",
+        "deleted": "{{name}} removed from the team"
+      }
+    }
+  },
   "account": {
     "description": "Your details, screen lock, password and language.",
     "identity": {

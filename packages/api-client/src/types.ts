@@ -2,6 +2,11 @@
 // (`AdminUsersGet200`) car l'API ne déclare pas de composants partagés (apps/api/CLAUDE.md).
 import { AccountsCreateBodySocialLinksItemNetwork } from './generated/model';
 import type {
+  TeamCreateBody,
+  TeamList200Item,
+  TeamRoles200Item,
+  TeamSetAccessBody,
+  TeamUpdateBody,
   AccountsSalesReps200Item,
   AccountsSubAccountsCreateBody,
   AccountsSubAccountsList200Item,
@@ -112,3 +117,15 @@ export type SubAccount = AccountsSubAccountsList200Item;
 export type SubAccountBody = AccountsSubAccountsCreateBody;
 /** Corps de `PATCH …/sub-accounts/{id}` : champs changés et `version` ; `logoFileId: null` retire le logo */
 export type SubAccountUpdateBody = AccountsSubAccountsUpdateBody;
+
+/** Membre de l'équipe d'un compte client : propriétaire ou collaborateur (DS-04 §3, décision n° 106) */
+export type TeamMember = TeamList200Item;
+export type TeamMemberStatus = TeamMember['status'];
+/** Profil attribuable à un collaborateur (DS-04 §3.1) ; `assignable` : affectable à des boutiques (ligne 9) */
+export type TeamRole = TeamRoles200Item;
+/** Corps de `POST /team/users` */
+export type TeamMemberBody = TeamCreateBody;
+/** Corps de `PATCH /team/users/{id}` : champs changés et `version` */
+export type TeamMemberUpdateBody = TeamUpdateBody;
+/** Corps de `PUT /team/users/{id}/access` : profil et boutiques affectées */
+export type TeamAccessBody = TeamSetAccessBody;

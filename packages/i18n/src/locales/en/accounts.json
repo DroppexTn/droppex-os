@@ -46,7 +46,10 @@
     "documents_other": "Attachments ({{count}})",
     "shops": "Shops",
     "shops_one": "Shops ({{count}})",
-    "shops_other": "Shops ({{count}})"
+    "shops_other": "Shops ({{count}})",
+    "team": "Team",
+    "team_one": "Team ({{count}})",
+    "team_other": "Team ({{count}})"
   },
   "status": {
     "ACTIVE": "Active",
@@ -293,6 +296,22 @@
       "confirm": "Delete the shop",
       "pending": "Deleting…"
     }
+  },
+  "team": {
+    "title": "Team",
+    "description": "Pro Sender account team members (DS-04 §3), read-only: the team is managed by the account manager from the portal. Each member has a profile and, where relevant, their shops.",
+    "frozen": {
+      "title": "Dropship Lite account: team frozen",
+      "description": "The team is managed with the Pro Sender offer. Members keep their access; switch the account to Pro Sender so the manager can change it."
+    },
+    "empty": "No team members",
+    "emptyHelp": "Members added by the account manager will appear here.",
+    "owner": "Owner",
+    "allShops": "All shops",
+    "shopsCount_one": "{{count}} assigned shop",
+    "shopsCount_other": "{{count}} assigned shops",
+    "lastLogin": "Last signed in on {{date}}",
+    "neverLoggedIn": "Never signed in"
   },
   "credentials": {
     "title": "Access for {{name}}",

@@ -8,6 +8,7 @@ import { SubAccountsController } from './api/sub-accounts.controller.js';
 import { AccountCommands } from './application/account.commands.js';
 import { AccountQueries } from './application/account.queries.js';
 import { AccountResolver } from './application/account-resolver.js';
+import { AccountTeamQuery } from './application/account-team.query.js';
 import { AccountView } from './application/account-view.js';
 import { SubAccountCommands } from './application/sub-account.commands.js';
 import { SubAccountQueries } from './application/sub-account.queries.js';
@@ -30,6 +31,7 @@ import { SubAccountsRepository } from './infrastructure/sub-accounts.repository.
     AccountQueries,
     AccountView,
     AccountResolver,
+    AccountTeamQuery,
     SubAccountsRepository,
     SubAccountQueries,
     SubAccountCommands,

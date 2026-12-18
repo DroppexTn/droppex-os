@@ -25,9 +25,9 @@ const ScopeTypeSchema = z.enum([
   'OFFICE',
 ]);
 
-const EmailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+export const EmailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 /** Numéro tunisien à 8 chiffres, enregistré au format +216XXXXXXXX */
-const PhoneSchema = z
+export const PhoneSchema = z
   .string()
   .trim()
   .max(20)
@@ -39,7 +39,7 @@ const PhoneSchema = z
     }
     return phone;
   });
-const DisplayNameSchema = z.string().trim().min(2).max(120);
+export const DisplayNameSchema = z.string().trim().min(2).max(120);
 const PasswordSchema = z.string().min(1).max(PASSWORD_MAX_LENGTH);
 
 /** Périmètre (DAT §10) : `scopeId` = agence pour BRANCH, absent pour GLOBAL. */

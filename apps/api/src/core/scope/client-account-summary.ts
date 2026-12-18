@@ -11,6 +11,11 @@ export interface ClientAccountSummary {
 
 export interface ClientAccountSummaryReader {
   findClientAccountSummary(accountId: string): Promise<ClientAccountSummary | null>;
+  /**
+   * Boutiques (sous-comptes) non supprimées du compte (DS-04 §3.1 ligne 9) : affectations possibles
+   * d'un membre de l'équipe Pro (périmètre `SUB_ACCOUNT`, décision n° 106).
+   */
+  activeSubAccountIds(accountId: string): Promise<string[]>;
 }
 
 export const CLIENT_ACCOUNT_SUMMARY = Symbol('CLIENT_ACCOUNT_SUMMARY');

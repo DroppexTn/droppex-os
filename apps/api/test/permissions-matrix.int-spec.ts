@@ -46,6 +46,10 @@ interface Context {
   proAccount: { id: string };
   /** Boutique neuve du compte Pro, avec un logo (Super Admin, depuis la fiche) */
   freshSubAccount(): Promise<{ id: string; version: number }>;
+  /** Collaborateur neuf du compte Pro (Confirmateur, écrit directement), jamais celui qui appelle */
+  freshTeamMember(): Promise<{ id: string; version: number }>;
+  /** Profil Confirmateur (rôle livré) */
+  confirmateurRoleId: string;
 }
 
 interface RouteCase {
@@ -601,6 +605,107 @@ const ROUTES: RouteCase[] = [
     merchantOnly: true,
     request: async (c) => ({ path: `/sub-accounts/${(await c.freshSubAccount()).id}/logo` }),
   },
+  // Équipe du compte Pro (DS-04 §3, DAT §8 `/team`, fonction `pro.team`, décision n° 106)
+  {
+    method: 'GET',
+    route: 'accounts/:id/team',
+    request: async (c) => ({ path: `/accounts/${c.proAccount.id}/team` }),
+  },
+  {
+    method: 'GET',
+    route: 'team/roles',
+    merchantOnly: true,
+    request: async () => ({ path: '/team/roles' }),
+  },
+  {
+    method: 'GET',
+    route: 'team/users',
+    merchantOnly: true,
+    request: async () => ({ path: '/team/users' }),
+  },
+  {
+    method: 'GET',
+    route: 'team/users/:id',
+    merchantOnly: true,
+    request: async (c) => ({ path: `/team/users/${(await c.freshTeamMember()).id}` }),
+  },
+  {
+    method: 'POST',
+    route: 'team/users',
+    merchantOnly: true,
+    request: async (c) => ({
+      path: '/team/users',
+      body: {
+        displayName: 'Collaborateur test',
+        email: `team-${randomUUID()}@droppex.test`,
+        credentialsDelivery: 'COPY',
+        roleId: c.confirmateurRoleId,
+      },
+    }),
+  },
+  {
+    method: 'PATCH',
+    route: 'team/users/:id',
+    merchantOnly: true,
+    request: async (c) => {
+      const member = await c.freshTeamMember();
+      return {
+        path: `/team/users/${member.id}`,
+        body: { version: member.version, displayName: 'Renommé' },
+      };
+    },
+  },
+  {
+    method: 'PUT',
+    route: 'team/users/:id/access',
+    merchantOnly: true,
+    request: async (c) => {
+      const member = await c.freshTeamMember();
+      return {
+        path: `/team/users/${member.id}/access`,
+        body: { version: member.version, roleId: c.confirmateurRoleId, subAccountIds: [] },
+      };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'team/users/:id/credentials',
+    merchantOnly: true,
+    request: async (c) => {
+      const member = await c.freshTeamMember();
+      return {
+        path: `/team/users/${member.id}/credentials`,
+        body: { version: member.version, delivery: 'COPY' },
+      };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'team/users/:id/disable',
+    merchantOnly: true,
+    request: async (c) => {
+      const member = await c.freshTeamMember();
+      return { path: `/team/users/${member.id}/disable`, body: { version: member.version } };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'team/users/:id/enable',
+    merchantOnly: true,
+    request: async (c) => {
+      const member = await c.freshTeamMember();
+      return { path: `/team/users/${member.id}/enable`, body: { version: member.version } };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'team/users/:id',
+    merchantOnly: true,
+    request: async (c) => {
+      const member = await c.freshTeamMember();
+      return { path: `/team/users/${member.id}?version=${member.version}` };
+    },
+  },
 ];
 
 let api: TestApi;
@@ -646,9 +751,21 @@ beforeAll(async () => {
   await resetData(api);
   const branchA = await createBranch(api, 'T_MATRIX');
   const proAccount = { id: '' };
+  const confirmateurRole = await api.prisma.role.findFirstOrThrow({
+    where: { code: 'PRO_CONFIRMATEUR' },
+  });
   context = {
     branchA,
     proAccount,
+    confirmateurRoleId: confirmateurRole.id,
+    freshTeamMember: async () => {
+      const member = await createUser(api, {
+        roles: ['PRO_CONFIRMATEUR'],
+        audience: 'MERCHANT',
+        scope: { accountIds: [proAccount.id] },
+      });
+      return { id: member.id, version: 1 };
+    },
     freshSubAccount: async () => {
       const token = tokens.get('SUPER_ADMIN')!;
       const logoFileId = await uploadImage(api, token, '/accounts/sub-account-files');

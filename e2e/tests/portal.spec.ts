@@ -1,8 +1,10 @@
 // Portail des clients (DAT §13 ; DS-03 §2) : connexion du propriétaire d'un compte client avec
 // ses accès copiés (décisions n° 70 et 98), tableau de bord « bientôt disponible », Mon compte
 // (langues fr/en/ar, mot de passe, verrouillage de l'écran, décision n° 101), refus du personnel,
-// « Mes boutiques » du gérant Pro (DS-04 §10, décision n° 104) verrouillée 🔒 PRO chez Lite (DS-03 §1.1).
-import { createClientAccount, image } from '../support/api.ts';
+// « Mes boutiques » du gérant Pro (DS-04 §10, décision n° 104) et « Mon équipe » (DS-04 §3,
+// décisions n° 106 et 107), verrouillées 🔒 PRO chez Lite (DS-03 §1.1, §9.2).
+import type { Page, TestInfo } from '@playwright/test';
+import { createClientAccount, createShop, image } from '../support/api.ts';
 import { ACCOUNTS, E2E_PASSWORD } from '../support/env.ts';
 import {
   capture,
@@ -17,6 +19,13 @@ import {
 } from '../support/fixtures.ts';
 
 const PIN = '4827';
+
+/** Action du menu « Actions » : menu déroulant dès 640 px, feuille en bas de l'écran sur téléphone */
+function actionItem(page: Page, testInfo: TestInfo, name: string | RegExp) {
+  return testInfo.project.name === 'portal-mobile'
+    ? page.getByRole('dialog', { name: 'Actions' }).getByRole('button', { name })
+    : page.getByRole('menuitem', { name });
+}
 
 test.describe('Portail : connexion', () => {
   test('écran de connexion de l’espace client, mot de passe incorrect refusé et vidé', async ({
@@ -268,5 +277,110 @@ test.describe('Portail : Mes boutiques', () => {
     await capture(page, testInfo, 'p10-boutiques-verrouillees');
     await page.getByRole('link', { name: 'Retour au tableau de bord' }).click();
     await expectScreen(page, 'Tableau de bord');
+  });
+});
+
+test.describe('Portail : Mon équipe', () => {
+  test('décision n° 106 : le gérant Pro crée un Confirmateur affecté à une boutique, qui se connecte ; puis change son profil, le désactive et le retire', async ({
+    page,
+    browser,
+    request,
+  }, testInfo) => {
+    const client = await createClientAccount(request, testInfo, {
+      businessName: `Équipe ${uniqueSuffix(testInfo)}`,
+      offer: 'PRO',
+    });
+    await createShop(request, client, 'Boutique Nord');
+    await createShop(request, client, 'Boutique Sud');
+    const owner = { identifier: client.email!, password: client.password, name: client.ownerName };
+    await signIn(page, owner);
+    await navigate(page, 'Mon équipe');
+    await expectScreen(page, 'Mon équipe');
+    // Le propriétaire est en tête, sans fiche
+    await expect(page.getByRole('main').getByText(client.ownerName, { exact: true })).toBeVisible();
+    await expect(page.getByText('Propriétaire')).toBeVisible();
+    await expect(page.getByText('Aucun collaborateur')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Ajouter un collaborateur' }).first().click();
+    await expectScreen(page, 'Nouveau collaborateur');
+    await page.getByRole('textbox', { name: /^Nom/ }).fill('Amel Confirmatrice');
+    const email = `amel-${uniqueSuffix(testInfo).toLowerCase()}@droppex.test`;
+    await page.getByRole('textbox', { name: /E-mail/ }).fill(email);
+    // DS-04 §3.1 : un profil livré ; ligne 9 : affectation à une boutique
+    await page.getByRole('radio', { name: /^Confirmateur/ }).check();
+    await page.getByRole('checkbox', { name: 'Boutique Nord' }).check();
+    // Décision n° 102 : accès copiés (mot de passe provisoire montré une seule fois)
+    await page.getByRole('radio', { name: /^Copier les accès/ }).check();
+    await capture(page, testInfo, 'p11-equipe-nouveau-collaborateur');
+    await page.getByRole('button', { name: 'Créer le collaborateur' }).click();
+    const share = page.getByRole('dialog', { name: 'Accès de Amel Confirmatrice' });
+    const message = await share.getByRole('textbox').inputValue();
+    const password = /Mot de passe provisoire : (\S+)/.exec(message)?.[1];
+    expect(password, 'mot de passe provisoire dans le message').toBeTruthy();
+    expect(message).toContain(email);
+    await share.getByRole('button', { name: 'Terminé' }).click();
+    await expectScreen(page, 'Amel Confirmatrice');
+    await expect(page.getByRole('radio', { name: /^Confirmateur/ })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Boutique Nord' })).toBeChecked();
+    await capture(page, testInfo, 'p12-equipe-fiche-collaborateur');
+
+    // Le collaborateur se connecte au portail : ses boutiques en lecture, pas d'équipe (DS-04 §3.1)
+    const context = await browser.newContext();
+    const other = await context.newPage();
+    await signIn(other, { identifier: email, password: password!, name: 'Amel Confirmatrice' });
+    await navigate(other, 'Mes boutiques');
+    await expectScreen(other, 'Mes boutiques');
+    await expect(other.getByText('Boutique Nord')).toBeVisible();
+    await expect(other.getByText('Boutique Sud')).toHaveCount(0);
+    await expect(other.getByRole('button', { name: 'Ajouter une boutique' })).toHaveCount(0);
+    // Sans `pro.team`, l'entrée « Mon équipe » n'existe pas (ni verrouillée : le compte est Pro)
+    await other.goto('/team');
+    await expect(other.getByText('Accès refusé')).toBeVisible();
+    await context.close();
+
+    // Changer le profil : Comptable voit toutes les boutiques, plus d'affectation
+    await page.getByRole('radio', { name: /^Comptable/ }).check();
+    await expect(page.getByText('Ce profil voit toutes les boutiques du compte.')).toBeVisible();
+    await page.getByRole('button', { name: 'Enregistrer' }).last().click();
+    await expectToast(page, 'Accès enregistrés');
+    await expect(page.getByRole('radio', { name: /^Comptable/ })).toBeChecked();
+
+    // Désactiver puis retirer (décisions n° 61 et 67)
+    const menu = page.getByRole('button', {
+      name: 'Actions sur le collaborateur Amel Confirmatrice',
+    });
+    await menu.click();
+    await actionItem(page, testInfo, /Désactiver le compte/).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Désactiver' }).click();
+    await expectToast(page, 'Compte désactivé');
+    await expect(page.getByText('Désactivé', { exact: true })).toBeVisible();
+    await menu.click();
+    await actionItem(page, testInfo, /Retirer de l’équipe/).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Retirer le collaborateur' })
+      .click();
+    await expectToast(page, 'Amel Confirmatrice retiré de l’équipe');
+    await expectScreen(page, 'Mon équipe');
+    await expect(page.getByText('Aucun collaborateur')).toBeVisible();
+  });
+
+  test('DS-03 §9.2 : chez Dropship Lite, « Mon équipe » est visible mais verrouillée 🔒 PRO', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const client = await createClientAccount(request, testInfo, {
+      businessName: `Lite équipe ${uniqueSuffix(testInfo)}`,
+    });
+    await signIn(page, {
+      identifier: client.email!,
+      password: client.password,
+      name: client.ownerName,
+    });
+    await navigate(page, 'Mon équipe PRO');
+    await expectScreen(page, 'Mon équipe');
+    await expect(page.getByText('Réservé à l’offre Pro Sender')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ajouter un collaborateur' })).toHaveCount(0);
+    await capture(page, testInfo, 'p13-equipe-verrouillee');
   });
 });

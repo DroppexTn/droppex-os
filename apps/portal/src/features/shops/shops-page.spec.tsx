@@ -190,7 +190,7 @@ describe('Menu du portail : droits et offre (DAT §10, DS-03 §1.1)', () => {
 
   it('gérant Pro : « Mes boutiques » ouverte ; Lite : verrouillée ; sans compte : cachée', () => {
     expect(items(manager())).toEqual(['home', 'shops']);
-    expect(items(makeMe())).toEqual(['home', 'shops 🔒']);
+    expect(items(makeMe())).toEqual(['home', 'shops 🔒', 'team 🔒']);
     expect(items(makeMe({ account: null }))).toEqual(['home']);
   });
 });

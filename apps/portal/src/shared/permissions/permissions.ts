@@ -7,6 +7,8 @@ import type { PermissionLevel, PermissionMap } from '@droppex/api-client';
 export const FEATURES = {
   /** DS-04 §10 et §3.1 ligne 9 : boutiques (sous-comptes) d'un compte Pro Sender */
   shops: 'pro.shops',
+  /** DS-04 §3 : équipe (collaborateurs) d'un compte Pro Sender, gérée par le gérant (décision n° 106) */
+  team: 'pro.team',
 } as const;
 
 const RANK: Record<PermissionLevel, number> = { HIDDEN: 0, READ: 1, WRITE: 2, APPROVE: 3 };

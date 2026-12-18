@@ -46,7 +46,10 @@
     "documents_other": "المرفقات ({{count}})",
     "shops": "المتاجر",
     "shops_one": "المتاجر ({{count}})",
-    "shops_other": "المتاجر ({{count}})"
+    "shops_other": "المتاجر ({{count}})",
+    "team": "الفريق",
+    "team_one": "الفريق ({{count}})",
+    "team_other": "الفريق ({{count}})"
   },
   "status": {
     "ACTIVE": "نشط",
@@ -293,6 +296,22 @@
       "confirm": "حذف المتجر",
       "pending": "جارٍ الحذف…"
     }
+  },
+  "team": {
+    "title": "الفريق",
+    "description": "متعاونو حساب Pro Sender (DS-04 §3)، للقراءة فقط: يدير المسيّر الفريق من البوابة. لكلّ متعاون ملف شخصي ومتاجره عند الاقتضاء.",
+    "frozen": {
+      "title": "حساب Dropship Lite: الفريق مجمّد",
+      "description": "يُدار الفريق مع عرض Pro Sender. يحتفظ المتعاونون بوصولهم؛ حوّل الحساب إلى Pro Sender ليتمكن المسيّر من تعديله."
+    },
+    "empty": "لا متعاونين",
+    "emptyHelp": "سيظهر هنا المتعاونون الذين يضيفهم المسيّر.",
+    "owner": "المالك",
+    "allShops": "كل المتاجر",
+    "shopsCount_one": "متجر واحد",
+    "shopsCount_other": "{{count}} متجر",
+    "lastLogin": "آخر دخول في {{date}}",
+    "neverLoggedIn": "لم يسجّل الدخول بعد"
   },
   "credentials": {
     "title": "بيانات نفاذ {{name}}",

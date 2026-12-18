@@ -38,6 +38,7 @@ const director = () => makeMe({ permissions: { accounts: 'APPROVE' } });
 function serveAccount(account = ACCOUNT) {
   server.use(
     http.get(api(`/accounts/${account.id}`), () => HttpResponse.json(account)),
+    http.get(api(`/accounts/${account.id}/team`), () => HttpResponse.json([])),
     http.get(api('/branches'), () =>
       HttpResponse.json([
         {

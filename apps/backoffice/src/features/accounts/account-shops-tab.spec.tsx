@@ -33,6 +33,7 @@ function serve(account = PRO, shops: unknown[] = [SHOP, BARE]) {
   server.use(
     http.get(api(`/accounts/${account.id}`), () => HttpResponse.json(account)),
     http.get(api(`/accounts/${account.id}/sub-accounts`), () => HttpResponse.json(shops)),
+    http.get(api(`/accounts/${account.id}/team`), () => HttpResponse.json([])),
     http.get(
       api(`/accounts/${account.id}/sub-accounts/:subId/logo`),
       () => new HttpResponse(PNG, { headers: { 'Content-Type': 'image/png' } }),

@@ -1,4 +1,9 @@
-import { useAccountsGet, useAccountsSubAccountsList, type Account } from '@droppex/api-client';
+import {
+  useAccountsGet,
+  useAccountsListTeam,
+  useAccountsSubAccountsList,
+  type Account,
+} from '@droppex/api-client';
 import { Button } from '@droppex/ui/components/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@droppex/ui/components/tabs';
 import { StoreIcon } from 'lucide-react';
@@ -14,9 +19,10 @@ import { AccountDocumentsTab } from './account-documents-tab';
 import { AccountInfoTab } from './account-info-tab';
 import { AccountPickupTab } from './account-pickup-tab';
 import { AccountShopsTab } from './account-shops-tab';
+import { AccountTeamTab } from './account-team-tab';
 import { AccountStatusPill, OfferPill } from './account-pills';
 
-const TABS = ['info', 'pickup', 'documents', 'shops'] as const;
+const TABS = ['info', 'pickup', 'documents', 'shops', 'team'] as const;
 type Tab = (typeof TABS)[number];
 
 /** Fiche d'un compte client : informations, adresse de ramassage, pièces légales, boutiques (DS-04 §10). */
@@ -56,6 +62,9 @@ function AccountDetail({ account }: { account: Account }) {
   const current: Tab = (TABS as readonly string[]).includes(tab) ? (tab as Tab) : 'info';
   // Même requête que l'onglet « Boutiques » : le compte dans l'intitulé, sans second appel
   const shops = useAccountsSubAccountsList(account.id);
+  // Même requête que l'onglet « Équipe » ; les collaborateurs, sans le propriétaire (décision n° 106)
+  const team = useAccountsListTeam(account.id);
+  const collaborators = team.data?.filter((member) => !member.owner).length ?? 0;
 
   return (
     <div className="space-y-6">
@@ -96,7 +105,9 @@ function AccountDetail({ account }: { account: Account }) {
                 ? t('tabs.documents', { count: account.documents.length })
                 : value === 'shops' && shops.data
                   ? t('tabs.shops', { count: shops.data.length })
-                  : t(`tabs.${value}`)}
+                  : value === 'team' && collaborators > 0
+                    ? t('tabs.team', { count: collaborators })
+                    : t(`tabs.${value}`)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -111,6 +122,9 @@ function AccountDetail({ account }: { account: Account }) {
         </TabsContent>
         <TabsContent value="shops" className="mt-4">
           <AccountShopsTab account={account} />
+        </TabsContent>
+        <TabsContent value="team" className="mt-4">
+          <AccountTeamTab account={account} />
         </TabsContent>
       </Tabs>
     </div>

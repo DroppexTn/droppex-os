@@ -89,7 +89,11 @@
     "ACCOUNT_NOT_FOUND": "لا يوجد حساب عميل مرتبط بوصولك",
     "SUB_ACCOUNT_NOT_FOUND": "المتجر غير موجود",
     "SUB_ACCOUNT_NAME_TAKEN": "يوجد متجر في هذا الحساب يحمل هذا الاسم مسبقًا",
-    "SUB_ACCOUNTS_REQUIRE_PRO": "المتاجر مخصّصة لعرض Pro Sender: الحساب على عرض Dropship Lite"
+    "SUB_ACCOUNTS_REQUIRE_PRO": "المتاجر مخصّصة لعرض Pro Sender: الحساب على عرض Dropship Lite",
+    "TEAM_REQUIRES_PRO": "الفريق مخصّص لعرض Pro Sender: الحساب على عرض Dropship Lite",
+    "TEAM_ROLE_NOT_ALLOWED": "لا يمكن إسناد هذا الملف الشخصي إلى عضو في الفريق",
+    "TEAM_ASSIGNMENT_NOT_ALLOWED": "هذا الملف الشخصي يرى جميع المتاجر: لا يمكن تعيينه",
+    "TEAM_OWNER_PROTECTED": "لا تتم إدارة مالك الحساب من الفريق"
   },
   "password": {
     "TOO_SHORT": "كلمة المرور قصيرة جدًا",
