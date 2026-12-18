@@ -30,7 +30,7 @@ import { PasswordHasher } from '../../infrastructure/password-hasher.js';
 import { AccessAdminSupport } from '../admin/access-admin.support.js';
 import { AccessErrors, type IdentifierField } from '../admin/access-errors.js';
 import { CredentialsMailer } from '../admin/credentials-mailer.js';
-import { TeamAccess, toTeamMemberDto } from './team-access.js';
+import { TeamAccess } from './team-access.js';
 
 /** Identifiants renseignés, signalés quand l'index unique refuse sans dire lequel */
 function given(identifiers: { email?: string | null; phone?: string | null }): IdentifierField[] {
@@ -162,7 +162,7 @@ export class TeamCommands {
           throw AccessErrors.credentialsEmailFailed();
         });
     }
-    return toTeamMemberDto(user);
+    return this.access.toDto(account.id, user);
   }
 
   /** Nom, e-mail, téléphone, langue (e-mail ou téléphone toujours présent, décision n° 98) */
@@ -205,7 +205,7 @@ export class TeamCommands {
       },
     });
     await this.publish(TEAM_EVENTS.updated, userId, account.id, updated.version);
-    return toTeamMemberDto(updated);
+    return this.access.toDto(account.id, updated);
   }
 
   /** Profil et boutiques affectées, ensemble (DS-04 §3.1) ; droits relus, sessions coupées (DAT §10) */
@@ -253,7 +253,7 @@ export class TeamCommands {
       },
     });
     await this.publish(TEAM_EVENTS.updated, userId, account.id, updated.version);
-    return { member: toTeamMemberDto(updated), families };
+    return { member: await this.access.toDto(account.id, updated), families };
   }
 
   /** Décision n° 61 : nouveaux accès du collaborateur (mot de passe provisoire, sessions coupées) */
@@ -320,7 +320,7 @@ export class TeamCommands {
           throw AccessErrors.credentialsEmailFailed();
         });
     }
-    return { member: toTeamMemberDto(updated), families };
+    return { member: await this.access.toDto(account.id, updated), families };
   }
 
   /** Coupe le collaborateur et toutes ses sessions (DAT §10). */
@@ -361,7 +361,7 @@ export class TeamCommands {
     });
     const updated = await this.reload(account.id, userId);
     await this.publish(TEAM_EVENTS.updated, userId, account.id, updated.version);
-    return { member: toTeamMemberDto(updated), families };
+    return { member: await this.access.toDto(account.id, updated), families };
   }
 
   /**

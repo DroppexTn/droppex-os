@@ -1,6 +1,7 @@
 // Données de démonstration réalistes : `pnpm db:seed:demo`, après `pnpm db:seed`. Jamais en production.
 // Étapes : circuits et rattachement des délégations, comptes du personnel et livreurs (par agence),
-// puis 500 comptes clients avec leur propriétaire et leurs pièces (images « spécimen » dans S3).
+// puis 500 comptes clients avec leur propriétaire et leurs pièces (images « spécimen » dans S3),
+// enfin les boutiques (10 par compte) et l’équipe (un collaborateur par profil) de chaque compte Pro.
 import { S3Client } from '@aws-sdk/client-s3';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Redis } from 'ioredis';
@@ -8,6 +9,7 @@ import { PrismaClient } from '../generated/prisma/client.js';
 import { GEO_CACHE_VERSION_KEY } from '../modules/geo/application/geo-cache.js';
 import { seedDemoAccounts } from './demo/seed-demo-accounts.js';
 import { seedDemoCircuits } from './demo/seed-demo-circuits.js';
+import { seedDemoProAccounts } from './demo/seed-demo-pro-accounts.js';
 import { seedDemoUsers } from './demo/seed-demo-users.js';
 
 if (process.env.NODE_ENV === 'production') {
@@ -44,6 +46,7 @@ try {
     ...(await seedDemoCircuits(prisma)),
     ...(await seedDemoUsers(prisma, password)),
     ...(await seedDemoAccounts(prisma, storage, password)),
+    ...(await seedDemoProAccounts(prisma, storage, password)),
   ];
   for (const line of report) console.log(`demo : ${line}`);
 } finally {

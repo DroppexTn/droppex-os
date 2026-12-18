@@ -1,9 +1,11 @@
 // Test d'intégration : demande les services de développement (`pnpm infra:up`).
 // Données de démo : circuits des 8 agences et rattachement des délégations (question n° 36, décision n° 65),
-// un compte du personnel ou livreur par rôle livré (décisions n° 41 et 59).
+// un compte du personnel ou livreur par rôle livré (décisions n° 41 et 59), comptes clients, boutiques
+// et équipes des comptes Pro (décisions n° 104 et 106).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { seedDemoAccounts } from '../src/cli/demo/seed-demo-accounts.js';
 import { readDemoCircuits, seedDemoCircuits } from '../src/cli/demo/seed-demo-circuits.js';
+import { seedDemoProAccounts } from '../src/cli/demo/seed-demo-pro-accounts.js';
 import { StorageService } from '../src/core/storage/storage.service.js';
 import {
   isValidRib,
@@ -11,6 +13,7 @@ import {
   requiredDocuments,
 } from '../src/modules/accounts/domain/account-rules.js';
 import { readDemoUsers, seedDemoUsers } from '../src/cli/demo/seed-demo-users.js';
+import { TEAM_PROFILES } from '../src/modules/identity/domain/team-rules.js';
 import { SYSTEM_ROLES } from '../src/modules/identity/public/system-roles.js';
 import {
   readJson,
@@ -288,5 +291,115 @@ describe('seedDemoAccounts', () => {
       body: { identifier: active.email!, password: PASSWORD },
     });
     expect(login.body.status).toBe('AUTHENTICATED');
+  });
+});
+
+describe('seedDemoProAccounts', () => {
+  const PASSWORD = 'Admin123??';
+  const TODAY = '2026-12-15';
+  /** Rangs des boutiques affectées par profil (vide = toutes ; Comptable jamais affecté) */
+  const ASSIGNED: Record<string, number[]> = {
+    PRO_CONFIRMATEUR: [0, 1, 2],
+    PRO_MAGASINIER: [3, 4],
+    PRO_AGENT_SAV: [],
+    PRO_COMPTABLE: [],
+  };
+
+  it('décisions n° 104 et 106 : dix boutiques et un collaborateur par profil pour chaque compte Pro, rien au second passage', async () => {
+    const storage = api.app.get(StorageService);
+    await seedDemoCircuits(api.prisma, demo);
+    await seedDemoUsers(api.prisma, PASSWORD);
+    await seedDemoAccounts(api.prisma, storage, PASSWORD, { count: 30, today: TODAY });
+    const pros = await api.prisma.account.findMany({ where: { offer: 'PRO' } });
+    const n = pros.length;
+    expect(n).toBeGreaterThan(0);
+
+    expect(await seedDemoProAccounts(api.prisma, storage, PASSWORD, { today: TODAY })).toEqual([
+      `comptes Pro de démo : ${n} ; boutiques : ${n * 10} créées (${n * 8} logos), 0 comptes déjà pourvus ; collaborateurs : ${n * 4} créés, 0 équipes déjà présentes`,
+    ]);
+    expect(await seedDemoProAccounts(api.prisma, storage, PASSWORD, { today: TODAY })).toEqual([
+      `comptes Pro de démo : ${n} ; boutiques : 0 créées (0 logos), ${n} comptes déjà pourvus ; collaborateurs : 0 créés, ${n} équipes déjà présentes`,
+    ]);
+
+    // Décisions n° 105 et 107 : rien pour un compte Lite
+    expect(await api.prisma.subAccount.count({ where: { account: { offer: 'LITE' } } })).toBe(0);
+
+    for (const account of pros) {
+      // Décision n° 104 : noms uniques dans le compte, logos rattachés à leur boutique
+      const shops = await api.prisma.subAccount.findMany({
+        where: { accountId: account.id, deletedAt: null },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+      expect(shops).toHaveLength(10);
+      expect(new Set(shops.map((s) => s.businessName.toLowerCase())).size).toBe(10);
+      const logos = await api.prisma.file.findMany({
+        where: { id: { in: shops.flatMap((s) => (s.logoFileId ? [s.logoFileId] : [])) } },
+      });
+      expect(logos).toHaveLength(8);
+      for (const file of logos) {
+        expect(file).toMatchObject({
+          purpose: 'SUB_ACCOUNT_LOGO',
+          linkedType: 'sub_account',
+          mime: 'image/png',
+          deletedAt: null,
+        });
+        expect(shops.find((s) => s.id === file.linkedId)?.logoFileId).toBe(file.id);
+      }
+
+      // Décision n° 106 : un collaborateur par profil, au périmètre du compte et de ses boutiques
+      const members = await api.prisma.user.findMany({
+        where: {
+          scopes: { some: { scopeType: 'ACCOUNT', scopeId: account.id } },
+          roles: { some: { role: { code: { in: [...TEAM_PROFILES] } } } },
+        },
+        include: { roles: { include: { role: true } }, scopes: true },
+      });
+      expect(members.map((m) => m.roles[0]!.role.code).sort()).toEqual([...TEAM_PROFILES].sort());
+      for (const member of members) {
+        expect(member.audience).toBe('MERCHANT');
+        expect(member.roles).toHaveLength(1);
+        expect(member.email).toMatch(/@equipe\.droppex-demo\.tn$/);
+        expect(member.mfaEnabled).toBe(false);
+        // Décision n° 79 : un compte désactivé coupe tous ses utilisateurs
+        expect(member.status).toBe(account.status === 'DISABLED' ? 'DISABLED' : 'ACTIVE');
+        const assigned = member.scopes
+          .filter((s) => s.scopeType === 'SUB_ACCOUNT')
+          .map((s) => s.scopeId)
+          .sort();
+        const expected = ASSIGNED[member.roles[0]!.role.code!]!.map(
+          (rank) => shops[rank]!.id,
+        ).sort();
+        expect(assigned).toEqual(expected);
+      }
+    }
+
+    // Par l'API : le gérant lit son équipe ; le Confirmateur se connecte et ne voit que ses boutiques
+    const pro = pros.find((a) => a.status === 'ACTIVE' && a.email !== null)!;
+    const owner = await call<{ accessToken: string }>(api, 'POST', '/auth/login', {
+      body: { identifier: pro.email!, password: PASSWORD },
+    });
+    const team = await call<{ owner: boolean; role: { code: string } | null }[]>(
+      api,
+      'GET',
+      '/team/users',
+      { token: owner.body.accessToken },
+    );
+    expect(team.status).toBe(200);
+    expect(team.body).toHaveLength(5);
+    expect(team.body[0]!.owner).toBe(true);
+    const confirmateur = await api.prisma.user.findFirstOrThrow({
+      where: {
+        scopes: { some: { scopeType: 'ACCOUNT', scopeId: pro.id } },
+        roles: { some: { role: { code: 'PRO_CONFIRMATEUR' } } },
+      },
+    });
+    const login = await call<{ accessToken: string }>(api, 'POST', '/auth/login', {
+      body: { identifier: confirmateur.email!, password: PASSWORD },
+    });
+    expect(login.status, JSON.stringify(login.body)).toBe(200);
+    const visible = await call<{ id: string }[]>(api, 'GET', '/sub-accounts', {
+      token: login.body.accessToken,
+    });
+    expect(visible.body).toHaveLength(3);
   });
 });

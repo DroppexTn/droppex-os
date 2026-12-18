@@ -347,7 +347,7 @@ async function createAccountsByApi(
   }
 }
 
-test('décisions n° 104 et 105 : onglet « Boutiques » d’un compte Pro, gelé sur un compte Lite', async ({
+test('décisions n° 104, 105 et 108 : onglet « Boutiques » d’un compte Pro en lecture, gelé sur un compte Lite', async ({
   page,
   request,
 }, testInfo) => {
@@ -361,42 +361,18 @@ test('décisions n° 104 et 105 : onglet « Boutiques » d’un compte Pro, gel�
   await expect(page.getByRole('tab', { name: 'Boutiques (0)' })).toBeVisible();
   await expect(page.getByText('Aucune boutique')).toBeVisible();
 
-  // DS-04 §10 : nom commercial et logo ; création depuis la fiche, sans validation (décision n° 104)
-  await page.getByRole('button', { name: 'Ajouter une boutique' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Nouvelle boutique' });
-  await dialog.getByRole('textbox', { name: 'Nom commercial' }).fill('Maison Amira');
-  await dialog.locator('input[type="file"]').setInputFiles([image('logo.png')]);
-  await expect(dialog.getByText(/Logo envoyé/)).toBeVisible();
-  await capture(page, testInfo, '79-compte-client-boutique-creation');
-  await dialog.getByRole('button', { name: 'Créer la boutique' }).click();
-  await expectToast(page, 'Boutique créée');
-  await expect(page.getByRole('tab', { name: 'Boutiques (1)' })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Logo de Maison Amira' })).toBeVisible();
+  // DS-04 §10 : boutiques créées par le gérant depuis le portail (décision n° 104), avec ou sans logo
+  await createShop(request, pro, 'Maison Amira', { withLogo: true });
+  await createShop(request, pro, 'Atelier Nour');
+  await page.reload();
   await expectScreen(page, pro.businessName);
+  await expect(page.getByRole('tab', { name: 'Boutiques (2)' })).toBeVisible();
+  const shops = page.getByRole('tabpanel');
+  await expect(shops.getByRole('img', { name: 'Logo de Maison Amira' })).toBeVisible();
+  await expect(shops.getByText('Atelier Nour')).toBeVisible();
+  // Décision n° 108 : le personnel consulte seulement, même avec le droit Validation (admin)
+  await expect(shops.getByRole('button')).toHaveCount(0);
   await capture(page, testInfo, '80-compte-client-boutiques');
-
-  // Nom unique dans le compte, sans tenir compte de la casse
-  await page.getByRole('button', { name: 'Ajouter une boutique' }).click();
-  await dialog.getByRole('textbox', { name: 'Nom commercial' }).fill('MAISON AMIRA');
-  await dialog.getByRole('button', { name: 'Créer la boutique' }).click();
-  await expect(dialog.getByText('Une boutique de ce compte porte déjà ce nom')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-
-  // Modification puis suppression douce (décision n° 67)
-  await page.getByRole('button', { name: 'Modifier la boutique Maison Amira' }).click();
-  const editDialog = page.getByRole('dialog', { name: 'Modifier la boutique' });
-  await editDialog.getByRole('textbox', { name: 'Nom commercial' }).fill('Maison Amira Déco');
-  await editDialog.getByRole('button', { name: 'Enregistrer' }).click();
-  await expectToast(page, 'Boutique modifiée');
-  await expect(page.getByText('Maison Amira Déco')).toBeVisible();
-  await page.getByRole('button', { name: 'Supprimer la boutique Maison Amira Déco' }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Supprimer la boutique' })
-    .click();
-  await expectToast(page, 'Boutique supprimée');
-  await expect(page.getByRole('tab', { name: 'Boutiques (0)' })).toBeVisible();
 
   // Décision n° 105 : compte Lite, boutiques gelées
   const lite = await createClientAccount(request, testInfo, {
@@ -405,7 +381,7 @@ test('décisions n° 104 et 105 : onglet « Boutiques » d’un compte Pro, gel�
   await page.goto(`/accounts/${lite.id}?tab=shops`);
   await expectScreen(page, lite.businessName);
   await expect(page.getByText('Compte Dropship Lite : boutiques gelées')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ajouter une boutique' })).toBeDisabled();
+  await expect(page.getByRole('tabpanel').getByRole('button')).toHaveCount(0);
   await capture(page, testInfo, '81-compte-client-boutiques-lite');
 });
 

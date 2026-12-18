@@ -8,9 +8,9 @@ import type {
   TeamSetAccessBody,
   TeamUpdateBody,
   AccountsSalesReps200Item,
-  AccountsSubAccountsCreateBody,
+  SubAccountsCreateBody,
   AccountsSubAccountsList200Item,
-  AccountsSubAccountsUpdateBody,
+  SubAccountsUpdateBody,
   AccountsCreateBody as AccountsCreateBodyModel,
   AccountsDefaults200,
   AccountsGet200,
@@ -113,10 +113,10 @@ export type AccountsUpdateBody = AccountsUpdateBodyModel;
 
 /** Boutique (sous-compte) d'un compte Pro Sender : nom commercial et logo (DS-04 §10, décision n° 104) */
 export type SubAccount = AccountsSubAccountsList200Item;
-/** Corps de `POST /accounts/{id}/sub-accounts` et de `POST /sub-accounts` */
-export type SubAccountBody = AccountsSubAccountsCreateBody;
-/** Corps de `PATCH …/sub-accounts/{id}` : champs changés et `version` ; `logoFileId: null` retire le logo */
-export type SubAccountUpdateBody = AccountsSubAccountsUpdateBody;
+/** Corps de `POST /sub-accounts` (le gérant, depuis le portail ; personnel en lecture seule, décision n° 108) */
+export type SubAccountBody = SubAccountsCreateBody;
+/** Corps de `PATCH /sub-accounts/{id}` : champs changés et `version` ; `logoFileId: null` retire le logo */
+export type SubAccountUpdateBody = SubAccountsUpdateBody;
 
 /** Membre de l'équipe d'un compte client : propriétaire ou collaborateur (DS-04 §3, décision n° 106) */
 export type TeamMember = TeamList200Item;

@@ -140,16 +140,30 @@ export async function ownerApi(request: APIRequestContext, client: ClientAccount
   return { headers, url };
 }
 
-/** Boutique créée par le gérant Pro (`POST /sub-accounts`, décision n° 104) */
+/**
+ * Boutique créée par le gérant Pro depuis le portail (`POST /sub-accounts`, décision n° 104 ; le
+ * personnel ne fait que lire, décision n° 108), avec un logo envoyé par `POST /sub-accounts/files`
+ * si `withLogo`.
+ */
 export async function createShop(
   request: APIRequestContext,
   client: ClientAccount,
   businessName: string,
+  { withLogo = false }: { withLogo?: boolean } = {},
 ): Promise<{ id: string; businessName: string }> {
   const owner = await ownerApi(request, client);
+  let logoFileId: string | undefined;
+  if (withLogo) {
+    const upload = await request.post(owner.url('/sub-accounts/files'), {
+      headers: owner.headers,
+      multipart: { file: image('logo.png') },
+    });
+    expect(upload.status(), await upload.text()).toBe(201);
+    logoFileId = ((await upload.json()) as { fileId: string }).fileId;
+  }
   const response = await request.post(owner.url('/sub-accounts'), {
     headers: owner.headers,
-    data: { businessName },
+    data: { businessName, ...(logoFileId ? { logoFileId } : {}) },
   });
   expect(response.status(), await response.text()).toBe(201);
   return (await response.json()) as { id: string; businessName: string };
