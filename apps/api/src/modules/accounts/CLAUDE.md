@@ -2,7 +2,7 @@
 
 Comptes clients Lite et Pro, créés par le personnel Droppex dans Access Management (DS-07 §6.1), et leurs adresses de ramassage. Sources : DS-07 §6.1 et §3.1, DS-03 §1.1, DS-04 §10, DS-01 §4, DAT §5, §7 « accounts et crm », §10. Décisions : `docs/open-questions.md` n° 67, 68, 70 à 74, 78 à 84, 86 à 94, 96 à 98.
 
-**État : phase 4 (écrans du back-office).** Création d'un compte avec son adresse de ramassage et son propriétaire, fiche, liste, modification, images des pièces légales (CIN, patente / RNE), accès, statut, suppression douce ; écrans `/accounts` du back-office (voir `apps/backoffice/CLAUDE.md`). Les écrans du portail (phase 5) suivent.
+**État : phase 4 (écrans du back-office) ; port `CLIENT_ACCOUNT_SUMMARY` (`accounts-ports.module.ts`) : raison sociale et offre du compte d'un marchand, lues par `GET /me` d'`identity` pour le portail.** Création d'un compte avec son adresse de ramassage et son propriétaire, fiche, liste, modification, images des pièces légales (CIN, patente / RNE), accès, statut, suppression douce ; écrans `/accounts` du back-office (voir `apps/backoffice/CLAUDE.md`). Les écrans du portail (phase 5) suivent.
 
 ## Tables (schéma PostgreSQL `accounts`, `ownership.json`)
 

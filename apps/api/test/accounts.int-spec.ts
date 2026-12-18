@@ -147,7 +147,14 @@ describe('POST /accounts (DS-07 §6.1, décisions n° 70 à 87)', () => {
     const { account, password } = await createOk();
     const login = await portalLogin(account.email, password!);
     const ownerToken = login.body.accessToken!;
-    expect((await call(api, 'GET', '/me', { token: ownerToken })).status).toBe(200);
+    const me = await call<{ account: unknown }>(api, 'GET', '/me', { token: ownerToken });
+    expect(me.status).toBe(200);
+    // Le portail affiche la raison sociale et l'offre du compte (DS-03, DS-04)
+    expect(me.body.account).toEqual({
+      id: account.id,
+      businessName: expect.any(String),
+      offer: 'LITE',
+    });
     const ownerRoles = async () =>
       (
         await api.prisma.user.findFirstOrThrow({
@@ -195,6 +202,13 @@ describe('POST /accounts (DS-07 §6.1, décisions n° 70 à 87)', () => {
     });
     expect(lite.body.offer).toBe('LITE');
     expect(await ownerRoles()).toEqual(['MARCHAND_LITE']);
+
+    // Reconnecté après le passage en Pro puis le retour en Lite : `GET /me` suit l'offre du compte
+    const again = await portalLogin(account.email, password!);
+    const meAgain = await call<{ account: { offer: string } }>(api, 'GET', '/me', {
+      token: again.body.accessToken!,
+    });
+    expect(meAgain.body.account.offer).toBe('LITE');
   });
 
   it('n° 72 : offre Pro directement, propriétaire PRO_GERANT', async () => {

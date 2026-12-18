@@ -532,6 +532,8 @@ describe('GET /me', () => {
       'ops.runsheet': 'READ',
     });
     expect(me.body.scope).toMatchObject({ global: false, branchIds: [branchId] });
+    // Le personnel n'a pas de compte client
+    expect(me.body.account).toBeNull();
     expect(JSON.stringify(me.body)).not.toMatch(/passwordHash|mfaSecret/);
   });
 

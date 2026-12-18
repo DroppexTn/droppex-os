@@ -1,0 +1,93 @@
+{
+  "product": "Portail",
+  "auth": {
+    "badge": "Espace client",
+    "login": {
+      "description": "Votre espace client Droppex",
+      "forgotten": "Mot de passe oublié ? Contactez votre commercial Droppex : il vous renvoie vos accès."
+    },
+    "panel": {
+      "tagline": "Votre espace client",
+      "title": "Vos colis, vos retours et vos virements, au même endroit.",
+      "description": "Suivez chaque expédition du ramassage à la livraison, et gardez un œil sur vos encaissements.",
+      "features": {
+        "tracking": "Colis suivis à chaque étape",
+        "returns": "Retours et virements en un coup d’œil",
+        "network": "24 gouvernorats couverts"
+      },
+      "secured": "Connexion sécurisée, code par e-mail si activé"
+    },
+    "notice": {
+      "CLIENTS_ONLY": "Espace réservé aux clients Droppex"
+    }
+  },
+  "home": {
+    "greeting": "Bonjour {{name}}, bienvenue dans votre espace Droppex.",
+    "soon": {
+      "title": "Votre espace client arrive bientôt",
+      "description": "Vos colis, vos retours et vos virements s’afficheront ici au fil de l’ouverture des services."
+    },
+    "upcoming": {
+      "title": "Ce qui vous attend",
+      "badge": "À venir",
+      "items": {
+        "dashboard": {
+          "label": "Tableau de bord",
+          "description": "Vos compteurs du jour, de la semaine et du mois."
+        },
+        "createParcel": {
+          "label": "Créer un colis",
+          "description": "Expédition simple ou livraison avec échange."
+        },
+        "parcels": {
+          "label": "Gestion des colis",
+          "description": "Liste, filtres et demande de ramassage."
+        },
+        "exchanges": {
+          "label": "Suivi des échanges",
+          "description": "Traçabilité des articles repris chez vos clients."
+        },
+        "returns": {
+          "label": "Mes retours",
+          "description": "Réception de vos lots retours avec le code à 5 lettres."
+        },
+        "imports": {
+          "label": "Importation Excel",
+          "description": "Envoi groupé de vos colis depuis un fichier."
+        },
+        "bank": {
+          "label": "Bank et virements",
+          "description": "États financiers, factures et demandes de virement."
+        },
+        "complaints": {
+          "label": "Plaintes et suivi",
+          "description": "Réclamations auprès du service client."
+        },
+        "downloads": {
+          "label": "Centre de téléchargement",
+          "description": "Documents, étiquettes et guide d’utilisation."
+        },
+        "settings": {
+          "label": "Paramètres",
+          "description": "Votre profil, votre RIB et votre offre."
+        }
+      }
+    },
+    "accountShortcut": "Gérer mon compte"
+  },
+  "account": {
+    "description": "Vos informations, le verrouillage de l’écran, votre mot de passe et votre langue.",
+    "identity": {
+      "description": "Ces informations sont gérées par Droppex : pour les modifier, contactez votre commercial.",
+      "role": "Rôle",
+      "business": "Compte client",
+      "offer": "Offre"
+    }
+  },
+  "ui": {
+    "notFound": "Cette adresse ne correspond à aucune page de votre espace client."
+  },
+  "lock": {
+    "idleHelp": "Sans aucune activité dans vos onglets de l’espace client."
+  }
+}

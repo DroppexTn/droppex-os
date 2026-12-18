@@ -1,7 +1,7 @@
 // Prépare l'environnement des tests de bout en bout puis lance l'API (appelé par playwright.config.ts).
 // 1. Base `<base>_e2e` recréée vide (jamais la base de développement), migrations, seed.
 // 2. Comptes de test (outil `user:create`), paramètres de test.
-// 3. API sur API_PORT, base Redis à part, seul site autorisé : le back-office des tests.
+// 3. API sur API_PORT, base Redis à part, seuls sites autorisés : le back-office et le portail des tests.
 // Les variables viennent de infra/docker/.env (`pnpm infra:up`) ; rien n'est affiché.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -13,6 +13,7 @@ import {
   API_PORT,
   E2E_PASSWORD,
   E2E_REDIS_DB,
+  PORTAL_URL,
   VIEWPORTS,
   WEB_URL,
   mfaAccount,
@@ -49,7 +50,9 @@ const env: NodeJS.ProcessEnv = {
   DATABASE_URL: database.toString(),
   REDIS_URL: redis.toString(),
   PORT: String(API_PORT),
-  WEB_ORIGINS: WEB_URL,
+  WEB_ORIGINS: `${WEB_URL},${PORTAL_URL}`,
+  // Lien des e-mails d'accès des comptes clients (décision n° 70)
+  PORTAL_URL,
   // Comptes du seed avec le mot de passe documenté (décision n° 41), quel que soit le .env
   SEED_DEFAULT_PASSWORD: '',
 };

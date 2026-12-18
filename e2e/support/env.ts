@@ -1,11 +1,14 @@
 // Adresses et comptes des tests de bout en bout (DAT §19 « Parcours web »).
-// Environnement à part : base `<base>_e2e`, base Redis n° 2, API et back-office sur d'autres ports
-// que le développement. Les données de développement ne sont jamais touchées.
+// Environnement à part : base `<base>_e2e`, base Redis n° 2, API, back-office et portail sur d'autres
+// ports que le développement. Les données de développement ne sont jamais touchées.
 
 export const API_PORT = Number(process.env.E2E_API_PORT ?? 3100);
 export const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5184);
 export const API_URL = `http://localhost:${API_PORT}`;
 export const WEB_URL = `http://localhost:${WEB_PORT}`;
+/** Portail des clients construit et servi à part (projets `portal-*`) */
+export const PORTAL_PORT = Number(process.env.E2E_PORTAL_PORT ?? 5183);
+export const PORTAL_URL = `http://localhost:${PORTAL_PORT}`;
 /** Boîte e-mail de développement (Mailpit, `pnpm infra:up`) : codes de connexion */
 export const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
 /** Base Redis des tests : séparée du développement (caches, compteurs, files) */

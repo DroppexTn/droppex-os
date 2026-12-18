@@ -4,9 +4,12 @@ import { MAILPIT_URL, type Account } from './env.ts';
 /** Largeur du tiroir de navigation : sous 768 px (guide UI/UX §5.2) */
 export const isNarrow = (page: Page) => (page.viewportSize()?.width ?? 1440) < 768;
 
+/** Taille d'écran du projet (`desktop`, `tablet`, `mobile`), pour les projets du portail aussi */
+export const viewportName = (testInfo: TestInfo) => testInfo.project.name.replace(/^portal-/, '');
+
 /** Suffixe unique par test et par taille d'écran (les trois tailles tournent en parallèle) */
 export const uniqueSuffix = (testInfo: TestInfo) =>
-  `${testInfo.project.name.slice(0, 3)}${Date.now().toString(36).slice(-5)}`.toUpperCase();
+  `${viewportName(testInfo).slice(0, 3)}${Date.now().toString(36).slice(-5)}`.toUpperCase();
 
 /**
  * Chaque test échoue sur une erreur JavaScript de la page ou un `console.error` (avertissements de

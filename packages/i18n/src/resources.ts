@@ -1,15 +1,12 @@
 import arCommon from './locales/ar/common.json';
-import arDemo from './locales/ar/demo.json';
 import arEmails from './locales/ar/emails.json';
 import arErrors from './locales/ar/errors.json';
 import arHealth from './locales/ar/health.json';
 import enCommon from './locales/en/common.json';
-import enDemo from './locales/en/demo.json';
 import enEmails from './locales/en/emails.json';
 import enErrors from './locales/en/errors.json';
 import enHealth from './locales/en/health.json';
 import frCommon from './locales/fr/common.json';
-import frDemo from './locales/fr/demo.json';
 import frEmails from './locales/fr/emails.json';
 import frErrors from './locales/fr/errors.json';
 import frHealth from './locales/fr/health.json';
@@ -40,6 +37,9 @@ import frAccess from './locales/fr/access.json';
 import frGeo from './locales/fr/geo.json';
 import frAccounts from './locales/fr/accounts.json';
 import frLock from './locales/fr/lock.json';
+import frPortal from './locales/fr/portal.json';
+import enPortal from './locales/en/portal.json';
+import arPortal from './locales/ar/portal.json';
 import type { Language } from './languages';
 
 /**
@@ -50,7 +50,6 @@ import type { Language } from './languages';
 export const resources = {
   fr: {
     common: frCommon,
-    demo: frDemo,
     emails: frEmails,
     errors: frErrors,
     health: frHealth,
@@ -63,10 +62,10 @@ export const resources = {
     geo: frGeo,
     accounts: frAccounts,
     lock: frLock,
+    portal: frPortal,
   },
   en: {
     common: enCommon,
-    demo: enDemo,
     emails: enEmails,
     errors: enErrors,
     health: enHealth,
@@ -79,10 +78,10 @@ export const resources = {
     geo: enGeo,
     accounts: enAccounts,
     lock: enLock,
+    portal: enPortal,
   },
   ar: {
     common: arCommon,
-    demo: arDemo,
     emails: arEmails,
     errors: arErrors,
     health: arHealth,
@@ -95,6 +94,7 @@ export const resources = {
     geo: arGeo,
     accounts: arAccounts,
     lock: arLock,
+    portal: arPortal,
   },
 } satisfies Record<Language, Record<string, unknown>>;
 
