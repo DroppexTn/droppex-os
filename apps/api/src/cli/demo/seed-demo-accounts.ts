@@ -43,7 +43,7 @@ export interface DemoStorage {
 }
 
 /** Générateur pseudo-aléatoire à graine (mulberry32) : mêmes comptes à chaque passage */
-function prng(seed: number) {
+export function prng(seed: number) {
   let a = seed;
   const next = () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -58,7 +58,7 @@ function prng(seed: number) {
   return { int, pick, chance, digits };
 }
 
-const slug = (s: string) =>
+export const slug = (s: string) =>
   s
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -306,13 +306,14 @@ export async function seedDemoAccounts(
     }
 
     // --- Écriture ---
-    // Compte déjà créé : reconnu par l'e-mail du propriétaire, ou par le téléphone 1 sans e-mail
-    const already = email
-      ? await prisma.user.findUnique({ where: { email }, select: { id: true } })
-      : await prisma.account.findFirst({
-          where: { phone1, email: null, deletedAt: null },
-          select: { id: true },
-        });
+    // Compte déjà créé : reconnu par l'e-mail du propriétaire, ou par son téléphone 1 (unique pour
+    // chaque rang) ; un compte créé avant la décision n° 98 avec un e-mail est donc reconnu aussi
+    const already =
+      (email && (await prisma.user.findUnique({ where: { email }, select: { id: true } }))) ||
+      (await prisma.account.findFirst({
+        where: { phone1, deletedAt: null },
+        select: { id: true },
+      }));
     if (already) {
       existing++;
       continue;

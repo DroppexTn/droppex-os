@@ -239,7 +239,7 @@ export function ContactSection({ form }: { form: Form }) {
   );
 }
 
-/** Adresse du compte : gouvernorat, délégation de la liste officielle, code postal, adresse */
+/** Adresse du compte : gouvernorat, délégation de la liste officielle, adresse (sans code postal) */
 export function AddressSection({ form, children }: { form: Form; children?: ReactNode }) {
   const { t } = useTranslation('accounts');
   const { errors } = form.formState;
@@ -261,25 +261,11 @@ export function AddressSection({ form, children }: { form: Form; children?: Reac
           form.setValue('delegationId', value.delegationId, options);
         }}
       />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_10rem]">
-        <Field label={t('form.street')} required error={errors.address?.message}>
-          {(control) => (
-            <Input {...control} {...form.register('address')} autoComplete="off" maxLength={300} />
-          )}
-        </Field>
-        <Field label={t('form.postalCode')} optional error={errors.postalCode?.message}>
-          {(control) => (
-            <Input
-              {...control}
-              {...form.register('postalCode')}
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={10}
-              dir="ltr"
-            />
-          )}
-        </Field>
-      </div>
+      <Field label={t('form.street')} required error={errors.address?.message}>
+        {(control) => (
+          <Input {...control} {...form.register('address')} autoComplete="off" maxLength={300} />
+        )}
+      </Field>
       {children}
     </FormSection>
   );

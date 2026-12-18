@@ -127,7 +127,6 @@
     "address": "Address",
     "addressHelp": "Account address and the driver’s pickup address.",
     "street": "Address",
-    "postalCode": "Postal code",
     "pickup": "Pickup address",
     "pickupHelp": "Where the driver picks up the parcels.",
     "pickupSame": "Same address as the account",
@@ -248,58 +247,20 @@
   },
   "shops": {
     "title": "Shops",
-    "description": "Sub-accounts of the Pro Sender account (DS-04 §10): each shop has its own trade name and logo, printed on its waybills.",
-    "add": "Add a shop",
-    "requiresPro": "Pro Sender accounts only",
+    "description": "The shops (sub-accounts) of the Pro Sender account.",
     "frozen": {
       "title": "Dropship Lite account: shops are frozen",
-      "description": "Shops are managed with the Pro Sender offer. They stay visible; switch the account to Pro Sender to change them."
+      "description": "Shops are managed with the Pro Sender offer: they remain visible, but the account manager cannot change them while the account is on Dropship Lite."
     },
     "empty": "No shop",
-    "emptyHelp": "The account’s shops will appear here.",
-    "emptyHelpAdd": "Add a first shop: trade name and logo.",
+    "emptyHelp": "Shops created by the account manager from the portal will appear here.",
     "noLogo": "No logo",
     "createdOn": "Created on {{date}}",
-    "edit": "Edit shop {{name}}",
-    "delete": "Delete shop {{name}}",
-    "logoAlt": "Logo of {{name}}",
-    "dialog": {
-      "createTitle": "New shop",
-      "createDescription": "Trade name and logo of the shop, under account {{account}}.",
-      "editTitle": "Edit shop",
-      "editDescription": "Shop “{{name}}” of account {{account}}.",
-      "create": "Create the shop",
-      "creating": "Creating…"
-    },
-    "form": {
-      "name": "Trade name",
-      "nameHelp": "2 to 80 characters, unique within the account.",
-      "logo": "Logo",
-      "logoHelp": "JPEG, PNG or WebP · {{size}} max",
-      "choose": "Choose a logo",
-      "replace": "Replace the logo",
-      "remove": "Remove the logo",
-      "uploading": "Uploading logo…",
-      "uploaded": "Logo uploaded · {{size}}",
-      "waitUpload": "Wait for the logo upload to finish.",
-      "problem": {
-        "TYPE": "Type refused: JPEG, PNG or WebP only.",
-        "SIZE": "Logo too large: {{size}} at most."
-      }
-    },
-    "created": "Shop created",
-    "saved": "Shop updated",
-    "deleted": "Shop deleted",
-    "deleteDialog": {
-      "title": "Delete this shop?",
-      "description": "The shop “{{name}}” and its logo will no longer be offered on the account.",
-      "confirm": "Delete the shop",
-      "pending": "Deleting…"
-    }
+    "logoAlt": "Logo of {{name}}"
   },
   "team": {
     "title": "Team",
-    "description": "Pro Sender account team members (DS-04 §3), read-only: the team is managed by the account manager from the portal. Each member has a profile and, where relevant, their shops.",
+    "description": "The team members of the Pro Sender account.",
     "frozen": {
       "title": "Dropship Lite account: team frozen",
       "description": "The team is managed with the Pro Sender offer. Members keep their access; switch the account to Pro Sender so the manager can change it."

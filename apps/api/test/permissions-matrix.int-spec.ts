@@ -511,46 +511,9 @@ const ROUTES: RouteCase[] = [
   },
   // Boutiques (sous-comptes) d'un compte Pro, depuis la fiche du compte (décision n° 104)
   {
-    method: 'POST',
-    route: 'accounts/sub-account-files',
-    request: async () => ({
-      path: '/accounts/sub-account-files',
-      body: fileForm(await testImage()),
-    }),
-  },
-  {
     method: 'GET',
     route: 'accounts/:id/sub-accounts',
     request: async (c) => ({ path: `/accounts/${c.proAccount.id}/sub-accounts` }),
-  },
-  {
-    method: 'POST',
-    route: 'accounts/:id/sub-accounts',
-    request: async (c) => ({
-      path: `/accounts/${c.proAccount.id}/sub-accounts`,
-      body: { businessName: `Boutique ${code()}` },
-    }),
-  },
-  {
-    method: 'PATCH',
-    route: 'accounts/:id/sub-accounts/:subId',
-    request: async (c) => {
-      const shop = await c.freshSubAccount();
-      return {
-        path: `/accounts/${c.proAccount.id}/sub-accounts/${shop.id}`,
-        body: { version: shop.version, businessName: `Renommée ${code()}` },
-      };
-    },
-  },
-  {
-    method: 'DELETE',
-    route: 'accounts/:id/sub-accounts/:subId',
-    request: async (c) => {
-      const shop = await c.freshSubAccount();
-      return {
-        path: `/accounts/${c.proAccount.id}/sub-accounts/${shop.id}?version=${shop.version}`,
-      };
-    },
   },
   {
     method: 'GET',
@@ -559,7 +522,8 @@ const ROUTES: RouteCase[] = [
       path: `/accounts/${c.proAccount.id}/sub-accounts/${(await c.freshSubAccount()).id}/logo`,
     }),
   },
-  // Les mêmes, depuis le portail du marchand (DAT §8 `/sub-accounts`, fonction `pro.shops`)
+  // Écritures depuis le portail du marchand seulement (DAT §8 `/sub-accounts`, fonction `pro.shops`,
+  // décision n° 108 : le personnel lit les boutiques, sans les changer)
   {
     method: 'GET',
     route: 'sub-accounts',
@@ -767,14 +731,13 @@ beforeAll(async () => {
       return { id: member.id, version: 1 };
     },
     freshSubAccount: async () => {
-      const token = tokens.get('SUPER_ADMIN')!;
-      const logoFileId = await uploadImage(api, token, '/accounts/sub-account-files');
-      const response = await call<{ id: string; version: number }>(
-        api,
-        'POST',
-        `/accounts/${proAccount.id}/sub-accounts`,
-        { token, body: { businessName: `Boutique ${code()}`, logoFileId } },
-      );
+      // Seul le gérant crée des boutiques, depuis le portail (décision n° 108)
+      const token = tokens.get('PRO_GERANT')!;
+      const logoFileId = await uploadImage(api, token, '/sub-accounts/files');
+      const response = await call<{ id: string; version: number }>(api, 'POST', '/sub-accounts', {
+        token,
+        body: { businessName: `Boutique ${code()}`, logoFileId },
+      });
       if (response.status !== 201) throw new Error(JSON.stringify(response.body));
       return { id: response.body.id, version: response.body.version };
     },

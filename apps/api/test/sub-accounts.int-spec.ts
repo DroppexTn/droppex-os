@@ -1,6 +1,6 @@
 // Test d'intégration : demande les services de développement (`pnpm infra:up`).
 // Sous-comptes (boutiques) des comptes Pro : DS-04 §10.1 et §3.1 ligne 9, DS-03 §1.1, DAT §8, §9,
-// §10 ; décisions n° 67, 93, 104 et 105.
+// §10 ; décisions n° 67, 93, 104, 105 et 108 (personnel en lecture seule).
 import { randomUUID } from 'node:crypto';
 import type { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -81,25 +81,25 @@ async function ownerToken(account: Account, password: string): Promise<string> {
   return login.body.accessToken;
 }
 
+/** Routes du personnel : lecture seule (décision n° 108) */
 const staffPath = (accountId: string, rest = '') => `/accounts/${accountId}/sub-accounts${rest}`;
 
-async function staffCreate(
-  accountId: string,
-  businessName: string,
-  logoFileId?: string | null,
-  token = superAdmin,
-) {
-  return call<SubAccount>(api, 'POST', staffPath(accountId), {
+/** Compte Pro neuf et la session de son gérant, seul à gérer les boutiques (décisions n° 104 et 108) */
+async function proAccount(overrides: Record<string, unknown> = {}) {
+  const { account, password } = await createAccount(overrides);
+  return { account, password, owner: await ownerToken(account, password) };
+}
+
+async function shopCreate(token: string, businessName: string, logoFileId?: string | null) {
+  return call<SubAccount>(api, 'POST', '/sub-accounts', {
     token,
     body: { businessName, ...(logoFileId !== undefined && { logoFileId }) },
   });
 }
 
-async function staffCreateOk(accountId: string, businessName: string, withLogo = false) {
-  const logoFileId = withLogo
-    ? await uploadImage(api, superAdmin, '/accounts/sub-account-files')
-    : undefined;
-  const response = await staffCreate(accountId, businessName, logoFileId);
+async function shopCreateOk(token: string, businessName: string, withLogo = false) {
+  const logoFileId = withLogo ? await uploadImage(api, token, '/sub-accounts/files') : undefined;
+  const response = await shopCreate(token, businessName, logoFileId);
   expect(response.status, JSON.stringify(response.body)).toBe(201);
   return response.body;
 }
@@ -141,19 +141,10 @@ afterAll(async () => {
   await api.close();
 });
 
-describe('DS-04 §10.1, décision n° 104 : boutiques gérées par le personnel depuis la fiche du compte', () => {
-  it('crée une boutique avec son logo, la liste, sert le logo, la modifie puis la supprime (audit et événements)', async () => {
-    const { account } = await createAccount();
-    const logoFileId = await uploadImage(api, commercialA, '/accounts/sub-account-files');
-    const created = await staffCreate(account.id, '  Maison   Amira ', logoFileId, commercialA);
-    expect(created.status, JSON.stringify(created.body)).toBe(201);
-    expect(created.body).toMatchObject({
-      accountId: account.id,
-      businessName: 'Maison Amira',
-      logo: { mime: 'image/png', size: expect.any(Number) },
-      version: 1,
-    });
-    const shop = created.body;
+describe('DS-04 §10.1, décisions n° 104 et 108 : le personnel lit les boutiques depuis la fiche du compte, sans les changer', () => {
+  it('liste et logo des boutiques du compte ; aucune route d’écriture pour le personnel', async () => {
+    const { account, owner } = await proAccount();
+    const shop = await shopCreateOk(owner, 'Maison Amira', true);
 
     const list = await call<SubAccount[]>(api, 'GET', staffPath(account.id), {
       token: commercialA,
@@ -170,15 +161,82 @@ describe('DS-04 §10.1, décision n° 104 : boutiques gérées par le personnel 
     expect(logo.headers.get('x-content-type-options')).toBe('nosniff');
     expect((await logo.arrayBuffer()).byteLength).toBe(shop.logo!.size);
 
-    // Nouveau nom et nouveau logo : l'ancien fichier est marqué supprimé (décision n° 67)
-    const newLogo = await uploadImage(
-      api,
-      commercialA,
-      '/accounts/sub-account-files',
-      await testImage('red'),
+    // Décision n° 108 : ni création, ni modification, ni suppression, ni envoi de logo
+    const attempts = await Promise.all([
+      call(api, 'POST', staffPath(account.id), { token: superAdmin, body: { businessName: 'X' } }),
+      call(api, 'PATCH', staffPath(account.id, `/${shop.id}`), {
+        token: superAdmin,
+        body: { version: shop.version, businessName: 'Renommée' },
+      }),
+      call(api, 'DELETE', staffPath(account.id, `/${shop.id}?version=${shop.version}`), {
+        token: superAdmin,
+      }),
+      call(api, 'POST', '/accounts/sub-account-files', {
+        token: superAdmin,
+        body: fileForm(await testImage()),
+      }),
+    ]);
+    for (const attempt of attempts) expect(attempt.status).toBe(404);
+    // Ni par les routes du portail : elles demandent la fonction `pro.shops` du gérant (Commercial :
+    // 403), et le Super Admin, qui détient tous les droits, n'a aucun compte client dans son périmètre
+    const byCommercial = await shopCreate(commercialA, 'Par le commercial');
+    expect(byCommercial.status).toBe(403);
+    expect(byCommercial.body).toMatchObject({ code: 'PERMISSION_DENIED' });
+    const bySuperAdmin = await shopCreate(superAdmin, 'Par le personnel');
+    expect(bySuperAdmin.status).toBe(404);
+    expect(bySuperAdmin.body).toMatchObject({ code: 'ACCOUNT_NOT_FOUND' });
+    expect(await api.prisma.subAccount.count({ where: { accountId: account.id } })).toBe(1);
+  });
+
+  it('décision n° 93 : compte hors portefeuille introuvable ; compte supprimé : ses boutiques aussi', async () => {
+    const { account, owner } = await proAccount();
+    const shop = await shopCreateOk(owner, 'Hors portefeuille', true);
+    expect((await call(api, 'GET', staffPath(account.id), { token: commercialB })).status).toBe(
+      404,
     );
-    const renamed = await call<SubAccount>(api, 'PATCH', staffPath(account.id, `/${shop.id}`), {
-      token: commercialA,
+    expect(
+      (await call(api, 'GET', staffPath(account.id, `/${shop.id}/logo`), { token: commercialB }))
+        .status,
+    ).toBe(404);
+
+    const deleted = await call(
+      api,
+      'DELETE',
+      `/accounts/${account.id}?version=${account.version}`,
+      {
+        token: superAdmin,
+      },
+    );
+    expect(deleted.status).toBe(204);
+    const row = await api.prisma.subAccount.findUniqueOrThrow({ where: { id: shop.id } });
+    expect(row.deletedAt).not.toBeNull();
+  });
+});
+
+describe('DS-04 §10.1 : le gérant Pro gère ses boutiques depuis le portail, sans validation (décision n° 104)', () => {
+  it('crée une boutique avec son logo, la liste, la modifie puis la supprime ; audit et événements', async () => {
+    const { account, owner } = await proAccount();
+    const logoFileId = await uploadImage(api, owner, '/sub-accounts/files');
+    const created = await shopCreate(owner, '  Maison   Amira ', logoFileId);
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body).toMatchObject({
+      accountId: account.id,
+      businessName: 'Maison Amira',
+      logo: { mime: 'image/png', size: expect.any(Number) },
+      version: 1,
+    });
+    const shop = created.body;
+
+    const list = await call<SubAccount[]>(api, 'GET', '/sub-accounts', { token: owner });
+    expect(list.body.map((s) => s.id)).toEqual([shop.id]);
+    const logo = await call(api, 'GET', `/sub-accounts/${shop.id}/logo`, { token: owner });
+    expect(logo.status).toBe(200);
+    expect(logo.headers.get('content-type')).toBe('image/png');
+
+    // Nouveau nom et nouveau logo : l'ancien fichier est marqué supprimé (décision n° 67)
+    const newLogo = await uploadImage(api, owner, '/sub-accounts/files', await testImage('red'));
+    const renamed = await call<SubAccount>(api, 'PATCH', `/sub-accounts/${shop.id}`, {
+      token: owner,
       body: { version: 1, businessName: 'Maison Amira Déco', logoFileId: newLogo },
     });
     expect(renamed.status, JSON.stringify(renamed.body)).toBe(200);
@@ -192,34 +250,45 @@ describe('DS-04 §10.1, décision n° 104 : boutiques gérées par le personnel 
     });
 
     // Logo retiré
-    const bare = await call<SubAccount>(api, 'PATCH', staffPath(account.id, `/${shop.id}`), {
-      token: commercialA,
+    const bare = await call<SubAccount>(api, 'PATCH', `/sub-accounts/${shop.id}`, {
+      token: owner,
       body: { version: 2, logoFileId: null },
     });
     expect(bare.status).toBe(200);
     expect(bare.body.logo).toBeNull();
     expect(bare.body.version).toBe(3);
-    expect(
-      (await call(api, 'GET', staffPath(account.id, `/${shop.id}/logo`), { token: commercialA }))
-        .status,
-    ).toBe(404);
+    expect((await call(api, 'GET', `/sub-accounts/${shop.id}/logo`, { token: owner })).status).toBe(
+      404,
+    );
 
     // Version périmée : 409
-    const stale = await call(api, 'PATCH', staffPath(account.id, `/${shop.id}`), {
-      token: commercialA,
+    const stale = await call(api, 'PATCH', `/sub-accounts/${shop.id}`, {
+      token: owner,
       body: { version: 1, businessName: 'Autre' },
     });
     expect(stale.status).toBe(409);
     expect(stale.body).toMatchObject({ code: 'VERSION_CONFLICT' });
 
+    // Une boutique d'un autre compte est introuvable
+    const other = await proAccount();
+    const foreign = await shopCreateOk(other.owner, 'Étrangère');
+    expect(
+      (
+        await call(api, 'PATCH', `/sub-accounts/${foreign.id}`, {
+          token: owner,
+          body: { version: 1 },
+        })
+      ).status,
+    ).toBe(404);
+
     // Suppression douce (décision n° 67)
-    const deleted = await call(api, 'DELETE', staffPath(account.id, `/${shop.id}?version=3`), {
-      token: commercialA,
+    const deleted = await call(api, 'DELETE', `/sub-accounts/${shop.id}?version=3`, {
+      token: owner,
     });
     expect(deleted.status).toBe(204);
-    expect(
-      (await call<SubAccount[]>(api, 'GET', staffPath(account.id), { token: commercialA })).body,
-    ).toEqual([]);
+    expect((await call<SubAccount[]>(api, 'GET', '/sub-accounts', { token: owner })).body).toEqual(
+      [],
+    );
     const row = await api.prisma.subAccount.findUniqueOrThrow({ where: { id: shop.id } });
     expect(row.deletedAt).not.toBeNull();
 
@@ -252,63 +321,67 @@ describe('DS-04 §10.1, décision n° 104 : boutiques gérées par le personnel 
   });
 
   it('décision n° 104 : le nom est unique dans le compte sans tenir compte de la casse, et libéré après suppression', async () => {
-    const { account } = await createAccount();
-    const first = await staffCreateOk(account.id, 'Maison Amira');
-    const duplicate = await staffCreate(account.id, 'maison  AMIRA');
+    const { owner } = await proAccount();
+    const first = await shopCreateOk(owner, 'Maison Amira');
+    const duplicate = await shopCreate(owner, 'maison  AMIRA');
     expect(duplicate.status).toBe(409);
     expect(duplicate.body).toMatchObject({
       code: 'SUB_ACCOUNT_NAME_TAKEN',
       errors: [expect.objectContaining({ path: 'businessName', code: 'SUB_ACCOUNT_NAME_TAKEN' })],
     });
-    const second = await staffCreateOk(account.id, 'Maison Bis');
-    const renamed = await call(api, 'PATCH', staffPath(account.id, `/${second.id}`), {
-      token: superAdmin,
+    const second = await shopCreateOk(owner, 'Maison Bis');
+    const renamed = await call(api, 'PATCH', `/sub-accounts/${second.id}`, {
+      token: owner,
       body: { version: second.version, businessName: 'MAISON AMIRA' },
     });
     expect(renamed.status).toBe(409);
     // Changer seulement la casse de son propre nom reste permis
-    const recased = await call<SubAccount>(api, 'PATCH', staffPath(account.id, `/${first.id}`), {
-      token: superAdmin,
+    const recased = await call<SubAccount>(api, 'PATCH', `/sub-accounts/${first.id}`, {
+      token: owner,
       body: { version: first.version, businessName: 'MAISON AMIRA' },
     });
     expect(recased.status).toBe(200);
     expect(recased.body.businessName).toBe('MAISON AMIRA');
 
-    await call(
-      api,
-      'DELETE',
-      staffPath(account.id, `/${first.id}?version=${recased.body.version}`),
-      {
-        token: superAdmin,
-      },
-    );
-    expect((await staffCreate(account.id, 'Maison Amira')).status).toBe(201);
+    await call(api, 'DELETE', `/sub-accounts/${first.id}?version=${recased.body.version}`, {
+      token: owner,
+    });
+    expect((await shopCreate(owner, 'Maison Amira')).status).toBe(201);
     // Un autre compte peut porter le même nom
-    const other = (await createAccount()).account;
-    expect((await staffCreate(other.id, 'Maison Amira')).status).toBe(201);
+    const other = await proAccount();
+    expect((await shopCreate(other.owner, 'Maison Amira')).status).toBe(201);
   });
 
-  it('décision n° 105 : compte Lite, boutiques lisibles mais gelées ; de retour en Pro, toujours là', async () => {
-    const { account } = await createAccount();
-    const shop = await staffCreateOk(account.id, 'Gelée');
+  it('décision n° 105 : compte repassé en Lite, boutiques lisibles mais gelées ; de retour en Pro, toujours là', async () => {
+    const { account, password, owner } = await proAccount();
+    const shop = await shopCreateOk(owner, 'Gelée');
     const lite = await call<Account>(api, 'PUT', `/accounts/${account.id}/offer`, {
       token: superAdmin,
       body: { offer: 'LITE', version: account.version },
     });
     expect(lite.status).toBe(200);
 
+    // Le personnel voit toujours la boutique gelée
     const list = await call<SubAccount[]>(api, 'GET', staffPath(account.id), { token: superAdmin });
     expect(list.status).toBe(200);
     expect(list.body.map((s) => s.id)).toEqual([shop.id]);
+    // Défense en profondeur : même un gérant Pro resté sur ce compte Lite ne change plus rien
+    const stray = await tokenFor(
+      (
+        await createUser(api, {
+          roles: ['PRO_GERANT'],
+          audience: 'MERCHANT',
+          scope: { accountIds: [account.id] },
+        })
+      ).id,
+    );
     const refusals = await Promise.all([
-      staffCreate(account.id, 'Nouvelle'),
-      call(api, 'PATCH', staffPath(account.id, `/${shop.id}`), {
-        token: superAdmin,
+      shopCreate(stray, 'Nouvelle'),
+      call(api, 'PATCH', `/sub-accounts/${shop.id}`, {
+        token: stray,
         body: { version: shop.version, businessName: 'Renommée' },
       }),
-      call(api, 'DELETE', staffPath(account.id, `/${shop.id}?version=${shop.version}`), {
-        token: superAdmin,
-      }),
+      call(api, 'DELETE', `/sub-accounts/${shop.id}?version=${shop.version}`, { token: stray }),
     ]);
     for (const refusal of refusals) {
       expect(refusal.status).toBe(409);
@@ -320,66 +393,46 @@ describe('DS-04 §10.1, décision n° 104 : boutiques gérées par le personnel 
       body: { offer: 'PRO', version: lite.body.version },
     });
     expect(pro.status).toBe(200);
-    expect(
-      (await call<SubAccount[]>(api, 'GET', staffPath(account.id), { token: superAdmin })).body,
-    ).toHaveLength(1);
+    const again = await ownerToken(account, password);
     expect(
       (
-        await call(api, 'PATCH', staffPath(account.id, `/${shop.id}`), {
-          token: superAdmin,
+        await call(api, 'PATCH', `/sub-accounts/${shop.id}`, {
+          token: again,
           body: { version: shop.version, businessName: 'Dégelée' },
         })
       ).status,
     ).toBe(200);
   });
 
-  it('décision n° 93 : compte hors portefeuille introuvable ; compte supprimé : ses boutiques aussi', async () => {
-    const { account } = await createAccount();
-    const shop = await staffCreateOk(account.id, 'Hors portefeuille');
-    expect((await call(api, 'GET', staffPath(account.id), { token: commercialB })).status).toBe(
-      404,
-    );
-    expect((await staffCreate(account.id, 'Hors agence', undefined, commercialB)).status).toBe(404);
-
-    const deleted = await call(
-      api,
-      'DELETE',
-      `/accounts/${account.id}?version=${account.version}`,
-      {
-        token: superAdmin,
-      },
-    );
-    expect(deleted.status).toBe(204);
-    const row = await api.prisma.subAccount.findUniqueOrThrow({ where: { id: shop.id } });
-    expect(row.deletedAt).not.toBeNull();
-  });
-
   it('logo : fichier d’un autre auteur, déjà utilisé ou d’un autre usage refusé (422), PDF refusé (415), trop lourd (413)', async () => {
-    const { account } = await createAccount();
-    const byCommercial = await uploadImage(api, commercialA, '/accounts/sub-account-files');
-    const foreign = await staffCreate(account.id, 'Autre auteur', byCommercial);
+    const { owner } = await proAccount();
+    const other = await proAccount();
+    const byOther = await uploadImage(api, other.owner, '/sub-accounts/files');
+    const foreign = await shopCreate(owner, 'Autre auteur', byOther);
     expect(foreign.status).toBe(422);
     expect(foreign.body).toMatchObject({
       code: 'FILE_NOT_FOUND',
       errors: [expect.objectContaining({ path: 'logoFileId' })],
     });
-    const mine = await uploadImage(api, superAdmin, '/accounts/sub-account-files');
-    expect((await staffCreate(account.id, 'Première', mine)).status).toBe(201);
-    expect((await staffCreate(account.id, 'Seconde', mine)).status).toBe(422);
-    // Une image de pièce légale ne sert pas de logo (usage différent)
+    const mine = await uploadImage(api, owner, '/sub-accounts/files');
+    expect((await shopCreate(owner, 'Première', mine)).status).toBe(201);
+    expect((await shopCreate(owner, 'Seconde', mine)).status).toBe(422);
+    // Une image de pièce légale ne sert pas de logo (usage différent), même du même auteur
     const document = await uploadImage(api, superAdmin, '/accounts/files');
-    expect((await staffCreate(account.id, 'Pièce', document)).status).toBe(422);
+    const ownerId = (await call<{ id: string }>(api, 'GET', '/me', { token: owner })).body.id;
+    await api.prisma.file.update({ where: { id: document }, data: { createdBy: ownerId } });
+    expect((await shopCreate(owner, 'Pièce', document)).status).toBe(422);
 
-    const pdf = await call(api, 'POST', '/accounts/sub-account-files', {
-      token: superAdmin,
+    const pdf = await call(api, 'POST', '/sub-accounts/files', {
+      token: owner,
       body: fileForm(Buffer.from('%PDF-1.4\n%%EOF\n'), 'application/pdf', 'logo.pdf'),
     });
     expect(pdf.status).toBe(415);
     expect(pdf.body).toMatchObject({ code: 'FILE_TYPE_NOT_ALLOWED' });
 
     await setSetting(api, 'accounts.logo_max_bytes', 50_000);
-    const heavy = await call(api, 'POST', '/accounts/sub-account-files', {
-      token: superAdmin,
+    const heavy = await call(api, 'POST', '/sub-accounts/files', {
+      token: owner,
       body: fileForm(await heavyImage()),
     });
     expect(heavy.status).toBe(413);
@@ -389,88 +442,26 @@ describe('DS-04 §10.1, décision n° 104 : boutiques gérées par le personnel 
   });
 
   it('DAT §12 : la même clé anti-doublon ne crée qu’une boutique', async () => {
-    const { account } = await createAccount();
+    const { account, owner } = await proAccount();
     const key = randomUUID();
-    const first = await call<SubAccount>(api, 'POST', staffPath(account.id), {
-      token: superAdmin,
-      body: { businessName: 'Unique' },
-      headers: { 'Idempotency-Key': key },
-    });
-    const again = await call<SubAccount>(api, 'POST', staffPath(account.id), {
-      token: superAdmin,
-      body: { businessName: 'Unique' },
-      headers: { 'Idempotency-Key': key },
-    });
+    const send = () =>
+      call<SubAccount>(api, 'POST', '/sub-accounts', {
+        token: owner,
+        body: { businessName: 'Unique' },
+        headers: { 'Idempotency-Key': key },
+      });
+    const first = await send();
+    const again = await send();
     expect(first.status).toBe(201);
     expect(again.status).toBe(201);
     expect(again.body.id).toBe(first.body.id);
     expect(again.headers.get('idempotent-replayed')).toBe('true');
     expect(await api.prisma.subAccount.count({ where: { accountId: account.id } })).toBe(1);
   });
-});
-
-describe('DS-04 §10.1 : le gérant Pro gère ses boutiques depuis le portail, sans validation (décision n° 104)', () => {
-  it('crée, liste, modifie et supprime ses boutiques sur /sub-accounts ; le compte est celui de son périmètre', async () => {
-    const { account, password } = await createAccount();
-    const owner = await ownerToken(account, password);
-    const logoFileId = await uploadImage(api, owner, '/sub-accounts/files');
-    const created = await call<SubAccount>(api, 'POST', '/sub-accounts', {
-      token: owner,
-      body: { businessName: 'Ma marque', logoFileId },
-    });
-    expect(created.status, JSON.stringify(created.body)).toBe(201);
-    expect(created.body).toMatchObject({ accountId: account.id, businessName: 'Ma marque' });
-    const shop = created.body;
-
-    const list = await call<SubAccount[]>(api, 'GET', '/sub-accounts', { token: owner });
-    expect(list.body.map((s) => s.id)).toEqual([shop.id]);
-    // Le personnel voit la même boutique depuis la fiche
-    expect(
-      (
-        await call<SubAccount[]>(api, 'GET', staffPath(account.id), { token: commercialA })
-      ).body.map((s) => s.id),
-    ).toEqual([shop.id]);
-
-    const logo = await call(api, 'GET', `/sub-accounts/${shop.id}/logo`, { token: owner });
-    expect(logo.status).toBe(200);
-    expect(logo.headers.get('content-type')).toBe('image/png');
-
-    const renamed = await call<SubAccount>(api, 'PATCH', `/sub-accounts/${shop.id}`, {
-      token: owner,
-      body: { version: shop.version, businessName: 'Ma marque 2' },
-    });
-    expect(renamed.status).toBe(200);
-    expect(renamed.body.businessName).toBe('Ma marque 2');
-
-    // Une boutique d'un autre compte est introuvable
-    const other = await createAccount();
-    const foreign = await staffCreateOk(other.account.id, 'Étrangère');
-    expect(
-      (
-        await call(api, 'PATCH', `/sub-accounts/${foreign.id}`, {
-          token: owner,
-          body: { version: 1 },
-        })
-      ).status,
-    ).toBe(404);
-
-    const deleted = await call(
-      api,
-      'DELETE',
-      `/sub-accounts/${shop.id}?version=${renamed.body.version}`,
-      {
-        token: owner,
-      },
-    );
-    expect(deleted.status).toBe(204);
-    expect((await call<SubAccount[]>(api, 'GET', '/sub-accounts', { token: owner })).body).toEqual(
-      [],
-    );
-  });
 
   it('décision n° 105 : le gérant d’un compte repassé en Lite lit ses boutiques mais ne les change plus', async () => {
-    const { account, password } = await createAccount();
-    const shop = await staffCreateOk(account.id, 'Avant Lite');
+    const { account, password, owner } = await proAccount();
+    const shop = await shopCreateOk(owner, 'Avant Lite');
     const lite = await call<Account>(api, 'PUT', `/accounts/${account.id}/offer`, {
       token: superAdmin,
       body: { offer: 'LITE', version: account.version },
@@ -490,9 +481,9 @@ describe('DS-04 §10.1 : le gérant Pro gère ses boutiques depuis le portail, s
   });
 
   it('DS-04 §3.1 ligne 9 : le Confirmateur affecté ne voit que ses boutiques, le Comptable les voit toutes, aucun n’écrit', async () => {
-    const { account } = await createAccount();
-    const shopA = await staffCreateOk(account.id, 'Boutique A', true);
-    const shopB = await staffCreateOk(account.id, 'Boutique B');
+    const { account, owner } = await proAccount();
+    const shopA = await shopCreateOk(owner, 'Boutique A', true);
+    const shopB = await shopCreateOk(owner, 'Boutique B');
     const confirmateur = await tokenFor(
       (
         await createUser(api, {
@@ -593,7 +584,7 @@ describe('DAT §9 : écrans prévenus en direct (salle du compte et de l’agenc
     }
   }
 
-  it('une boutique créée par le personnel arrive à l’écran du gérant (salle du compte) et à celui du commercial', async () => {
+  it('une boutique créée par le gérant arrive à ses écrans (salle du compte) et à celui du commercial', async () => {
     const { account, password } = await createAccount();
     const owner = await ownerToken(account, password);
     const ownerScreen = await connect(owner);
@@ -603,7 +594,7 @@ describe('DAT §9 : écrans prévenus en direct (salle du compte et de l’agenc
     ownerScreen.on('accounts.sub_account.changed', (m: unknown) => ownerMessages.push(m));
     commercialScreen.on('accounts.sub_account.changed', (m: unknown) => commercialMessages.push(m));
 
-    const shop = await staffCreateOk(account.id, 'En direct');
+    const shop = await shopCreateOk(owner, 'En direct');
     const expected = { id: shop.id, accountId: account.id, version: 1 };
     await waitFor(
       () => ownerMessages,

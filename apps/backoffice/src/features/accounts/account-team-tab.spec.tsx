@@ -92,7 +92,7 @@ describe('Onglet « Équipe » de la fiche du compte (DS-04 §3, décisions n° 
     expect(screen.getByText('Désactivé')).toBeVisible();
     expect(await screen.findByText('Maison Amira')).toBeVisible();
     expect(screen.getByText('Jamais connecté')).toBeVisible();
-    expect(screen.getByText(/gérée par le gérant depuis le portail/)).toBeVisible();
+    expect(screen.getByText('Les collaborateurs du compte Pro Sender.')).toBeVisible();
     expect(screen.queryByRole('button', { name: /Ajouter/ })).not.toBeInTheDocument();
   });
 

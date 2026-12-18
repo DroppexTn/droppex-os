@@ -87,19 +87,15 @@ async function ownerToken(account: Account, password: string): Promise<string> {
   return login.body.accessToken!;
 }
 
+/** Boutique créée par le gérant depuis le portail (seul à pouvoir le faire, décision n° 108) */
 async function createShop(
-  accountId: string,
+  token: string,
   businessName: string,
 ): Promise<{ id: string; version: number }> {
-  const response = await call<{ id: string; version: number }>(
-    api,
-    'POST',
-    `/accounts/${accountId}/sub-accounts`,
-    {
-      token: superAdmin,
-      body: { businessName },
-    },
-  );
+  const response = await call<{ id: string; version: number }>(api, 'POST', '/sub-accounts', {
+    token,
+    body: { businessName },
+  });
   expect(response.status, JSON.stringify(response.body)).toBe(201);
   return response.body;
 }
@@ -173,9 +169,9 @@ describe('DS-04 §3 : le gérant Pro gère son équipe depuis le portail (décis
   it('crée un Confirmateur affecté à deux boutiques avec les accès copiés : il se connecte et ne voit que ses boutiques', async () => {
     const { account, password } = await createAccount();
     const owner = await ownerToken(account, password);
-    const shopA = await createShop(account.id, 'Boutique A');
-    const shopB = await createShop(account.id, 'Boutique B');
-    const shopC = await createShop(account.id, 'Boutique C');
+    const shopA = await createShop(owner, 'Boutique A');
+    const shopB = await createShop(owner, 'Boutique B');
+    const shopC = await createShop(owner, 'Boutique C');
 
     const created = await addMemberOk(owner, { subAccountIds: [shopB.id, shopA.id, shopB.id] });
     expect(created.password).toMatch(/^[a-z0-9]{8,}$/);
@@ -293,8 +289,11 @@ describe('DS-04 §3 : le gérant Pro gère son équipe depuis le portail (décis
     const { account, password } = await createAccount();
     const owner = await ownerToken(account, password);
     const other = await createAccount();
-    const foreignShop = await createShop(other.account.id, 'Ailleurs');
-    const shop = await createShop(account.id, 'Ici');
+    const foreignShop = await createShop(
+      await ownerToken(other.account, other.password),
+      'Ailleurs',
+    );
+    const shop = await createShop(owner, 'Ici');
 
     for (const code of ['PRO_GERANT', 'MARCHAND_LITE']) {
       const response = await addMember(owner, { roleId: roleIds[code] });
@@ -336,8 +335,8 @@ describe('DS-04 §3 : le gérant Pro gère son équipe depuis le portail (décis
   it('profil et affectations changés ensemble : l’ancien jeton est refusé, le nouveau suit ; version périmée 409', async () => {
     const { account, password } = await createAccount();
     const owner = await ownerToken(account, password);
-    const shopA = await createShop(account.id, 'Boutique A');
-    const shopB = await createShop(account.id, 'Boutique B');
+    const shopA = await createShop(owner, 'Boutique A');
+    const shopB = await createShop(owner, 'Boutique B');
     const member = await addMemberOk(owner, { subAccountIds: [shopA.id] });
     const login = await portalLogin(member.email!, member.password!);
     const before = login.body.accessToken!;
@@ -383,15 +382,17 @@ describe('DS-04 §3 : le gérant Pro gère son équipe depuis le portail (décis
   it('décision n° 104 : une boutique supprimée disparaît des affectations ; la fiche s’enregistre encore', async () => {
     const { account, password } = await createAccount();
     const owner = await ownerToken(account, password);
-    const shopA = await createShop(account.id, 'Boutique A');
-    const shopB = await createShop(account.id, 'Boutique B');
+    const shopA = await createShop(owner, 'Boutique A');
+    const shopB = await createShop(owner, 'Boutique B');
     const member = await addMemberOk(owner, { subAccountIds: [shopA.id, shopB.id] });
 
     const removed = await call(
       api,
       'DELETE',
-      `/accounts/${account.id}/sub-accounts/${shopB.id}?version=${shopB.version}`,
-      { token: superAdmin },
+      `/sub-accounts/${shopB.id}?version=${shopB.version}`,
+      {
+        token: owner,
+      },
     );
     expect(removed.status, JSON.stringify(removed.body)).toBe(204);
 

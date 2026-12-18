@@ -127,7 +127,6 @@
     "address": "Adresse",
     "addressHelp": "Adresse du compte et adresse de ramassage du livreur.",
     "street": "Adresse",
-    "postalCode": "Code postal",
     "pickup": "Adresse de ramassage",
     "pickupHelp": "Où le livreur ramasse les colis.",
     "pickupSame": "Même adresse que le compte",
@@ -248,58 +247,20 @@
   },
   "shops": {
     "title": "Boutiques",
-    "description": "Sous-comptes du compte Pro Sender (DS-04 §10) : chaque boutique porte son nom commercial et son logo, qui figureront sur ses bordereaux.",
-    "add": "Ajouter une boutique",
-    "requiresPro": "Réservé aux comptes Pro Sender",
+    "description": "Les boutiques (sous-comptes) du compte Pro Sender.",
     "frozen": {
       "title": "Compte Dropship Lite : boutiques gelées",
-      "description": "Les boutiques se gèrent avec l’offre Pro Sender. Elles restent visibles ; passez le compte en Pro Sender pour les modifier."
+      "description": "Les boutiques se gèrent avec l’offre Pro Sender : elles restent visibles, mais le gérant ne peut plus les modifier tant que le compte est en Dropship Lite."
     },
     "empty": "Aucune boutique",
-    "emptyHelp": "Les boutiques du compte apparaîtront ici.",
-    "emptyHelpAdd": "Ajoutez une première boutique : nom commercial et logo.",
+    "emptyHelp": "Les boutiques créées par le gérant depuis le portail apparaîtront ici.",
     "noLogo": "Sans logo",
     "createdOn": "Créée le {{date}}",
-    "edit": "Modifier la boutique {{name}}",
-    "delete": "Supprimer la boutique {{name}}",
-    "logoAlt": "Logo de {{name}}",
-    "dialog": {
-      "createTitle": "Nouvelle boutique",
-      "createDescription": "Nom commercial et logo de la boutique, sous le compte {{account}}.",
-      "editTitle": "Modifier la boutique",
-      "editDescription": "Boutique « {{name}} » du compte {{account}}.",
-      "create": "Créer la boutique",
-      "creating": "Création…"
-    },
-    "form": {
-      "name": "Nom commercial",
-      "nameHelp": "De 2 à 80 caractères, unique dans le compte.",
-      "logo": "Logo",
-      "logoHelp": "JPEG, PNG ou WebP · {{size}} max",
-      "choose": "Choisir un logo",
-      "replace": "Remplacer le logo",
-      "remove": "Retirer le logo",
-      "uploading": "Envoi du logo…",
-      "uploaded": "Logo envoyé · {{size}}",
-      "waitUpload": "Attendre la fin de l’envoi du logo.",
-      "problem": {
-        "TYPE": "Type refusé : JPEG, PNG ou WebP seulement.",
-        "SIZE": "Logo trop lourd : {{size}} au plus."
-      }
-    },
-    "created": "Boutique créée",
-    "saved": "Boutique modifiée",
-    "deleted": "Boutique supprimée",
-    "deleteDialog": {
-      "title": "Supprimer cette boutique ?",
-      "description": "La boutique « {{name}} » et son logo ne seront plus proposés sur le compte.",
-      "confirm": "Supprimer la boutique",
-      "pending": "Suppression…"
-    }
+    "logoAlt": "Logo de {{name}}"
   },
   "team": {
     "title": "Équipe",
-    "description": "Collaborateurs du compte Pro Sender (DS-04 §3), en lecture : l’équipe est gérée par le gérant depuis le portail. Chaque collaborateur a un profil et, s’il y a lieu, ses boutiques.",
+    "description": "Les collaborateurs du compte Pro Sender.",
     "frozen": {
       "title": "Compte Dropship Lite : équipe gelée",
       "description": "L’équipe se gère avec l’offre Pro Sender. Les collaborateurs gardent leur accès ; passez le compte en Pro Sender pour que le gérant la modifie."
