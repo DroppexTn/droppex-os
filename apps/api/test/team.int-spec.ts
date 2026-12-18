@@ -87,11 +87,19 @@ async function ownerToken(account: Account, password: string): Promise<string> {
   return login.body.accessToken!;
 }
 
-async function createShop(accountId: string, businessName: string): Promise<{ id: string }> {
-  const response = await call<{ id: string }>(api, 'POST', `/accounts/${accountId}/sub-accounts`, {
-    token: superAdmin,
-    body: { businessName },
-  });
+async function createShop(
+  accountId: string,
+  businessName: string,
+): Promise<{ id: string; version: number }> {
+  const response = await call<{ id: string; version: number }>(
+    api,
+    'POST',
+    `/accounts/${accountId}/sub-accounts`,
+    {
+      token: superAdmin,
+      body: { businessName },
+    },
+  );
   expect(response.status, JSON.stringify(response.body)).toBe(201);
   return response.body;
 }
@@ -370,6 +378,58 @@ describe('DS-04 §3 : le gérant Pro gère son équipe depuis le portail (décis
         { scopeType: 'SUB_ACCOUNT', scopeId: shopB.id },
       ],
     });
+  });
+
+  it('décision n° 104 : une boutique supprimée disparaît des affectations ; la fiche s’enregistre encore', async () => {
+    const { account, password } = await createAccount();
+    const owner = await ownerToken(account, password);
+    const shopA = await createShop(account.id, 'Boutique A');
+    const shopB = await createShop(account.id, 'Boutique B');
+    const member = await addMemberOk(owner, { subAccountIds: [shopA.id, shopB.id] });
+
+    const removed = await call(
+      api,
+      'DELETE',
+      `/accounts/${account.id}/sub-accounts/${shopB.id}?version=${shopB.version}`,
+      { token: superAdmin },
+    );
+    expect(removed.status, JSON.stringify(removed.body)).toBe(204);
+
+    // Lecture : seule la boutique active reste (gérant, personnel)
+    const fiche = await call<Member>(api, 'GET', `/team/users/${member.id}`, { token: owner });
+    expect(fiche.body.subAccountIds).toEqual([shopA.id]);
+    const staff = await call<Member[]>(api, 'GET', `/accounts/${account.id}/team`, {
+      token: superAdmin,
+    });
+    expect(staff.body.find((m) => m.id === member.id)?.subAccountIds).toEqual([shopA.id]);
+
+    // Écriture avec ce que la fiche renvoie : accepté, la ligne morte est retirée du périmètre
+    const changed = await call<Member>(api, 'PUT', `/team/users/${member.id}/access`, {
+      token: owner,
+      body: {
+        version: member.version,
+        roleId: roleIds.PRO_AGENT_SAV,
+        subAccountIds: fiche.body.subAccountIds,
+      },
+    });
+    expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+    expect(changed.body.subAccountIds).toEqual([shopA.id]);
+    const scopes = await api.prisma.userScope.findMany({
+      where: { userId: member.id, scopeType: 'SUB_ACCOUNT' },
+    });
+    expect(scopes.map((s) => s.scopeId)).toEqual([shopA.id]);
+
+    // La boutique supprimée reste refusée si on la renvoie explicitement
+    const dead = await call(api, 'PUT', `/team/users/${member.id}/access`, {
+      token: owner,
+      body: {
+        version: changed.body.version,
+        roleId: roleIds.PRO_AGENT_SAV,
+        subAccountIds: [shopB.id],
+      },
+    });
+    expect(dead.status).toBe(422);
+    expect(dead.body).toMatchObject({ code: 'SUB_ACCOUNT_NOT_FOUND' });
   });
 
   it('profil : nom, e-mail, téléphone, langue ; jamais sans identifiant ; e-mail pris', async () => {

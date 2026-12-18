@@ -23,8 +23,17 @@ import { AccessErrors } from '../admin/access-errors.js';
 import { rightsOfRoles } from '../admin/access-admin.support.js';
 import { TeamErrors } from './team-errors.js';
 
-/** Membre de l'équipe tel que le portail et le back-office le lisent (DS-04 §3) */
-export function toTeamMemberDto(user: AdminUserRow): TeamMemberDto {
+/**
+ * Membre de l'équipe tel que le portail et le back-office le lisent (DS-04 §3). Les boutiques
+ * affectées sont limitées aux boutiques actives du compte : une boutique supprimée (décision
+ * n° 104, suppression douce) ne s'affiche plus et n'est plus renvoyée par la fiche, sinon le
+ * serveur la refuserait (`SUB_ACCOUNT_NOT_FOUND`) ; la ligne de périmètre restante ne donne
+ * accès à rien (`accounts` ne lit que les boutiques non supprimées).
+ */
+export function toTeamMemberDto(
+  user: AdminUserRow,
+  activeSubAccountIds: ReadonlySet<string>,
+): TeamMemberDto {
   const roles = user.roles.map((ur) => ur.role);
   const owner = roles.some((r) => isOwnerRole(r.code));
   const profile = roles.find((r) => isTeamProfile(r.code)) ?? roles[0] ?? null;
@@ -37,7 +46,7 @@ export function toTeamMemberDto(user: AdminUserRow): TeamMemberDto {
     locale: user.locale,
     owner,
     role: owner || !profile ? null : { id: profile.id, code: profile.code, name: profile.name },
-    subAccountIds: assignedSubAccountIds(user.scopes),
+    subAccountIds: assignedSubAccountIds(user.scopes).filter((id) => activeSubAccountIds.has(id)),
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
     version: user.version,
@@ -62,6 +71,17 @@ export class TeamAccess {
     const summary = accountId ? await this.summaries.findClientAccountSummary(accountId) : null;
     if (!summary) throw TeamErrors.accountNotFound();
     return summary;
+  }
+
+  /** DTO des membres, boutiques affectées limitées aux boutiques actives du compte */
+  async toDtos(accountId: string, users: readonly AdminUserRow[]): Promise<TeamMemberDto[]> {
+    const active = new Set(await this.summaries.activeSubAccountIds(accountId));
+    return users.map((user) => toTeamMemberDto(user, active));
+  }
+
+  async toDto(accountId: string, user: AdminUserRow): Promise<TeamMemberDto> {
+    const [dto] = await this.toDtos(accountId, [user]);
+    return dto!;
   }
 
   /** Décision n° 107 : l'équipe ne se gère qu'en Pro Sender (lecture toujours permise) */

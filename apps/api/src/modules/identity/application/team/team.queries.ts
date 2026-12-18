@@ -4,7 +4,7 @@ import type { TeamRoleDto } from '../../api/team.schemas.js';
 import type { TeamMemberDto } from '../../public/team-member.js';
 import { isAssignableProfile, TEAM_PROFILES } from '../../domain/team-rules.js';
 import { AccessAdminRepository } from '../../infrastructure/access-admin.repository.js';
-import { TeamAccess, toTeamMemberDto } from './team-access.js';
+import { TeamAccess } from './team-access.js';
 
 /** Propriétaire d'abord, puis par nom (sans casse), puis par identifiant : ordre stable */
 export function sortMembers(members: readonly TeamMemberDto[]): TeamMemberDto[] {
@@ -35,12 +35,12 @@ export class TeamQueries {
   /** Équipe d'un compte connu de l'appelant (façade pour `accounts`, back-office en lecture) */
   async listForAccount(accountId: string): Promise<TeamMemberDto[]> {
     const users = await this.repository.listAccountUsers(accountId);
-    return sortMembers(users.map(toTeamMemberDto));
+    return sortMembers(await this.access.toDtos(accountId, users));
   }
 
   async getMember(actor: Principal, userId: string): Promise<TeamMemberDto> {
     const account = await this.access.account(actor);
-    return toTeamMemberDto(await this.access.visibleMember(account.id, userId));
+    return this.access.toDto(account.id, await this.access.visibleMember(account.id, userId));
   }
 
   /** Profils attribuables (DS-04 §3.1), dans l'ordre du cahier ; `assignable` selon la ligne 9 */
