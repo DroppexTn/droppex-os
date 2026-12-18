@@ -858,10 +858,16 @@ describe('n° 99 : suppléments de taille Moyen et Grand du compte', () => {
       mediumSupplementMillimes: 2500,
       largeSupplementMillimes: 5000,
     });
-    expect(account).toMatchObject({ mediumSupplementMillimes: 2500, largeSupplementMillimes: 5000 });
+    expect(account).toMatchObject({
+      mediumSupplementMillimes: 2500,
+      largeSupplementMillimes: 5000,
+    });
     expect(account).not.toHaveProperty('defaultParcelSize');
     const read = await call<Account>(api, 'GET', `/accounts/${account.id}`, { token: commercialA });
-    expect(read.body).toMatchObject({ mediumSupplementMillimes: 2500, largeSupplementMillimes: 5000 });
+    expect(read.body).toMatchObject({
+      mediumSupplementMillimes: 2500,
+      largeSupplementMillimes: 5000,
+    });
   });
 
   it('suppléments obligatoires, entiers et positifs ; taille par défaut refusée', async () => {

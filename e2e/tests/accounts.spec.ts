@@ -383,9 +383,11 @@ async function createAccountsByApi(
         birthDate: '1990-05-17',
         clientType: 'E_COMMERCE',
         billingMode: 'DIRECT',
-        defaultParcelSize: 'M',
         deliveryCostMillimes: 8000,
         returnCostMillimes: 3000,
+        // Décision n° 99 : suppléments de taille Moyen et Grand, plus de taille par défaut
+        mediumSupplementMillimes: 3000,
+        largeSupplementMillimes: 6000,
         payoutMethod: 'CASH',
         pickupAddress: { address: '12 rue de la République', delegationId: delegation!.id },
         credentialsDelivery: 'COPY',

@@ -171,9 +171,7 @@ describe('Décision 101 : écran de verrouillage', () => {
   it('Décision 101 : les onglets du poste se verrouillent et se déverrouillent ensemble', async () => {
     renderShell();
     act(() => {
-      window.dispatchEvent(
-        new StorageEvent('storage', { key: LOCK_STORAGE_KEY, newValue: ME.id }),
-      );
+      window.dispatchEvent(new StorageEvent('storage', { key: LOCK_STORAGE_KEY, newValue: ME.id }));
     });
     expect(await screen.findByRole('dialog', { name: 'Écran verrouillé' })).toBeInTheDocument();
     act(() => {
