@@ -48,6 +48,36 @@ export const routes: RouteObject[] = [
                       import('@/features/home/home-page').then((m) => ({ Component: m.HomePage })),
                   },
                   {
+                    // DS-03 §4, DS-04 §4 : création d'un colis (brouillon EXCR), `parcels` Édition
+                    path: 'parcels/new',
+                    lazy: () =>
+                      import('@/features/parcel-create/parcel-create-page').then((m) => ({
+                        Component: m.ParcelCreateRoute,
+                      })),
+                  },
+                  {
+                    // DS-03 §5 : gestion des colis du compte (onglets, filtres, pages)
+                    path: 'parcels',
+                    lazy: () =>
+                      import('@/features/parcels/parcels-page').then((m) => ({
+                        Component: m.ParcelsRoute,
+                      })),
+                  },
+                  {
+                    path: 'parcels/:ref',
+                    lazy: () =>
+                      import('@/features/parcels/parcel-detail-page').then((m) => ({
+                        Component: m.ParcelDetailRoute,
+                      })),
+                  },
+                  {
+                    path: 'parcels/:ref/edit',
+                    lazy: () =>
+                      import('@/features/parcel-create/parcel-edit-page').then((m) => ({
+                        Component: m.ParcelEditRoute,
+                      })),
+                  },
+                  {
                     // DS-04 §10 : boutiques du compte Pro ; verrouillée 🔒 PRO chez Lite (DS-03 §1.1)
                     path: 'shops',
                     lazy: () =>

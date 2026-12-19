@@ -8,12 +8,15 @@ import {
   CommandList,
   CommandShortcut,
 } from '@droppex/ui/components/command';
-import { LockKeyholeIcon, SearchIcon } from 'lucide-react';
+import { useParcelsList } from '@droppex/api-client';
+import { LockKeyholeIcon, PackageIcon, SearchIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useMe } from '@/shared/auth/use-me';
+import { useDebouncedValue } from '@/shared/hooks/use-debounced-value';
 import { isTypingTarget, modShortcut } from '@/shared/keyboard';
+import { FEATURES, hasLevel } from '@/shared/permissions/permissions';
 import { lockScreen } from '@/shared/screen-lock/screen-lock-store';
 import { LockShortcutKeys } from '@/shared/screen-lock/shortcut-keys';
 import { paletteGroups } from './navigation';
@@ -34,6 +37,22 @@ export function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const groups = paletteGroups(me);
 
+  // Recherche de colis (DS-03 §2) : S…, nom ou téléphone du destinataire, avec `parcels` Lecture
+  const [query, setQuery] = useState('');
+  const q = useDebouncedValue(query.trim(), 250);
+  const canSearchParcels = hasLevel(me.permissions, FEATURES.parcels, 'READ');
+  const parcelSearch = useParcelsList(
+    { q, pageSize: 25 },
+    { query: { enabled: open && canSearchParcels && q.length >= 2 } },
+  );
+  const parcelHits = (open && q.length >= 2 && parcelSearch.data?.items) || [];
+
+  // La palette rouverte repart vide : sans cela, la recherche précédente filtrerait encore les écrans
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (!next) setQuery('');
+  };
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const shortcut =
@@ -42,6 +61,7 @@ export function GlobalSearch() {
       if (!shortcut) return;
       event.preventDefault();
       setOpen((value) => !value);
+      setQuery('');
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -81,14 +101,36 @@ export function GlobalSearch() {
       </Button>
       <CommandDialog
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={changeOpen}
         title={t('search.label')}
         description={t('search.help')}
         showCloseButton={false}
       >
-        <CommandInput placeholder={t('search.placeholder')} />
+        <CommandInput
+          placeholder={t('search.placeholder')}
+          value={query}
+          onValueChange={setQuery}
+        />
         <CommandList>
           <CommandEmpty>{t('search.empty')}</CommandEmpty>
+          {parcelHits.length > 0 && (
+            <CommandGroup heading={t('search.parcels')}>
+              {parcelHits.map((parcel) => (
+                <CommandItem
+                  key={parcel.id}
+                  value={`${parcel.ref} ${parcel.recipientName} ${parcel.phone1}`}
+                  onSelect={() => {
+                    changeOpen(false);
+                    void navigate(`/parcels/${parcel.ref}`);
+                  }}
+                >
+                  <PackageIcon aria-hidden />
+                  <span className="font-mono text-[13px]">{parcel.ref}</span>
+                  <span className="truncate text-muted-foreground">{parcel.recipientName}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
           {groups.map((group, index) => (
             <CommandGroup
               key={group.label ?? index}
@@ -99,7 +141,7 @@ export function GlobalSearch() {
                   key={item.to}
                   value={t(item.label)}
                   onSelect={() => {
-                    setOpen(false);
+                    changeOpen(false);
                     void navigate(item.to);
                   }}
                 >
@@ -120,7 +162,7 @@ export function GlobalSearch() {
               <CommandItem
                 value={t('lock:action')}
                 onSelect={() => {
-                  setOpen(false);
+                  changeOpen(false);
                   lockScreen();
                 }}
               >

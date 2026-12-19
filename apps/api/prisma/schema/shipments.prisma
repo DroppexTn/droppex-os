@@ -1,0 +1,269 @@
+// shipments : colis S…, cartons, échange E…, journal parcel_events, types de marchandise
+// (DAT §5 « shipments », §7, §12 ; DS-03 §4 et §5, DS-04 §2 et §4 ; décisions n° 110 à 114).
+// Seule machine à états du colis (règle d'or n° 1) : `shipments/domain/parcel-state-machine.ts`.
+// Pas encore : recipient_profiles et Trust Score (AV-11), import_batches et walk_in_senders
+// (import Excel, Office), manifestes et Runsheets (modules pickup et lastmile).
+
+/// États du cycle de vie (DS-01 §1, DAT §12). LITIGE_LIVREUR : clôture forcée (retenue sur paie)
+enum ParcelState {
+  EXCR
+  END
+  RAM
+  EDEP
+  TRNS
+  RDEP
+  ENCR
+  TNT1
+  TNT2
+  LIVR
+  ENCS
+  PAYE
+  PRTR
+  RTRN
+  REX
+  ANNL
+  PERDU
+  LITIGE_LIVREUR
+
+  @@schema("shipments")
+}
+
+/// Tailles officielles P, M, G, TG (OP-06, décision n° 19) ; TG jamais proposée au marchand
+/// (décision n° 112), réservée à la rectification contradictoire au quai
+enum ParcelSize {
+  P
+  M
+  G
+  TG
+
+  @@schema("shipments")
+}
+
+/// Services de DS-03 §4.2 ; PICKUP_RETURN (« Récupération / Return ») refusé tant qu'AV-18 n'est
+/// pas tranché (décision n° 110)
+enum ParcelServiceKind {
+  DELIVERY
+  DELIVERY_EXCHANGE
+  PICKUP_RETURN
+
+  @@schema("shipments")
+}
+
+/// Créneau horaire souhaité (DS-04 §4.1.4) : Matin 08h-13h ou Après-midi 13h-18h
+enum ParcelTimeSlot {
+  MORNING
+  AFTERNOON
+
+  @@schema("shipments")
+}
+
+/// Livraison à domicile ou retrait en Droppex Office (DAT §7) ; OFFICE attend l'étape 5 (AV-04)
+enum ParcelDeliveryMode {
+  HOME
+  OFFICE
+
+  @@schema("shipments")
+}
+
+/// Statuts du colis retour d'échange E… (DS-03 §5.2, décision n° 113) : seul PENDING (« À
+/// récupérer ») est posé au lot 1, les autres arrivent avec le livreur et les retours (étape 2)
+enum ExchangeStatus {
+  PENDING
+  COLLECTED
+  AT_DEPOT
+  RETURN_TRANSIT
+  RECEIVED
+
+  @@schema("shipments")
+}
+
+/// Ce que trace une ligne du journal du colis ; CORRECTION (AV-03) viendra avec les outils TMS
+enum ParcelEventType {
+  CREATED
+  UPDATED
+  DELETED
+
+  @@schema("shipments")
+}
+
+/// Colis (DAT §7 `parcels`, colonnes du lot 1 ; les autres — payment_method, attempts,
+/// reschedule_date, priority_flag, frozen, pickup_check, fees_payer, cod_payout_mode,
+/// walk_in_sender — viendront avec leurs étapes).
+model Parcel {
+  id        String      @id @default(uuid(7)) @db.Uuid
+  /// Référence S + 10 chiffres (DS-01 §2), tirée au hasard, unique
+  ref       String      @unique
+  /// Compte client expéditeur et boutique (schéma accounts), sans clé étrangère entre schémas (DAT §5)
+  accountId    String   @map("account_id") @db.Uuid
+  subAccountId String?  @map("sub_account_id") @db.Uuid
+  /// Destinataire (DS-03 §4.2) : téléphones à 8 chiffres, délégation de la liste officielle
+  recipientName String  @map("recipient_name")
+  phone1        String
+  phone2        String?
+  governorateId String  @map("governorate_id") @db.Uuid
+  delegationId  String  @map("delegation_id") @db.Uuid
+  addressNote   String  @map("address_note")
+  /// Montants en millimes TTC (règle d'or n° 2 ; décision n° 112) ; COD ≥ 0 (CHECK)
+  codMillimes          BigInt  @map("cod_millimes")
+  deliveryFeeMillimes  BigInt  @map("delivery_fee_millimes")
+  /// Assurance Premium (+10 DT TTC, DS-03 §4.2) : enregistrée à la création, facturée à la livraison
+  insurance            Boolean @default(false)
+  insuranceFeeMillimes BigInt? @map("insurance_fee_millimes")
+  /// Taille déclarée par le marchand ; size_actual viendra avec la rectification au quai (DS-02 §3.6)
+  sizeDeclared ParcelSize        @map("size_declared")
+  service      ParcelServiceKind
+  /// De 1 à 10 cartons (DS-03 §4.2, CHECK) ; les sous-étiquettes sont dans `cartons`
+  cartonsCount Int               @map("cartons_count")
+  goodsTypeId  String            @map("goods_type_id") @db.Uuid
+  remark       String?
+  /// Champs Pro (DS-04 §4.1, décision n° 114), refusés sur un compte Lite
+  orderId        String?          @map("order_id")
+  openingAllowed Boolean?         @map("opening_allowed")
+  fragile        Boolean          @default(false)
+  timeSlot       ParcelTimeSlot?  @map("time_slot")
+  deliveryMode   ParcelDeliveryMode @default(HOME) @map("delivery_mode")
+  /// État (machine à états unique, règle d'or n° 1) et sa date
+  state   ParcelState @default(EXCR)
+  stateAt DateTime    @default(now()) @map("state_at") @db.Timestamptz(3)
+  /// Agence d'origine (celle du compte) et de destination (circuit de la délégation, décision
+  /// n° 65) ; destination nulle si la délégation n'a pas de circuit (question n° 115)
+  originBranchId String? @map("origin_branch_id") @db.Uuid
+  destBranchId   String? @map("dest_branch_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy String    @map("created_by") @db.Uuid
+  version   Int       @default(1)
+  /// Suivi de l'impression du bordereau (décision n° 119, écart au DAT §7) : dernière impression
+  /// réussie et nombre d'impressions, posés quand le PDF du lot est prêt
+  labelPrintedAt  DateTime? @map("label_printed_at") @db.Timestamptz(3)
+  labelPrintCount Int       @default(0) @map("label_print_count")
+  /// Suppression douce (décision n° 67), en EXCR seulement (DS-03 §5.1)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  goodsType GoodsType      @relation(fields: [goodsTypeId], references: [id])
+  cartons   Carton[]
+  exchange  ExchangeItem[]
+  events    ParcelEvent[]
+
+  // DAT §7 : listes marchands ; auto-complétion par téléphone (DS-03 §4.2)
+  @@index([accountId, state, createdAt])
+  @@index([accountId, phone1])
+  @@index([destBranchId, state, updatedAt])
+  @@map("parcels")
+  @@schema("shipments")
+}
+
+/// Sous-étiquette d'un envoi multi-cartons (DS-04 §2.1 et §5.2) : S…-n/N. Lignes dérivées du colis,
+/// remplacées en bloc quand le nombre de cartons change (exception de la décision n° 67)
+model Carton {
+  id       String @id @default(uuid(7)) @db.Uuid
+  parcelId String @map("parcel_id") @db.Uuid
+  index    Int
+  total    Int
+  ref      String @unique
+  parcel   Parcel @relation(fields: [parcelId], references: [id])
+
+  @@unique([parcelId, index])
+  @@map("cartons")
+  @@schema("shipments")
+}
+
+/// Colis retour d'échange E… (DS-04 §2.1, décision n° 113) : l'ancien article à récupérer chez le
+/// destinataire. `photo_file_id` (preuve) viendra avec le livreur (étape 2, OP-13)
+model ExchangeItem {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  parcelId    String         @map("parcel_id") @db.Uuid
+  ref         String         @unique
+  /// Nature exacte de l'article à récupérer, obligatoire (DS-04 §4.1.5)
+  description String
+  status      ExchangeStatus @default(PENDING)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Suppression douce (décision n° 67) : posée quand le service du brouillon quitte l'échange
+  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz(3)
+  parcel      Parcel         @relation(fields: [parcelId], references: [id])
+
+  @@index([parcelId])
+  @@map("exchange_items")
+  @@schema("shipments")
+}
+
+/// Journal du colis (DAT §7 `parcel_events`, règle d'or n° 1) : **ajout seulement**, un déclencheur
+/// refuse UPDATE et DELETE (comme `platform.audit_log`). Écart au DAT §7 : pas encore partitionnée
+/// par mois (à faire quand le volume le demandera). `data` : jamais de donnée personnelle
+model ParcelEvent {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  parcelId   String          @map("parcel_id") @db.Uuid
+  fromState  ParcelState?    @map("from_state")
+  toState    ParcelState     @map("to_state")
+  eventType  ParcelEventType @map("event_type")
+  reason     String?
+  lat        Decimal?        @db.Decimal(9, 6)
+  lng        Decimal?        @db.Decimal(9, 6)
+  data       Json?           @db.JsonB
+  occurredAt DateTime        @map("occurred_at") @db.Timestamptz(3)
+  userId     String?         @map("user_id") @db.Uuid
+  branchId   String?         @map("branch_id") @db.Uuid
+  parcel     Parcel          @relation(fields: [parcelId], references: [id])
+
+  @@index([parcelId, occurredAt])
+  @@map("parcel_events")
+  @@schema("shipments")
+}
+
+/// Type de marchandise (OP-14, décision n° 111) : table de référence chargée par le seed avec la
+/// liste de DS-03 §4.2 ; la liste de l'Office viendra avec DS-05 (étape 5)
+model GoodsType {
+  id     String  @id @default(uuid(7)) @db.Uuid
+  code   String  @unique
+  nameFr String  @map("name_fr")
+  nameEn String  @map("name_en")
+  nameAr String  @map("name_ar")
+  sort   Int
+  active Boolean @default(true)
+
+  parcels Parcel[]
+
+  @@map("goods_types")
+  @@schema("shipments")
+}
+
+/// Formats d'impression des bordereaux (DS-03 §1 et §5.1, DS-04 §5 ; OP-09, décision n° 117) :
+/// A4 standard (1 par page), A4 économique 2 ou 4 par page. Thermiques 10×10 / 10×15 : étape 5
+enum LabelFormat {
+  A4
+  A4_ECO_2
+  A4_ECO_4
+
+  @@schema("shipments")
+}
+
+/// État d'un lot de bordereaux : préparé par le worker lourd (file `documents`, DAT §9)
+enum LabelBatchStatus {
+  PENDING
+  READY
+  FAILED
+
+  @@schema("shipments")
+}
+
+/// Lot de bordereaux demandé depuis le portail (DAT §8 `POST /labels` → tâche ; un PDF par lot,
+/// DAT §4). Ligne technique de suivi : le PDF est dans `platform.files` (usage PARCEL_LABELS)
+model LabelBatch {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  accountId   String           @map("account_id") @db.Uuid
+  requestedBy String           @map("requested_by") @db.Uuid
+  format      LabelFormat
+  /// Colis du lot, dans l'ordre de la demande
+  parcelIds   String[]         @map("parcel_ids") @db.Uuid
+  /// Étiquettes à imprimer : une par carton, plus un talon par échange E…
+  labelCount  Int              @map("label_count")
+  status      LabelBatchStatus @default(PENDING)
+  fileId      String?          @unique @map("file_id") @db.Uuid
+  errorCode   String?          @map("error_code")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt DateTime?        @map("completed_at") @db.Timestamptz(3)
+
+  @@index([accountId, createdAt])
+  @@map("label_batches")
+  @@schema("shipments")
+}

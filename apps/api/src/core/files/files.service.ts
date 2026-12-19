@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { Global, Inject, Injectable, Module } from '@nestjs/common';
@@ -80,6 +80,56 @@ export class FilesService {
       },
     });
     return { id: row.id, mime: row.mime, size: row.size };
+  }
+
+  /**
+   * Fichier **produit par la plateforme** (PDF des documents, DAT §4) : rangé dans S3 et déjà
+   * rattaché à son objet, jamais libre. Le contenu vient du serveur : seule sa signature est vérifiée.
+   */
+  async storeGenerated(input: {
+    buffer: Buffer;
+    mime: 'application/pdf';
+    purpose: FilePurpose;
+    createdBy: string;
+    linkedType: string;
+    linkedId: string;
+  }): Promise<StoredFile> {
+    if (input.buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
+      throw new Error('Document produit invalide : signature PDF absente');
+    }
+    const id = randomUUID();
+    const objectKey = `files/${this.clock.now().getUTCFullYear()}/${id}`;
+    await this.storage.client.send(
+      new PutObjectCommand({
+        Bucket: this.storage.bucket,
+        Key: objectKey,
+        Body: input.buffer,
+        ContentType: input.mime,
+      }),
+    );
+    const row = await this.db.file.create({
+      data: {
+        id,
+        bucket: this.storage.bucket,
+        objectKey,
+        mime: input.mime,
+        size: input.buffer.length,
+        sha256: createHash('sha256').update(input.buffer).digest('hex'),
+        purpose: input.purpose,
+        createdBy: input.createdBy,
+        linkedType: input.linkedType,
+        linkedId: input.linkedId,
+      },
+    });
+    return { id: row.id, mime: row.mime, size: row.size };
+  }
+
+  /** Contenu entier d'un fichier (petites images insérées dans un document) ; droits de l'appelant */
+  async readBuffer(fileId: string): Promise<{ buffer: Buffer; mime: string }> {
+    const file = await this.open(fileId);
+    const chunks: Buffer[] = [];
+    for await (const chunk of file.stream) chunks.push(Buffer.from(chunk as Uint8Array));
+    return { buffer: Buffer.concat(chunks), mime: file.mime };
   }
 
   /**

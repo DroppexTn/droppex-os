@@ -105,6 +105,8 @@ Consommateur `accounts.shops.realtime` (même fichier) : message `accounts.sub_a
 
 `accounts` appelle les façades `geo` (`geo/public/geo-public.module.js` : agence active, délégation et gouvernorat) et `identity` (`identity/public/identity-public.module.js` : propriétaire, accès, statut et suppression des utilisateurs du compte). Jamais l'inverse : `identity` ne connaît que l'`accountId` ; si `identity` doit un jour vérifier un compte, ce sera par un port inversé, comme `BRANCH_CLIENT_ACCOUNT_USAGE` pour `geo`.
 
+`accounts` **fournit** la façade `AccountsFacade` (`public/accounts.facade.ts`) : `getClientAccountSummary` (port `CLIENT_ACCOUNT_SUMMARY` de `GET /me`) et `getShippingProfile(accountId)` (offre, statut, agence, coûts et suppléments de taille, boutiques actives), lue par `shipments` à chaque création ou modification de colis (DAT §5 : `shipments → accounts`).
+
 ## Tests
 
 - Intégration du portefeuille (n° 93) : auteur Commercial rattaché, compte d'un autre Commercial 404, `salesRepId` interdit 403, obligatoire ou non admis 422 (dont le Chef Dépôt), réattribution par le Directeur avec audit, filtres `salesRepId` et `none`, route `sales-reps`.

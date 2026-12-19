@@ -189,6 +189,38 @@ export class GeoRepository {
       : null;
   }
 
+  /** Noms du référentiel pour le Smart Paste (DS-03 §4.1) : délégations non archivées. */
+  async referentialNames(): Promise<{
+    governorates: { id: string; name: string }[];
+    delegations: { id: string; name: string; governorateId: string }[];
+  }> {
+    const [governorates, delegations] = await Promise.all([
+      this.db.governorate.findMany({ select: { id: true, name: true }, orderBy: { code: 'asc' } }),
+      this.db.delegation.findMany({
+        where: { archivedAt: null },
+        select: { id: true, name: true, governorateId: true },
+        orderBy: { name: 'asc' },
+      }),
+    ]);
+    return { governorates, delegations };
+  }
+
+  /** Noms de délégations et de leur gouvernorat, archivées comprises (documents imprimés) */
+  delegationPlaces(ids: readonly string[]) {
+    return this.db.delegation.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, name: true, governorate: { select: { name: true } } },
+    });
+  }
+
+  /** Codes d'agences (une agence supprimée n'a plus de code, décision n° 68) */
+  branchCodes(ids: readonly string[]) {
+    return this.db.branch.findMany({
+      where: { id: { in: [...ids] }, deletedAt: null },
+      select: { id: true, code: true },
+    });
+  }
+
   /** Agences non supprimées (décision n° 68), archivées comprises ou non. */
   listBranches(includeArchived: boolean) {
     return this.db.branch.findMany({

@@ -90,6 +90,13 @@ const envSchema = z.object({
         .filter(Boolean),
     ),
   WORKER_QUEUES: workerQueues,
+  // Rendu PDF (DAT §4, worker lourd) : Chromium du système dans l'image Docker ; absent, celui de
+  // Playwright (installé pour e2e/). Sans espaces de noms utilisateur (conteneur), pas de bac à sable
+  CHROMIUM_PATH: z.preprocess((value) => (value === '' ? undefined : value), z.string().optional()),
+  CHROMIUM_NO_SANDBOX: z
+    .enum(['true', 'false', ''])
+    .default('false')
+    .transform((value) => value === 'true'),
 });
 
 export type Env = z.infer<typeof envSchema>;

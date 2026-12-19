@@ -34,7 +34,8 @@
     "help": "Find a screen and go to it",
     "placeholder": "Search for a screen…",
     "empty": "No results",
-    "actions": "Actions"
+    "actions": "Actions",
+    "parcels": "Parcels"
   },
   "theme": {
     "label": "Theme",
@@ -60,5 +61,7 @@
     "commercial": "Sales",
     "access": "Access",
     "referential": "Reference data"
-  }
+  },
+  "parcelCreate": "Create parcel",
+  "parcels": "Parcels"
 }

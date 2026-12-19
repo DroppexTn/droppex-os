@@ -12,6 +12,8 @@ import { ScheduledProcessor } from './core/jobs/scheduled.processor.js';
 import { SchedulerService } from './core/jobs/scheduler.service.js';
 import { AccountsEventsModule } from './modules/accounts/accounts-events.module.js';
 import { IdentityEventsModule } from './modules/identity/identity-events.module.js';
+import { ShipmentsDocumentsModule } from './modules/shipments/shipments-documents.module.js';
+import { ShipmentsEventsModule } from './modules/shipments/shipments-events.module.js';
 
 /**
  * Traitements du worker, rangés par file (DAT §9). Chaque traitement (`@Processor(QUEUES.x)`)
@@ -34,11 +36,30 @@ const PROVIDERS_BY_QUEUE: Partial<Record<QueueName, Provider[]>> = {
  * Consommateurs d'événements des modules (`@OnEvent`), un module léger par module métier
  * (`<module>-events.module.ts`), chargés avec la file `events`.
  */
-const EVENT_CONSUMER_MODULES: Type[] = [AccountsEventsModule, IdentityEventsModule];
+const EVENT_CONSUMER_MODULES: Type[] = [
+  AccountsEventsModule,
+  IdentityEventsModule,
+  ShipmentsEventsModule,
+];
 
-/** Modules à importer pour les files données. */
+/**
+ * Modules de traitement rangés par file (DAT §9) : ceux qui portent un `@Processor` et ses
+ * dépendances métier. `documents` : rendu des PDF par Chromium (worker lourd seulement).
+ */
+const MODULES_BY_QUEUE: Partial<Record<QueueName, Type[]>> = {
+  [QUEUES.events]: EVENT_CONSUMER_MODULES,
+  [QUEUES.documents]: [ShipmentsDocumentsModule],
+};
+
+/** Modules à importer pour les files données (ordre de `QUEUES`, sans doublon). */
 export function workerImports(queues: readonly QueueName[]): Type[] {
-  return queues.includes(QUEUES.events) ? EVENT_CONSUMER_MODULES : [];
+  return [
+    ...new Set(
+      Object.values(QUEUES)
+        .filter((queue) => queues.includes(queue))
+        .flatMap((queue) => MODULES_BY_QUEUE[queue] ?? []),
+    ),
+  ];
 }
 
 /** Fournisseurs à charger pour les files données (ordre de `QUEUES`, sans doublon). */

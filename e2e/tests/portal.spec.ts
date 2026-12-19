@@ -66,11 +66,13 @@ test.describe('Portail : connexion', () => {
     // Offre et raison sociale du compte à côté du titre (DS-03)
     await expect(page.getByText('Dropship Lite')).toBeVisible();
     await expect(page.getByText(client.businessName)).toBeVisible();
-    // Les 10 menus de DS-03 §2, informatifs seulement
+    // Les 10 menus de DS-03 §2 : les colis (lot 1) sont des liens, les 8 autres informatifs
     const upcoming = page.getByRole('region', { name: 'Ce qui vous attend' });
     await expect(upcoming.getByRole('listitem')).toHaveCount(10);
-    await expect(upcoming.getByText('À venir')).toHaveCount(10);
-    await expect(upcoming.getByRole('link')).toHaveCount(0);
+    await expect(upcoming.getByText('À venir')).toHaveCount(8);
+    await expect(upcoming.getByRole('link')).toHaveCount(2);
+    await expect(upcoming.getByRole('link', { name: /Créer un colis/ })).toBeVisible();
+    await expect(upcoming.getByRole('link', { name: /Gestion des colis/ })).toBeVisible();
     // Menu latéral réduit au tableau de bord
     await expect(page.getByRole('link', { name: 'Comptes clients' })).toHaveCount(0);
     await capture(page, testInfo, 'p02-tableau-de-bord');

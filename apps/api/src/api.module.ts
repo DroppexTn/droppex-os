@@ -11,13 +11,14 @@ import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { GeoModule } from './modules/geo/geo.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { IdentityRealtimeAuthenticator } from './modules/identity/application/realtime-authenticator.service.js';
+import { ShipmentsModule } from './modules/shipments/shipments.module.js';
 
 /**
  * Serveur HTTP et temps réel. Toute route est protégée par `AuthGuard` (DAT §6, §10) sauf `@Public()` ;
  * toute erreur sort en `application/problem+json`.
  */
 @Module({
-  imports: [CoreModule, IdentityModule, GeoModule, AccountsModule],
+  imports: [CoreModule, IdentityModule, GeoModule, AccountsModule, ShipmentsModule],
   controllers: [HealthController],
   providers: [
     RealtimeGateway,

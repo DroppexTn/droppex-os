@@ -9,6 +9,7 @@ import { QUEUES } from './core/jobs/queues.js';
 import { ScheduledProcessor } from './core/jobs/scheduled.processor.js';
 import { SchedulerService } from './core/jobs/scheduler.service.js';
 import { AccountsEventsModule } from './modules/accounts/accounts-events.module.js';
+import { ShipmentsDocumentsModule } from './modules/shipments/shipments-documents.module.js';
 import { workerImports, workerProviders } from './worker.module.js';
 
 /** Files des deux workers de la pré-production et de la production (DAT §9, §16). */
@@ -34,7 +35,12 @@ describe('WorkerModule : traitements chargés selon WORKER_QUEUES (DAT §9)', ()
     expect(providers).not.toContain(ScheduledProcessor);
     expect(providers).not.toContain(SchedulerService);
     expect(providers).not.toContain(OutboxRelay);
-    expect(workerImports(HEAVY)).toEqual([]);
+    expect(workerImports(HEAVY)).not.toContain(AccountsEventsModule);
+  });
+
+  it('DAT §4 : le rendu des PDF (Chromium) ne se charge que dans le worker lourd', () => {
+    expect(workerImports(HEAVY)).toEqual([ShipmentsDocumentsModule]);
+    expect(workerImports(CRITICAL)).not.toContain(ShipmentsDocumentsModule);
   });
 
   it("les consommateurs d'événements des modules suivent la file events", () => {

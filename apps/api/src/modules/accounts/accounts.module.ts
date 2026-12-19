@@ -12,6 +12,7 @@ import { AccountTeamQuery } from './application/account-team.query.js';
 import { AccountView } from './application/account-view.js';
 import { SubAccountCommands } from './application/sub-account.commands.js';
 import { SubAccountQueries } from './application/sub-account.queries.js';
+import { AccountsFacade } from './public/accounts.facade.js';
 import { AccountsRepository } from './infrastructure/accounts.repository.js';
 import { SubAccountsRepository } from './infrastructure/sub-accounts.repository.js';
 
@@ -35,6 +36,8 @@ import { SubAccountsRepository } from './infrastructure/sub-accounts.repository.
     SubAccountsRepository,
     SubAccountQueries,
     SubAccountCommands,
+    AccountsFacade,
   ],
+  exports: [AccountsFacade],
 })
 export class AccountsModule {}

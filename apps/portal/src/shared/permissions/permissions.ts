@@ -5,6 +5,10 @@ import type { PermissionLevel, PermissionMap } from '@droppex/api-client';
  * apps/api …/identity/public/permissions.ts). Même logique que le back-office.
  */
 export const FEATURES = {
+  /** DS-03 §4 et §5, DS-04 §3.1 ligne 3 : colis du compte (création et gestion, décision n° 114) */
+  parcels: 'parcels',
+  /** DS-04 §3.1 ligne 4 : impression des bordereaux (décision n° 120 ; imprimer demande Édition) */
+  labels: 'labels',
   /** DS-04 §10 et §3.1 ligne 9 : boutiques (sous-comptes) d'un compte Pro Sender */
   shops: 'pro.shops',
   /** DS-04 §3 : équipe (collaborateurs) d'un compte Pro Sender, gérée par le gérant (décision n° 106) */

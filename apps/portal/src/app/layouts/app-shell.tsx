@@ -16,6 +16,7 @@ import { DetailSkeleton } from '@/shared/components/states';
 import { usePreferences } from '@/shared/stores/preferences';
 import { Brand } from './brand';
 import { ScreenLockHost } from '@/shared/screen-lock/screen-lock-host';
+import { CreateParcelButtons } from './create-parcel-buttons';
 import { GlobalSearch } from './global-search';
 import { LockButton } from './lock-button';
 import { Notifications } from './notifications';
@@ -114,6 +115,8 @@ export function AppShell() {
           <Brand compact className="md:hidden" />
           <GlobalSearch />
           <div className="flex-1" />
+          {/* DS-03 §3.1 : création d'un colis depuis toutes les pages, avec Édition */}
+          <CreateParcelButtons />
           <Notifications />
           <LockButton />
           <UserMenu />

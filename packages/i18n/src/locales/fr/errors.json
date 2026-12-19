@@ -93,7 +93,21 @@
     "TEAM_REQUIRES_PRO": "L’équipe est réservée à l’offre Pro Sender : le compte est en Dropship Lite",
     "TEAM_ROLE_NOT_ALLOWED": "Ce profil ne peut pas être attribué à un collaborateur",
     "TEAM_ASSIGNMENT_NOT_ALLOWED": "Ce profil voit toutes les boutiques : aucune affectation possible",
-    "TEAM_OWNER_PROTECTED": "Le propriétaire du compte ne se gère pas depuis l’équipe"
+    "TEAM_OWNER_PROTECTED": "Le propriétaire du compte ne se gère pas depuis l’équipe",
+    "ACCOUNT_DISABLED": "Compte désactivé : création de colis suspendue",
+    "PARCEL_NOT_FOUND": "Colis introuvable",
+    "PARCEL_NOT_EDITABLE": "Colis déjà expédié : seul un brouillon se modifie ou se supprime",
+    "PARCEL_SIZE_NOT_ALLOWED": "Taille non proposée : Petit, Moyen ou Grand",
+    "PARCEL_SERVICE_NOT_AVAILABLE": "Service pas encore disponible",
+    "PARCEL_EXCHANGE_DESCRIPTION_REQUIRED": "Nature de l’article à récupérer obligatoire en Livraison + échange",
+    "PARCEL_PRO_FIELD_NOT_ALLOWED": "Champ réservé à l’offre Pro Sender",
+    "PARCEL_GOODS_TYPE_NOT_FOUND": "Type de marchandise inconnu",
+    "PARCEL_REF_EXHAUSTED": "Référence de colis indisponible, réessayer",
+    "LABEL_PARCELS_NOT_FOUND": "Colis introuvable ou hors de votre périmètre",
+    "LABEL_BATCH_TOO_LARGE": "Trop de colis pour un seul lot de bordereaux",
+    "LABEL_BATCH_NOT_FOUND": "Lot de bordereaux introuvable",
+    "LABEL_BATCH_NOT_READY": "Les bordereaux ne sont pas encore prêts",
+    "LABEL_RENDER_FAILED": "La préparation des bordereaux a échoué"
   },
   "password": {
     "TOO_SHORT": "Mot de passe trop court",

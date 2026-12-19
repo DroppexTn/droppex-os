@@ -45,6 +45,8 @@ enum FilePurpose {
   ACCOUNT_DOCUMENT
   /// Logo d'un sous-compte (boutique) d'un compte Pro (décision n° 104)
   SUB_ACCOUNT_LOGO
+  /// PDF d'un lot de bordereaux (DAT §8 `POST /labels`, décision n° 117)
+  PARCEL_LABELS
 
   @@schema("platform")
 }

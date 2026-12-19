@@ -48,4 +48,43 @@ export class GeoFacade {
   resolveDelegation(delegationId: string): Promise<DelegationRouting | null> {
     return this.repository.delegationRouting(delegationId);
   }
+
+  /**
+   * Gouvernorat et délégation à imprimer (bordereaux, DS-03 §5.1), archivées comprises : un colis
+   * déjà créé garde son adresse. Les identifiants inconnus sont absents de la table rendue.
+   */
+  async describePlaces(
+    delegationIds: readonly string[],
+  ): Promise<Map<string, { delegationName: string; governorateName: string }>> {
+    const unique = [...new Set(delegationIds)];
+    if (unique.length === 0) return new Map();
+    const rows = await this.repository.delegationPlaces(unique);
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        { delegationName: row.name, governorateName: row.governorate.name },
+      ]),
+    );
+  }
+
+  /** Codes des agences (`SOUSSE`…), imprimés sur le bordereau (décision n° 118) */
+  async branchCodes(branchIds: readonly string[]): Promise<Map<string, string>> {
+    const unique = [...new Set(branchIds)];
+    if (unique.length === 0) return new Map();
+    const rows = await this.repository.branchCodes(unique);
+    return new Map(rows.flatMap((row) => (row.code ? [[row.id, row.code] as const] : [])));
+  }
+
+  /**
+   * Noms du référentiel pour le Smart Paste (DS-03 §4.1) : gouvernorats et délégations non
+   * archivées, identifiants et noms seulement.
+   */
+  referentialNames(): Promise<ReferentialNames> {
+    return this.repository.referentialNames();
+  }
+}
+
+export interface ReferentialNames {
+  governorates: { id: string; name: string }[];
+  delegations: { id: string; name: string; governorateId: string }[];
 }
