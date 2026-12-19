@@ -34,7 +34,8 @@
     "help": "Rechercher un écran et s’y rendre",
     "placeholder": "Rechercher un écran…",
     "empty": "Aucun résultat",
-    "actions": "Actions"
+    "actions": "Actions",
+    "parcels": "Colis"
   },
   "theme": {
     "label": "Thème",
@@ -60,5 +61,7 @@
     "commercial": "Commercial",
     "access": "Accès",
     "referential": "Référentiel"
-  }
+  },
+  "parcelCreate": "Créer colis",
+  "parcels": "Gestion des colis"
 }

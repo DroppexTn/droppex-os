@@ -20,12 +20,16 @@ import { Link } from 'react-router';
 import { useMe } from '@/shared/auth/use-me';
 import { OfferPill } from '@/shared/components/offer-pill';
 import { PageHeader } from '@/shared/components/page-header';
+import { FEATURES, hasLevel } from '@/shared/permissions/permissions';
 
-/** Les 10 menus de la barre latérale Dropship Lite (DS-03 §2), dans l'ordre du cahier. */
-const UPCOMING: { key: string; icon: LucideIcon }[] = [
+/**
+ * Les 10 menus de la barre latérale Dropship Lite (DS-03 §2), dans l'ordre du cahier.
+ * Un menu déjà livré porte son adresse (et son droit) : sa tuile devient un lien.
+ */
+const UPCOMING: { key: string; icon: LucideIcon; to?: string; level?: 'READ' | 'WRITE' }[] = [
   { key: 'dashboard', icon: LayoutDashboardIcon },
-  { key: 'createParcel', icon: PackagePlusIcon },
-  { key: 'parcels', icon: PackageIcon },
+  { key: 'createParcel', icon: PackagePlusIcon, to: '/parcels/new', level: 'WRITE' },
+  { key: 'parcels', icon: PackageIcon, to: '/parcels', level: 'READ' },
   { key: 'exchanges', icon: RepeatIcon },
   { key: 'returns', icon: Undo2Icon },
   { key: 'imports', icon: FileSpreadsheetIcon },
@@ -93,29 +97,56 @@ export function HomePage() {
           {t('home.upcoming.title')}
         </h2>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {UPCOMING.map((item) => (
-            <li
-              key={item.key}
-              className="flex items-start gap-3 rounded-xl border border-dashed bg-card/60 px-4 py-3 lg:flex-col"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <item.icon className="size-4" aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-sm font-medium">
-                    {t(`home.upcoming.items.${item.key}.label`)}
-                  </span>
-                  <Badge variant="outline" className="text-[11px] text-muted-foreground">
-                    {t('home.upcoming.badge')}
-                  </Badge>
+          {UPCOMING.map((item) => {
+            const open =
+              item.to && hasLevel(me.permissions, FEATURES.parcels, item.level ?? 'READ')
+                ? item.to
+                : null;
+            const body = (
+              <>
+                <span
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
+                    open
+                      ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300'
+                      : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  <item.icon className="size-4" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-sm font-medium">
+                      {t(`home.upcoming.items.${item.key}.label`)}
+                    </span>
+                    {!open && (
+                      <Badge variant="outline" className="text-[11px] text-muted-foreground">
+                        {t('home.upcoming.badge')}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t(`home.upcoming.items.${item.key}.description`)}
+                  </p>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {t(`home.upcoming.items.${item.key}.description`)}
-                </p>
-              </div>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={item.key}>
+                {open ? (
+                  <Link
+                    to={open}
+                    className="flex h-full items-start gap-3 rounded-xl border bg-card px-4 py-3 transition-colors hover:border-brand-300 hover:bg-brand-50/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:flex-col dark:hover:bg-brand-500/10"
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  <div className="flex h-full items-start gap-3 rounded-xl border border-dashed bg-card/60 px-4 py-3 lg:flex-col">
+                    {body}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
     </div>

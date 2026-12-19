@@ -3,6 +3,8 @@ import {
   BellIcon,
   LayoutDashboardIcon,
   type LucideIcon,
+  PackageIcon,
+  PackagePlusIcon,
   StoreIcon,
   UserRoundIcon,
   UsersRoundIcon,
@@ -17,6 +19,8 @@ export interface NavItem {
   end?: boolean;
   /** Droit demandé pour voir l'écran (DAT §10) ; sans droit, l'entrée est cachée */
   feature?: string;
+  /** Niveau demandé (Lecture par défaut) : « Créer colis » exige Édition (DS-04 §3.1 ligne 3) */
+  level?: 'READ' | 'WRITE';
   /** Fonction de l'offre Pro Sender : chez Dropship Lite, visible mais verrouillée 🔒 PRO (DS-03 §1.1) */
   pro?: boolean;
 }
@@ -46,6 +50,16 @@ export const NAVIGATION: NavGroup[] = [
   {
     items: [
       { to: '/', label: 'home', icon: LayoutDashboardIcon, end: true },
+      // DS-03 §2 et §4 : création d'un colis (brouillon EXCR), avec `parcels` Édition
+      {
+        to: '/parcels/new',
+        label: 'parcelCreate',
+        icon: PackagePlusIcon,
+        feature: FEATURES.parcels,
+        level: 'WRITE',
+      },
+      // DS-03 §2 et §5 : gestion des colis du compte (liste, fiche, frise)
+      { to: '/parcels', label: 'parcels', icon: PackageIcon, feature: FEATURES.parcels },
       // DS-04 §10 : boutiques (sous-comptes) du compte Pro Sender, décision n° 104
       { to: '/shops', label: 'shops', icon: StoreIcon, feature: FEATURES.shops, pro: true },
       // DS-04 §3 : équipe du compte Pro Sender, gérée par le gérant (décision n° 106)
@@ -73,7 +87,7 @@ export function allowedNavigation(me: Me): VisibleNavGroup[] {
   return NAVIGATION.map((group) => ({
     ...group,
     items: group.items.flatMap((item): VisibleNavItem[] => {
-      if (!item.feature || hasLevel(me.permissions, item.feature, 'READ')) {
+      if (!item.feature || hasLevel(me.permissions, item.feature, item.level ?? 'READ')) {
         return [{ ...item, locked: false }];
       }
       if (item.pro && me.account?.offer === 'LITE') return [{ ...item, locked: true }];

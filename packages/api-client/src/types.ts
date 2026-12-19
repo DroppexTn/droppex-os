@@ -39,6 +39,17 @@ import type {
   GeoGovernorates200Item,
   GeoSearch200Item,
   HealthCheck200,
+  ParcelsCreateBody,
+  ParcelsFind200,
+  ParcelsFormData200,
+  ParcelsFormData200GoodsTypesItem,
+  ParcelsList200,
+  ParcelsList200ItemsItem,
+  ParcelsListParams,
+  ParcelsRecipient200,
+  ParcelsSmartPaste200,
+  ParcelsTimeline200Item,
+  ParcelsUpdateBody,
 } from './generated/model';
 
 /** Utilisateur connecté (`GET /me`) */
@@ -129,3 +140,29 @@ export type TeamMemberBody = TeamCreateBody;
 export type TeamMemberUpdateBody = TeamUpdateBody;
 /** Corps de `PUT /team/users/{id}/access` : profil et boutiques affectées */
 export type TeamAccessBody = TeamSetAccessBody;
+
+/** Colis du marchand (`GET /parcels/{ref}`, DS-03 §5.2) : fiche avec cartons et échange */
+export type Parcel = ParcelsFind200;
+/** Ligne de la liste des colis (DS-03 §5.1) */
+export type ParcelListItem = ParcelsList200ItemsItem;
+export type ParcelPage = ParcelsList200;
+export type ParcelFilters = ParcelsListParams;
+export type ParcelState = ParcelListItem['state'];
+export type ParcelSize = ParcelListItem['size'];
+export type ParcelService = ParcelListItem['service'];
+export type ParcelTimeSlot = NonNullable<ParcelListItem['timeSlot']>;
+/** Échange E… d'un colis Livraison + échange (décision n° 113) */
+export type ParcelExchange = NonNullable<Parcel['exchange']>;
+/** Corps de `POST /parcels` (création d'un brouillon EXCR, DS-03 §4.2) */
+export type ParcelCreateBody = ParcelsCreateBody;
+/** Corps de `PATCH /parcels/{ref}` : champs changés et `version` */
+export type ParcelUpdateBody = ParcelsUpdateBody;
+/** Données du formulaire de création (`GET /parcels/form-data`) : coûts, listes, boutiques */
+export type ParcelFormData = ParcelsFormData200;
+export type ParcelGoodsType = ParcelsFormData200GoodsTypesItem;
+/** Étape de la frise d'un colis (`GET /parcels/{ref}/timeline`) */
+export type ParcelTimelineEntry = ParcelsTimeline200Item;
+/** Propositions du Smart Paste (DS-03 §4.1) */
+export type SmartPasteResult = ParcelsSmartPaste200;
+/** Dernier destinataire du compte pour un numéro (`GET /recipients/{phone}`), `null` sans colis */
+export type RecipientSuggestion = ParcelsRecipient200;
