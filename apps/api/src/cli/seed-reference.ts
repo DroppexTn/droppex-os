@@ -124,7 +124,23 @@ export async function seedReference(
   report.push(
     `${SYSTEM_ROLES.length} rôles livrés (${rolesCreated} créés, ${grantsAdded} droits ajoutés), ${FEATURE_KEYS.length} fonctions au catalogue`,
   );
+
+  // Types de marchandise (OP-14, décision n° 111) : liste de DS-03 §4.2, création seule (libellés
+  // et ordre repris du fichier tant que la ligne n'a pas été modifiée par un écran : il n'y en a pas)
+  const { goodsTypes } = readJson<GoodsTypes>('shipments/goods-types.json');
+  for (const [index, goodsType] of goodsTypes.entries()) {
+    await prisma.goodsType.upsert({
+      where: { code: goodsType.code },
+      create: { ...goodsType, sort: index + 1 },
+      update: {},
+    });
+  }
+  report.push(`${goodsTypes.length} types de marchandise`);
   return report;
+}
+
+export interface GoodsTypes {
+  goodsTypes: { code: string; nameFr: string; nameEn: string; nameAr: string }[];
 }
 
 /** E-mail du seul compte créé par le seed : le Super Admin (décision n° 41, révisée le 15/12/2026). */

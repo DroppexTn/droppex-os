@@ -93,7 +93,16 @@
     "TEAM_REQUIRES_PRO": "الفريق مخصّص لعرض Pro Sender: الحساب على عرض Dropship Lite",
     "TEAM_ROLE_NOT_ALLOWED": "لا يمكن إسناد هذا الملف الشخصي إلى عضو في الفريق",
     "TEAM_ASSIGNMENT_NOT_ALLOWED": "هذا الملف الشخصي يرى جميع المتاجر: لا يمكن تعيينه",
-    "TEAM_OWNER_PROTECTED": "لا تتم إدارة مالك الحساب من الفريق"
+    "TEAM_OWNER_PROTECTED": "لا تتم إدارة مالك الحساب من الفريق",
+    "ACCOUNT_DISABLED": "الحساب معطّل: إنشاء الطرود موقوف",
+    "PARCEL_NOT_FOUND": "الطرد غير موجود",
+    "PARCEL_NOT_EDITABLE": "الطرد مُرسل بالفعل: المسودة فقط تُعدَّل أو تُحذف",
+    "PARCEL_SIZE_NOT_ALLOWED": "الحجم غير متاح: صغير أو متوسط أو كبير",
+    "PARCEL_SERVICE_NOT_AVAILABLE": "الخدمة غير متاحة بعد",
+    "PARCEL_EXCHANGE_DESCRIPTION_REQUIRED": "وصف السلعة المراد استرجاعها إلزامي في التوصيل مع الاستبدال",
+    "PARCEL_PRO_FIELD_NOT_ALLOWED": "حقل مخصّص لعرض Pro Sender",
+    "PARCEL_GOODS_TYPE_NOT_FOUND": "نوع البضاعة غير معروف",
+    "PARCEL_REF_EXHAUSTED": "مرجع الطرد غير متاح، أعد المحاولة"
   },
   "password": {
     "TOO_SHORT": "كلمة المرور قصيرة جدًا",

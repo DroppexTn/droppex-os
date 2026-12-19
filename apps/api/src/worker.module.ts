@@ -12,6 +12,7 @@ import { ScheduledProcessor } from './core/jobs/scheduled.processor.js';
 import { SchedulerService } from './core/jobs/scheduler.service.js';
 import { AccountsEventsModule } from './modules/accounts/accounts-events.module.js';
 import { IdentityEventsModule } from './modules/identity/identity-events.module.js';
+import { ShipmentsEventsModule } from './modules/shipments/shipments-events.module.js';
 
 /**
  * Traitements du worker, rangés par file (DAT §9). Chaque traitement (`@Processor(QUEUES.x)`)
@@ -34,7 +35,11 @@ const PROVIDERS_BY_QUEUE: Partial<Record<QueueName, Provider[]>> = {
  * Consommateurs d'événements des modules (`@OnEvent`), un module léger par module métier
  * (`<module>-events.module.ts`), chargés avec la file `events`.
  */
-const EVENT_CONSUMER_MODULES: Type[] = [AccountsEventsModule, IdentityEventsModule];
+const EVENT_CONSUMER_MODULES: Type[] = [
+  AccountsEventsModule,
+  IdentityEventsModule,
+  ShipmentsEventsModule,
+];
 
 /** Modules à importer pour les files données. */
 export function workerImports(queues: readonly QueueName[]): Type[] {

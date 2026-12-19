@@ -1,0 +1,5 @@
+{
+  "module": "shipments",
+  "schema": "shipments",
+  "tables": ["parcels", "cartons", "exchange_items", "parcel_events", "goods_types"]
+}

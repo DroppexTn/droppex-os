@@ -1,0 +1,36 @@
+{
+  "goodsTypes": [
+    {
+      "code": "COSMETIQUE",
+      "nameFr": "Cosmétique",
+      "nameEn": "Cosmetics",
+      "nameAr": "مستحضرات تجميل"
+    },
+    { "code": "TEXTILE", "nameFr": "Textile", "nameEn": "Textile", "nameAr": "نسيج وملابس" },
+    {
+      "code": "ARTICLE_MAISON",
+      "nameFr": "Article maison",
+      "nameEn": "Home item",
+      "nameAr": "مستلزمات المنزل"
+    },
+    {
+      "code": "ARTICLE_BEBE",
+      "nameFr": "Article bébé",
+      "nameEn": "Baby item",
+      "nameAr": "مستلزمات الرضيع"
+    },
+    {
+      "code": "ELECTRONIQUE",
+      "nameFr": "Électronique",
+      "nameEn": "Electronics",
+      "nameAr": "إلكترونيات"
+    },
+    {
+      "code": "ACCESSOIRES",
+      "nameFr": "Accessoires",
+      "nameEn": "Accessories",
+      "nameAr": "إكسسوارات"
+    },
+    { "code": "AUTRE", "nameFr": "Autre", "nameEn": "Other", "nameAr": "أخرى" }
+  ]
+}

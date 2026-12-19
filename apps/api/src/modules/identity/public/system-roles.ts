@@ -226,7 +226,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
     scopeKind: null,
-    permissions: {},
+    // DS-03 §4 et §5 : propriétaire unique du compte Lite, complet sur ses colis (décision n° 114)
+    permissions: { parcels: 'APPROVE' },
   },
   {
     code: 'PRO_GERANT',
@@ -237,7 +238,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     scopeKind: null,
     // DS-04 §3.1 ligne 9 « Complet » : crée, modifie et supprime les boutiques (décision n° 104) ;
     // DS-04 §3 : seul le gérant gère son équipe (décision n° 106)
-    permissions: { 'pro.shops': 'WRITE', 'pro.team': 'APPROVE' },
+    permissions: { 'pro.shops': 'WRITE', 'pro.team': 'APPROVE', parcels: 'APPROVE' },
   },
   {
     code: 'PRO_CONFIRMATEUR',
@@ -246,8 +247,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
     scopeKind: null,
-    // DS-04 §3.1 ligne 9 « Selon affectation » : lecture, filtrée par le périmètre SUB_ACCOUNT
-    permissions: { 'pro.shops': 'READ' },
+    // DS-04 §3.1 lignes 3 (création : Édition, décision n° 114) et 9 (« Selon affectation »)
+    permissions: { 'pro.shops': 'READ', parcels: 'WRITE' },
   },
   {
     code: 'PRO_MAGASINIER',
@@ -256,8 +257,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'WAREHOUSE',
     scopeKind: null,
-    // DS-04 §3.1 ligne 9 « Selon entrepôt » : lecture ; les entrepôts (§10.2) viendront plus tard
-    permissions: { 'pro.shops': 'READ' },
+    // DS-04 §3.1 lignes 3 (création : lecture, décision n° 114) et 9 « Selon entrepôt » (§10.2 plus tard)
+    permissions: { 'pro.shops': 'READ', parcels: 'READ' },
   },
   {
     code: 'PRO_AGENT_SAV',
@@ -266,8 +267,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = [
     mfaRequired: false,
     defaultScope: 'ACCOUNT',
     scopeKind: null,
-    // DS-04 §3.1 ligne 9 « Selon affectation » : lecture, filtrée par le périmètre SUB_ACCOUNT
-    permissions: { 'pro.shops': 'READ' },
+    // DS-04 §3.1 lignes 3 (création : lecture, décision n° 114) et 9 « Selon affectation »
+    permissions: { 'pro.shops': 'READ', parcels: 'READ' },
   },
   {
     code: 'PRO_COMPTABLE',

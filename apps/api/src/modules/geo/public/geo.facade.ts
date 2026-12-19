@@ -48,4 +48,17 @@ export class GeoFacade {
   resolveDelegation(delegationId: string): Promise<DelegationRouting | null> {
     return this.repository.delegationRouting(delegationId);
   }
+
+  /**
+   * Noms du référentiel pour le Smart Paste (DS-03 §4.1) : gouvernorats et délégations non
+   * archivées, identifiants et noms seulement.
+   */
+  referentialNames(): Promise<ReferentialNames> {
+    return this.repository.referentialNames();
+  }
+}
+
+export interface ReferentialNames {
+  governorates: { id: string; name: string }[];
+  delegations: { id: string; name: string; governorateId: string }[];
 }

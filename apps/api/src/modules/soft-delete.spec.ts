@@ -6,7 +6,14 @@ import { describe, expect, it } from 'vitest';
  * les lectures). Seules les lignes de liaison remplacées en bloc par une action (l'audit garde l'avant
  * et l'après) peuvent être effacées.
  */
-const REPLACED_LINK_MODELS = new Set(['userRole', 'userScope', 'rolePermission', 'circuitOpenDay']);
+const REPLACED_LINK_MODELS = new Set([
+  'userRole',
+  'userScope',
+  'rolePermission',
+  'circuitOpenDay',
+  // Sous-étiquettes S…-n/N d'un brouillon EXCR, dérivées du nombre de cartons et remplacées en bloc
+  'carton',
+]);
 /** Lignes techniques, pas des objets métier : clés anti-doublon libérées ou purgées (DAT §12). */
 const TECHNICAL_MODELS = new Set(['idempotencyKey']);
 

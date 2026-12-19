@@ -93,7 +93,16 @@
     "TEAM_REQUIRES_PRO": "The team is reserved to the Pro Sender offer: the account is on Dropship Lite",
     "TEAM_ROLE_NOT_ALLOWED": "This profile cannot be given to a team member",
     "TEAM_ASSIGNMENT_NOT_ALLOWED": "This profile sees every shop: no assignment is possible",
-    "TEAM_OWNER_PROTECTED": "The account owner is not managed from the team"
+    "TEAM_OWNER_PROTECTED": "The account owner is not managed from the team",
+    "ACCOUNT_DISABLED": "Account disabled: parcel creation is suspended",
+    "PARCEL_NOT_FOUND": "Parcel not found",
+    "PARCEL_NOT_EDITABLE": "Parcel already shipped: only a draft can be changed or deleted",
+    "PARCEL_SIZE_NOT_ALLOWED": "Size not offered: Small, Medium or Large",
+    "PARCEL_SERVICE_NOT_AVAILABLE": "Service not available yet",
+    "PARCEL_EXCHANGE_DESCRIPTION_REQUIRED": "The item to collect is required for Delivery + exchange",
+    "PARCEL_PRO_FIELD_NOT_ALLOWED": "Field reserved to the Pro Sender offer",
+    "PARCEL_GOODS_TYPE_NOT_FOUND": "Unknown goods type",
+    "PARCEL_REF_EXHAUSTED": "Parcel reference unavailable, try again"
   },
   "password": {
     "TOO_SHORT": "Password too short",
