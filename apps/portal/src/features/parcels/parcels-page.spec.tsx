@@ -127,6 +127,34 @@ describe('Gestion des colis (DS-03 §5, décision n° 110)', () => {
     await waitFor(() => expect(tabs).toContain('ACTIVE'));
   });
 
+  it('recherche sans résultat : « Aucun colis trouvé » et effacement des filtres, jamais « créer votre premier colis »', async () => {
+    serve();
+    server.use(
+      http.get(api('/parcels'), ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const page = params.get('q') ? [] : [PARCEL];
+        return HttpResponse.json({ items: page, page: 1, pageSize: 25, total: page.length });
+      }),
+    );
+    const user = userEvent.setup();
+    renderRoutes([{ path: '/parcels', element: <ParcelsRoute /> }], {
+      me: manager(),
+      at: '/parcels?q=zzz',
+    });
+
+    expect(await screen.findByText('Aucun colis trouvé')).toBeVisible();
+    expect(
+      screen.getByText('Aucun colis ne correspond à votre recherche ou à vos filtres.'),
+    ).toBeVisible();
+    // Pas l'état « premier colis » : ni son titre, ni un second lien « Créer colis »
+    expect(screen.queryByText('Aucun colis créé')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Créer colis' })).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
+    expect(await screen.findAllByText('S1234567890')).not.toHaveLength(0);
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+  });
+
   it('Magasinier (Lecture, DS-04 §3.1) : liste visible, sans « Créer colis » ni action', async () => {
     serve();
     renderParcels(magasinier());

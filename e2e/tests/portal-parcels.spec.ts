@@ -98,6 +98,13 @@ test.describe('Portail : créer et gérer ses colis (DS-03 §4 et §5)', () => {
     await page.getByRole('searchbox', { name: 'Rechercher un colis' }).fill(phone);
     await expect(openParcel(page, ref)).toBeVisible();
 
+    // Recherche sans résultat : « Aucun colis trouvé », jamais « créez votre premier colis »
+    await page.getByRole('searchbox', { name: 'Rechercher un colis' }).fill('00000000');
+    await expect(page.getByText('Aucun colis trouvé')).toBeVisible();
+    await expect(page.getByText('Aucun colis créé')).toBeHidden();
+    await page.getByRole('button', { name: 'Effacer les filtres' }).click();
+    await expect(openParcel(page, ref)).toBeVisible();
+
     // Modifier (EXCR seulement) : COD changé, frais recalculés
     await openParcel(page, ref).click();
     await expectScreen(page, ref);

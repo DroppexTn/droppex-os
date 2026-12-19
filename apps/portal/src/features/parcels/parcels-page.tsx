@@ -90,6 +90,21 @@ export function ParcelsPage() {
     ...(filters.from && { from: filters.from }),
     ...(filters.to && { to: filters.to }),
   };
+  // Une recherche ou un filtre actif change l'état vide : « aucun résultat », jamais « créez votre premier colis »
+  const filtering = Boolean(
+    filters.q || filters.governorateId || filters.subAccountId || filters.from || filters.to,
+  );
+  const clearFilters = () => {
+    setSearch('');
+    setFilters({
+      q: null,
+      governorateId: null,
+      subAccountId: null,
+      from: null,
+      to: null,
+      page: null,
+    });
+  };
   const parcels = useParcelsList(params, { query: { placeholderData: keepPreviousData } });
   const result = usePageResult(pagination, parcels);
   const items = parcels.data?.items ?? [];
@@ -267,7 +282,18 @@ export function ParcelsPage() {
           error={parcels.error}
           onRetry={() => void parcels.refetch()}
           empty={
-            tab === 'ACTIVE' ? (
+            filtering ? (
+              <EmptyState
+                icon={SearchIcon}
+                title={t('parcels.emptySearch')}
+                description={t('parcels.emptySearchHelp')}
+                action={
+                  <Button variant="outline" onClick={clearFilters}>
+                    {t('parcels.clearFilters')}
+                  </Button>
+                }
+              />
+            ) : tab === 'ACTIVE' ? (
               <EmptyState
                 icon={PackageIcon}
                 title={t('parcels.emptyActive')}

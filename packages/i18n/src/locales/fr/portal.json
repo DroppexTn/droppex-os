@@ -265,6 +265,9 @@
     "emptyHelpCreate": "Créez votre premier colis : il restera modifiable jusqu’à la demande de Pick-up.",
     "emptyActive": "Aucun colis actif",
     "emptyActiveHelp": "Les colis entrent ici après la demande de Pick-up (bientôt disponible).",
+    "emptySearch": "Aucun colis trouvé",
+    "emptySearchHelp": "Aucun colis ne correspond à votre recherche ou à vos filtres.",
+    "clearFilters": "Effacer les filtres",
     "pagination": {
       "items_one": "colis",
       "items_other": "colis"

@@ -265,6 +265,9 @@
     "emptyHelpCreate": "Create your first parcel: it stays editable until the pickup request.",
     "emptyActive": "No active parcel",
     "emptyActiveHelp": "Parcels appear here after the pickup request (coming soon).",
+    "emptySearch": "No parcel found",
+    "emptySearchHelp": "No parcel matches your search or filters.",
+    "clearFilters": "Clear filters",
     "pagination": {
       "items_one": "parcel",
       "items_other": "parcels"

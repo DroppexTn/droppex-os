@@ -265,6 +265,9 @@
     "emptyHelpCreate": "أنشئ طردك الأول: يبقى قابلاً للتعديل حتى طلب الجمع.",
     "emptyActive": "لا يوجد طرد نشط",
     "emptyActiveHelp": "تظهر الطرود هنا بعد طلب الجمع (قريبًا).",
+    "emptySearch": "لم يُعثر على أي طرد",
+    "emptySearchHelp": "لا يوجد طرد يطابق بحثك أو عوامل التصفية.",
+    "clearFilters": "مسح عوامل التصفية",
     "pagination": {
       "items_one": "طرد",
       "items_other": "طرود"
