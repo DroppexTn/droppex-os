@@ -21,7 +21,8 @@ export function exchangeRefFor(parcelRef: string): string {
   return `E${parcelRef.slice(1)}`;
 }
 
-/** DS-04 §2.1 : sous-étiquette d'un carton, 1/3, 2/3, 3/3 */
+/** DS-04 §2.1, DS-01 §2 : sous-étiquette d'un carton (1/3, 2/3, 3/3) ; un envoi d'un seul carton
+ * garde la référence S… telle quelle (les sous-étiquettes n'existent qu'à plusieurs cartons) */
 export function cartonRef(parcelRef: string, index: number, total: number): string {
-  return `${parcelRef}-${index}/${total}`;
+  return total === 1 ? parcelRef : `${parcelRef}-${index}/${total}`;
 }

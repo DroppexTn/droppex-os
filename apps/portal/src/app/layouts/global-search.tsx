@@ -47,6 +47,12 @@ export function GlobalSearch() {
   );
   const parcelHits = (open && q.length >= 2 && parcelSearch.data?.items) || [];
 
+  // La palette rouverte repart vide : sans cela, la recherche précédente filtrerait encore les écrans
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (!next) setQuery('');
+  };
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const shortcut =
@@ -55,6 +61,7 @@ export function GlobalSearch() {
       if (!shortcut) return;
       event.preventDefault();
       setOpen((value) => !value);
+      setQuery('');
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -94,7 +101,7 @@ export function GlobalSearch() {
       </Button>
       <CommandDialog
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={changeOpen}
         title={t('search.label')}
         description={t('search.help')}
         showCloseButton={false}
@@ -113,7 +120,7 @@ export function GlobalSearch() {
                   key={parcel.id}
                   value={`${parcel.ref} ${parcel.recipientName} ${parcel.phone1}`}
                   onSelect={() => {
-                    setOpen(false);
+                    changeOpen(false);
                     void navigate(`/parcels/${parcel.ref}`);
                   }}
                 >
@@ -134,7 +141,7 @@ export function GlobalSearch() {
                   key={item.to}
                   value={t(item.label)}
                   onSelect={() => {
-                    setOpen(false);
+                    changeOpen(false);
                     void navigate(item.to);
                   }}
                 >
@@ -155,7 +162,7 @@ export function GlobalSearch() {
               <CommandItem
                 value={t('lock:action')}
                 onSelect={() => {
-                  setOpen(false);
+                  changeOpen(false);
                   lockScreen();
                 }}
               >

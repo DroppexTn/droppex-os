@@ -21,4 +21,8 @@ describe('DS-01 §2 et DS-04 §2.1 : références des colis', () => {
     expect(cartonRef('S4568765437', 1, 3)).toBe('S4568765437-1/3');
     expect(cartonRef('S4568765437', 3, 3)).toBe('S4568765437-3/3');
   });
+
+  it('DS-01 §2 : un envoi d’un seul carton porte la référence S… telle quelle, sans sous-étiquette', () => {
+    expect(cartonRef('S4568765437', 1, 1)).toBe('S4568765437');
+  });
 });

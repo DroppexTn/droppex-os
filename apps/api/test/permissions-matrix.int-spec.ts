@@ -50,6 +50,10 @@ interface Context {
   freshTeamMember(): Promise<{ id: string; version: number }>;
   /** Profil Confirmateur (rôle livré) */
   confirmateurRoleId: string;
+  /** Corps valide de `POST /parcels` (DS-03 §4.2, sans champ Pro) */
+  parcelBody(): Promise<Record<string, unknown>>;
+  /** Brouillon EXCR neuf du compte Pro (créé par le gérant) */
+  freshParcel(): Promise<{ ref: string; version: number }>;
 }
 
 interface RouteCase {
@@ -62,7 +66,10 @@ interface RouteCase {
    */
   merchantOnly?: boolean;
   /** `caller.token` : jeton du rôle testé (fichiers envoyés par lui-même) */
-  request(context: Context, caller: { token: string }): Promise<{ path: string; body?: unknown }>;
+  request(
+    context: Context,
+    caller: { token: string },
+  ): Promise<{ path: string; body?: unknown; headers?: Record<string, string> }>;
 }
 
 const code = () => `T-${randomUUID().slice(0, 8).toUpperCase()}`;
@@ -670,6 +677,78 @@ const ROUTES: RouteCase[] = [
       return { path: `/team/users/${member.id}?version=${member.version}` };
     },
   },
+  // Colis du marchand (DS-03 §4 et §5, DAT §8 `/parcels`, fonction `parcels`, décision n° 110)
+  {
+    method: 'GET',
+    route: 'parcels',
+    merchantOnly: true,
+    request: async () => ({ path: '/parcels' }),
+  },
+  {
+    method: 'GET',
+    route: 'parcels/form-data',
+    merchantOnly: true,
+    request: async () => ({ path: '/parcels/form-data' }),
+  },
+  {
+    method: 'GET',
+    route: 'parcels/:ref',
+    merchantOnly: true,
+    request: async (c) => ({ path: `/parcels/${(await c.freshParcel()).ref}` }),
+  },
+  {
+    method: 'GET',
+    route: 'parcels/:ref/timeline',
+    merchantOnly: true,
+    request: async (c) => ({ path: `/parcels/${(await c.freshParcel()).ref}/timeline` }),
+  },
+  {
+    method: 'POST',
+    route: 'parcels',
+    merchantOnly: true,
+    request: async (c) => ({
+      path: '/parcels',
+      body: await c.parcelBody(),
+      // Clé anti-doublon exigée (`@Idempotent({ required: true })`), une par tentative
+      headers: { 'idempotency-key': randomUUID() },
+    }),
+  },
+  {
+    method: 'PATCH',
+    route: 'parcels/:ref',
+    merchantOnly: true,
+    request: async (c) => {
+      const parcel = await c.freshParcel();
+      return {
+        path: `/parcels/${parcel.ref}`,
+        body: { version: parcel.version, remark: 'Matrice' },
+      };
+    },
+  },
+  {
+    method: 'DELETE',
+    route: 'parcels/:ref',
+    merchantOnly: true,
+    request: async (c) => {
+      const parcel = await c.freshParcel();
+      return { path: `/parcels/${parcel.ref}?version=${parcel.version}` };
+    },
+  },
+  {
+    method: 'POST',
+    route: 'parcels/smart-paste',
+    merchantOnly: true,
+    request: async () => ({
+      path: '/parcels/smart-paste',
+      body: { text: 'Ahmed Ben Ali 98123456 Tunis' },
+    }),
+  },
+  {
+    method: 'GET',
+    route: 'recipients/:phone',
+    merchantOnly: true,
+    request: async () => ({ path: '/recipients/98123456' }),
+  },
 ];
 
 let api: TestApi;
@@ -722,6 +801,34 @@ beforeAll(async () => {
     branchA,
     proAccount,
     confirmateurRoleId: confirmateurRole.id,
+    parcelBody: async () => {
+      const delegation = await api.prisma.delegation.findFirstOrThrow({
+        where: { archivedAt: null },
+        orderBy: { name: 'asc' },
+      });
+      const goodsType = await api.prisma.goodsType.findFirstOrThrow({ orderBy: { sort: 'asc' } });
+      return {
+        recipientName: 'Client Matrice',
+        phone1: '98123456',
+        governorateId: delegation.governorateId,
+        delegationId: delegation.id,
+        addressNote: '12 rue des tests',
+        codMillimes: 50_000,
+        size: 'P',
+        service: 'DELIVERY',
+        goodsTypeId: goodsType.id,
+      };
+    },
+    freshParcel: async () => {
+      // Créé par le gérant Pro, seul sûr d'avoir `parcels` en écriture (décision n° 114)
+      const response = await call<{ ref: string; version: number }>(api, 'POST', '/parcels', {
+        token: tokens.get('PRO_GERANT')!,
+        body: await context.parcelBody(),
+        headers: { 'idempotency-key': randomUUID() },
+      });
+      if (response.status !== 201) throw new Error(JSON.stringify(response.body));
+      return { ref: response.body.ref, version: response.body.version };
+    },
     freshTeamMember: async () => {
       const member = await createUser(api, {
         roles: ['PRO_CONFIRMATEUR'],
@@ -875,10 +982,13 @@ describe('DAT §10 matrice : chaque route × chaque rôle livré', () => {
         const permission = protectedRoutes().find(
           (r) => r.method === routeCase.method && r.route === routeCase.route,
         )!.permission;
-        const { path, body } = await routeCase.request(context, { token: tokens.get(role.code)! });
+        const { path, body, headers } = await routeCase.request(context, {
+          token: tokens.get(role.code)!,
+        });
         const response = await call(api, routeCase.method, path, {
           token: tokens.get(role.code),
           body,
+          headers,
         });
         if (expected(role, permission) && routeCase.merchantOnly && role.audience !== 'MERCHANT') {
           // Droit détenu, mais aucun compte client dans le périmètre : le compte est introuvable

@@ -82,6 +82,7 @@ export async function startApi(): Promise<TestApi> {
 export async function resetData(api: TestApi): Promise<void> {
   await api.prisma.$executeRawUnsafe(
     'TRUNCATE identity.sessions, identity.user_scopes, identity.user_roles, identity.users, ' +
+      'shipments.parcel_events, shipments.exchange_items, shipments.cartons, shipments.parcels, ' +
       'accounts.sub_accounts, accounts.account_documents, accounts.pickup_addresses, accounts.accounts, ' +
       'platform.files, ' +
       'platform.audit_log, platform.settings, platform.outbox, platform.processed_events, ' +
