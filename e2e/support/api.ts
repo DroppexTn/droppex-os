@@ -1,4 +1,5 @@
 // Création de données par l'API (plus rapide que l'écran, déjà vérifié par ses propres tests).
+import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, expect, type TestInfo } from '@playwright/test';
 import { ACCOUNTS, API_URL } from './env.ts';
 import { viewportName } from './fixtures.ts';
@@ -218,4 +219,43 @@ export async function createTeamMember(
     identifier: input.email ?? phone,
     password: body.password!,
   };
+}
+
+/**
+ * Brouillon EXCR créé par le propriétaire depuis le portail (`POST /parcels`, décision n° 110),
+ * vers la première délégation de Sousse, pour les parcours qui ne testent pas la création.
+ */
+export async function createParcel(
+  request: APIRequestContext,
+  client: ClientAccount,
+  input: { recipientName: string; phone1: string; cartonsCount?: number },
+): Promise<{ id: string; ref: string }> {
+  const owner = await ownerApi(request, client);
+  const get = async <T>(path: string): Promise<T> => {
+    const response = await request.get(owner.url(path), { headers: owner.headers });
+    expect(response.ok(), path).toBe(true);
+    return (await response.json()) as T;
+  };
+  const governorates = await get<{ id: string; code: string; name: string }[]>('/geo/governorates');
+  const sousse = governorates.find((g) => g.name === 'Sousse')!;
+  const [delegation] = await get<{ id: string }[]>(`/geo/governorates/${sousse.code}/delegations`);
+  const formData = await get<{ goodsTypes: { id: string }[] }>('/parcels/form-data');
+  const response = await request.post(owner.url('/parcels'), {
+    headers: { ...owner.headers, 'Idempotency-Key': randomUUID() },
+    data: {
+      recipientName: input.recipientName,
+      phone1: input.phone1,
+      governorateId: sousse.id,
+      delegationId: delegation!.id,
+      addressNote: '12 rue de la plage',
+      codMillimes: 45_000,
+      size: 'P',
+      service: 'DELIVERY',
+      cartonsCount: input.cartonsCount ?? 1,
+      goodsTypeId: formData.goodsTypes[0]!.id,
+      insurance: false,
+    },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  return (await response.json()) as { id: string; ref: string };
 }

@@ -1,5 +1,5 @@
 # Image du serveur : la même pour l'API et le worker (DAT §16). Contexte de construction : la racine du dépôt.
-# Chromium (PDF) sera ajouté avec le module `platform/documents`.
+# Chromium (PDF des bordereaux, `core/documents`, DAT §4) est installé dans l'image d'exécution.
 FROM node:26.14.0-alpine AS base
 RUN npm install -g pnpm@12.26.0
 WORKDIR /repo
@@ -22,6 +22,13 @@ CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
 FROM node:26.14.0-alpine AS runtime
 ENV NODE_ENV=production
+# Chromium du système pour le worker lourd (file `documents`) : playwright-core le pilote par
+# CHROMIUM_PATH. Les polices des documents (Inter, JetBrains Mono, Noto Sans Arabic) sont incluses
+# dans le HTML ; freefont ne sert que de secours. Bac à sable de Chromium coupé : il demande des
+# droits que le conteneur n'a pas ; le rendu n'exécute aucun JavaScript et bloque tout accès réseau.
+RUN apk add --no-cache chromium nss freetype harfbuzz ttf-freefont
+ENV CHROMIUM_PATH=/usr/bin/chromium \
+    CHROMIUM_NO_SANDBOX=true
 WORKDIR /app
 COPY --from=build /prod/node_modules ./node_modules
 COPY --from=build /prod/package.json ./

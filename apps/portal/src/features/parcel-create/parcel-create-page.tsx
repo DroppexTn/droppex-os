@@ -4,12 +4,15 @@ import {
   type ParcelService,
 } from '@droppex/api-client';
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useMe } from '@/shared/auth/use-me';
 import { PageHeader } from '@/shared/components/page-header';
 import { DetailSkeleton, ErrorState } from '@/shared/components/states';
 import { Forbidden } from '@/shared/permissions/guards';
+import type { LabelTarget } from '@/shared/labels/labels';
+import { PrintLabelsDialog } from '@/shared/labels/print-labels-dialog';
 import { FEATURES, hasLevel } from '@/shared/permissions/permissions';
 import { ParcelForm } from './parcel-form';
 
@@ -32,6 +35,8 @@ export function ParcelCreatePage() {
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const formData = useParcelsFormData();
+  // « Enregistrer et imprimer » (DS-03 §4.2) : fenêtre des bordereaux, puis la fiche du colis
+  const [printing, setPrinting] = useState<LabelTarget | null>(null);
   // DS-03 §3.1 : « Créer colis + Échange » de l'en-tête présélectionne le service
   const presetService: ParcelService | undefined =
     params.get('service') === 'DELIVERY_EXCHANGE' ? 'DELIVERY_EXCHANGE' : undefined;
@@ -54,9 +59,25 @@ export function ParcelCreatePage() {
       <ParcelForm
         formData={formData.data}
         presetService={presetService}
-        onSaved={(parcel, createAnother) => {
+        onSaved={(parcel, next) => {
           void queryClient.invalidateQueries({ queryKey: getParcelsListQueryKey() });
-          if (!createAnother) void navigate(`/parcels/${parcel.ref}`);
+          if (next === 'open') void navigate(`/parcels/${parcel.ref}`);
+          if (next === 'print')
+            setPrinting({
+              id: parcel.id,
+              ref: parcel.ref,
+              cartonsCount: parcel.cartonsCount,
+              service: parcel.service,
+            });
+        }}
+      />
+      <PrintLabelsDialog
+        parcels={printing ? [printing] : null}
+        onOpenChange={(open) => {
+          if (open || !printing) return;
+          const ref = printing.ref;
+          setPrinting(null);
+          void navigate(`/parcels/${ref}`);
         }}
       />
     </div>

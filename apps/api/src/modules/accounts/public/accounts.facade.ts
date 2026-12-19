@@ -19,6 +19,20 @@ export interface ShippingProfile {
   activeSubAccounts: { id: string; businessName: string }[];
 }
 
+/**
+ * Ce que le bordereau imprime de l'expéditeur (DS-03 §5.1, DS-04 §10 ; décision n° 117) : nom
+ * commercial et téléphone du compte, première adresse de ramassage, boutiques **même supprimées**
+ * (un colis déjà créé garde le nom et le logo de sa boutique) avec le fichier de leur logo.
+ */
+export interface LabelProfile {
+  accountId: string;
+  offer: 'LITE' | 'PRO';
+  businessName: string;
+  phone1: string;
+  pickupAddress: { address: string; delegationId: string } | null;
+  shops: { id: string; businessName: string; logoFileId: string | null }[];
+}
+
 /** Façade du module `accounts` (DAT §5, §6) : seul point d'entrée des autres modules. */
 @Injectable()
 export class AccountsFacade {
@@ -41,6 +55,28 @@ export class AccountsFacade {
       mediumSupplementMillimes: row.mediumSupplementMillimes,
       largeSupplementMillimes: row.largeSupplementMillimes,
       activeSubAccounts: shops.map((shop) => ({ id: shop.id, businessName: shop.businessName })),
+    };
+  }
+
+  async getLabelProfile(
+    accountId: string,
+    shopIds: readonly string[],
+  ): Promise<LabelProfile | null> {
+    const row = await this.accounts.find(accountId);
+    if (!row) return null;
+    const shops = await this.subAccounts.listByIdsWithDeleted(accountId, shopIds);
+    const pickup = row.pickupAddresses[0];
+    return {
+      accountId: row.id,
+      offer: row.offer,
+      businessName: row.businessName,
+      phone1: row.phone1,
+      pickupAddress: pickup ? { address: pickup.address, delegationId: pickup.delegationId } : null,
+      shops: shops.map((shop) => ({
+        id: shop.id,
+        businessName: shop.businessName,
+        logoFileId: shop.deletedAt ? null : shop.logoFileId,
+      })),
     };
   }
 }

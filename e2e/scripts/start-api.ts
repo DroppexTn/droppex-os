@@ -183,10 +183,11 @@ sql(
 );
 
 const api = spawn('node', [`${OUT_DIR}/main.api.js`], { cwd: apiDir, env, stdio: 'inherit' });
-// Worker des événements (DAT §9) : distribue l'outbox jusqu'aux écrans ; mêmes base et Redis de test
+// Worker des événements et des documents (DAT §9) : outbox jusqu'aux écrans, PDF des bordereaux ;
+// mêmes base et Redis de test
 const worker = spawn('node', [`${OUT_DIR}/main.worker.js`], {
   cwd: apiDir,
-  env: { ...env, WORKER_QUEUES: 'events' },
+  env: { ...env, WORKER_QUEUES: 'events,documents' },
   stdio: 'inherit',
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const)

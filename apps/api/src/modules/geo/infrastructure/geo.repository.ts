@@ -205,6 +205,22 @@ export class GeoRepository {
     return { governorates, delegations };
   }
 
+  /** Noms de délégations et de leur gouvernorat, archivées comprises (documents imprimés) */
+  delegationPlaces(ids: readonly string[]) {
+    return this.db.delegation.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, name: true, governorate: { select: { name: true } } },
+    });
+  }
+
+  /** Codes d'agences (une agence supprimée n'a plus de code, décision n° 68) */
+  branchCodes(ids: readonly string[]) {
+    return this.db.branch.findMany({
+      where: { id: { in: [...ids] }, deletedAt: null },
+      select: { id: true, code: true },
+    });
+  }
+
   /** Agences non supprimées (décision n° 68), archivées comprises ou non. */
   listBranches(includeArchived: boolean) {
     return this.db.branch.findMany({

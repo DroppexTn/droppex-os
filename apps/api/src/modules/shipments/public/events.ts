@@ -24,3 +24,21 @@ export type ParcelChangedPayload = {
   branchId: string | null;
   state: string;
 };
+
+/**
+ * Lots de bordereaux (DAT §8 `POST /labels` → tâche ; décision n° 117). `requested` : le lot est à
+ * préparer (relayé vers la file `documents` du worker lourd, jamais perdu : règle d'or n° 4) ;
+ * `completed` : PDF prêt ou lot en échec, pour prévenir les écrans.
+ */
+export const LABEL_BATCH_EVENTS = {
+  requested: 'shipments.label_batch.requested',
+  completed: 'shipments.label_batch.completed',
+} as const;
+
+/** Contenu (version 1) : identifiants et état seulement */
+export type LabelBatchPayload = {
+  batchId: string;
+  accountId: string;
+  requestedBy: string;
+  status: 'PENDING' | 'READY' | 'FAILED';
+};

@@ -4,6 +4,7 @@ import {
   getParcelsTimelineQueryKey,
 } from '@droppex/api-client';
 import type { QueryClient } from '@tanstack/react-query';
+import { isLabelsCompleted, LABELS_COMPLETED_MESSAGE } from '@/shared/labels/labels';
 
 /** Message du serveur pour tout colis créé, modifié ou supprimé (`shipments.parcel.changed`). */
 export const PARCEL_CHANGED_MESSAGE = 'shipments.parcel.changed';
@@ -46,6 +47,15 @@ export function listenParcelChanges(socket: RealtimeSocket, queryClient: QueryCl
     void queryClient.invalidateQueries({ queryKey: getParcelsFindQueryKey(message.ref) });
     void queryClient.invalidateQueries({ queryKey: getParcelsTimelineQueryKey(message.ref) });
   };
+  // Bordereaux prêts (décision n° 119) : les colis imprimés portent leur pastille « Imprimé »
+  const onLabels = (message: unknown) => {
+    if (!isLabelsCompleted(message) || message.status !== 'READY') return;
+    void queryClient.invalidateQueries({ queryKey: getParcelsListQueryKey() });
+  };
   socket.on(PARCEL_CHANGED_MESSAGE, onChanged);
-  return () => socket.off(PARCEL_CHANGED_MESSAGE, onChanged);
+  socket.on(LABELS_COMPLETED_MESSAGE, onLabels);
+  return () => {
+    socket.off(PARCEL_CHANGED_MESSAGE, onChanged);
+    socket.off(LABELS_COMPLETED_MESSAGE, onLabels);
+  };
 }

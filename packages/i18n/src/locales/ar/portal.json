@@ -245,7 +245,11 @@
       "shop": "المتجر",
       "allShops": "كل المتاجر",
       "from": "أُنشئت من",
-      "to": "أُنشئت حتى"
+      "to": "أُنشئت حتى",
+      "printed": "الطباعة",
+      "printedAll": "الطباعة: الكل",
+      "printedNo": "غير مطبوعة",
+      "printedYes": "مطبوعة"
     },
     "columns": {
       "ref": "المرجع",
@@ -338,7 +342,9 @@
       "exchangeStatus": "الحالة",
       "timeline": "السجلّ",
       "yes": "نعم",
-      "no": "لا"
+      "no": "لا",
+      "printedAt": "البوليصة",
+      "notPrinted": "لم تُطبع بعد"
     },
     "create": {
       "title": "إنشاء طرد",
@@ -419,7 +425,54 @@
       "smartPasteBusy": "جارٍ التحليل…",
       "smartPasteNothing": "لا جديد للملء",
       "smartPasteApplied_one": "مُلئ {{count}} حقل، يُرجى التحقق",
-      "smartPasteApplied_other": "مُلئت {{count}} حقول، يُرجى التحقق"
-    }
+      "smartPasteApplied_other": "مُلئت {{count}} حقول، يُرجى التحقق",
+      "saveAndPrint": "حفظ وطباعة"
+    },
+    "printAction": "طباعة بوليصة الطرد {{ref}}",
+    "printSelected": "طباعة البوالص",
+    "selected_one": "طرد واحد محدد",
+    "selected_other": "{{count}} طرد محدد",
+    "clearSelection": "إلغاء التحديد",
+    "selectPage": "تحديد طرود هذه الصفحة",
+    "selectRow": "تحديد الطرد {{ref}}",
+    "printed": "مطبوع",
+    "printedHint_one": "طُبع في {{date}}",
+    "printedHint_other": "طُبع في {{date}} · {{count}} مرة"
+  },
+  "labels": {
+    "titleOne": "بوليصة الطرد {{ref}}",
+    "titleMany_one": "بوليصة طرد واحد",
+    "titleMany_other": "بوالص {{count}} طرد",
+    "summary_one": "بوليصة واحدة",
+    "summary_other": "{{count}} بوليصة",
+    "pages_one": "صفحة A4 واحدة",
+    "pages_other": "{{count}} صفحة A4",
+    "formatLegend": "صيغة الطباعة",
+    "formats": {
+      "A4": {
+        "label": "A4 عادي",
+        "help": "بوليصة واحدة في الصفحة"
+      },
+      "A4_ECO_2": {
+        "label": "A4 اقتصادي · 2",
+        "help": "بوليصتان في الصفحة"
+      },
+      "A4_ECO_4": {
+        "label": "A4 اقتصادي · 4",
+        "help": "4 بوالص في الصفحة"
+      }
+    },
+    "scaleTip": "اطبع بنسبة 100 % (الحجم الفعلي) دون «ملاءمة الصفحة» حتى تُقرأ الرموز الشريطية عند المسح.",
+    "prepare": "تحضير البوالص",
+    "preparing_one": "جارٍ تحضير بوليصة واحدة…",
+    "preparing_other": "جارٍ تحضير {{count}} بوليصة…",
+    "ready": "بوالصك جاهزة.",
+    "failed": "تعذّر تحضير البوالص. أعد المحاولة بعد قليل.",
+    "retry": "إعادة المحاولة",
+    "print": "طباعة",
+    "open": "فتح ملف PDF",
+    "download": "تنزيل ملف PDF",
+    "close": "إغلاق",
+    "slow": "يستغرق تحضير البوالص وقتًا أطول من المعتاد. أبقِ هذه النافذة مفتوحة أو أعد المحاولة لاحقًا؛ وإذا استمر ذلك، اتصل بـ Droppex."
   }
 }

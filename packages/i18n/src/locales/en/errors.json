@@ -102,7 +102,12 @@
     "PARCEL_EXCHANGE_DESCRIPTION_REQUIRED": "The item to collect is required for Delivery + exchange",
     "PARCEL_PRO_FIELD_NOT_ALLOWED": "Field reserved to the Pro Sender offer",
     "PARCEL_GOODS_TYPE_NOT_FOUND": "Unknown goods type",
-    "PARCEL_REF_EXHAUSTED": "Parcel reference unavailable, try again"
+    "PARCEL_REF_EXHAUSTED": "Parcel reference unavailable, try again",
+    "LABEL_PARCELS_NOT_FOUND": "Parcel not found or outside your scope",
+    "LABEL_BATCH_TOO_LARGE": "Too many parcels for one label batch",
+    "LABEL_BATCH_NOT_FOUND": "Label batch not found",
+    "LABEL_BATCH_NOT_READY": "The labels are not ready yet",
+    "LABEL_RENDER_FAILED": "Preparing the labels failed"
   },
   "password": {
     "TOO_SHORT": "Password too short",

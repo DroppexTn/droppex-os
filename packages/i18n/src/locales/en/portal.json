@@ -245,7 +245,11 @@
       "shop": "Shop",
       "allShops": "All shops",
       "from": "Created from",
-      "to": "Created until"
+      "to": "Created until",
+      "printed": "Printing",
+      "printedAll": "Printing: all",
+      "printedNo": "Not printed",
+      "printedYes": "Printed"
     },
     "columns": {
       "ref": "Reference",
@@ -338,7 +342,9 @@
       "exchangeStatus": "Status",
       "timeline": "History",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "printedAt": "Label",
+      "notPrinted": "Not printed yet"
     },
     "create": {
       "title": "Create parcel",
@@ -419,7 +425,54 @@
       "smartPasteBusy": "Analysing…",
       "smartPasteNothing": "Nothing new to fill",
       "smartPasteApplied_one": "{{count}} field filled, please check",
-      "smartPasteApplied_other": "{{count}} fields filled, please check"
-    }
+      "smartPasteApplied_other": "{{count}} fields filled, please check",
+      "saveAndPrint": "Save and print"
+    },
+    "printAction": "Print the label of {{ref}}",
+    "printSelected": "Print labels",
+    "selected_one": "{{count}} parcel selected",
+    "selected_other": "{{count}} parcels selected",
+    "clearSelection": "Clear selection",
+    "selectPage": "Select the parcels on this page",
+    "selectRow": "Select parcel {{ref}}",
+    "printed": "Printed",
+    "printedHint_one": "Printed on {{date}}",
+    "printedHint_other": "Printed on {{date}} · {{count}} times"
+  },
+  "labels": {
+    "titleOne": "Label for parcel {{ref}}",
+    "titleMany_one": "Labels for {{count}} parcel",
+    "titleMany_other": "Labels for {{count}} parcels",
+    "summary_one": "{{count}} label",
+    "summary_other": "{{count}} labels",
+    "pages_one": "{{count}} A4 page",
+    "pages_other": "{{count}} A4 pages",
+    "formatLegend": "Print format",
+    "formats": {
+      "A4": {
+        "label": "Standard A4",
+        "help": "1 label per page"
+      },
+      "A4_ECO_2": {
+        "label": "Eco A4 · 2",
+        "help": "2 labels per page"
+      },
+      "A4_ECO_4": {
+        "label": "Eco A4 · 4",
+        "help": "4 labels per page"
+      }
+    },
+    "scaleTip": "Print at 100 % (actual size), without “Fit to page”, so the barcodes scan correctly.",
+    "prepare": "Prepare labels",
+    "preparing_one": "Preparing {{count}} label…",
+    "preparing_other": "Preparing {{count}} labels…",
+    "ready": "Your labels are ready.",
+    "failed": "Preparing the labels failed. Try again in a moment.",
+    "retry": "Try again",
+    "print": "Print",
+    "open": "Open the PDF",
+    "download": "Download the PDF",
+    "close": "Close",
+    "slow": "Preparing the labels is taking longer than expected. Keep this window open, or try again later; if it persists, contact Droppex."
   }
 }

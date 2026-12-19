@@ -5,13 +5,24 @@ import {
   type ParcelFilters,
   type ParcelListItem,
 } from '@droppex/api-client';
-import { formatAmount, formatDate, type Language } from '@droppex/i18n';
+import { formatAmount, formatDate, formatDateTime, type Language } from '@droppex/i18n';
+import { Badge } from '@droppex/ui/components/badge';
 import { Button } from '@droppex/ui/components/button';
+import { Checkbox } from '@droppex/ui/components/checkbox';
 import { Input } from '@droppex/ui/components/input';
 import { Tabs, TabsList, TabsTrigger } from '@droppex/ui/components/tabs';
 import { keepPreviousData } from '@tanstack/react-query';
-import { PackageIcon, PackagePlusIcon, PencilIcon, SearchIcon, Trash2Icon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import {
+  PackageIcon,
+  PackagePlusIcon,
+  PencilIcon,
+  PrinterCheckIcon,
+  PrinterIcon,
+  SearchIcon,
+  Trash2Icon,
+  XIcon,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { useMe } from '@/shared/auth/use-me';
@@ -29,11 +40,14 @@ import { useUrlState } from '@/shared/hooks/use-url-state';
 import { Forbidden } from '@/shared/permissions/guards';
 import { FEATURES, hasLevel } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
+import type { LabelTarget } from '@/shared/labels/labels';
+import { PrintLabelsDialog } from '@/shared/labels/print-labels-dialog';
 import { DeleteParcelDialog, type DeletableParcel } from './delete-parcel-dialog';
 import { serviceLabel } from '@/shared/parcels';
 import { ParcelRef, ParcelSizePill, ParcelStatePill } from './parcels-common';
 
 const ANY = 'all';
+const EMPTY_SELECTION: ReadonlyMap<string, LabelTarget> = new Map();
 const FILTERS = [
   'tab',
   'q',
@@ -41,6 +55,7 @@ const FILTERS = [
   'subAccountId',
   'from',
   'to',
+  'printed',
   'page',
   'pageSize',
 ] as const;
@@ -69,6 +84,9 @@ export function ParcelsPage() {
   const [search, setSearch] = useState(filters.q);
   const q = useDebouncedValue(search.trim(), 300);
   const [deleting, setDeleting] = useState<DeletableParcel | null>(null);
+  // Bordereaux (décisions n° 117 à 120) : imprimer demande `labels` Édition
+  const canPrint = useCan(FEATURES.labels, 'WRITE');
+  const [printing, setPrinting] = useState<readonly LabelTarget[] | null>(null);
 
   // La recherche saisie passe dans l'adresse une fois la frappe terminée
   const lastQ = useRef(q);
@@ -79,6 +97,22 @@ export function ParcelsPage() {
   }, [q, setFilters]);
 
   const tab = filters.tab === 'ACTIVE' ? 'ACTIVE' : 'EXCR';
+  // Sélection gardée d'une page à l'autre, propre à l'onglet (vidée en changeant d'onglet)
+  const [selection, setSelection] = useState<{
+    tab: string;
+    items: ReadonlyMap<string, LabelTarget>;
+  }>({ tab, items: new Map() });
+  const selected = selection.tab === tab ? selection.items : EMPTY_SELECTION;
+  const setSelected = (
+    update: (current: ReadonlyMap<string, LabelTarget>) => ReadonlyMap<string, LabelTarget>,
+  ) =>
+    setSelection((current) => ({
+      tab,
+      items: update(current.tab === tab ? current.items : EMPTY_SELECTION),
+    }));
+  const clearSelection = useCallback(() => setSelection({ tab, items: new Map() }), [tab]);
+  const printed =
+    filters.printed === 'true' || filters.printed === 'false' ? filters.printed : undefined;
   const pagination = useUrlPagination(filters, setFilters);
   const params: ParcelFilters = {
     tab,
@@ -89,10 +123,16 @@ export function ParcelsPage() {
     ...(filters.subAccountId && { subAccountId: filters.subAccountId }),
     ...(filters.from && { from: filters.from }),
     ...(filters.to && { to: filters.to }),
+    ...(printed && { printed }),
   };
   // Une recherche ou un filtre actif change l'état vide : « aucun résultat », jamais « créez votre premier colis »
   const filtering = Boolean(
-    filters.q || filters.governorateId || filters.subAccountId || filters.from || filters.to,
+    filters.q ||
+    filters.governorateId ||
+    filters.subAccountId ||
+    filters.from ||
+    filters.to ||
+    printed,
   );
   const clearFilters = () => {
     setSearch('');
@@ -102,6 +142,7 @@ export function ParcelsPage() {
       subAccountId: null,
       from: null,
       to: null,
+      printed: null,
       page: null,
     });
   };
@@ -116,8 +157,64 @@ export function ParcelsPage() {
   const governorates = useGeoGovernorates({ query: { staleTime: 10 * 60_000 } }).data ?? [];
   const isPro = me.account?.offer === 'PRO';
 
+  const toggle = (parcel: ParcelListItem, on: boolean) =>
+    setSelected((current) => {
+      const next = new Map(current);
+      if (on) next.set(parcel.id, toTarget(parcel));
+      else next.delete(parcel.id);
+      return next;
+    });
+  const pageSelected = items.filter((p) => selected.has(p.id)).length;
+  const pageState: boolean | 'indeterminate' =
+    items.length > 0 && pageSelected === items.length
+      ? true
+      : pageSelected > 0
+        ? 'indeterminate'
+        : false;
+  const togglePage = (on: boolean) =>
+    setSelected((current) => {
+      const next = new Map(current);
+      for (const parcel of items) {
+        if (on) next.set(parcel.id, toTarget(parcel));
+        else next.delete(parcel.id);
+      }
+      return next;
+    });
+  const showActions = canPrint || (tab === 'EXCR' && canWrite);
+
   const columns: DataColumn<ParcelListItem>[] = [
-    { id: 'ref', header: t('parcels.columns.ref'), cell: (p) => <ParcelRef value={p.ref} /> },
+    ...(canPrint
+      ? [
+          {
+            id: 'select',
+            header: (
+              <Checkbox
+                checked={pageState}
+                onCheckedChange={(value) => togglePage(value === true)}
+                aria-label={t('parcels.selectPage')}
+              />
+            ),
+            cell: (p: ParcelListItem) => (
+              <Checkbox
+                checked={selected.has(p.id)}
+                onCheckedChange={(value) => toggle(p, value === true)}
+                aria-label={t('parcels.selectRow', { ref: p.ref })}
+              />
+            ),
+            className: 'w-10',
+          },
+        ]
+      : []),
+    {
+      id: 'ref',
+      header: t('parcels.columns.ref'),
+      cell: (p) => (
+        <span className="inline-flex items-center gap-1.5">
+          <ParcelRef value={p.ref} />
+          <PrintedPill parcel={p} lang={lang} />
+        </span>
+      ),
+    },
     ...(tab === 'ACTIVE'
       ? [
           {
@@ -174,13 +271,20 @@ export function ParcelsPage() {
       cell: (p) => formatDate(new Date(p.createdAt), lang),
       hideBelow: 'lg',
     },
-    ...(tab === 'EXCR' && canWrite
+    ...(showActions
       ? [
           {
             id: 'actions',
             header: <span className="sr-only">{t('parcels.columns.actions')}</span>,
-            cell: (p: ParcelListItem) => <RowActions parcel={p} onDelete={setDeleting} />,
-            className: 'w-24 text-end',
+            cell: (p: ParcelListItem) => (
+              <RowActions
+                parcel={p}
+                canEdit={tab === 'EXCR' && canWrite}
+                onPrint={canPrint ? () => setPrinting([toTarget(p)]) : undefined}
+                onDelete={setDeleting}
+              />
+            ),
+            className: 'w-32 text-end',
           },
         ]
       : []),
@@ -270,6 +374,16 @@ export function ParcelsPage() {
           value={filters.to}
           onChange={(value) => setFilters({ to: value || null, page: null })}
         />
+        <FilterSelect
+          label={t('parcels.filters.printed')}
+          value={printed ?? ANY}
+          onChange={(value) => setFilters({ printed: value === ANY ? null : value, page: null })}
+          options={[
+            { value: ANY, label: t('parcels.filters.printedAll') },
+            { value: 'false', label: t('parcels.filters.printedNo') },
+            { value: 'true', label: t('parcels.filters.printedYes') },
+          ]}
+        />
       </div>
 
       <PaginatedList listRef={pagination.listRef} label={t('parcels.listLabel')} busy={result.busy}>
@@ -325,7 +439,11 @@ export function ParcelsPage() {
               lang={lang}
               delegationName={geo.delegationName(p.delegationId)}
               shopName={p.subAccountId ? shopName.get(p.subAccountId) : undefined}
-              showActions={tab === 'EXCR' && canWrite}
+              canEdit={tab === 'EXCR' && canWrite}
+              selectable={canPrint}
+              selected={selected.has(p.id)}
+              onSelect={(on) => toggle(p, on)}
+              onPrint={canPrint ? () => setPrinting([toTarget(p)]) : undefined}
               onOpen={() => void navigate(`/parcels/${p.ref}`)}
               onDelete={setDeleting}
             />
@@ -343,8 +461,84 @@ export function ParcelsPage() {
         />
       </PaginatedList>
 
+      {canPrint && selected.size > 0 && (
+        <SelectionBar
+          count={selected.size}
+          onPrint={() => setPrinting([...selected.values()])}
+          onClear={clearSelection}
+        />
+      )}
+
       <DeleteParcelDialog parcel={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
+      <PrintLabelsDialog
+        parcels={printing}
+        onOpenChange={(open) => !open && setPrinting(null)}
+        onPrinted={printing && printing.length > 1 ? clearSelection : undefined}
+      />
     </div>
+  );
+}
+
+function toTarget(parcel: ParcelListItem): LabelTarget {
+  return {
+    id: parcel.id,
+    ref: parcel.ref,
+    cartonsCount: parcel.cartonsCount,
+    service: parcel.service,
+  };
+}
+
+/**
+ * Barre de la sélection, collée en bas de l'écran (aussi sur mobile) : nombre de colis,
+ * « Imprimer les bordereaux », « Désélectionner ». Servira aussi à la demande de Pick-up.
+ */
+function SelectionBar({
+  count,
+  onPrint,
+  onClear,
+}: {
+  count: number;
+  onPrint: () => void;
+  onClear: () => void;
+}) {
+  const { t } = useTranslation('portal');
+  return (
+    <div
+      role="region"
+      aria-label={t('parcels.selected', { count })}
+      className="sticky bottom-3 z-20 mx-auto flex w-full max-w-2xl flex-wrap items-center gap-2 rounded-2xl border bg-card/95 p-2 ps-4 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/80"
+    >
+      <p className="me-auto text-sm font-medium max-sm:w-full max-sm:pt-1" aria-live="polite">
+        {t('parcels.selected', { count })}
+      </p>
+      <Button variant="outline" onClick={onClear} className="max-md:h-11 max-sm:flex-1">
+        <XIcon aria-hidden />
+        {t('parcels.clearSelection')}
+      </Button>
+      <Button onClick={onPrint} className="max-md:h-11 max-sm:flex-1">
+        <PrinterIcon aria-hidden />
+        {t('parcels.printSelected')}
+      </Button>
+    </div>
+  );
+}
+
+/** Pastille « Imprimé » (décision n° 119) : date et nombre d'impressions en infobulle */
+function PrintedPill({ parcel, lang }: { parcel: ParcelListItem; lang: Language }) {
+  const { t } = useTranslation('portal');
+  if (!parcel.labelPrintedAt) return null;
+  const label = t('parcels.printedHint', {
+    date: formatDateTime(new Date(parcel.labelPrintedAt), lang),
+    count: parcel.labelPrintCount,
+  });
+  return (
+    <Hint label={label}>
+      <Badge variant="outline" tabIndex={0} className="gap-1 text-[11px] text-muted-foreground">
+        <PrinterCheckIcon className="size-3" aria-hidden />
+        <span aria-hidden>{t('parcels.printed')}</span>
+        <span className="sr-only">{label}</span>
+      </Badge>
+    </Hint>
   );
 }
 
@@ -372,42 +566,64 @@ function DateFilter({
 /** Boutons « Modifier / Supprimer » d'un brouillon, qui nomment leur colis (guide UI/UX) */
 function RowActions({
   parcel,
+  canEdit,
+  onPrint,
   onDelete,
 }: {
   parcel: ParcelListItem;
+  canEdit: boolean;
+  onPrint?: () => void;
   onDelete: (parcel: DeletableParcel) => void;
 }) {
   const { t } = useTranslation('portal');
   return (
     <span className="inline-flex items-center gap-1">
-      <Hint label={t('parcels.editAction', { ref: parcel.ref })}>
-        <Button asChild variant="ghost" size="icon" className="size-9">
-          <Link
-            to={`/parcels/${parcel.ref}/edit`}
-            aria-label={t('parcels.editAction', { ref: parcel.ref })}
+      {onPrint && (
+        <Hint label={t('parcels.printAction', { ref: parcel.ref })}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-9"
+            aria-label={t('parcels.printAction', { ref: parcel.ref })}
+            onClick={onPrint}
           >
-            <PencilIcon aria-hidden />
-          </Link>
-        </Button>
-      </Hint>
-      <Hint label={t('parcels.deleteAction', { ref: parcel.ref })}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-9 text-destructive hover:text-destructive"
-          aria-label={t('parcels.deleteAction', { ref: parcel.ref })}
-          onClick={() =>
-            onDelete({
-              ref: parcel.ref,
-              recipientName: parcel.recipientName,
-              version: parcel.version,
-            })
-          }
-        >
-          <Trash2Icon aria-hidden />
-        </Button>
-      </Hint>
+            <PrinterIcon aria-hidden />
+          </Button>
+        </Hint>
+      )}
+      {canEdit && (
+        <>
+          <Hint label={t('parcels.editAction', { ref: parcel.ref })}>
+            <Button asChild variant="ghost" size="icon" className="size-9">
+              <Link
+                to={`/parcels/${parcel.ref}/edit`}
+                aria-label={t('parcels.editAction', { ref: parcel.ref })}
+              >
+                <PencilIcon aria-hidden />
+              </Link>
+            </Button>
+          </Hint>
+          <Hint label={t('parcels.deleteAction', { ref: parcel.ref })}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-9 text-destructive hover:text-destructive"
+              aria-label={t('parcels.deleteAction', { ref: parcel.ref })}
+              onClick={() =>
+                onDelete({
+                  ref: parcel.ref,
+                  recipientName: parcel.recipientName,
+                  version: parcel.version,
+                })
+              }
+            >
+              <Trash2Icon aria-hidden />
+            </Button>
+          </Hint>
+        </>
+      )}
     </span>
   );
 }
@@ -418,7 +634,11 @@ function ParcelCard({
   lang,
   delegationName,
   shopName,
-  showActions,
+  canEdit,
+  selectable,
+  selected,
+  onSelect,
+  onPrint,
   onOpen,
   onDelete,
 }: {
@@ -426,14 +646,28 @@ function ParcelCard({
   lang: Language;
   delegationName: string;
   shopName?: string;
-  showActions: boolean;
+  canEdit: boolean;
+  selectable: boolean;
+  selected: boolean;
+  onSelect: (on: boolean) => void;
+  onPrint?: () => void;
   onOpen: () => void;
   onDelete: (parcel: DeletableParcel) => void;
 }) {
   const { t } = useTranslation('portal');
   return (
-    <div className="rounded-2xl border bg-card p-4 shadow-xs">
+    <div
+      className={`rounded-2xl border bg-card p-4 shadow-xs ${selected ? 'border-primary ring-2 ring-primary/20' : ''}`}
+    >
       <div className="flex items-start justify-between gap-3">
+        {selectable && (
+          <Checkbox
+            checked={selected}
+            onCheckedChange={(value) => onSelect(value === true)}
+            aria-label={t('parcels.selectRow', { ref: parcel.ref })}
+            className="mt-1"
+          />
+        )}
         <button
           type="button"
           onClick={onOpen}
@@ -442,6 +676,7 @@ function ParcelCard({
         >
           <div className="flex flex-wrap items-center gap-2">
             <ParcelRef value={parcel.ref} />
+            <PrintedPill parcel={parcel} lang={lang} />
             <ParcelStatePill state={parcel.state} />
             <ParcelSizePill size={parcel.size} />
           </div>
@@ -461,30 +696,40 @@ function ParcelCard({
           </p>
         </div>
       </div>
-      {showActions && (
-        <div className="mt-3 flex items-center justify-end gap-2 border-t pt-3">
-          <Button asChild variant="outline" size="sm" className="h-11">
-            <Link to={`/parcels/${parcel.ref}/edit`}>
-              <PencilIcon aria-hidden />
-              {t('parcels.editAction', { ref: parcel.ref })}
-            </Link>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-11 text-destructive hover:text-destructive"
-            onClick={() =>
-              onDelete({
-                ref: parcel.ref,
-                recipientName: parcel.recipientName,
-                version: parcel.version,
-              })
-            }
-          >
-            <Trash2Icon aria-hidden />
-            {t('parcels.deleteAction', { ref: parcel.ref })}
-          </Button>
+      {(canEdit || onPrint) && (
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+          {onPrint && (
+            <Button type="button" variant="outline" size="sm" className="h-11" onClick={onPrint}>
+              <PrinterIcon aria-hidden />
+              {t('parcels.printAction', { ref: parcel.ref })}
+            </Button>
+          )}
+          {canEdit && (
+            <>
+              <Button asChild variant="outline" size="sm" className="h-11">
+                <Link to={`/parcels/${parcel.ref}/edit`}>
+                  <PencilIcon aria-hidden />
+                  {t('parcels.editAction', { ref: parcel.ref })}
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-11 text-destructive hover:text-destructive"
+                onClick={() =>
+                  onDelete({
+                    ref: parcel.ref,
+                    recipientName: parcel.recipientName,
+                    version: parcel.version,
+                  })
+                }
+              >
+                <Trash2Icon aria-hidden />
+                {t('parcels.deleteAction', { ref: parcel.ref })}
+              </Button>
+            </>
+          )}
         </div>
       )}
     </div>

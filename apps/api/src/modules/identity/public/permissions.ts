@@ -46,7 +46,7 @@ export const FEATURES = {
   'office.team': 'DAT §8 : Office, équipe (DS-05 §8)',
   // Portail marchand (DAT §8)
   parcels: 'DAT §8 : expéditions',
-  labels: 'DAT §8 : étiquettes',
+  labels: 'DAT §8 : étiquettes ; DS-04 §3.1 ligne 4 : impression des bordereaux (décision n° 120)',
   pickup: 'DAT §8 : demandes de ramassage',
   inbound: 'DAT §8 : flux entrant',
   bank: 'DAT §8 : relevés et virements',

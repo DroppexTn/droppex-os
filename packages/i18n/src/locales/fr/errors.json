@@ -102,7 +102,12 @@
     "PARCEL_EXCHANGE_DESCRIPTION_REQUIRED": "Nature de l’article à récupérer obligatoire en Livraison + échange",
     "PARCEL_PRO_FIELD_NOT_ALLOWED": "Champ réservé à l’offre Pro Sender",
     "PARCEL_GOODS_TYPE_NOT_FOUND": "Type de marchandise inconnu",
-    "PARCEL_REF_EXHAUSTED": "Référence de colis indisponible, réessayer"
+    "PARCEL_REF_EXHAUSTED": "Référence de colis indisponible, réessayer",
+    "LABEL_PARCELS_NOT_FOUND": "Colis introuvable ou hors de votre périmètre",
+    "LABEL_BATCH_TOO_LARGE": "Trop de colis pour un seul lot de bordereaux",
+    "LABEL_BATCH_NOT_FOUND": "Lot de bordereaux introuvable",
+    "LABEL_BATCH_NOT_READY": "Les bordereaux ne sont pas encore prêts",
+    "LABEL_RENDER_FAILED": "La préparation des bordereaux a échoué"
   },
   "password": {
     "TOO_SHORT": "Mot de passe trop court",

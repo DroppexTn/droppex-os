@@ -133,6 +133,10 @@ model Parcel {
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   createdBy String    @map("created_by") @db.Uuid
   version   Int       @default(1)
+  /// Suivi de l'impression du bordereau (décision n° 119, écart au DAT §7) : dernière impression
+  /// réussie et nombre d'impressions, posés quand le PDF du lot est prêt
+  labelPrintedAt  DateTime? @map("label_printed_at") @db.Timestamptz(3)
+  labelPrintCount Int       @default(0) @map("label_print_count")
   /// Suppression douce (décision n° 67), en EXCR seulement (DS-03 §5.1)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
 
@@ -220,5 +224,46 @@ model GoodsType {
   parcels Parcel[]
 
   @@map("goods_types")
+  @@schema("shipments")
+}
+
+/// Formats d'impression des bordereaux (DS-03 §1 et §5.1, DS-04 §5 ; OP-09, décision n° 117) :
+/// A4 standard (1 par page), A4 économique 2 ou 4 par page. Thermiques 10×10 / 10×15 : étape 5
+enum LabelFormat {
+  A4
+  A4_ECO_2
+  A4_ECO_4
+
+  @@schema("shipments")
+}
+
+/// État d'un lot de bordereaux : préparé par le worker lourd (file `documents`, DAT §9)
+enum LabelBatchStatus {
+  PENDING
+  READY
+  FAILED
+
+  @@schema("shipments")
+}
+
+/// Lot de bordereaux demandé depuis le portail (DAT §8 `POST /labels` → tâche ; un PDF par lot,
+/// DAT §4). Ligne technique de suivi : le PDF est dans `platform.files` (usage PARCEL_LABELS)
+model LabelBatch {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  accountId   String           @map("account_id") @db.Uuid
+  requestedBy String           @map("requested_by") @db.Uuid
+  format      LabelFormat
+  /// Colis du lot, dans l'ordre de la demande
+  parcelIds   String[]         @map("parcel_ids") @db.Uuid
+  /// Étiquettes à imprimer : une par carton, plus un talon par échange E…
+  labelCount  Int              @map("label_count")
+  status      LabelBatchStatus @default(PENDING)
+  fileId      String?          @unique @map("file_id") @db.Uuid
+  errorCode   String?          @map("error_code")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt DateTime?        @map("completed_at") @db.Timestamptz(3)
+
+  @@index([accountId, createdAt])
+  @@map("label_batches")
   @@schema("shipments")
 }

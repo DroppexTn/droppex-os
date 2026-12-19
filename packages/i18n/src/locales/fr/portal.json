@@ -245,7 +245,11 @@
       "shop": "Boutique",
       "allShops": "Toutes les boutiques",
       "from": "Créés à partir du",
-      "to": "Créés jusqu’au"
+      "to": "Créés jusqu’au",
+      "printed": "Impression",
+      "printedAll": "Impression : tous",
+      "printedNo": "Non imprimés",
+      "printedYes": "Imprimés"
     },
     "columns": {
       "ref": "Référence",
@@ -338,7 +342,9 @@
       "exchangeStatus": "Statut",
       "timeline": "Historique",
       "yes": "Oui",
-      "no": "Non"
+      "no": "Non",
+      "printedAt": "Bordereau",
+      "notPrinted": "Pas encore imprimé"
     },
     "create": {
       "title": "Créer colis",
@@ -419,7 +425,54 @@
       "smartPasteBusy": "Analyse…",
       "smartPasteNothing": "Rien de nouveau à remplir",
       "smartPasteApplied_one": "{{count}} champ rempli, à vérifier",
-      "smartPasteApplied_other": "{{count}} champs remplis, à vérifier"
-    }
+      "smartPasteApplied_other": "{{count}} champs remplis, à vérifier",
+      "saveAndPrint": "Enregistrer et imprimer"
+    },
+    "printAction": "Imprimer le bordereau {{ref}}",
+    "printSelected": "Imprimer les bordereaux",
+    "selected_one": "{{count}} colis sélectionné",
+    "selected_other": "{{count}} colis sélectionnés",
+    "clearSelection": "Désélectionner",
+    "selectPage": "Sélectionner les colis de la page",
+    "selectRow": "Sélectionner le colis {{ref}}",
+    "printed": "Imprimé",
+    "printedHint_one": "Imprimé le {{date}}",
+    "printedHint_other": "Imprimé le {{date}} · {{count}} fois"
+  },
+  "labels": {
+    "titleOne": "Bordereau du colis {{ref}}",
+    "titleMany_one": "Bordereaux de {{count}} colis",
+    "titleMany_other": "Bordereaux de {{count}} colis",
+    "summary_one": "{{count}} bordereau",
+    "summary_other": "{{count}} bordereaux",
+    "pages_one": "{{count}} page A4",
+    "pages_other": "{{count}} pages A4",
+    "formatLegend": "Format d’impression",
+    "formats": {
+      "A4": {
+        "label": "A4 standard",
+        "help": "1 bordereau par page"
+      },
+      "A4_ECO_2": {
+        "label": "A4 éco · 2",
+        "help": "2 bordereaux par page"
+      },
+      "A4_ECO_4": {
+        "label": "A4 éco · 4",
+        "help": "4 bordereaux par page"
+      }
+    },
+    "scaleTip": "Imprimez à 100 % (taille réelle), sans « Ajuster à la page », pour que les codes-barres se lisent au scan.",
+    "prepare": "Préparer les bordereaux",
+    "preparing_one": "Préparation de {{count}} bordereau…",
+    "preparing_other": "Préparation de {{count}} bordereaux…",
+    "ready": "Vos bordereaux sont prêts.",
+    "failed": "La préparation des bordereaux a échoué. Réessayez dans un instant.",
+    "retry": "Réessayer",
+    "print": "Imprimer",
+    "open": "Ouvrir le PDF",
+    "download": "Télécharger le PDF",
+    "close": "Fermer",
+    "slow": "La préparation prend plus de temps que prévu. Gardez cette fenêtre ouverte, ou réessayez plus tard ; si cela dure, contactez Droppex."
   }
 }

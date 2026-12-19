@@ -102,7 +102,12 @@
     "PARCEL_EXCHANGE_DESCRIPTION_REQUIRED": "وصف السلعة المراد استرجاعها إلزامي في التوصيل مع الاستبدال",
     "PARCEL_PRO_FIELD_NOT_ALLOWED": "حقل مخصّص لعرض Pro Sender",
     "PARCEL_GOODS_TYPE_NOT_FOUND": "نوع البضاعة غير معروف",
-    "PARCEL_REF_EXHAUSTED": "مرجع الطرد غير متاح، أعد المحاولة"
+    "PARCEL_REF_EXHAUSTED": "مرجع الطرد غير متاح، أعد المحاولة",
+    "LABEL_PARCELS_NOT_FOUND": "الطرد غير موجود أو خارج نطاقك",
+    "LABEL_BATCH_TOO_LARGE": "عدد كبير جدًا من الطرود لدفعة بوليصات واحدة",
+    "LABEL_BATCH_NOT_FOUND": "دفعة البوليصات غير موجودة",
+    "LABEL_BATCH_NOT_READY": "البوليصات غير جاهزة بعد",
+    "LABEL_RENDER_FAILED": "تعذّر تحضير البوليصات"
   },
   "password": {
     "TOO_SHORT": "كلمة المرور قصيرة جدًا",

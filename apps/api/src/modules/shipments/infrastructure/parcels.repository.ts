@@ -68,11 +68,16 @@ export function toParcelListItemDto(row: Parcel): ParcelListItemDto {
     openingAllowed: row.openingAllowed,
     fragile: row.fragile,
     timeSlot: row.timeSlot,
+    labelPrintedAt: row.labelPrintedAt?.toISOString() ?? null,
+    labelPrintCount: row.labelPrintCount,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     version: row.version,
   };
 }
+
+/** Colis d'un lot de bordereaux, avec ce que le gabarit imprime en plus (échange, marchandise) */
+export type LabelParcelRow = Parcel & { exchange: ExchangeItem[]; goodsType: GoodsType };
 
 /** Filtres d'une lecture du compte : périmètre d'abord (DAT §10), puis filtres de l'écran */
 export interface ParcelScope {
@@ -122,6 +127,9 @@ export class ParcelsRepository {
       ...(query.state && { state: query.state }),
       ...(query.governorateId && { governorateId: query.governorateId }),
       ...(query.subAccountId && { subAccountId: query.subAccountId }),
+      // Suivi de l'impression (décision n° 119)
+      ...(query.printed === 'true' && { labelPrintedAt: { not: null } }),
+      ...(query.printed === 'false' && { labelPrintedAt: null }),
       ...(query.from && { createdAt: { gte: new Date(`${query.from}T00:00:00.000Z`) } }),
       ...(query.to && {
         createdAt: {
@@ -229,6 +237,53 @@ export class ParcelsRepository {
     return this.db.parcel.findFirst({
       where: { ...scopeWhere(scope), phone1: phone },
       orderBy: { id: 'desc' },
+    });
+  }
+
+  /**
+   * Colis demandés à l'impression et visibles par le membre (périmètre et affectation, DS-04 §3.1
+   * ligne 9), avec leur nombre d'étiquettes (cartons et échange actif). Tous les états : DS-03 §8
+   * permet de réimprimer à tout moment.
+   */
+  async findForLabelRequest(
+    scope: ParcelScope,
+    ids: readonly string[],
+  ): Promise<{ id: string; ref: string; cartonsCount: number; hasExchange: boolean }[]> {
+    const rows = await this.db.parcel.findMany({
+      where: { id: { in: [...ids] }, ...scopeWhere(scope) },
+      select: {
+        id: true,
+        ref: true,
+        cartonsCount: true,
+        _count: { select: { exchange: { where: { deletedAt: null } } } },
+      },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      ref: row.ref,
+      cartonsCount: row.cartonsCount,
+      hasExchange: row._count.exchange > 0,
+    }));
+  }
+
+  /** Colis d'un lot pour le rendu (worker), dans l'ordre de la demande ; supprimés entre-temps absents */
+  async findForLabels(accountId: string, ids: readonly string[]): Promise<LabelParcelRow[]> {
+    const rows = await this.db.parcel.findMany({
+      where: { id: { in: [...ids] }, accountId, deletedAt: null },
+      include: { exchange: { where: { deletedAt: null } }, goodsType: true },
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return ids.flatMap((id) => byId.get(id) ?? []);
+  }
+
+  /**
+   * Bordereaux imprimés (décision n° 119) : date et compteur, sans toucher à `version` (imprimer
+   * n'est pas modifier : un formulaire ouvert sur le brouillon reste valable)
+   */
+  async markPrinted(ids: readonly string[], at: Date): Promise<void> {
+    await this.db.parcel.updateMany({
+      where: { id: { in: [...ids] }, deletedAt: null },
+      data: { labelPrintedAt: at, labelPrintCount: { increment: 1 } },
     });
   }
 

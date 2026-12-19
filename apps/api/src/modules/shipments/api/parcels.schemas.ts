@@ -67,6 +67,8 @@ export const ParcelListQuerySchema = z.strictObject({
   to: z.iso.date().optional(),
   governorateId: uuid.optional(),
   subAccountId: uuid.optional(),
+  /** Bordereau déjà imprimé ou non (décision n° 119) */
+  printed: z.enum(['true', 'false']).optional(),
   ...PageQueryShape,
 });
 export type ParcelListQuery = z.infer<typeof ParcelListQuerySchema>;
@@ -126,6 +128,9 @@ export const ParcelSchema = z.object({
   timeSlot: TimeSlotSchema.nullable(),
   cartons: z.array(CartonSchema),
   exchange: ExchangeSchema.nullable(),
+  /** Dernière impression réussie du bordereau et nombre d'impressions (décision n° 119) */
+  labelPrintedAt: z.iso.datetime().nullable(),
+  labelPrintCount: z.number().int(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   version: z.number().int(),

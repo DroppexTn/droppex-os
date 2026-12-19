@@ -8,6 +8,12 @@
         "value": "arial",
         "createdAt": "2026-12-11T13:29:18.731Z",
         "reason": "Project brand spec: Droppex theme uses Inter / JetBrains Mono (CLAUDE.md, packages/ui globals.css); Arial is only the Outlook VML button fallback in email-layout.ts"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-19T10:38:51.864Z",
+        "reason": "Project brand: root CLAUDE.md fixes the Droppex theme to Inter / JetBrains Mono (packages/ui); the label PDF uses the same brand fonts"
       }
     ]
   }

@@ -27,6 +27,7 @@ import {
   ClipboardPasteIcon,
   CopyPlusIcon,
   PackageCheckIcon,
+  PrinterIcon,
   PackageIcon,
   RepeatIcon,
   SaveIcon,
@@ -54,6 +55,8 @@ import { useFormErrorFocus } from '@/shared/forms/focus-first-error';
 import { trimmed } from '@/shared/forms/trimmed';
 import { millimesToInput, parseAmountToMillimes } from '@/shared/money';
 import { goodsTypeName } from '@/shared/parcels';
+import { FEATURES } from '@/shared/permissions/permissions';
+import { useCan } from '@/shared/permissions/use-can';
 
 /** DS-03 §4.2 : mobile tunisien de 8 chiffres commençant par 2, 4, 5, 7 ou 9 */
 const TN_PHONE = /^[24579]\d{7}$/;
@@ -193,6 +196,9 @@ function toBody(values: ParcelFormValues, pro: boolean): ParcelCreateBody {
  * assurance confirmée par une fenêtre (DS-03 §4.2) ; section Pro pour un compte Pro Sender
  * seulement. Les erreurs du serveur se placent sous leur champ.
  */
+/** Suite de l'enregistrement, selon le bouton cliqué */
+export type SaveNext = 'open' | 'new' | 'print';
+
 export function ParcelForm({
   formData,
   initial,
@@ -204,7 +210,11 @@ export function ParcelForm({
   initial?: Parcel;
   /** Service présélectionné (`?service=DELIVERY_EXCHANGE` du bouton d'en-tête, DS-03 §3.1) */
   presetService?: ParcelService;
-  onSaved: (parcel: Parcel, createAnother: boolean) => void;
+  /**
+   * Après l'enregistrement : `open` (fiche), `new` (« Enregistrer et créer un autre »),
+   * `print` (« Enregistrer et imprimer », DS-03 §4.2 point 4)
+   */
+  onSaved: (parcel: Parcel, next: SaveNext) => void;
 }) {
   const { t, i18n } = useTranslation('portal');
   const lang = i18n.language as Language;
@@ -212,7 +222,9 @@ export function ParcelForm({
   const [error, setError] = useState<unknown>(null);
   const [insuranceAsk, setInsuranceAsk] = useState(false);
   const attempt = useState(() => new IdempotencyAttempt())[0];
-  const createAnother = useRef(false);
+  // Bouton d'envoi cliqué ; « Enregistrer et imprimer » demande `labels` Édition (décision n° 120)
+  const nextStep = useRef<SaveNext>('open');
+  const canPrint = useCan(FEATURES.labels, 'WRITE');
 
   const schema = useMemo(
     () =>
@@ -319,7 +331,8 @@ export function ParcelForm({
 
   const submit = form.handleSubmit(async (values) => {
     setError(null);
-    const again = createAnother.current;
+    const next = nextStep.current;
+    const again = next === 'new';
     try {
       let saved: Parcel;
       if (initial) {
@@ -350,7 +363,7 @@ export function ParcelForm({
         lastLookup.current = '';
         setSuggestion(null);
       }
-      onSaved(saved, again);
+      onSaved(saved, next);
     } catch (caught) {
       if (!initial) attempt.settle(caught);
       if (applyServerFieldErrors(t, caught, form.setError, FORM_FIELDS, PATH_MAP)) {
@@ -359,7 +372,7 @@ export function ParcelForm({
       }
       setError(caught);
     } finally {
-      createAnother.current = false;
+      nextStep.current = 'open';
     }
   }, focusFirstError);
 
@@ -777,21 +790,38 @@ export function ParcelForm({
         {!initial && (
           <SubmitButton
             variant="outline"
-            pending={isSubmitting && createAnother.current}
+            pending={isSubmitting && nextStep.current === 'new'}
             pendingLabel={t('parcels.form.saving')}
             icon={<CopyPlusIcon aria-hidden />}
             onClick={() => {
-              createAnother.current = true;
+              nextStep.current = 'new';
             }}
             className="max-sm:h-11"
           >
             {t('parcels.form.saveAndNew')}
           </SubmitButton>
         )}
+        {!initial && canPrint && (
+          <SubmitButton
+            variant="outline"
+            pending={isSubmitting && nextStep.current === 'print'}
+            pendingLabel={t('parcels.form.saving')}
+            icon={<PrinterIcon aria-hidden />}
+            onClick={() => {
+              nextStep.current = 'print';
+            }}
+            className="max-sm:h-11"
+          >
+            {t('parcels.form.saveAndPrint')}
+          </SubmitButton>
+        )}
         <SubmitButton
-          pending={isSubmitting && !createAnother.current}
+          pending={isSubmitting && nextStep.current === 'open'}
           pendingLabel={t('parcels.form.saving')}
           icon={initial ? <SaveIcon aria-hidden /> : <PackageCheckIcon aria-hidden />}
+          onClick={() => {
+            nextStep.current = 'open';
+          }}
           className="max-sm:h-11"
         >
           {initial ? t('parcels.form.save') : t('parcels.form.create')}

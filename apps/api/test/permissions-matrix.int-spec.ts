@@ -12,6 +12,7 @@ import {
 } from '../src/core/auth/decorators.js';
 import { satisfies } from '../src/core/auth/permission-level.js';
 import { TokenService } from '../src/core/auth/token.service.js';
+import { FilesService } from '../src/core/files/files.service.js';
 import { FEATURE_KEYS } from '../src/modules/identity/public/permissions.js';
 import { SYSTEM_ROLES, type SystemRole } from '../src/modules/identity/public/system-roles.js';
 import {
@@ -53,7 +54,12 @@ interface Context {
   /** Corps valide de `POST /parcels` (DS-03 §4.2, sans champ Pro) */
   parcelBody(): Promise<Record<string, unknown>>;
   /** Brouillon EXCR neuf du compte Pro (créé par le gérant) */
-  freshParcel(): Promise<{ ref: string; version: number }>;
+  freshParcel(): Promise<{ id: string; ref: string; version: number }>;
+  /**
+   * Lot de bordereaux du compte Pro demandé par `userId` (un lot ne se lit que par son demandeur),
+   * écrit directement ; `ready` : avec son PDF (le rendu par le worker est testé par labels.int-spec)
+   */
+  freshLabelBatch(userId: string, ready: boolean): Promise<{ id: string }>;
 }
 
 interface RouteCase {
@@ -65,10 +71,10 @@ interface RouteCase {
    * Un rôle d'un autre public qui détient le droit (Super Admin) reçoit donc `404 ACCOUNT_NOT_FOUND`.
    */
   merchantOnly?: boolean;
-  /** `caller.token` : jeton du rôle testé (fichiers envoyés par lui-même) */
+  /** `caller.token` : jeton du rôle testé (fichiers envoyés par lui-même) ; `caller.userId` : son compte */
   request(
     context: Context,
-    caller: { token: string },
+    caller: { token: string; userId: string },
   ): Promise<{ path: string; body?: unknown; headers?: Record<string, string> }>;
 }
 
@@ -749,6 +755,33 @@ const ROUTES: RouteCase[] = [
     merchantOnly: true,
     request: async () => ({ path: '/recipients/98123456' }),
   },
+  // Bordereaux (DAT §8 `POST /labels`, fonction `labels`, DS-04 §3.1 ligne 4, décision n° 120)
+  {
+    method: 'POST',
+    route: 'labels',
+    merchantOnly: true,
+    request: async (c) => ({
+      path: '/labels',
+      body: { parcelIds: [(await c.freshParcel()).id], format: 'A4' },
+      headers: { 'idempotency-key': randomUUID() },
+    }),
+  },
+  {
+    method: 'GET',
+    route: 'labels/:id',
+    merchantOnly: true,
+    request: async (c, caller) => ({
+      path: `/labels/${(await c.freshLabelBatch(caller.userId, false)).id}`,
+    }),
+  },
+  {
+    method: 'GET',
+    route: 'labels/:id/pdf',
+    merchantOnly: true,
+    request: async (c, caller) => ({
+      path: `/labels/${(await c.freshLabelBatch(caller.userId, true)).id}/pdf`,
+    }),
+  },
 ];
 
 let api: TestApi;
@@ -821,13 +854,44 @@ beforeAll(async () => {
     },
     freshParcel: async () => {
       // Créé par le gérant Pro, seul sûr d'avoir `parcels` en écriture (décision n° 114)
-      const response = await call<{ ref: string; version: number }>(api, 'POST', '/parcels', {
-        token: tokens.get('PRO_GERANT')!,
-        body: await context.parcelBody(),
-        headers: { 'idempotency-key': randomUUID() },
-      });
+      const response = await call<{ id: string; ref: string; version: number }>(
+        api,
+        'POST',
+        '/parcels',
+        {
+          token: tokens.get('PRO_GERANT')!,
+          body: await context.parcelBody(),
+          headers: { 'idempotency-key': randomUUID() },
+        },
+      );
       if (response.status !== 201) throw new Error(JSON.stringify(response.body));
-      return { ref: response.body.ref, version: response.body.version };
+      return { id: response.body.id, ref: response.body.ref, version: response.body.version };
+    },
+    freshLabelBatch: async (userId, ready) => {
+      const parcel = await context.freshParcel();
+      const batch = await api.prisma.labelBatch.create({
+        data: {
+          accountId: proAccount.id,
+          requestedBy: userId,
+          format: 'A4',
+          parcelIds: [parcel.id],
+          labelCount: 1,
+        },
+      });
+      if (!ready) return { id: batch.id };
+      const file = await api.app.get(FilesService).storeGenerated({
+        buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+        mime: 'application/pdf',
+        purpose: 'PARCEL_LABELS',
+        createdBy: userId,
+        linkedType: 'label_batch',
+        linkedId: batch.id,
+      });
+      await api.prisma.labelBatch.update({
+        where: { id: batch.id },
+        data: { status: 'READY', fileId: file.id, completedAt: new Date() },
+      });
+      return { id: batch.id };
     },
     freshTeamMember: async () => {
       const member = await createUser(api, {
@@ -984,6 +1048,7 @@ describe('DAT §10 matrice : chaque route × chaque rôle livré', () => {
         )!.permission;
         const { path, body, headers } = await routeCase.request(context, {
           token: tokens.get(role.code)!,
+          userId: userIds.get(role.code)!,
         });
         const response = await call(api, routeCase.method, path, {
           token: tokens.get(role.code),
@@ -995,7 +1060,7 @@ describe('DAT §10 matrice : chaque route × chaque rôle livré', () => {
           expect(response.status, JSON.stringify(response.body)).toBe(404);
           expect(response.body).toMatchObject({ code: 'ACCOUNT_NOT_FOUND' });
         } else if (expected(role, permission)) {
-          expect([200, 201, 204], JSON.stringify(response.body)).toContain(response.status);
+          expect([200, 201, 202, 204], JSON.stringify(response.body)).toContain(response.status);
         } else {
           expect(response.status).toBe(403);
           expect(response.body).toMatchObject({ code: 'PERMISSION_DENIED' });

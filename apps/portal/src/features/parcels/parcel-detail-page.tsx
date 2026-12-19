@@ -6,12 +6,14 @@ import {
 } from '@droppex/api-client';
 import { formatAmount, formatDateTime, type Language } from '@droppex/i18n';
 import { Badge } from '@droppex/ui/components/badge';
-import { CheckIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { Button } from '@droppex/ui/components/button';
+import { CheckIcon, PencilIcon, PrinterIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { useMe } from '@/shared/auth/use-me';
 import { ActionsMenu } from '@/shared/components/actions-menu';
+import { Hint } from '@/shared/components/hint';
 import { PageHeader } from '@/shared/components/page-header';
 import { DetailSkeleton, ErrorState } from '@/shared/components/states';
 import { formatPhone } from '@/shared/format';
@@ -19,6 +21,8 @@ import { useGeoNames } from '@/shared/geo-names';
 import { Forbidden } from '@/shared/permissions/guards';
 import { FEATURES, hasLevel } from '@/shared/permissions/permissions';
 import { useCan } from '@/shared/permissions/use-can';
+import type { LabelTarget } from '@/shared/labels/labels';
+import { PrintLabelsDialog } from '@/shared/labels/print-labels-dialog';
 import { DeleteParcelDialog, type DeletableParcel } from './delete-parcel-dialog';
 import { goodsTypeName, serviceLabel } from '@/shared/parcels';
 import { ParcelRef, ParcelSizePill, ParcelStatePill } from './parcels-common';
@@ -46,6 +50,9 @@ export function ParcelDetailPage() {
   const formData = useParcelsFormData();
   const geo = useGeoNames(parcel.data ? [parcel.data.governorateId] : []);
   const [deleting, setDeleting] = useState<DeletableParcel | null>(null);
+  // Bordereau (DS-03 §8 : réimpression à tout moment ; décision n° 120 : `labels` Édition)
+  const canPrint = useCan(FEATURES.labels, 'WRITE');
+  const [printing, setPrinting] = useState<readonly LabelTarget[] | null>(null);
 
   if (parcel.isPending) return <DetailSkeleton />;
   if (parcel.error || !parcel.data)
@@ -70,37 +77,64 @@ export function ParcelDetailPage() {
         }
         inlineActions
         actions={
-          editable && (
-            <ActionsMenu
-              label={t('parcels.detail.actionsLabel', { ref: data.ref })}
-              name={data.ref}
-              groups={[
-                [
-                  {
-                    key: 'edit',
-                    icon: PencilIcon,
-                    label: t('parcels.editAction', { ref: data.ref }),
-                    hint: t('parcels.detail.editHint'),
-                    onSelect: () => void navigate(`/parcels/${data.ref}/edit`),
-                  },
-                ],
-                [
-                  {
-                    key: 'delete',
-                    icon: Trash2Icon,
-                    label: t('parcels.deleteAction', { ref: data.ref }),
-                    hint: t('parcels.detail.deleteHint'),
-                    destructive: true,
-                    onSelect: () =>
-                      setDeleting({
-                        ref: data.ref,
-                        recipientName: data.recipientName,
-                        version: data.version,
-                      }),
-                  },
-                ],
-              ]}
-            />
+          (editable || canPrint) && (
+            <>
+              {canPrint && (
+                <Hint label={t('parcels.printAction', { ref: data.ref })}>
+                  <Button
+                    variant="outline"
+                    className="max-md:h-11"
+                    onClick={() =>
+                      setPrinting([
+                        {
+                          id: data.id,
+                          ref: data.ref,
+                          cartonsCount: data.cartonsCount,
+                          service: data.service,
+                        },
+                      ])
+                    }
+                  >
+                    <PrinterIcon aria-hidden />
+                    <span className="max-sm:sr-only">
+                      {t('parcels.printAction', { ref: data.ref })}
+                    </span>
+                  </Button>
+                </Hint>
+              )}
+              {editable && (
+                <ActionsMenu
+                  label={t('parcels.detail.actionsLabel', { ref: data.ref })}
+                  name={data.ref}
+                  groups={[
+                    [
+                      {
+                        key: 'edit',
+                        icon: PencilIcon,
+                        label: t('parcels.editAction', { ref: data.ref }),
+                        hint: t('parcels.detail.editHint'),
+                        onSelect: () => void navigate(`/parcels/${data.ref}/edit`),
+                      },
+                    ],
+                    [
+                      {
+                        key: 'delete',
+                        icon: Trash2Icon,
+                        label: t('parcels.deleteAction', { ref: data.ref }),
+                        hint: t('parcels.detail.deleteHint'),
+                        destructive: true,
+                        onSelect: () =>
+                          setDeleting({
+                            ref: data.ref,
+                            recipientName: data.recipientName,
+                            version: data.version,
+                          }),
+                      },
+                    ],
+                  ]}
+                />
+              )}
+            </>
           )
         }
       />
@@ -155,6 +189,16 @@ export function ParcelDetailPage() {
             </Row>
           )}
           {data.remark && <Row label={t('parcels.form.remark')}>{data.remark}</Row>}
+          <Row label={t('parcels.detail.printedAt')}>
+            {data.labelPrintedAt ? (
+              t('parcels.printedHint', {
+                date: formatDateTime(new Date(data.labelPrintedAt), lang),
+                count: data.labelPrintCount,
+              })
+            ) : (
+              <span className="text-muted-foreground">{t('parcels.detail.notPrinted')}</span>
+            )}
+          </Row>
         </Card>
 
         <Card title={t('parcels.detail.amounts')}>
@@ -207,6 +251,7 @@ export function ParcelDetailPage() {
         onOpenChange={(open) => !open && setDeleting(null)}
         onDeleted={() => void navigate('/parcels')}
       />
+      <PrintLabelsDialog parcels={printing} onOpenChange={(open) => !open && setPrinting(null)} />
     </div>
   );
 }

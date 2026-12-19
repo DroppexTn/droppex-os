@@ -39,6 +39,8 @@ import type {
   GeoGovernorates200Item,
   GeoSearch200Item,
   HealthCheck200,
+  LabelsFind200,
+  LabelsRequestBody,
   ParcelsCreateBody,
   ParcelsFind200,
   ParcelsFormData200,
@@ -166,3 +168,8 @@ export type ParcelTimelineEntry = ParcelsTimeline200Item;
 export type SmartPasteResult = ParcelsSmartPaste200;
 /** Dernier destinataire du compte pour un numéro (`GET /recipients/{phone}`), `null` sans colis */
 export type RecipientSuggestion = ParcelsRecipient200;
+/** Lot de bordereaux (`GET /labels/{id}`, décision n° 117) : état, nombres d'étiquettes et de pages */
+export type LabelBatch = LabelsFind200;
+export type LabelBatchStatus = LabelBatch['status'];
+/** Format d'impression : A4 standard, A4 éco 2 ou 4 par page (OP-09, décision n° 117) */
+export type LabelFormat = LabelsRequestBody['format'];

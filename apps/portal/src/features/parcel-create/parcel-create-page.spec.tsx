@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -253,6 +253,58 @@ describe('Créer colis (DS-03 §4, DS-04 §4.1, décisions n° 110 à 114)', () 
     expect(screen.getByRole('combobox', { name: /Type de marchandise/ })).toHaveTextContent(
       'Cosmétique',
     );
+  });
+
+  it('DS-03 §4.2 point 4 : « Enregistrer et imprimer » ouvre les bordereaux du colis, puis la fiche', async () => {
+    serve();
+    let labelsBody: unknown = null;
+    server.use(
+      http.post(api('/parcels'), () =>
+        HttpResponse.json(
+          { ...SAVED_PARCEL, cartonsCount: 1, service: 'DELIVERY' },
+          { status: 201 },
+        ),
+      ),
+      http.post(api('/labels'), async ({ request }) => {
+        labelsBody = await request.json();
+        return HttpResponse.json(
+          {
+            id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
+            status: 'PENDING',
+            format: 'A4',
+            parcelCount: 1,
+            labelCount: 1,
+            pageCount: 1,
+            errorCode: null,
+            createdAt: '2026-12-19T09:00:00.000Z',
+            completedAt: null,
+          },
+          { status: 202 },
+        );
+      }),
+      http.get(api('/labels/:id'), () => HttpResponse.json({ status: 'PENDING' }, { status: 200 })),
+    );
+    const user = userEvent.setup();
+    renderCreate(makeMe({ permissions: { parcels: 'APPROVE', labels: 'APPROVE' } }));
+    await fillBySmartPaste(user);
+    await fillShipment(user);
+    await user.click(screen.getByRole('button', { name: 'Enregistrer et imprimer' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Bordereau du colis S1234567890');
+    await user.click(within(dialog).getByRole('button', { name: 'Préparer les bordereaux' }));
+    await waitFor(() => expect(labelsBody).toEqual({ parcelIds: [SAVED_PARCEL.id], format: 'A4' }));
+    await user.click(within(dialog).getAllByRole('button', { name: 'Fermer' })[0]!);
+    expect(await screen.findByText('fiche du colis')).toBeVisible();
+  });
+
+  it('décision n° 120 : sans labels Édition, pas de « Enregistrer et imprimer »', async () => {
+    serve();
+    renderCreate();
+    expect(await screen.findByRole('button', { name: /^Enregistrer$/ })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Enregistrer et imprimer' }),
+    ).not.toBeInTheDocument();
   });
 
   it('erreur du serveur sous son champ : SUB_ACCOUNT_NOT_FOUND sous la boutique (DAT §8)', async () => {

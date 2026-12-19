@@ -51,6 +51,15 @@ export class SubAccountsRepository {
     });
   }
 
+  /**
+   * Boutiques nommées, **supprimées comprises** : seule lecture qui ne filtre pas `deletedAt`
+   * (décision n° 67), pour réimprimer le bordereau d'un colis dont la boutique a été supprimée
+   */
+  listByIdsWithDeleted(accountId: string, ids: readonly string[]): Promise<SubAccountRow[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.db.subAccount.findMany({ where: { accountId, id: { in: [...ids] } } });
+  }
+
   find(accountId: string, id: string): Promise<SubAccountRow | null> {
     return this.db.subAccount.findFirst({ where: { id, accountId, deletedAt: null } });
   }
